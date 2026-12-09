@@ -102,7 +102,10 @@ class FakeGoTrue:
 
     async def mfa_enrol(self, identity: Identity) -> FactorEnrolment:
         self._minted += 1
-        factor_id = f"factor-{self._minted}"
+        # UUID-shaped, as Supabase's factor ids are. A short id would not even
+        # decode to the 80-bit minimum pyotp >= 2.12 accepts as a secret, and
+        # the forged-code test below would fail on that instead of on the check.
+        factor_id = f"00000000-0000-4000-8000-{self._minted:012d}"
         self.factors[factor_id] = "unverified"
         return FactorEnrolment(
             factor_id=factor_id,
