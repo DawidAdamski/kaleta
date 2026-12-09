@@ -86,9 +86,37 @@ jobs:
           context: .
           file: Containerfile
           push: ${{ github.event_name != 'pull_request' }}
+          # A pull request loads the image into the runner's Docker for the
+          # Trivy scan below instead of pushing it. The docker exporter cannot
+          # carry attestations, so SBOM and provenance are only produced for
+          # the pushed image (main, tags, release dispatch).
+          load: ${{ github.event_name == 'pull_request' }}
+          sbom: ${{ github.event_name != 'pull_request' }}
+          provenance: ${{ github.event_name != 'pull_request' && 'mode=max' || 'false' }}
           build-args: |
             KALETA_VERSION=${{ steps.ver.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Report-only for now (docs/plans/v011-review-cleanup.md): a HIGH or
+      # CRITICAL finding marks this step failed but not the build. Make it
+      # blocking once the current findings are triaged. Same pinned Trivy as
+      # the nightly scan (scripts/security/scan_trivy.sh).
+      - name: Cache Trivy vulnerability DB
+        if: github.event_name == 'pull_request'
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ github.run_id }}
+          restore-keys: |
+            trivy-db-
+
+      - name: Trivy image scan (report only)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          IMAGE_REF: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          TRIVY_RUNNER: docker
+        run: ./scripts/security/scan_trivy.sh image "$IMAGE_REF"

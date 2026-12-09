@@ -5,7 +5,8 @@
 #
 # Grouping: patch + minor releases of Python packages land as one weekly PR
 # per group (runtime vs dev tooling), major releases come one PR each so
-# their changelog gets read. Actions are grouped the same way.
+# their changelog gets read. Actions are grouped the same way. The container
+# base image (Containerfile, Containerfile.full) gets its own weekly PR.
 version: 2
 updates:
   - package-ecosystem: "uv"
@@ -47,3 +48,18 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # Base images in Containerfile and Containerfile.full (Dependabot's docker
+  # ecosystem matches any file named *dockerfile* or *containerfile*). A new
+  # Python line (e.g. 3.13 -> 3.14) arrives as a PR to read, not to merge
+  # blind: requires-python and CI's interpreter move with it.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Europe/Warsaw"
+    commit-message:
+      prefix: "chore(docker)"
+    labels: ["dependencies", "docker"]
