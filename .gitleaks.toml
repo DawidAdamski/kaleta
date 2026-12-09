@@ -1,0 +1,44 @@
+# Secret scanning (docs/plans/ci-security-hardening.md).
+#
+# Runs at commit time (.pre-commit-config.yaml, staged changes only) and in CI
+# (.github/workflows/ci.yml, the whole history). Both use gitleaks v8.30.1.
+#
+# The default rule set applies; the allowlists below each name ONE file and
+# ONE line shape, so a real secret pasted elsewhere in the same file is still
+# caught. Never allowlist a whole file or a whole rule. Every entry says why
+# the value is not a secret.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = """\
+  Harness gate test: writes an AWS-key-shaped string into an untracked file of \
+  a throwaway repo to prove the gate escalates on secret-looking content. The \
+  value is consecutive alphabet/digit characters after the AKIA prefix: it was \
+  never issued by AWS."""
+condition = "AND"
+paths = ['''^scripts/harness/tests/test_gate_robustness\.py$''']
+regexTarget = "line"
+regexes = ['''repo\.write\("src/settings_local\.py", 'AWS_KEY = ''']
+
+[[allowlists]]
+description = """\
+  Session-contents test: the hosted sign-in fixture's provider subject is a \
+  made-up UUID next to an example.com address. A subject is an opaque account \
+  id, not a credential, and the test asserts it carries no secret."""
+condition = "AND"
+paths = ['''^tests/unit/auth/test_session_contents\.py$''']
+regexTarget = "line"
+regexes = ['''^\+?\s*auth_subject="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",$''']
+
+[[allowlists]]
+description = """\
+  Transactions e2e test: LEDGER_TOKEN is a search marker seeded into a \
+  transaction description and typed into the search box. "Token" is its name, \
+  not its kind."""
+condition = "AND"
+paths = ['''^tests/e2e/test_transactions\.py$''']
+# "match", not "line": git scans of some commits report no line text.
+regexTarget = "match"
+regexes = ['''^LEDGER_TOKEN = "''']

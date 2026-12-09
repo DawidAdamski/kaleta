@@ -7,7 +7,25 @@
 # pre-commit stage: fast, file-scoped (ruff on the staged files).
 # pre-push stage: the slower whole-tree gates (mypy, import-linter) and the
 # fast test tier in parallel — the full suite is ./scripts/verify.sh.
+#
+# gitleaks and actionlint are Go tools, not Python packages, so uv.lock cannot
+# pin them. They come from their upstream hook repos pinned by commit SHA
+# (`# frozen:` names the tag), which is the same guarantee: one exact version,
+# changed only by a reviewed edit. pre-commit builds them itself; no Go install
+# is needed. Keep the gitleaks tag in step with GITLEAKS_VERSION in ci.yml.
 repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
+    hooks:
+      # Staged changes only; .gitleaks.toml holds the allowlist. CI scans the
+      # whole history.
+      - id: gitleaks
+        stages: [pre-commit]
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
+    hooks:
+      - id: actionlint
+        stages: [pre-commit]
   - repo: local
     hooks:
       - id: ruff-check
