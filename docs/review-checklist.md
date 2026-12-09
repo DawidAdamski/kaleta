@@ -87,6 +87,10 @@ vacuum. The PR description must link the plan file in `docs/plans/`
 - [ ] Architectural decisions recorded as an ADR in `docs/adr/` when
       the PR changes structure, dependencies-of-record, or
       conventions.
+- [ ] Does the change alter a decision recorded in an existing ADR? If
+      so, it comes with a new ADR, and the old one's status says so
+      (`superseded` or an "Amended by ADR-NN" note, linked both ways),
+      along with the index in `docs/architecture.md`.
 
 ## 7. Design fidelity (plans that name an artboard)
 
