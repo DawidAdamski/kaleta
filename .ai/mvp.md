@@ -1,5 +1,12 @@
 # MVP Implementation Plan: Kaleta
 
+> **Historical document.** This is the MVP implementation plan from March
+> 2026, kept as a record of where Kaleta started. It is not a plan to build
+> from: the SQLite database it sets up was removed by
+> [ADR-38](../docs/adr/038-postgresql-only-one-tenancy-layout.md)
+> (PostgreSQL only), and the work since is tracked in the
+> [roadmap](../docs/roadmap.md) and [`docs/plans/`](../docs/plans/README.md).
+
 This document outlines the step-by-step technical implementation plan for the Minimum Viable Product (MVP) of Kaleta. 
 Agents should implement these phases sequentially, asking for user review after completing each phase.
 
