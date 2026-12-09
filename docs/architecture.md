@@ -189,7 +189,7 @@ out of sequence in the original monolithic document).
 |-----|-------|--------|
 | [001](adr/001-nicegui-as-ui-framework.md) | NiceGUI as UI Framework | accepted |
 | [002](adr/002-sqlalchemy-20-with-dual-database-support.md) | SQLAlchemy 2.0 with Dual Database Support | superseded by 038 |
-| [003](adr/003-mvc-service-layer-separation.md) | MVC + Service Layer Separation | accepted |
+| [003](adr/003-mvc-service-layer-separation.md) | MVC + Service Layer Separation | superseded by 032 |
 | [004](adr/004-pydantic-for-validation-settings.md) | Pydantic for Validation & Settings | accepted |
 | [005](adr/005-rest-api-available-by-default.md) | REST API Available by Default | accepted |
 | [006](adr/006-dockerpodman-deployment.md) | Docker/Podman Deployment | accepted |
@@ -221,10 +221,11 @@ out of sequence in the original monolithic document).
 | [032](adr/032-retire-the-controller-layer-views-call-services-directly.md) | Retire the Controller Layer — Views Call Services Directly | accepted |
 | [033](adr/033-agpl-core-with-cla.md) | AGPL-3.0 Core with CLA and Proprietary Commercial Tier | accepted |
 | [034](adr/034-openpyxl-as-an-optional-extra-for-xlsx-import.md) | openpyxl as an Optional Extra for XLSX Import | accepted |
-| [035](adr/035-hosted-multi-tenancy-and-user-held-encryption.md) | Hosted Multi-Tenancy: Schema per Account and User-Held Field Encryption | proposed |
+| [035](adr/035-hosted-multi-tenancy-and-user-held-encryption.md) | Hosted Multi-Tenancy: Schema per Account and User-Held Field Encryption | accepted |
 | [036](adr/036-local-column-encryption-and-totp-as-base-dependencies.md) | Local Column Encryption and TOTP as Base Dependencies | accepted |
 | [037](adr/037-account-balances-derived-from-the-ledger.md) | Account Balances Derived from the Ledger | accepted |
 | [038](adr/038-postgresql-only-one-tenancy-layout.md) | PostgreSQL Only, One Tenancy Layout for Self-Hosted and Hosted | accepted |
+| [039](adr/039-measurable-critic-deterministic-judge.md) | Separation of Powers in the Coding Loop: Measurable Critic, Deterministic Judge, Owner-Signed Profile | accepted |
 
 ## UI Colour Schema
 

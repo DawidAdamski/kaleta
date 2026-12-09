@@ -1,7 +1,7 @@
 ---
 adr_id: "035"
 title: "Hosted Multi-Tenancy: Schema per Account and Member-Held Field Encryption"
-status: proposed
+status: accepted
 ---
 
 # ADR-35: Hosted Multi-Tenancy — Schema per Account and Member-Held Field Encryption
@@ -182,3 +182,10 @@ deliberately **not** built; should the product ever choose seamless failover
 over operator-blindness, it becomes its own ADR amendment and a paid-tier
 opt-in. The design and threat model are tracked in the research plan
 [`encryption-posture-research`](../plans/encryption-posture-research.md).
+
+> **Accepted** 2026-10-12, when the last of its four plans was archived:
+> [`hosted-tenancy-foundation`](../plans/archive/hosted-tenancy-foundation.md),
+> [`hosted-field-encryption`](../plans/archive/hosted-field-encryption.md),
+> [`hosted-supabase-rollout`](../plans/archive/hosted-supabase-rollout.md),
+> [`hosted-household-sharing`](../plans/archive/hosted-household-sharing.md).
+> Amended by [ADR-38](038-postgresql-only-one-tenancy-layout.md).
