@@ -33,17 +33,32 @@ Views (NiceGUI) + API (FastAPI)
 src/kaleta/
 ├── main.py              # Entrypoint
 ├── config/              # Settings via pydantic-settings (env vars)
-├── db/                  # Engine, session factory, base model
+├── core/                # Dependency-free helpers shared by every layer
+├── db/                  # Engine, session factory, base model, schema routing
 ├── models/              # SQLAlchemy ORM models
 ├── schemas/             # Pydantic request/response schemas
 ├── services/            # Business logic (no HTTP concerns)
 ├── api/                 # REST API routes (versioned under api/v1/)
-└── views/               # NiceGUI UI pages
+├── views/               # NiceGUI UI pages
+├── auth/                # Identity backends, sessions, MFA
+├── crypto/              # Field encryption and key handling
+├── seeders/             # Example data
+├── i18n/                # Translations (en.json, pl.json)
+├── observability/       # Error-event context, redaction, version info
+└── cli/                 # kaleta-admin (instance administration)
+alembic/                 # Per-family schema migrations
+alembic_public/          # Registry (public schema) migrations
 tests/
 ├── unit/
-└── integration/
-docs/                    # Architecture ADRs, tech stack, product docs
+├── integration/
+├── e2e/                 # pytest-playwright against a live app
+└── harness/             # Critic calibration cases (goal mode)
+scripts/                 # verify.sh, test_db.sh, harness, security scans
+docs/                    # Architecture, ADRs, plans, BDD, product docs
 ```
+
+The authoritative layer order is the `layers` contract in
+`[tool.importlinter]` in `pyproject.toml`.
 
 ## Coding Conventions
 
@@ -78,6 +93,17 @@ docs/                    # Architecture ADRs, tech stack, product docs
 - Use `logging.getLogger(__name__)` per module; configure via
   `kaleta.logging_config.configure_logging()` (honours `KALETA_DEBUG`). No
   `print()` in `src/`.
+
+### Language
+- Code, identifiers, commit messages, plans and docs: English.
+- Conversation with the user: the user's language.
+- Example data in code, tests, plans, commits and PRs is made up: the
+  repository is public.
+
+### Migrations
+- Never edit an applied migration under `alembic/versions/` or
+  `alembic_public/versions/`; add a new revision (the `migration-creator`
+  subagent does this).
 
 ### Naming
 - Files: `snake_case.py`
@@ -129,6 +155,24 @@ KALETA_SESSION_IDLE_HOURS=12
 - `docs/roadmap.md` — quarterly roadmap (open-core direction)
 - `docs/plans/` — one plan per unit of work; see `docs/plans/README.md` for lifecycle
 - `README.md` — Project overview and quick start
+
+### Business and non-functional requirements
+
+Read these when a change touches what they govern; they outrank a plan's
+prose if the two disagree (stop and ask).
+
+- `.ai/prd.md` and `docs/product/` — the problem, the audience and the
+  product's shape. Read before adding a feature or changing a flow a user
+  sees.
+- `docs/privacy.md` — what is encrypted, what the operator can see and
+  store. Read before touching user data, the data model of a family,
+  exports, logs or error events.
+- `docs/security/` and `SECURITY.md` — the security assessment and how
+  vulnerabilities are reported (the threat model of hosted families is in
+  ADR-35). Read before changing
+  auth, sessions, MFA, crypto, API exposure or anything that handles
+  uploads or external input.
+- `.ai/mvp.md` is historical (the March 2026 MVP plan); do not build from it.
 
 ## Feature delivery cycle
 
@@ -202,7 +246,10 @@ Every task, no exceptions:
    (`Covers: KAL-XXX-NNN`).
 6. **Architecture contracts are law.** `lint-imports` failures mean
    your design is wrong, not that the contract needs another ignore.
-   The `TODO(q3-views-refactor)` ignore list may only shrink.
+   `ignore_imports` in `pyproject.toml` holds one entry today
+   (`kaleta.db.audit -> kaleta.models.audit_log`, registering a model at
+   import time). A new entry needs a comment with the reason and the
+   plan's agreement; never add one to make a check pass.
 7. **Record decisions.** Non-obvious findings and resolved open
    questions go into the plan's `## Implementation notes`.
 8. **E2e is mandatory for view changes.** Any change under
@@ -248,8 +295,10 @@ Use the `Agent` tool to delegate to these specialists. Trigger them proactively 
 | `view-scaffolder` | When adding a completely new page — creates the view file, registers it in `main.py`, adds nav entry, wires service layer, adds i18n keys |
 | `scenario-runner` | When implementing or running BDD end-to-end tests from `docs/bdd.md` using pytest-playwright against a live app instance (`http://localhost:8080`) |
 | `ux-designer` | When evaluating UI flows, reviewing view files, or auditing UX against BDD scenarios — provides high-level recommendations based on Nielsen heuristics and Kaleta brand guidelines |
-| `security-auditor` | After adding API endpoints, services, or any code handling user input/file uploads — runs Bandit static analysis and reports findings with remediation advice |
+| `security-auditor` | After adding API endpoints, services, or any code handling user input/file uploads — runs ruff's bandit-derived `S` rules, reviews suppressions, and reports findings with remediation advice |
 | `deps-updater` | Periodically or before releases — checks all packages for available updates, assesses upgrade risk, and applies safe updates to `pyproject.toml` + `uv.lock` |
+| `reviewer` | Before claiming a plan done, after a large change, or when asked for a review — read-only, answers the critic questions in `docs/harness/critic-questions.toml` about the branch diff, predicting the DoD gate |
+| `plan-archiver` | After the PR that completes a plan is merged — stamps the plan with commit references, flips its status and moves it to `docs/plans/archive/` |
 
 ## Goal mode (Claude Code)
 
