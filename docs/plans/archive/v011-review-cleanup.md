@@ -3,8 +3,9 @@ plan_id: v011-review-cleanup
 title: v0.11.0 review clean-up — agent contract, ADR status, product docs, image supply chain
 area: docs
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#q4-2026-open-source-launch
+status: archived
+archived_at: 2026-12-09
+roadmap_ref: ../../roadmap.md#q4-2026-open-source-launch
 ---
 
 # v0.11.0 review clean-up — agent contract, ADR status, product docs, image supply chain
@@ -86,13 +87,13 @@ gate that exists.
 
 | ADR | Before | After | Change |
 |---|---|---|---|
-| [ADR-1](../adr/001-nicegui-as-ui-framework.md) | accepted | accepted | Note: the desktop (app) mode in its rationale was removed by ADR-38 §7 |
-| [ADR-3](../adr/003-mvc-service-layer-separation.md) | accepted | superseded | Superseded by ADR-32 (no controller layer) |
-| [ADR-8](../adr/008-prophet-for-financial-forecasting.md) | accepted | accepted | Current state: Prophet is the `forecast` extra with a naive fallback; the container image ships it |
-| [ADR-32](../adr/032-retire-the-controller-layer-views-call-services-directly.md) | accepted | accepted | "Supersedes ADR-3" |
-| [ADR-35](../adr/035-hosted-multi-tenancy-and-user-held-encryption.md) | proposed | accepted (2026-10-12) | Its four plans are archived; already amended by ADR-38 |
-| [ADR-36](../adr/036-local-column-encryption-and-totp-as-base-dependencies.md) | accepted | accepted | Note: ADR-38 §3 made field encryption always on |
-| [ADR-39](../adr/039-measurable-critic-deterministic-judge.md) | proposed | accepted (2026-11-10) | Plans 1–6 of the harness programme archived; 7–8 are follow-ups |
+| [ADR-1](../../adr/001-nicegui-as-ui-framework.md) | accepted | accepted | Note: the desktop (app) mode in its rationale was removed by ADR-38 §7 |
+| [ADR-3](../../adr/003-mvc-service-layer-separation.md) | accepted | superseded | Superseded by ADR-32 (no controller layer) |
+| [ADR-8](../../adr/008-prophet-for-financial-forecasting.md) | accepted | accepted | Current state: Prophet is the `forecast` extra with a naive fallback; the container image ships it |
+| [ADR-32](../../adr/032-retire-the-controller-layer-views-call-services-directly.md) | accepted | accepted | "Supersedes ADR-3" |
+| [ADR-35](../../adr/035-hosted-multi-tenancy-and-user-held-encryption.md) | proposed | accepted (2026-10-12) | Its four plans are archived; already amended by ADR-38 |
+| [ADR-36](../../adr/036-local-column-encryption-and-totp-as-base-dependencies.md) | accepted | accepted | Note: ADR-38 §3 made field encryption always on |
+| [ADR-39](../../adr/039-measurable-critic-deterministic-judge.md) | proposed | accepted (2026-11-10) | Plans 1–6 of the harness programme archived; 7–8 are follow-ups |
 
 The other 32 ADRs were read for status only: ADR-2 was already `superseded`
 by ADR-38 with links both ways; the rest stand. `docs/architecture.md`'s
@@ -155,3 +156,37 @@ None.
   markdown gate and passes. `.ai/` is outside its scan, so its links were
   checked by hand.
 
+
+## Implementation
+
+Landed on 2026-12-09 (PR #471).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `b751632c` | Dawid Adamski | 2026-12-09 | Merge pull request #471 from DawidAdamski/plan/v011-review-cleanup |
+
+**Files changed:**
+- .ai/mvp.md
+- .ai/prd.md
+- .claude/agents/security-auditor.md
+- .cursor/rules/kaleta.mdc
+- .github/dependabot.yml
+- .github/workflows/docker.yml
+- AGENTS.md
+- docs/adr/001-nicegui-as-ui-framework.md
+- docs/adr/003-mvc-service-layer-separation.md
+- docs/adr/008-prophet-for-financial-forecasting.md
+- docs/adr/032-retire-the-controller-layer-views-call-services-directly.md
+- docs/adr/035-hosted-multi-tenancy-and-user-held-encryption.md
+- docs/adr/036-local-column-encryption-and-totp-as-base-dependencies.md
+- docs/adr/039-measurable-critic-deterministic-judge.md
+- docs/architecture.md
+- docs/plans/v011-review-cleanup.md
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
