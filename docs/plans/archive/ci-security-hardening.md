@@ -3,8 +3,9 @@ plan_id: ci-security-hardening
 title: CI security hardening — review token, workflow injection, secret scanning
 area: ci
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#q4-2026-open-source-launch
+status: archived
+archived_at: 2026-12-09
+roadmap_ref: ../../roadmap.md#q4-2026-open-source-launch
 ---
 
 # CI security hardening — review token, workflow injection, secret scanning
@@ -185,3 +186,27 @@ None left; resolved ones are below.
   comment; noted in `docs/plans/chores.md`, not fixed here.
 
 ## Implementation (filled by plan-archiver)
+
+## Implementation
+
+Landed on 2026-12-09 (PR #469).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `42e0f4fa` | Dawid Adamski | 2026-12-09 | Merge pull request #469 from DawidAdamski/plan/ci-security-hardening |
+
+**Files changed:**
+- .github/workflows/ci.yml
+- .github/workflows/docker.yml
+- .github/workflows/plan-archive.yml
+- .github/workflows/pr-review.yml
+- .gitleaks.toml
+- .pre-commit-config.yaml
+- docs/plans/chores.md
+- docs/plans/ci-security-hardening.md
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
