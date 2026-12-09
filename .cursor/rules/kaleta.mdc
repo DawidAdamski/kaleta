@@ -1,8 +1,7 @@
 ---
-description: Zasady projektu kaleta
+description: Kaleta project contract
 alwaysApply: true
 ---
-- Odpowiadaj po polsku; kod, nazwy i commity po angielsku.
-- Po zmianie w src/ aktualizuj lub dodaj testy w tests/.
-- Nie modyfikuj istniejących migracji w alembic/versions — twórz nowe.
-- Nie wykonuj git commit ani git push bez wyraźnej prośby.
+The single source of truth for this repository's rules is `AGENTS.md` at the
+repository root (Cursor loads it as well). Read and follow it; do not keep a
+second rule set here. Add or change rules in `AGENTS.md`.

@@ -1,7 +1,7 @@
 ---
 adr_id: "039"
 title: "Separation of Powers in the Coding Loop: Measurable Critic, Deterministic Judge, Owner-Signed Profile"
-status: proposed
+status: accepted
 ---
 
 # ADR-39: Separation of Powers in the Coding Loop — Measurable Critic, Deterministic Judge, Owner-Signed Profile
@@ -105,3 +105,12 @@ status: proposed
   `judge-profile-and-autonomy`, `critic-calibration-set`,
   `fidelity-independent-critic`, `review-canary`. See the
   [plans index](../plans/README.md).
+
+> **Accepted** 2026-11-10, when plans 1–6 were archived:
+> [`harness-maintainer-mode`](../plans/archive/harness-maintainer-mode.md),
+> [`gate-audit-log`](../plans/archive/gate-audit-log.md),
+> [`critic-narrow-questions`](../plans/archive/critic-narrow-questions.md),
+> [`judge-profile-and-autonomy`](../plans/archive/judge-profile-and-autonomy.md),
+> [`critic-calibration-set`](../plans/archive/critic-calibration-set.md),
+> [`fidelity-independent-critic`](../plans/archive/fidelity-independent-critic.md).
+> [`review-canary`](../plans/review-canary.md) is a follow-up still in draft.

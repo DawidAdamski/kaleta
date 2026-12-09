@@ -60,3 +60,8 @@ status: accepted
   nothing writes `\x00`, so there is no such backup to restore, and guessing
   now at what the off switch should permit would widen the write path for a
   caller that does not exist yet.
+
+> **Amended** by [ADR-38](038-postgresql-only-one-tenancy-layout.md) §3: field
+> encryption (the key hierarchy of
+> [ADR-35](035-hosted-multi-tenancy-and-user-held-encryption.md)) is always
+> on; the `KALETA_SECRET_KEY`-derived key here still protects the TOTP secret.

@@ -33,3 +33,27 @@ Power users who actively manage their household budget, have a high volume of tr
 3. **As a user**, I want to upload a CSV file with my account history, so I can mass-update my spending records.
 4. **As a user**, I want to easily link an outflow from Account A with an inflow to Account B as an "Internal Transfer", so the system doesn't count it as an expense or income.
 5. **As a user**, I want to see a clear bar/line chart showing my spending against the planned budget, so I can quickly assess if I need to cut back.
+
+## 7. What the product has today (beyond this PRD)
+
+This PRD describes the MVP of March 2026; the problem and the audience above
+still stand. Since then the product has grown in ways the PRD does not
+mention:
+
+- **Two ways to run it.** Self-hosted on one machine (a homelab, a VPS) or
+  the instance the maintainer hosts. Both are the same web application on
+  PostgreSQL ([ADR-38](../docs/adr/038-postgresql-only-one-tenancy-layout.md)),
+  installable on phones and computers as a PWA.
+- **A family, not a single user.** An account is a household of up to ten
+  members (configurable), each with their own login, second factor and role
+  (owner or member), sharing one ledger; who added what is recorded.
+- **Encryption the operator cannot read.** Every member has a data passphrase
+  and a recovery code; free-text columns (names, descriptions, notes, payees)
+  are encrypted with keys the operator does not hold, while amounts and dates
+  stay readable for reporting. See [privacy.md](../docs/privacy.md) and
+  [ADR-35](../docs/adr/035-hosted-multi-tenancy-and-user-held-encryption.md).
+- **A REST API** (token-authenticated) next to the UI, covering import, transactions,
+  budgets, planned items and reports.
+
+The current direction is in the [roadmap](../docs/roadmap.md); the product
+deep-dives are in [`docs/product/`](../docs/product/index.md).
