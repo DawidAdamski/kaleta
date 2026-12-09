@@ -52,12 +52,13 @@ Not in scope:
 - `uv run python scripts/check_doc_links.py`
 - `./scripts/verify.sh`
 - `test -z "$(grep -n 'q3-views-refactor' AGENTS.md)"`
-- `test "$(ls .claude/agents/*.md | wc -l | tr -d ' ')" = "$(grep -cE '^\| `[a-z-]+` \|' AGENTS.md)"`
+- `test "$(ls .claude/agents/*.md | wc -l | tr -d ' ')" = "$(grep -cE '^\| `[a-z0-9-]+` \|' AGENTS.md)"`
 - `test -z "$(grep -n 'Bandit static analysis' AGENTS.md)"`
 - `grep -q "AGENTS.md" .cursor/rules/kaleta.mdc`
 - `test -z "$(grep -lE '^status: proposed' docs/adr/*.md)"`
 - `grep -q "^status: superseded" docs/adr/003-mvc-service-layer-separation.md`
-- `grep -q "Supersedes \[ADR-3\]" docs/adr/032-retire-the-controller-layer-views-call-services-directly.md`
+- `grep -q "Supersedes\*\* \[ADR-3\]" docs/adr/032-retire-the-controller-layer-views-call-services-directly.md`
+- `grep -q "alter a decision recorded in an existing ADR" docs/review-checklist.md`
 - `grep -q "historical" .ai/mvp.md`
 - `grep -q "sbom:" .github/workflows/docker.yml`
 - `grep -q 'package-ecosystem: "docker"' .github/dependabot.yml`
@@ -99,11 +100,11 @@ index is updated to match, and ADR-39, missing from it, is added.
 
 ## Touchpoints
 
-- `AGENTS.md`, `.cursor/rules/kaleta.mdc`, `.claude/agents/security-auditor.md`
-- `docs/adr/001`, `003`, `008`, `032`, `035`, `036`, `039`; `docs/architecture.md`
-- `docs/review-checklist.md` (harness-protected: maintainer change)
-- `.ai/mvp.md`, `.ai/prd.md`
-- `.github/workflows/docker.yml`, `.github/dependabot.yml`
+- Contract: `AGENTS.md`, `.cursor/rules/kaleta.mdc`, `.claude/agents/security-auditor.md`
+- ADRs: `docs/adr/` 001, 003, 008, 032, 035, 036, 039, and `docs/architecture.md`
+- Checklist: `docs/review-checklist.md` (harness-protected: maintainer change)
+- Product: `.ai/mvp.md`, `.ai/prd.md`
+- Release: `.github/workflows/docker.yml`, `.github/dependabot.yml`
 
 No `src/`, no views, no BDD scenario: nothing user-facing changes.
 
@@ -112,4 +113,45 @@ No `src/`, no views, no BDD scenario: nothing user-facing changes.
 None.
 
 ## Implementation notes
+
+- **`docs/review-checklist.md` is harness-protected** (`docs/harness/protected-paths.txt`,
+  "legislation"). The Edit guard refused the change, as it should; the new
+  ADR item is left as a patch for the maintainer to apply in maintainer mode,
+  in its own commit on this branch. The agent did not route around the guard.
+- **Dropped from the Cursor rule:** "never commit or push without being
+  asked". It contradicts goal mode and `plan_runner.sh`, which commit by
+  design; when to commit is the user's call in each session, not a repo rule.
+  "Reply in Polish" became "the user's language" in AGENTS.md.
+- **`CLAUDE.md`** already imports `AGENTS.md` and holds nothing else; left as is.
+- **ADR status format** follows ADR-2: frontmatter `status:` plus a quoted
+  note at the end (`Superseded by`, `Supersedes`, `Amended by`, `Accepted`).
+  ADR-1 and ADR-36 keep `accepted`: ADR-38 changed one consequence of each,
+  not the decision.
+- **Acceptance dates** are the archive dates of the last implementing plan:
+  ADR-35 → `hosted-household-sharing` (2026-10-12); ADR-39 →
+  `critic-calibration-set` (2026-11-10). `review-canary` and
+  `critic-calibration-coverage` are follow-ups, not preconditions.
+- **ADR-8**: the extra and fallback came from
+  `q3-forecast-optional-prophet`; the container image installs
+  `--extra forecast` (Containerfile). The draft plan `ship-prophet-in-image`
+  may now be partly done; not touched here.
+- **`.ai/` is in `.gitignore` but both files are tracked**; `git add` needs
+  the file paths.
+- **Attestations vs `load`.** The docker exporter (`load: true`) cannot
+  carry attestations, so the PR build loads without them and the pushed
+  build attests. The default provenance of `build-push-action` would already
+  be `mode=max` on a public repo; it is set explicitly so a visibility change
+  does not quietly downgrade it.
+- **Trivy on PRs** reuses `scan_trivy.sh image` (pinned 0.76.0, saves the
+  local image to a tarball for the containerised scanner) with
+  `continue-on-error: true`: a finding shows as a failed step on a green job.
+- **Dependabot `docker`** matches `Containerfile` and `Containerfile.full`
+  (its file fetcher accepts any name containing `containerfile`).
+- **Cosign signing: not now, on purpose.** It needs a choice between a key
+  and keyless (OIDC) identity, a verify command documented for self-hosters,
+  and a decision on which registry is the signed source. Revisit with the
+  public-launch release work.
+- **No markdown linter exists** in the repo; `check_doc_links.py` is the
+  markdown gate and passes. `.ai/` is outside its scan, so its links were
+  checked by hand.
 
