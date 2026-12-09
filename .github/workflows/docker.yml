@@ -42,7 +42,7 @@ jobs:
         # Fail loudly rather than let the image silently fall back to 0.0.0.
         run: |
           v="$(uvx --with hatch-vcs hatch version 2>/dev/null)"
-          test -n "$v" && echo "$v" | grep -qE '^[0-9]'
+          test -n "$v" && grep -qE '^[0-9]' <<<"$v"
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Log in to GitHub Container Registry
