@@ -15,20 +15,32 @@ jobs:
       !github.event.pull_request.draft &&
       !contains(github.event.pull_request.labels.*.name, 'no-ai-review')
     runs-on: ubuntu-latest
+    # Least privilege (docs/plans/ci-security-hardening.md): the job reads the
+    # tree and posts one review. No `issues: write` (it comments on nothing but
+    # the PR, which `pull-requests: write` covers) and no `id-token: write`
+    # (the action gets the job token below instead of minting a Claude GitHub
+    # App token over OIDC).
     permissions:
       contents: read
       pull-requests: write
-      issues: write
-      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          # Keep the checkout's token out of .git/config, which the model can
+          # read. The review only runs local `git diff` / `git log` on the
+          # full clone; it never fetches or pushes.
+          persist-credentials: false
 
       - name: Claude review against plan + checklist
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The action writes the GitHub token it uses into the origin URL in
+          # .git/config, whatever the checkout did. Hand it the job token so
+          # what lands there is capped by `permissions:` above and dies with
+          # the job, instead of a GitHub App installation token.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             You are the code reviewer for this repository. You did NOT
             write this code — review it adversarially but fairly.

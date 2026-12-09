@@ -36,6 +36,13 @@ jobs:
         id: archive
         run: |
           plan_id="${PLAN_ID#plan/}"
+          # The id comes from the branch name, i.e. from the PR author. Accept
+          # only the plan-id alphabet before it reaches a path, a ref or a
+          # step output.
+          if [[ ! "$plan_id" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::error::branch suffix is not a plan id: refusing to archive"
+            exit 1
+          fi
           echo "plan_id=$plan_id" >> "$GITHUB_OUTPUT"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -45,8 +52,13 @@ jobs:
 
       - name: Open the docs PR
         if: steps.archive.outputs.changed == 'true'
+        # Through env, never `${{ }}` inside run: the value is derived from the
+        # branch name, and an expression is pasted into the script before the
+        # shell parses it.
+        env:
+          ARCHIVE_PLAN_ID: ${{ steps.archive.outputs.plan_id }}
         run: |
-          plan_id="${{ steps.archive.outputs.plan_id }}"
+          plan_id="$ARCHIVE_PLAN_ID"
           git push -u origin "docs/archive-$plan_id"
           gh pr create --base main --head "docs/archive-$plan_id" \
             --title "docs(plans): archive $plan_id (#$PR_NUMBER)" \
