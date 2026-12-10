@@ -237,3 +237,17 @@ valuations, a net-worth bucket"**.
   were all verified.
 - **The link picker shows each amount in its account's currency.** This was
   found by `i18n-verifier`.
+- **First review round (2026-12-10).** The critic flagged three things,
+  all fixed:
+  - **Q-VIEW-LOGIC:** the page summed totals itself. The sums moved to
+    `InvestmentService.totals_by_currency`, which has unit tests.
+  - **Q-SERVICE-TEST:** the foreign-currency paths of the net-worth bucket
+    had no tests. Two were added, one with a known EUR rate and one with an
+    unknown USD rate. The unused `contribution_ids` was removed.
+  - **Q-KAL-SCENARIO:** two behaviours had no scenario. KAL-INV-006 now
+    covers refusing a transfer that landed on a tracked account, and
+    KAL-INV-007 covers an archived holding leaving net worth. Both are
+    `@automated`.
+  - The cross-family sample could not run, because the local model
+    endpoint (`localhost:8888/v1`) answered 404. The change touches
+    `alembic/*`, so it is high risk, and the profile requires that sample.
