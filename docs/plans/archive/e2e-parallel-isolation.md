@@ -193,6 +193,6 @@ Landed on 2026-12-10 (PR #325).
 |---|---|
 | _(skipped: --fast, validated by PR CI)_ | – |
 
-**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
+**Notes:** Touchpoints verified by hand: the merge commit changes the files the plan lists (they are inline, which the archive script does not parse).
 
 **Notes:** Static criteria re-run by hand at archive time (2026-12-10) and pass, except `grep -q 'pick_free_port' tests/e2e/seed_helpers.py`: seed_helpers.py never named the function; it imports E2E_PORT, which tests/e2e/_ports.py sets from pick_free_port(), so the intent (no hardcoded port) holds. The e2e and parallel-run proofs are the ones recorded in Implementation notes at merge time.
