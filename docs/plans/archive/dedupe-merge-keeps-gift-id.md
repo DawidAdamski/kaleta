@@ -3,8 +3,9 @@ plan_id: dedupe-merge-keeps-gift-id
 title: Duplicate-merge carries gift_id to the keeper
 area: housekeeping (dedupe)
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#cross-cutting-principles
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md#cross-cutting-principles
 ---
 
 # Duplicate-merge carries gift_id to the keeper
@@ -57,3 +58,28 @@ Closes the gap flagged by the Wave-10 dedupe lane: the earlier
 only those two; `gift_id` is structurally the same kind of link and is now
 carried identically — keeper wins, else the lowest-id duplicate, and the
 deletes flush before the keeper UPDATE (shared with the existing carry).
+
+## Implementation
+
+Landed on 2026-12-10 (PR #352).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `ccc5ac19` | Dawid Adamski | 2026-10-23 | Merge pull request #352 from DawidAdamski/fix/dedupe-merge-keeps-gift-id |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/chores.md
+- docs/plans/dedupe-merge-keeps-gift-id.md
+- src/kaleta/services/dedupe_service.py
+- tests/integration/test_dedupe_merge_links.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run pytest tests/integration/test_dedupe_merge_links.py -n 2 -m "not slow"` | 0 |
+| `grep -c "KAL-DUP-003" docs/bdd.md | grep -qE '^[1-9]'` | 0 |
+| `uv run python scripts/spec_coverage.py` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run lint-imports` | 0 |
