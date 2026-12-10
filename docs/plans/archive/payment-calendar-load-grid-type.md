@@ -3,8 +3,9 @@ plan_id: payment-calendar-load-grid-type
 title: Name the _load_grid projection type instead of Any
 area: payment-calendar
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md
 ---
 
 # Name the _load_grid projection type instead of Any
@@ -55,3 +56,26 @@ None.
   (`src/kaleta/schemas/wizard_projections.py:50`); it has the
   `subscription_charges: list[SubscriptionCharge]` attribute the call site at
   `payment_calendar.py` reads, so mypy stays green with no loosening.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #351).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `4ca30c15` | Dawid Adamski | 2026-10-23 | Merge pull request #351 from DawidAdamski/fix/payment-calendar-load-grid-type |
+
+**Files changed:**
+- docs/plans/chores.md
+- docs/plans/payment-calendar-load-grid-type.md
+- src/kaleta/views/payment_calendar.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run ruff check .` | 0 |
+| `uv run ruff format --check .` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run lint-imports` | 0 |
+| `uv run python scripts/spec_coverage.py` | 0 |
