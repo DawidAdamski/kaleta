@@ -120,4 +120,4 @@ Landed on 2026-12-10 (PR #335).
 | Command | Exit |
 |---|---|
 
-**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
+**Notes:** Touchpoints verified by hand: the merge commit changes every file the plan lists (the archive script only parses backtick-wrapped touchpoints, which this plan does not use).
