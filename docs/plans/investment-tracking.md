@@ -271,3 +271,14 @@ valuations, a net-worth bucket"**.
 - **Third review round.** One sample asked for a scenario on deleting a
   holding. KAL-INV-009 was added and is `@automated`, covered by
   `test_deleting_a_holding_keeps_the_ledger_row`.
+- **Why `# type: ignore[assignment]` sits at `models/holding.py:110`.**
+  Attaching the column property assigns a `ColumnProperty` to the attribute
+  that `Transaction` declares as `bool` under `TYPE_CHECKING`. SQLAlchemy
+  turns it into an instrumented `bool` at mapping time, but mypy sees a type
+  mismatch. The type stays real: readers get `bool`, not `Any`. The ignore
+  is scoped to that single error code (rule 10).
+- **Cross-family sample.** Run with the owner's Unsloth Studio key from the
+  keychain (`sekret exec KALETA_CROSS_REVIEW_API_KEY=unsloth/api`) and
+  `KALETA_CROSS_REVIEW_MODEL=unsloth/Qwen4-35B-A3B-GGUF`, as the owner asked
+  on 2026-12-10. All three samples came back clean. This setup has its own
+  critic hash (`4dbb0c4ed81b5f0f`), which is not calibrated yet.
