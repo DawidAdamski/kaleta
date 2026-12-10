@@ -5,7 +5,7 @@ import datetime
 from decimal import Decimal
 from typing import Annotated, Any, cast
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from kaleta.models.transaction import TransactionType, TransferDirection
 
@@ -146,6 +146,8 @@ class TransactionResponse(TransactionBase):
     id: int
     payee_name: str | None = None
     splits: list[TransactionSplitResponse] = Field(default_factory=list)
+    #: A holding purchase names this row as the money that paid for it (KAL-INV-004).
+    investment_contribution: Annotated[bool, BeforeValidator(lambda v: bool(v))] = False
     created_at: datetime.datetime
     updated_at: datetime.datetime
 

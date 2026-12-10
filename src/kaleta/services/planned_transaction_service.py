@@ -464,6 +464,8 @@ class PlannedTransactionService:
                     "split_count": 0,
                     "split_tooltip": "",
                     "type": occ.type.value,
+                    # Nothing has been paid yet, so it cannot pay for a purchase.
+                    "investment_contribution": False,
                     "amount": TransactionService.format_signed_amount(occ.amount, occ.type),
                     "amount_value": str(TransactionService.signed_amount(occ.amount, occ.type)),
                     "tags": "",

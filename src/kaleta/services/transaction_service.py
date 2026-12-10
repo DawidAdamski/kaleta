@@ -1349,6 +1349,9 @@ class TransactionService:
             "split_count": split_count,
             "split_tooltip": split_tooltip,
             "type": transaction.type.value,
+            # Paid for a holding purchase (KAL-INV-004); the ledger shows a chip.
+            # Unloaded on a transient row, hence the bool().
+            "investment_contribution": bool(transaction.investment_contribution),
             "amount": TransactionService.format_signed_amount(
                 transaction.amount, transaction.type, transaction.transfer_direction
             ),

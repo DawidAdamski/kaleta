@@ -13,13 +13,14 @@ import datetime
 import enum
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, ForeignKey, Numeric, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, ForeignKey, Numeric, String, UniqueConstraint, exists
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from kaleta.db.base import Base
 from kaleta.db.types import EncryptedText
 from kaleta.models.mixins import TimestampMixin, UserOwnedMixin
+from kaleta.models.transaction import Transaction
 
 
 class InstrumentKind(enum.StrEnum):
@@ -100,3 +101,12 @@ class HoldingValuation(TimestampMixin, Base):
     unit_price: Mapped[Decimal] = mapped_column(Numeric(precision=18, scale=6), nullable=False)
 
     holding: Mapped[Holding] = relationship(back_populates="valuations")
+
+
+# "This row paid for a purchase" (KAL-INV-004), readable on every loaded
+# transaction — the ledger's chip and the API's ``investment_contribution`` —
+# without a column of its own: the link lives on the purchase. Attached here,
+# not in ``transaction.py``, because that module must not import this one.
+Transaction.investment_contribution = column_property(  # type: ignore[assignment]
+    exists().where(HoldingPurchase.transaction_id == Transaction.id)
+)

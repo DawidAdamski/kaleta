@@ -2,6 +2,7 @@
 import enum
 from datetime import date
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
@@ -108,6 +109,12 @@ class Transaction(TimestampMixin, UserOwnedMixin, Base):
     )
     is_internal_transfer: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_split: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    if TYPE_CHECKING:
+        #: True when a holding purchase names this row as the money that paid
+        #: for it (KAL-INV-004). A column property attached by
+        #: ``kaleta.models.holding``, which this module must not import.
+        investment_contribution: bool
 
     account: Mapped["Account"] = relationship(  # type: ignore[name-defined]  # noqa: F821
         "Account", back_populates="transactions"
