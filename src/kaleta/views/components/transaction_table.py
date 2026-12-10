@@ -262,6 +262,7 @@ def _body_slot(
     group_net_label: str,
     planned_label: str,
     planned_tooltip: str,
+    contribution_label: str = "",
     added_by: bool = False,
 ) -> str:
     added_by_cell = (
@@ -337,6 +338,10 @@ def _body_slot(
         "<q-tooltip v-if=\"props.row.category && props.row.category !== '—'\">"
         "{{ props.row.category }}</q-tooltip>"
         "</span>"
+        # The row paid for a holding purchase (KAL-INV-004). Said in words
+        # beside the category, not as one: a contribution is not spending.
+        '<span v-if="props.row.investment_contribution" class="k-contribution-chip"'
+        f' data-testid="contribution-chip">{contribution_label}</span>'
         "</div>"
         "</q-td>"
         '<q-td key="type" :props="props" class="k-muted text-[12px]">'
@@ -408,6 +413,7 @@ def render_transaction_table(
             group_net_label=t("transactions.group_net"),
             planned_label=t("transactions.planned_chip"),
             planned_tooltip=t("transactions.planned_row_tooltip"),
+            contribution_label=t("transactions.investment_contribution"),
             added_by=added_by,
         ),
     )

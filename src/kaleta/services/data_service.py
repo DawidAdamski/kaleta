@@ -35,6 +35,7 @@ from kaleta.models.credit import CreditCardProfile, LoanProfile
 from kaleta.models.currency_rate import CurrencyRate
 from kaleta.models.dismissed_candidate import DismissedCandidate
 from kaleta.models.gift import GiftCell, GiftOccasion, GiftPerson
+from kaleta.models.holding import Holding, HoldingPurchase, HoldingValuation
 from kaleta.models.institution import Institution
 from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.payee import Payee
@@ -53,6 +54,10 @@ from kaleta.seeders import SeedOutcome, seed_all, seed_features, seed_status
 #: off. Users, API tokens and bug reports are deliberately absent: wiping the
 #: ledger must not take the login with it.
 _CLEARED_MODELS = (
+    # A purchase points at the transaction that paid for it, so it goes first.
+    HoldingValuation,
+    HoldingPurchase,
+    Holding,
     TransactionSplit,
     Transaction,
     Budget,

@@ -19,6 +19,7 @@ from kaleta.models.budget import Budget
 from kaleta.models.category import Category
 from kaleta.models.credit import CreditCardProfile
 from kaleta.models.gift import GiftCell
+from kaleta.models.holding import Holding
 from kaleta.models.institution import Institution
 from kaleta.models.payee import Payee
 from kaleta.models.personal_loan import PersonalLoan
@@ -42,6 +43,7 @@ _MODEL_FOR = {
     "taxonomy": Category,
     "accounts": Account,
     "assets": Asset,
+    "investments": Holding,
     "transactions": Transaction,
     "budgets": Budget,
     "planned": PlannedTransaction,

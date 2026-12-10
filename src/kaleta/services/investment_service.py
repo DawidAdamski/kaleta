@@ -19,6 +19,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.util import identity_key
 
 from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.holding import Holding, HoldingPurchase, HoldingValuation
@@ -103,8 +104,12 @@ class InvestmentService:
     # ── holdings ──────────────────────────────────────────────────────────
 
     async def list(self, *, include_archived: bool = True) -> builtins.list[Holding]:
-        stmt = select(Holding).options(
-            selectinload(Holding.purchases), selectinload(Holding.valuations)
+        stmt = (
+            select(Holding)
+            .options(selectinload(Holding.purchases), selectinload(Holding.valuations))
+            # A purchase or price added in this session must show up on a
+            # holding the session already holds.
+            .execution_options(populate_existing=True)
         )
         if not include_archived:
             stmt = stmt.where(Holding.archived.is_(False))
@@ -151,8 +156,10 @@ class InvestmentService:
 
     async def delete(self, holding_id: int) -> None:
         holding = await self.get(holding_id)
+        paid_by = [p.transaction_id for p in holding.purchases]
         await self.session.delete(holding)
         await self.session.commit()
+        self._forget_contribution_flags(paid_by)
 
     # ── purchases ─────────────────────────────────────────────────────────
 
@@ -185,8 +192,10 @@ class InvestmentService:
 
     async def delete_purchase(self, purchase_id: int) -> None:
         purchase = await self.get_purchase(purchase_id)
+        paid_by = purchase.transaction_id
         await self.session.delete(purchase)
         await self.session.commit()
+        self._forget_contribution_flags([paid_by])
 
     # ── valuations ────────────────────────────────────────────────────────
 
@@ -257,17 +266,35 @@ class InvestmentService:
                 "That transaction already pays for another purchase.",
                 message_key="errors.investment.transaction_pays_another",
             )
+        previous = purchase.transaction_id
         purchase.transaction_id = transaction_id
         await self.session.commit()
         await self.session.refresh(purchase)
+        self._forget_contribution_flags([previous, transaction_id])
         return purchase
 
     async def unlink_contribution(self, purchase_id: int) -> HoldingPurchase:
         purchase = await self.get_purchase(purchase_id)
+        previous = purchase.transaction_id
         purchase.transaction_id = None
         await self.session.commit()
         await self.session.refresh(purchase)
+        self._forget_contribution_flags([previous])
         return purchase
+
+    def _forget_contribution_flags(self, transaction_ids: Iterable[int | None]) -> None:
+        """Make rows this session already holds re-read ``investment_contribution``.
+
+        The flag is a column property loaded with the row; a link made or
+        broken here would otherwise go unseen by a later read in the same
+        session (the ledger's chip, an API response).
+        """
+        for tid in transaction_ids:
+            if tid is None:
+                continue
+            tx = self.session.identity_map.get(identity_key(Transaction, tid))
+            if tx is not None:
+                self.session.expire(tx, ["investment_contribution"])
 
     async def contribution_candidates(self, limit: int = 50) -> builtins.list[Transaction]:
         """Recent outflows no purchase points at yet — the link picker's choices."""

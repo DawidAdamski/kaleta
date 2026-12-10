@@ -17,6 +17,8 @@ class NetWorthSnapshotResponse(BaseModel):
     total_assets: Decimal
     total_liabilities: Decimal
     net_worth: Decimal
+    #: Holdings' value in the default currency, already inside ``total_assets`` (ADR-40).
+    total_investments: Decimal = Decimal("0")
     default_currency: str
     prev_month_net_worth: Decimal | None = None
     has_unknown_rates: bool = False

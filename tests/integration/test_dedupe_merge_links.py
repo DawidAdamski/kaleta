@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.models.account import AccountType
 from kaleta.models.gift import GiftCell, GiftOccasion, GiftPerson
+from kaleta.models.holding import Holding, HoldingPurchase, InstrumentKind
 from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.planned_transaction import PlannedTransaction, RecurrenceFrequency
 from kaleta.models.reserve_fund import ReserveFund, ReserveFundKind
@@ -225,3 +226,54 @@ class TestMergeKeepsGiftLink:
         refreshed = await session.get(Transaction, keeper_id)
         assert refreshed is not None
         assert refreshed.gift_id == gift_id
+
+
+class TestMergeKeepsContributionLink:
+    """A duplicate that paid for a holding purchase hands the link to the keeper."""
+
+    async def _purchase(self, session: AsyncSession, transaction_id: int | None) -> int:
+        holding = Holding(name="Fundusz akcji", kind=InstrumentKind.FUND, currency="PLN")
+        session.add(holding)
+        await session.flush()
+        purchase = HoldingPurchase(
+            holding_id=holding.id,
+            purchased_on=DATE,
+            units=Decimal("1"),
+            unit_price=Decimal("50.00"),
+            transaction_id=transaction_id,
+        )
+        session.add(purchase)
+        await session.commit()
+        return purchase.id
+
+    async def test_keeper_inherits_contribution_link(self, session: AsyncSession):
+        acc = await _account(session)
+        keeper = await _tx(session, account_id=acc)
+        dupe = await _tx(session, account_id=acc)
+        keeper_id, dupe_id = keeper.id, dupe.id
+        purchase_id = await self._purchase(session, dupe_id)
+
+        await DedupeService(session).merge_transactions(keeper_id=keeper_id, other_ids=[dupe_id])
+
+        session.expire_all()
+        purchase = await session.get(HoldingPurchase, purchase_id)
+        assert purchase is not None
+        assert purchase.transaction_id == keeper_id
+
+    async def test_keeper_own_contribution_link_wins(self, session: AsyncSession):
+        acc = await _account(session)
+        keeper = await _tx(session, account_id=acc)
+        dupe = await _tx(session, account_id=acc)
+        keeper_id, dupe_id = keeper.id, dupe.id
+        keeper_purchase = await self._purchase(session, keeper_id)
+        dupe_purchase = await self._purchase(session, dupe_id)
+
+        await DedupeService(session).merge_transactions(keeper_id=keeper_id, other_ids=[dupe_id])
+
+        session.expire_all()
+        kept = await session.get(HoldingPurchase, keeper_purchase)
+        orphaned = await session.get(HoldingPurchase, dupe_purchase)
+        assert kept is not None
+        assert kept.transaction_id == keeper_id
+        assert orphaned is not None
+        assert orphaned.transaction_id is None
