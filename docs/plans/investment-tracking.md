@@ -3,7 +3,7 @@ plan_id: investment-tracking
 title: Investment tracking — holdings, valuations and contributions in net worth
 area: net-worth
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md
 issue: 15
 ---
@@ -20,7 +20,7 @@ cost, what one unit is worth now. Their value is counted in net worth as an
 investments bucket, and the money that paid for a purchase can be linked to
 the ledger row it left on (GitHub issue #15, KAL-INV-001..004).
 
-## Decisions (defaults, to confirm in review)
+## Decisions (confirmed by the owner, 2026-12-10)
 
 1. **Prices are entered by hand.** There is no market-data feed. A
    valuation is a unit price on a date. A feed is a later plan, see Not in
