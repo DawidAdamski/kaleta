@@ -3385,6 +3385,13 @@ Feature: Investment Tracking
     Then that payment no longer reads as an investment contribution
     When I delete the added purchase
     Then the holding keeps only its first purchase
+
+  KAL-INV-009 @automated
+  Scenario: Deleting a holding keeps the ledger
+    Given a holding whose purchase was paid by a 420.00 expense
+    When I delete the holding
+    Then the holding, its purchases and its prices are gone
+      And the 420.00 expense is still in the ledger, no longer marked as a contribution
 ```
 
 ## Feature: AI Insights

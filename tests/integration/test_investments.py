@@ -282,6 +282,7 @@ async def test_one_row_pays_for_one_purchase(session: AsyncSession) -> None:
 
 @pytest.mark.asyncio
 async def test_deleting_a_holding_keeps_the_ledger_row(session: AsyncSession) -> None:
+    """Covers: KAL-INV-009"""
     account_id = await _account(session, "Konto", "5000.00")
     expense = await TransactionService(session).create(
         TransactionCreate(

@@ -268,3 +268,6 @@ valuations, a net-worth bucket"**.
   `KALETA_CROSS_REVIEW_API_KEY` (or `KALETA_CROSS_REVIEW=0`) in the shell
   that runs the gate. That is owner configuration, so the agent did not set
   it.
+- **Third review round.** One sample asked for a scenario on deleting a
+  holding. KAL-INV-009 was added and is `@automated`, covered by
+  `test_deleting_a_holding_keeps_the_ledger_row`.
