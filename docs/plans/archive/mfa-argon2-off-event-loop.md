@@ -3,8 +3,9 @@ plan_id: mfa-argon2-off-event-loop
 title: Move MfaService argon2 work off the event loop
 area: auth
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md
 ---
 
 # Move MfaService argon2 work off the event loop
@@ -60,3 +61,26 @@ Does **not** cover:
 - `_login_password_matches` (the one password verify in `disable()`) is left
   on the loop because the argon2 call sits inside `LocalIdentityService`,
   which is out of scope here.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #329).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `3cc67c0b` | Dawid Adamski | 2026-10-21 | Merge pull request #329 from DawidAdamski/perf/mfa-argon2-off-event-loop |
+
+**Files changed:**
+- docs/plans/mfa-argon2-off-event-loop.md
+- src/kaleta/services/mfa_service.py
+- tests/unit/services/test_mfa_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run pytest tests/unit/services/test_mfa_service.py -q` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run ruff check src/kaleta/services/mfa_service.py && uv run ruff format --check src/kaleta/services/mfa_service.py` | 0 |
+| `uv run lint-imports` | 0 |
+| `grep -q "asyncio.to_thread" src/kaleta/services/mfa_service.py` | 0 |
