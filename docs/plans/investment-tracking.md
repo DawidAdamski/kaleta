@@ -1,0 +1,189 @@
+---
+plan_id: investment-tracking
+title: Investment tracking — holdings, valuations and contributions in net worth
+area: net-worth
+effort: large
+status: draft
+roadmap_ref: ../roadmap.md
+issue: 15
+---
+
+# Investment tracking — holdings, valuations and contributions in net worth
+
+## Intent
+
+Net worth today counts accounts and physical assets (`Asset`). Money in ETFs,
+stocks, funds or bonds has nowhere to live: a user either leaves it out, so
+net worth reads too low, or fakes it as an account and loses units, cost and
+gain. This plan adds **holdings**: what was bought, how many units, at what
+cost, what one unit is worth now. Their value is counted in net worth as an
+investments bucket, and the money that paid for a purchase can be linked to
+the ledger row it left on (GitHub issue #15, KAL-INV-001..004).
+
+## Decisions (defaults, to confirm in review)
+
+1. **Prices are entered by hand.** There is no market-data feed. A
+   valuation is a unit price on a date. A feed is a later plan, see Not in
+   scope.
+2. **A holding has purchases (lots).** Cost basis is the sum of
+   `units × unit_price` over its purchases, and units held is the sum of
+   their units. KAL-INV-001's "10 units at 420.00" is one purchase.
+3. **Valuations are kept as history**, not overwritten. The current value
+   is units held × the latest valuation, or the last purchase price when
+   there is no valuation yet. That history lets the monthly net-worth line
+   price a holding at each month end, so investments do not appear as a
+   jump in `delta_30d` / `delta_ytd`.
+4. **A contribution links one purchase to one outflow row.** The row is an
+   expense, or an outgoing transfer leg whose money did not land on another
+   tracked account. If the money landed on a tracked account (a brokerage
+   cash account kept in Kaleta), linking to the transfer would count the
+   same money twice, once as account cash and once as holding value. The
+   service therefore refuses that link with a `ValidationError` and tells
+   the user to link the row that left the brokerage account. KAL-INV-004's
+   transfer goes to a brokerage that is not a Kaleta account.
+5. **"Categorised as an investment contribution" is the link itself.** The
+   linked row shows an "Investment contribution" chip in the ledger, and the
+   API exposes it. No category is assigned: a contribution is not spending,
+   and putting it under an expense category would count it as spending in
+   reports.
+6. **Net worth gets a fourth bucket.** Investments sit next to accounts,
+   physical assets and liabilities, and appear as a fourth segment of the
+   balance-sheet bar. With no holdings the bar is the KAL-INV-005 bar
+   unchanged.
+7. **Currency per holding.** It is converted to the default currency the
+   same way accounts are, and an unknown rate sets `has_unknown_rates`.
+8. **Encryption.** The holding's name, symbol and note are `EncryptedText`.
+   Units, prices and dates are plaintext numbers, as for `Asset`. ADR-35 and
+   `docs/privacy.md` are updated to say so.
+
+These choices get an ADR: **ADR-40 "Investment holdings: lots, manual
+valuations, a net-worth bucket"**.
+
+## Scope
+
+1. **Models** (one new Alembic revision, made by `migration-creator`):
+   - `Holding` (`holdings`):
+     - `name`, encrypted.
+     - `symbol`, encrypted, optional, e.g. "V80A".
+     - `kind`: enum `InstrumentKind`, one of ETF, STOCK, BOND, FUND, OTHER.
+     - `currency`: `String(3)`.
+     - `note`, encrypted.
+     - `archived`.
+   - `HoldingPurchase` (`holding_purchases`):
+     - `holding_id`: FK, `CASCADE`.
+     - `purchased_on`: date.
+     - `units`: `Numeric(20,8)`, > 0.
+     - `unit_price`: `Numeric(18,6)`, ≥ 0.
+     - `transaction_id`: FK `transactions.id`, `SET NULL`, unique, nullable.
+       This is the contribution link.
+   - `HoldingValuation` (`holding_valuations`):
+     - `holding_id`: FK, `CASCADE`.
+     - `valued_on`: date.
+     - `unit_price`: `Numeric(18,6)`.
+     - Unique on (`holding_id`, `valued_on`). A second price on the same day
+       replaces the first.
+2. **`InvestmentService`**, with typed errors from `kaleta.exceptions`:
+   - holdings: create (with a first purchase), get, list, update, archive,
+     delete;
+   - purchases: add, edit, delete;
+   - `set_valuation(holding_id, valued_on, unit_price)`;
+   - `snapshot(as_of)`: per holding, units, cost basis, unit price, value and
+     gain (absolute and %), plus totals;
+   - `link_contribution(purchase_id, transaction_id)` and
+     `unlink_contribution(purchase_id)`, with the checks of Decision 4.
+3. **Net worth.** In `NetWorthService` and its summary:
+   - `total_investments` and an investments breakdown;
+   - `total_assets` and `net_worth` include investments;
+   - the monthly history prices holdings at each month end (Decision 3);
+   - `balance_sheet_split` gains the investments part.
+
+   `NetWorthSnapshotResponse` (`GET /api/v1/net-worth/`) gains
+   `total_investments`.
+4. **API `api/v1/holdings.py`**, behind `require_api_auth` like the other
+   routers, with Pydantic schemas in `schemas/holding.py`:
+   - CRUD for holdings;
+   - `POST /{id}/purchases`;
+   - `POST /{id}/valuations`;
+   - `PUT` / `DELETE /purchases/{pid}/contribution`.
+
+   Transaction responses gain `investment_contribution: bool`.
+5. **Page `/investments`.** Nav entry in "Insight", after Net worth, with the
+   `nav.investments` key.
+   - A table of holdings: name, symbol, units, cost basis, price, value and
+     gain, plus totals.
+   - "Add holding" dialog: name, symbol, kind, currency, first purchase.
+   - Per holding: add a purchase, update the price, link or unlink a
+     purchase's contribution (a transaction picker, like the gift "bought"
+     picker), archive, delete.
+   - The Net worth page shows the investments total and breakdown.
+   - The ledger shows the "Investment contribution" chip on linked rows.
+   - All strings go through `t()` (en/pl), and the page works at phone
+     width.
+6. **Everything else a new model touches:**
+   - `data_service`: the export/import registry and `_CLEARED_MODELS`.
+   - `dedupe_service`: a merged duplicate carries its contribution link to
+     the keeper, as it does `gift_id`.
+   - A seeder (`seed-updater`) with Polish example data: an ETF, a Polish
+     savings bond and one valuation.
+7. **BDD:** KAL-INV-001..004 move to `@automated`, covered by tests that use
+   the scenario literals: 10 × 420.00 = 4200.00; price 450.00 → value
+   4500.00 and gain +300.00; 20000.00 + 4500.00 = 24500.00; a 1000.00
+   transfer.
+
+## Not in scope
+
+- Market-data or price feeds, and scheduled revaluation.
+- Selling units, realised gains, dividends, fees and taxes (Belka). These
+  are a follow-up plan. Until then a sale is modelled by editing or deleting
+  purchases.
+- An `InvestmentAccount` / brokerage `AccountType`, and import of broker
+  statements.
+- Excluding contribution rows from spending and cash-flow reports. Their
+  current treatment stays, and a chore is logged if it reads wrong.
+- Forecasting holdings with Prophet.
+
+## Acceptance criteria
+
+- `uv run pytest tests/unit/services/test_investment_service.py -q`
+- `uv run pytest tests/integration/test_investments.py tests/integration/test_net_worth_split.py -q`
+- `uv run pytest tests/integration/test_investments_api.py -q`
+- `for n in 001 002 003 004; do grep -q "KAL-INV-$n @automated" docs/bdd.md || exit 1; done`
+- `grep -rlE "Covers:.*KAL-INV-00[1-4]" tests/integration tests/e2e | grep -q .`
+- `uv run python scripts/spec_coverage.py`
+- `test -f docs/adr/040-investment-holdings.md`
+- `grep -q "holdings" docs/privacy.md`
+- `KALETA_DEBUG=true uv run alembic heads | grep -c head | grep -qx 1`
+- `./scripts/verify.sh --e2e`
+
+## Touchpoints
+
+- New files:
+  - src/kaleta/models/holding.py
+  - src/kaleta/schemas/holding.py
+  - src/kaleta/services/investment_service.py
+  - src/kaleta/api/v1/holdings.py
+  - src/kaleta/views/investments.py
+  - src/kaleta/seeders/investments.py
+  - one revision under alembic/versions/
+- Changed: src/kaleta/models/__init__.py and src/kaleta/services/__init__.py.
+- src/kaleta/services/net_worth_service.py,
+  src/kaleta/schemas/analysis.py, src/kaleta/api/v1/net_worth.py,
+  src/kaleta/views/net_worth.py
+- src/kaleta/services/data_service.py, src/kaleta/services/dedupe_service.py
+- src/kaleta/views/layout.py (nav), the ledger row view under
+  src/kaleta/views/transactions/, src/kaleta/main.py (routes)
+- src/kaleta/i18n/en.json, src/kaleta/i18n/pl.json (minimal diff)
+- Tests: tests/unit/services/test_investment_service.py,
+  tests/integration/test_investments.py,
+  tests/integration/test_investments_api.py, tests/e2e/test_investments.py
+- docs/bdd.md, docs/adr/040-investment-holdings.md, docs/architecture.md
+  (ADR index), docs/privacy.md
+
+## Open questions
+
+- Is "Insight" the right nav group, or should investments sit with Accounts
+  in Setup? Default: Insight, next to Net worth.
+- Should archived holdings still count in net worth? Default: no. Archive
+  means "I no longer hold this", and its history stays visible on the page.
+
+## Implementation notes
