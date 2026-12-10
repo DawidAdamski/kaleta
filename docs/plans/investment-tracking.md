@@ -251,3 +251,10 @@ valuations, a net-worth bucket"**.
   - The cross-family sample could not run, because the local model
     endpoint (`localhost:8888/v1`) answered 404. The change touches
     `alembic/*`, so it is high risk, and the profile requires that sample.
+- **Cost of the column property, measured.** In one `verify.sh` run,
+  `test_wizard_action_service.py::TestPerformance` (budget 200 ms) failed
+  while the GPU was 97% busy and the fast tier took 97 s instead of 34 s.
+  Five runs each, with and without the property, gave 31–42 ms and
+  26–35 ms. That is a few milliseconds over 1000 transactions, far under
+  the budget, so the failure came from machine load, not the change. The
+  budget was left as it is.
