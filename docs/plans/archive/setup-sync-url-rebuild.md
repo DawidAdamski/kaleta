@@ -1,5 +1,6 @@
 ---
-status: in-progress
+status: archived
+archived_at: 2026-12-10
 issue: (none — chore from docs/plans/chores.md)
 ---
 
@@ -48,3 +49,22 @@ scenario), a unit test at the helper level is the correct coverage.
   `postgresql://` case (psycopg3 under SQLAlchemy 2.1, which Kaleta does not
   install) — consistent with the existing docstring. Non-postgresql URLs are
   returned unchanged, matching the previous behaviour.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #331).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `f693086d` | Dawid Adamski | 2026-10-21 | Merge pull request #331 from DawidAdamski/fix/setup-sync-url-rebuild |
+
+**Files changed:**
+- docs/plans/chores.md
+- docs/plans/setup-sync-url-rebuild.md
+- src/kaleta/services/setup_service.py
+- tests/unit/services/test_setup_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
