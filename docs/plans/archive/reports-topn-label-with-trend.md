@@ -3,8 +3,9 @@ plan_id: reports-topn-label-with-trend
 title: Report builder — the top-N clause tells the truth on a trend report
 area: reports
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#reports
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md#reports
 ---
 
 # Report builder — the top-N clause tells the truth on a trend report
@@ -70,3 +71,34 @@ Not in scope:
 - `top_n_suppressed` ignores the `top_n` value on purpose: even a non-zero
   limit is ignored by the engine on a trend report, so "all periods" is the
   honest reading and the picker must be inert regardless of the current value.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #346).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `0f4baaba` | Dawid Adamski | 2026-10-22 | Merge pull request #346 from DawidAdamski/fix/reports-topn-label-with-trend |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/chores.md
+- docs/plans/reports-topn-label-with-trend.md
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/views/reports/config_zone.py
+- src/kaleta/views/reports/sentence.py
+- src/kaleta/views/theme.py
+- tests/e2e/test_reports_builder.py
+- tests/unit/views/test_reports_sentence.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run pytest tests/unit/views/test_reports_sentence.py -q` | 0 |
+| `uv run ruff check . && uv run ruff format --check .` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run lint-imports` | 0 |
+| `uv run python scripts/spec_coverage.py` | 0 |
+| `grep -q "KAL-RPT-011" docs/bdd.md` | 0 |
