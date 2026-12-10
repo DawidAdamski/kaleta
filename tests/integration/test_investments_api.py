@@ -138,6 +138,11 @@ async def test_income_is_refused_as_a_contribution(api_client: AsyncClient) -> N
 
 @pytest.mark.asyncio
 async def test_purchases_update_archive_and_delete(api_client: AsyncClient) -> None:
+    """Covers: KAL-INV-008
+
+    10 units at 420.00 plus 5 at 400.00 make a cost basis of 6200.00; the
+    added purchase can be corrected and deleted, the holding archived.
+    """
     holding = await _v80a(api_client)
     hid = holding["id"]
 
@@ -154,6 +159,9 @@ async def test_purchases_update_archive_and_delete(api_client: AsyncClient) -> N
     assert resp.status_code == 200
     assert Decimal(resp.json()["units"]) == Decimal("1")
     assert (await api_client.delete(f"/api/v1/holdings/purchases/{pid}")).status_code == 204
+    body = (await api_client.get(f"/api/v1/holdings/{hid}")).json()
+    assert len(body["purchases"]) == 1
+    assert Decimal(body["cost_basis"]) == Decimal("4200.00")
 
     resp = await api_client.patch(f"/api/v1/holdings/{hid}", json={"archived": True})
     assert resp.json()["archived"] is True

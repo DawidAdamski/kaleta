@@ -171,10 +171,11 @@ async def test_an_archived_holding_leaves_net_worth(session: AsyncSession) -> No
 async def test_a_transfer_out_is_linked_as_an_investment_contribution(
     session: AsyncSession,
 ) -> None:
-    """Covers: KAL-INV-004
+    """Covers: KAL-INV-004, KAL-INV-008
 
     A 1000.00 transfer to the brokerage, linked to a purchase of "V80A"
-    units, reads as an investment contribution on the ledger.
+    units, reads as an investment contribution on the ledger; unlinking it
+    clears the mark.
     """
     account_id = await _account(session, "Konto", "5000.00")
     transfer = await TransactionService(session).create(

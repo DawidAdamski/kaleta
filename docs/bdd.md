@@ -3375,6 +3375,16 @@ Feature: Investment Tracking
     When I archive the holding
     Then net worth shows 20000.00
       And the holding is still listed on the Investments page as archived
+
+  KAL-INV-008 @automated
+  Scenario: Purchases are added, corrected, unlinked and deleted
+    Given a holding of 10 units of "V80A" bought at 420.00
+    When I add a purchase of 5 units at 400.00
+    Then the cost basis shows 6200.00
+    When I unlink a purchase from the payment that paid for it
+    Then that payment no longer reads as an investment contribution
+    When I delete the added purchase
+    Then the holding keeps only its first purchase
 ```
 
 ## Feature: AI Insights

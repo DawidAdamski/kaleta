@@ -258,3 +258,13 @@ valuations, a net-worth bucket"**.
   26–35 ms. That is a few milliseconds over 1000 transactions, far under
   the budget, so the failure came from machine load, not the change. The
   budget was left as it is.
+- **Second review round.** One of two samples asked for a scenario covering
+  how purchases are kept up to date. KAL-INV-008 was added and is
+  `@automated`. It covers adding a purchase (cost basis 6200.00),
+  unlinking a payment and deleting a purchase.
+- **Cross-family sample: setup only.** On `localhost:8888`, `GET
+  /v1/models` answers 401 without a key. The critic reports that as
+  unavailable. Running the sample needs the owner's
+  `KALETA_CROSS_REVIEW_API_KEY` (or `KALETA_CROSS_REVIEW=0`) in the shell
+  that runs the gate. That is owner configuration, so the agent did not set
+  it.
