@@ -3,8 +3,9 @@ plan_id: ship-prophet-in-image
 title: Ship Prophet in the default container image
 area: deploy
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md
 ---
 
 # Ship Prophet in the default container image
@@ -63,3 +64,23 @@ Explicitly NOT in scope:
 - `uv.lock` already contains `prophet`, `cmdstanpy` and `holidays` (dev
   installs `--extra forecast`), so `uv sync --frozen --extra forecast`
   resolves without touching the lock.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #336).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `78ba4014` | Dawid Adamski | 2026-10-21 | Merge pull request #336 from DawidAdamski/build/ship-prophet-in-image |
+
+**Files changed:**
+- Containerfile
+- docs/plans/ship-prophet-in-image.md
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Criteria re-run by hand at archive time (2026-12-10): the Containerfile builds and the image prints PROPHET_OK True. The run needs -e KALETA_DEBUG=true today, because importing settings now refuses a missing KALETA_SECRET_KEY outside debug.
