@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.exceptions import ConflictError, ValidationError
 from kaleta.models.category import CategoryType
+from kaleta.models.currency_rate import CurrencyRate
 from kaleta.models.transaction import TransactionType, TransferDirection
 from kaleta.schemas.account import AccountCreate, AccountType
 from kaleta.schemas.category import CategoryCreate
@@ -152,6 +153,7 @@ async def test_a_holding_enters_the_history_in_the_month_it_was_bought(
 
 @pytest.mark.asyncio
 async def test_an_archived_holding_leaves_net_worth(session: AsyncSession) -> None:
+    """Covers: KAL-INV-007"""
     await _account(session, "Konto", "20000.00")
     svc = InvestmentService(session)
     holding = await svc.create(_v80a())
@@ -206,7 +208,10 @@ async def test_a_transfer_out_is_linked_as_an_investment_contribution(
 async def test_a_transfer_that_landed_on_a_tracked_account_cannot_pay(
     session: AsyncSession,
 ) -> None:
-    """Linking it would count the money twice: as brokerage cash and as the holding."""
+    """Covers: KAL-INV-006
+
+    Linking it would count the money twice: as brokerage cash and as the holding.
+    """
     checking = await _account(session, "Konto", "5000.00")
     brokerage = await _account(session, "Rachunek maklerski", "0.00")
     tx_svc = TransactionService(session)
@@ -297,3 +302,35 @@ async def test_deleting_a_holding_keeps_the_ledger_row(session: AsyncSession) ->
     [row] = TransactionService.build_table_rows(await TransactionService(session).list(), "none")
     assert row["id"] == expense.id
     assert row["investment_contribution"] is False
+
+
+@pytest.mark.asyncio
+async def test_a_foreign_holding_is_converted_at_the_known_rate(session: AsyncSession) -> None:
+    session.add(
+        CurrencyRate(date=TODAY, from_currency="EUR", to_currency="PLN", rate=Decimal("4.300000"))
+    )
+    await session.commit()
+    svc = InvestmentService(session)
+    data = _v80a("10", "100.00").model_copy(update={"currency": "EUR"})
+    await svc.create(data)
+
+    summary = await NetWorthService(session).get_summary(history_months=1)
+
+    [inv] = summary.investments
+    assert inv.value == Decimal("1000.00")
+    assert inv.value_in_default == Decimal("4300.00")
+    assert summary.total_investments == Decimal("4300.00")
+    assert summary.has_unknown_rates is False
+
+
+@pytest.mark.asyncio
+async def test_a_foreign_holding_without_a_rate_is_flagged(session: AsyncSession) -> None:
+    svc = InvestmentService(session)
+    await svc.create(_v80a("10", "100.00").model_copy(update={"currency": "USD"}))
+
+    summary = await NetWorthService(session).get_summary(history_months=1)
+
+    [inv] = summary.investments
+    assert inv.rate_known is False
+    assert inv.value_in_default == Decimal("1000.00")  # 1:1 fallback, as for accounts
+    assert summary.has_unknown_rates is True

@@ -26,7 +26,7 @@ from kaleta.schemas.holding import (
     ValuationCreate,
 )
 from kaleta.services import InvestmentService, with_session
-from kaleta.services.investment_service import HoldingSnapshot
+from kaleta.services.investment_service import CurrencyTotals, HoldingSnapshot
 from kaleta.views.components.amount_label import spaced_thousands
 from kaleta.views.error_handling import notify_kaleta_error
 from kaleta.views.layout import page_layout
@@ -110,25 +110,21 @@ class InvestmentsPage:
             ui.button(
                 t("investments.add_holding"), icon="add", on_click=self._open_add_holding
             ).props("color=primary unelevated no-caps").props('data-testid="add-holding"')
-        active = [s for s in self.snapshots if not s.holding.archived]
-        if active:
-            self._totals(active)
+        totals = InvestmentService.totals_by_currency(self.snapshots)
+        if totals:
+            self._totals(totals)
         if not self.snapshots:
             ui.label(t("investments.empty")).classes(f"{MUTED} text-sm py-6")
             return
         for snapshot in self.snapshots:
             self._holding_card(snapshot)
 
-    def _totals(self, active: list[HoldingSnapshot]) -> None:
-        """Totals per currency — a sum across currencies would mean nothing here."""
-        by_currency: dict[str, list[HoldingSnapshot]] = {}
-        for s in active:
-            by_currency.setdefault(s.holding.currency, []).append(s)
+    @staticmethod
+    def _totals(totals: list[CurrencyTotals]) -> None:
+        """Totals per currency, as the service adds them up."""
         with ui.row().classes("w-full gap-8 flex-wrap mt-2"):
-            for currency, group in sorted(by_currency.items()):
-                value = sum((s.position.value for s in group), Decimal("0"))
-                cost = sum((s.position.cost_basis for s in group), Decimal("0"))
-                gain = value - cost
+            for total in totals:
+                currency, value, gain = total.currency, total.value, total.gain
                 with ui.column().classes("gap-0"):
                     ui.label(t("investments.total_value", currency=currency)).classes(
                         f"{MUTED} text-xs"

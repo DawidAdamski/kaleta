@@ -3361,6 +3361,20 @@ Feature: Investment Tracking
       And 2000.00 owed on a credit account
     When I view the net worth summary
     Then the balance-sheet bar reads 60% in accounts, 20% physical, 20% owed
+
+  KAL-INV-006 @automated
+  Scenario: A transfer that landed on a tracked account cannot pay for a purchase
+    Given a 1000.00 transfer from my current account to my brokerage cash account in Kaleta
+    When I try to link it to a purchase of "V80A" units
+    Then the link is refused, because that money already counts as the brokerage account's cash
+      And I am told to link the row that left the brokerage account instead
+
+  KAL-INV-007 @automated
+  Scenario: An archived holding leaves net worth
+    Given accounts total 20000.00 and a holding of 10 units of "V80A" at 420.00
+    When I archive the holding
+    Then net worth shows 20000.00
+      And the holding is still listed on the Investments page as archived
 ```
 
 ## Feature: AI Insights

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import builtins
 import datetime
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -95,6 +95,19 @@ class HoldingSnapshot:
 
     holding: Holding
     position: HoldingPosition
+
+
+@dataclass(frozen=True, slots=True)
+class CurrencyTotals:
+    """What the holdings in one currency add up to; currencies are never summed together."""
+
+    currency: str
+    value: Decimal
+    cost_basis: Decimal
+
+    @property
+    def gain(self) -> Decimal:
+        return self.value - self.cost_basis
 
 
 class InvestmentService:
@@ -229,6 +242,25 @@ class InvestmentService:
         ]
 
     @staticmethod
+    def totals_by_currency(snapshots: Iterable[HoldingSnapshot]) -> builtins.list[CurrencyTotals]:
+        """Value and cost of the holdings still held, per currency, ordered by currency.
+
+        Archived holdings are left out, as net worth leaves them out.
+        """
+        groups: dict[str, builtins.list[HoldingPosition]] = {}
+        for s in snapshots:
+            if not s.holding.archived:
+                groups.setdefault(s.holding.currency, []).append(s.position)
+        return [
+            CurrencyTotals(
+                currency=currency,
+                value=sum((p.value for p in positions), Decimal("0")),
+                cost_basis=sum((p.cost_basis for p in positions), Decimal("0")),
+            )
+            for currency, positions in sorted(groups.items())
+        ]
+
+    @staticmethod
     def snapshot_of(holding: Holding, as_of: datetime.date) -> HoldingSnapshot:
         return HoldingSnapshot(
             holding=holding,
@@ -317,17 +349,6 @@ class InvestmentService:
             .limit(limit)
         )
         return builtins.list(result.scalars().all())
-
-    async def contribution_ids(self, transaction_ids: Sequence[int]) -> set[int]:
-        """Which of these ledger rows pay for a purchase."""
-        if not transaction_ids:
-            return set()
-        result = await self.session.execute(
-            select(HoldingPurchase.transaction_id).where(
-                HoldingPurchase.transaction_id.in_(transaction_ids)
-            )
-        )
-        return {tid for tid in result.scalars().all() if tid is not None}
 
     @staticmethod
     def _check_outflow(tx: Transaction) -> None:

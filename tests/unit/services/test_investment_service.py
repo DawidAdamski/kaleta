@@ -6,8 +6,12 @@ from __future__ import annotations
 import datetime
 from decimal import Decimal
 
-from kaleta.models.holding import HoldingPurchase, HoldingValuation
-from kaleta.services.investment_service import HoldingPosition
+from kaleta.models.holding import Holding, HoldingPurchase, HoldingValuation
+from kaleta.services.investment_service import (
+    HoldingPosition,
+    HoldingSnapshot,
+    InvestmentService,
+)
 
 JAN = datetime.date(2026, 1, 10)
 FEB = datetime.date(2026, 2, 10)
@@ -63,3 +67,32 @@ class TestHoldingPosition:
     def test_value_rounds_to_the_grosz(self) -> None:
         position = HoldingPosition.on(MAR, [_buy(JAN, "0.333", "10.005", 1)], [])
         assert position.value == Decimal("3.33")
+
+
+class TestTotalsByCurrency:
+    @staticmethod
+    def _snap(currency: str, value_price: str, *, archived: bool = False) -> HoldingSnapshot:
+        holding = Holding(name="x", currency=currency, archived=archived)
+        return HoldingSnapshot(
+            holding=holding,
+            position=HoldingPosition(
+                units=Decimal("10"), cost_basis=Decimal("1000.00"), unit_price=Decimal(value_price)
+            ),
+        )
+
+    def test_currencies_are_added_up_apart_and_archived_left_out(self) -> None:
+        totals = InvestmentService.totals_by_currency(
+            [
+                self._snap("PLN", "120"),
+                self._snap("EUR", "90"),
+                self._snap("PLN", "110"),
+                self._snap("PLN", "500", archived=True),
+            ]
+        )
+        assert [(t.currency, t.value, t.cost_basis, t.gain) for t in totals] == [
+            ("EUR", Decimal("900.00"), Decimal("1000.00"), Decimal("-100.00")),
+            ("PLN", Decimal("2300.00"), Decimal("2000.00"), Decimal("300.00")),
+        ]
+
+    def test_nothing_held_means_no_totals(self) -> None:
+        assert InvestmentService.totals_by_currency([self._snap("PLN", "1", archived=True)]) == []
