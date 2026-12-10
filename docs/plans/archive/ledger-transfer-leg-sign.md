@@ -1,6 +1,7 @@
 # Ledger: sign a transfer leg by its direction
 
-status: in-progress
+status: archived
+archived_at: 2026-12-10
 issue: (chore, docs/plans/chores.md ~line 344)
 
 ## Intent
@@ -67,3 +68,26 @@ their existing type-based sign.
   touched.
 - Full fast tier green: 3389 passed. Static gates (ruff/format/mypy/lint-imports) and
   spec_coverage all green. No ripple beyond `signed_amount` + `build_table_row`.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #330).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `0b887aac` | Dawid Adamski | 2026-10-21 | Merge pull request #330 from DawidAdamski/fix/ledger-transfer-leg-sign |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/chores.md
+- docs/plans/ledger-transfer-leg-sign.md
+- src/kaleta/services/transaction_service.py
+- tests/integration/test_transfer_pairing.py
+- tests/unit/services/test_transaction_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
