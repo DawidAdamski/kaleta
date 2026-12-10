@@ -1,6 +1,7 @@
 # Settings validation error must not leak secrets
 
-status: in-progress
+status: archived
+archived_at: 2026-12-10
 owner: Dawid (Ani)
 issue: chore (docs/plans/chores.md ~line 371, from plan/hosted-tenancy-foundation)
 
@@ -79,3 +80,22 @@ for an internal stderr/log concern would not map onto a Feature a user drives
   — the wrapper is the real guarantee, built from loc/msg/type.
 - Message built from `loc`/`msg`/`type` only; for custom validators pydantic's
   `msg` is "Value error, <our text>" and never contains the submitted value.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #333).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `81a112d1` | Dawid Adamski | 2026-10-21 | Merge pull request #333 from DawidAdamski/fix/settings-error-no-secret-leak |
+
+**Files changed:**
+- docs/plans/chores.md
+- docs/plans/settings-error-no-secret-leak.md
+- src/kaleta/config/settings.py
+- tests/unit/config/test_settings_error_no_secret_leak.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
