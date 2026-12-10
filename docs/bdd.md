@@ -3331,25 +3331,25 @@ Feature: Investment Tracking
   I want to track investment holdings and their value
   So that my net worth includes more than my bank accounts
 
-  KAL-INV-001 @planned
+  KAL-INV-001 @automated
   Scenario: Add a holding
     Given I am on the Investments page
     When I add 10 units of ETF "V80A" bought at 420.00 each
     Then the holding appears with a cost basis of 4200.00
 
-  KAL-INV-002 @planned
+  KAL-INV-002 @automated
   Scenario: Update the valuation
     Given a holding of 10 units of "V80A"
     When I update the unit price to 450.00
     Then the holding value shows 4500.00 and gain +300.00
 
-  KAL-INV-003 @planned
+  KAL-INV-003 @automated
   Scenario: Investments count toward net worth
     Given accounts total 20000.00 and holdings are valued at 4500.00
     When I view the net worth summary
     Then it shows 24500.00 with an investments breakdown
 
-  KAL-INV-004 @planned
+  KAL-INV-004 @automated
   Scenario: Contribution linked to a transfer
     Given a 1000.00 transfer to my brokerage account
     When I link it to a purchase of "V80A" units

@@ -187,3 +187,53 @@ valuations, a net-worth bucket"**.
   means "I no longer hold this", and its history stays visible on the page.
 
 ## Implementation notes
+
+- **Open questions resolved with their defaults.** Investments sit in the
+  "Insight" nav group, right after Net worth. An archived holding leaves
+  net worth and stays on the page.
+- **The contribution flag is a column property, not a stored column.**
+  `Transaction.investment_contribution` is an `EXISTS` on
+  `holding_purchases.transaction_id`. It is attached in
+  `models/holding.py`, because `models/transaction.py` must not import that
+  module, and declared under `TYPE_CHECKING` in `Transaction` for mypy.
+  - Ledger rows (`build_table_row`) and `TransactionResponse` read it. An
+    unloaded value on a transient row is coerced to `False`.
+  - Planned rows carry `investment_contribution: False`, so the row-shape
+    parity test (KAL-PLN-023) holds.
+  - Link, unlink and delete call `_forget_contribution_flags`, which
+    expires the flag on rows the session already holds. Otherwise a later
+    read in the same session would show the old value. `list()` / `get()`
+    use `populate_existing` for the same reason.
+- **The double count is refused in the service.** An outgoing transfer
+  leg with `linked_transaction_id` set landed on a tracked account, so
+  linking it is refused with `errors.investment.transfer_lands_on_tracked_account`.
+  The link picker (`contribution_candidates`) does not offer such legs.
+- **Net-worth history.** Each month prices holdings at
+  `min(month end, today)` from purchases and valuations up to that day. To
+  match how accounts are converted, the FX rate is today's.
+- **Bar and page.** The balance-sheet bar shows the investments segment
+  (`k-split--invest`, accent-light) only when holdings exist, so artboard
+  `3b`'s three-part bar is unchanged without them. The Net worth page lists
+  holdings read-only under the physical assets card and links to
+  `/investments`. The plan names no artboard for the Investments page, so
+  it reuses the existing card, figure and dialog styles.
+- **Wiring outside the touchpoint list, needed by the new tables:**
+  - `tests/backup_helpers.py` seeds one row of each new table. The backup
+    round-trip test requires every table to be filled.
+  - `tests/unit/seeders/test_registry.py` maps the new seeder.
+  - `src/kaleta/views/theme.py` got two CSS rules.
+  - `src/kaleta/views/components/transaction_table.py` renders the chip.
+  - `src/kaleta/services/planned_transaction_service.py` got the row key.
+  - `src/kaleta/api/v1/__init__.py` registers the router.
+  - `docs/adr/035-*` notes that ADR-40 applies its encryption rule.
+- **Seeder written by hand**, not through `seed-updater`. It is one small
+  file in the shape of `AssetsSeeder`.
+- **E2e for KAL-INV-003** checks the investments total and breakdown on the
+  Net worth page, but not the 24500.00 headline: the shared e2e database
+  holds other tests' accounts. The headline literal is pinned by
+  `tests/integration/test_investments.py` and `test_investments_api.py`.
+- **Migration** `0ab8cc4436ca` was made by `migration-creator`. On a scratch
+  database, upgrade, `alembic check`, downgrade/upgrade and a single head
+  were all verified.
+- **The link picker shows each amount in its account's currency.** This was
+  found by `i18n-verifier`.

@@ -433,7 +433,7 @@ def register() -> None:
                     tx.id,
                     (
                         f"{tx.date.isoformat()} · {tx.description or '—'} · "
-                        f"{_fmt(tx.amount, default_currency)}"
+                        f"{_fmt(tx.amount, tx.account.currency)}"
                     ),
                 )
                 for tx in await svc.contribution_candidates(limit=50)

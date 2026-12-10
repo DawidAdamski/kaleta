@@ -312,6 +312,7 @@ class InvestmentService:
                 ),
                 Transaction.id.not_in(linked),
             )
+            .options(selectinload(Transaction.account))
             .order_by(Transaction.date.desc(), Transaction.id.desc())
             .limit(limit)
         )
