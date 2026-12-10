@@ -1,6 +1,7 @@
 # Plan: Planned salary transfer posts both legs
 
-status: in-progress
+status: archived
+archived_at: 2026-12-10
 issue: (chore inbox — docs/plans/chores.md)
 branch: fix/planned-salary-transfer-both-legs
 
@@ -92,3 +93,31 @@ posting the salary transfer moves money between the two accounts.
   lone outgoing transfer leg did **not** move history (300 / 1000-1000). With
   balances following the ledger that was inconsistent with the current
   balance; rewritten to paired transfers where net worth is genuinely flat.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #335).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `371267a8` | Dawid Adamski | 2026-10-21 | Merge pull request #335 from DawidAdamski/fix/planned-salary-transfer-both-legs |
+
+**Files changed:**
+- alembic/versions/d4f7a9c2e1b6_add_planned_target_account.py
+- docs/bdd.md
+- docs/plans/chores.md
+- docs/plans/planned-salary-transfer-both-legs.md
+- src/kaleta/models/planned_transaction.py
+- src/kaleta/schemas/planned_transaction.py
+- src/kaleta/services/net_worth_service.py
+- src/kaleta/services/planned_transaction_service.py
+- src/kaleta/services/salary_service.py
+- tests/integration/test_pay_yourself_salary.py
+- tests/unit/services/test_net_worth_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
