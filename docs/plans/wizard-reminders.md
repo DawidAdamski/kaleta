@@ -111,6 +111,12 @@ Out of scope:
 - The daily scheduler runs without blocking the web server; a
   failure in one producer doesn't halt the others.
 
+Executable checks (run by the DoD gate):
+
+- `uv run pytest tests/integration/test_notifications.py tests/integration/test_notifications_api.py -q -p no:randomly`
+- `uv run pytest tests/integration/test_notification_scheduler.py tests/unit/services/test_notification_service.py -q -p no:randomly`
+- `uv run pytest tests/e2e/test_notifications.py -q -p no:randomly`
+
 ## Touchpoints
 
 - New files:
