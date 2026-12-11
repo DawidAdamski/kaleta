@@ -410,7 +410,6 @@ class NotificationService:
         for field in ("webhook_url", "smtp_password", "smtp_host", "smtp_username", "smtp_from"):
             if data.get(field) == "":
                 data[field] = None
-                setattr(row, field, None)
         for field, value in data.items():
             setattr(row, field, value)
         if payload.muted_kinds is not None:

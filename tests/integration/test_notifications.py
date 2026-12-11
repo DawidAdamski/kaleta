@@ -632,3 +632,54 @@ async def test_turning_the_bell_off_hides_reminders(
 
     assert await service.list_for_member(suite_owner.id, today=TODAY) == []
     assert await service.unread_count(suite_owner.id, today=TODAY) == 0
+
+
+@pytest.mark.asyncio
+async def test_saved_secrets_and_quiet_hours_can_be_cleared(
+    session: AsyncSession,
+    suite_owner: User,
+    custom_channels: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Covers: KAL-NTF-018 — an empty value clears a saved field."""
+
+    async def _public(_host: str) -> None:
+        return None
+
+    monkeypatch.setattr(ns.OutboundHostGuard, "check", staticmethod(_public))
+    service = NotificationService(session)
+    await service.update_preferences(
+        suite_owner.id,
+        NotificationPreferenceUpdate(
+            smtp_host="mail.example.test",
+            smtp_from="me@example.test",
+            smtp_password="not-a-real-password",
+            quiet_start=datetime.time(22, 0),
+            quiet_end=datetime.time(7, 0),
+        ),
+    )
+
+    await service.update_preferences(
+        suite_owner.id,
+        NotificationPreferenceUpdate(smtp_host="", smtp_password="", clear_quiet_hours=True),
+    )
+
+    row = await service.preference_row(suite_owner.id)
+    assert row is not None
+    assert row.smtp_host is None
+    assert row.smtp_password is None
+    assert row.smtp_from == "me@example.test"
+    assert (row.quiet_start, row.quiet_end) == (None, None)
+    assert (await service.preferences(suite_owner.id)).smtp is None
+
+
+@pytest.mark.asyncio
+async def test_the_messenger_needs_a_webhook(
+    session: AsyncSession, suite_owner: User, custom_channels: None
+) -> None:
+    """Covers: KAL-NTF-008"""
+    with pytest.raises(ValidationError) as caught:
+        await NotificationService(session).update_preferences(
+            suite_owner.id, NotificationPreferenceUpdate(messenger=True)
+        )
+    assert caught.value.message_key == "errors.notification.webhook_required"

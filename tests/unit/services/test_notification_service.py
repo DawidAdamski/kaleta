@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 from decimal import Decimal
 from email.message import EmailMessage
@@ -15,6 +16,7 @@ from kaleta.exceptions import ValidationError
 from kaleta.i18n.catalog import translate
 from kaleta.models.notification import Notification, NotificationKind, NotificationSource
 from kaleta.services import notification_service as ns
+from kaleta.services.notification_scheduler import NotificationScheduler
 from kaleta.services.notification_service import (
     EmailChannel,
     MemberPreferences,
@@ -206,3 +208,57 @@ class TestChannels:
         [request] = seen
         assert request.method == "POST"
         assert request.read() == b'{"title":"T"}'
+
+
+class TestHostNames:
+    @staticmethod
+    def _resolve_to(monkeypatch: pytest.MonkeyPatch, *addresses: str) -> None:
+        loop = asyncio.get_running_loop()
+
+        async def _getaddrinfo(host: str, port: object) -> list[tuple[Any, ...]]:
+            if not addresses:
+                raise OSError("no such host")
+            return [(None, None, None, "", (a, 0)) for a in addresses]
+
+        monkeypatch.setattr(loop, "getaddrinfo", _getaddrinfo)
+
+    async def test_a_name_that_resolves_to_a_private_address_is_refused(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._resolve_to(monkeypatch, "93.184.216.34", "10.0.0.7")
+        with pytest.raises(ValidationError) as caught:
+            await OutboundHostGuard.check("mail.example.test")
+        assert caught.value.message_key == "errors.notification.host_private"
+
+    async def test_a_name_that_resolves_publicly_passes(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._resolve_to(monkeypatch, "93.184.216.34")
+        await OutboundHostGuard.check("mail.example.test")
+
+    async def test_a_name_that_does_not_resolve_is_refused(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._resolve_to(monkeypatch)
+        with pytest.raises(ValidationError) as caught:
+            await OutboundHostGuard.check("nowhere.example.test")
+        assert caught.value.message_key == "errors.notification.host_unresolved"
+
+
+class TestSchedulerLifecycle:
+    async def test_start_ticks_once_and_stop_cancels(self, monkeypatch: pytest.MonkeyPatch) -> None:
+
+        ticks: list[datetime.datetime] = []
+
+        async def _tick(now: datetime.datetime) -> None:
+            ticks.append(now)
+
+        monkeypatch.setattr(NotificationScheduler, "tick", staticmethod(_tick))
+        NotificationScheduler.start()
+        NotificationScheduler.start()  # a second start is a no-op
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        await NotificationScheduler.stop()
+
+        assert len(ticks) == 1
+        assert NotificationScheduler._task is None
