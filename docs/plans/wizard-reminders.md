@@ -191,3 +191,66 @@ decided:
    monthly transfer date to miss; it would need matching a recurring planned
    transfer to the fund's account. Recorded in `docs/plans/chores.md`.
 
+
+### Implementation decisions
+
+- **Open questions.** (1) Scheduler: owner decision 4 above, not
+  `apscheduler`. (2) SMTP password: owner decision 2, encrypted.
+  (3) Webhook format: the plan's default, generic
+  `{title, body, source_url}` (`source_url` is `KALETA_PUBLIC_URL` plus the
+  page path). (4) Per-kind toggle: yes, per member (`muted_kinds`).
+  (5) Pruning: yes, 90 days after `target_date`, in the same daily step as
+  the producers.
+- **No `title` / `body` columns** (owner decision 1). The plan's model
+  listed them, but stored text would need the data key. ADR-41 records the
+  design.
+- **The links follow the real routes.** The acceptance criterion says
+  `/personal-loans`; the page is `/wizard/personal-loans`. Monthly
+  readiness links to `/wizard/monthly-readiness`, subscriptions to
+  `/wizard/subscriptions`.
+- **Producer windows** keep pruning safe and avoid a backlog:
+  - `loan_due_soon`: from N days before `due_at` (default 7) until `due_at`.
+  - `loan_overdue`: from the day after `due_at` for 7 days.
+  - `monthly_readiness_plan`: the last N days of the month (default 5),
+    unless the next month's `MonthlyReadiness.ready_at` is set.
+  - `subs_review`: the first 7 days of every N-month period (default 3,
+    periods aligned to January), only when an active subscription exists.
+
+  The loan amount is the principal minus repayments.
+- **Stale loan reminders.** Once a loan is settled or deleted, its
+  reminder is no longer shown or delivered (`stale_sources`); it stays in
+  the table until it is pruned.
+- **Delivery** gives up on reminders older than 3 days, so turning e-mail
+  on does not flood the inbox with the backlog. A failing channel is
+  retried every hourly tick inside that window. Sent e-mails and posts are
+  recorded on the receipt, so nothing is sent twice.
+- **Members to deliver to** come from the registry (`tenant_members`,
+  active, with a `user_id`), with their registry e-mail. The settings tab
+  shows the tenant `users.email`; the two are the same address (the
+  member's login).
+- **Reading settings never writes.** A family that never opened the tab
+  has no row; the hourly job reads the defaults (off).
+- **Audit log.** `notification_preferences` (secrets), `notifications`
+  and `notification_receipts` (keyless bookkeeping written by the job) are
+  in `db.audit._SKIP_TABLES`, alongside `user_mfa`. Without that,
+  `json.dumps` of the `quiet_*` `time` values also failed.
+- **i18n split.** `kaleta.i18n.t` imports NiceGUI, which the service
+  layer must not (import-linter). The catalog moved to
+  `kaleta.i18n.catalog` (`translate(lang, key)`); `t` delegates to it.
+- **Clear-all** deletes notifications and receipts with the data (they
+  point at loans by id, without a foreign key). Settings and preferences
+  are configuration and stay. The backup round-trip helper seeds all four
+  tables.
+- **Language** of delivered messages is the member's UI language, saved
+  with their preferences (default `en`).
+- **Time zone.** The run hour and quiet hours use the server's local time
+  (`datetime.now()`). There is no per-family time zone yet.
+- **Tests.**
+  - Integration: `tests/integration/test_notifications.py` (producers,
+    view, delivery, saving) and `test_notifications_api.py`.
+  - The hourly job across families: `test_notification_scheduler.py`.
+  - Unit: `tests/unit/services/test_notification_service.py`.
+  - E2E: `tests/e2e/test_notifications.py` (bell, settings tab).
+- **E2E bell fix.** "Open" refreshed the list before navigating, which
+  deleted the clicked button and with it the client context `navigate`
+  needs. It now marks the reminder read, closes the drawer and navigates.

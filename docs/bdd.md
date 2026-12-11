@@ -5971,7 +5971,7 @@ Feature: Reminders across the wizard sections
   Reminders are written by a daily job that runs with nobody signed in, so
   they hold no names or descriptions: only the kind, a date and an amount.
 
-  KAL-NTF-001 @planned
+  KAL-NTF-001 @automated
   Scenario: A loan due in 7 days produces a reminder after the daily run
     Given reminders are turned on for the household
       And today is 2026-03-20
@@ -5981,7 +5981,7 @@ Feature: Reminders across the wizard sections
     When the daily run fires again the same day
     Then there is still exactly one
 
-  KAL-NTF-002 @planned
+  KAL-NTF-002 @automated
   Scenario: The bell shows the reminder and leads to its page
     Given a "loan due soon" reminder is due
     When I open the dashboard
@@ -5992,7 +5992,7 @@ Feature: Reminders across the wizard sections
     Then I am on /wizard/personal-loans
       And the bell shows no count
 
-  KAL-NTF-003 @planned
+  KAL-NTF-003 @automated
   Scenario: A reminder is e-mailed to the member
     Given the instance has a mail server configured
       And I turned on e-mail reminders
@@ -6003,7 +6003,7 @@ Feature: Reminders across the wizard sections
     When the delivery runs again
     Then no second e-mail is sent
 
-  KAL-NTF-004 @planned
+  KAL-NTF-004 @automated
   Scenario: A reminder is posted to a messenger webhook
     Given the instance allows members' own channels
       And my webhook is https://hooks.example.test/kaleta
@@ -6012,7 +6012,7 @@ Feature: Reminders across the wizard sections
     Then the webhook receives JSON with "title", "body" and a "source_url"
       ending in /wizard/personal-loans
 
-  KAL-NTF-005 @planned
+  KAL-NTF-005 @automated
   Scenario: A dismissed reminder stays gone
     Given a "loan due soon" reminder is due
     When I dismiss it
@@ -6020,7 +6020,7 @@ Feature: Reminders across the wizard sections
     When the daily run fires again within the reminder's window
     Then it is not written again
 
-  KAL-NTF-006 @planned
+  KAL-NTF-006 @automated
   Scenario: Quiet hours hold delivery back until they end
     Given my quiet hours are 22:00 to 07:00
       And e-mail reminders are on and a reminder is due
@@ -6029,7 +6029,7 @@ Feature: Reminders across the wizard sections
     When the delivery runs at 08:00
     Then the e-mail is sent
 
-  KAL-NTF-007 @planned
+  KAL-NTF-007 @automated
   Scenario: One failing producer does not stop the others
     Given a loan due within the reminder window and an active subscription
       at the start of a review period
@@ -6037,7 +6037,7 @@ Feature: Reminders across the wizard sections
     When the daily run fires
     Then the subscription review reminder is still written
 
-  KAL-NTF-008 @planned
+  KAL-NTF-008 @automated
   Scenario: A webhook on a private address is refused
     Given the instance allows members' own channels
     When I save the webhook https://127.0.0.1/hook
@@ -6046,14 +6046,14 @@ Feature: Reminders across the wizard sections
     When I save any webhook
     Then I see "This instance does not allow your own mail server or a messenger webhook."
 
-  KAL-NTF-009 @planned
+  KAL-NTF-009 @automated
   Scenario: A reminder holds no names
     Given I lent 500.00 PLN to "Jan Kowalski", due back in 7 days
     When the daily run fires with nobody signed in
     Then the reminder is written
       And neither the stored reminder nor its text contains "Jan Kowalski"
 
-  KAL-NTF-010 @planned
+  KAL-NTF-010 @automated
   Scenario: Monthly planning and subscription review reminders
     Given today is 2026-03-27, 4 days before the month ends
       And April 2026 is not marked ready
@@ -6064,14 +6064,14 @@ Feature: Reminders across the wizard sections
     When the daily run fires
     Then a "subscription review" reminder for the period starting 2026-04-01 is written
 
-  KAL-NTF-011 @planned
+  KAL-NTF-011 @automated
   Scenario: A settled loan's reminder disappears
     Given a "loan due soon" reminder is due
     When the loan is repaid in full
     Then the drawer no longer lists the reminder
       And it is not e-mailed
 
-  KAL-NTF-012 @planned
+  KAL-NTF-012 @automated
   Scenario: Reminders are turned on in Settings
     Given reminders are off
     When I open Settings, the Notifications tab, turn reminders on and save

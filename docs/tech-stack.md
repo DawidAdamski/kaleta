@@ -270,6 +270,7 @@ KALETA_SMTP_USERNAME=
 KALETA_SMTP_PASSWORD=
 KALETA_SMTP_FROM=                     # Envelope sender; defaults to the username
 KALETA_SMTP_STARTTLS=true
+KALETA_NOTIFY_CUSTOM_CHANNELS=false  # Let members send reminders via their own SMTP or a webhook (ADR-41)
 KALETA_ERROR_TRACKER_DSN=             # Optional Sentry-protocol endpoint (extra: tracker)
 ```
 

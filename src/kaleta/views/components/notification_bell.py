@@ -148,6 +148,21 @@ class NotificationBell:
         await self._act("all")
 
     async def _open_source(self, item: NotificationResponse) -> None:
-        await self._act("read", item.id)
+        """Mark it read and go to its page.
+
+        No ``refresh`` first: it would clear the list, taking the clicked
+        button — and the client context ``navigate`` needs — with it. The next
+        page draws a fresh bell.
+        """
+        user_id = self.user_id
+        if user_id is not None:
+
+            async def _call(session: Any) -> None:
+                await NotificationService(session).mark_read(item.id, user_id)
+
+            try:
+                await with_session(_call)
+            except KaletaError as exc:
+                notify_kaleta_error(exc)
         self.dialog.close()
         ui.navigate.to(item.link)
