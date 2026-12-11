@@ -116,6 +116,11 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_from: str | None = None
     smtp_starttls: bool = True
+    #: Let members deliver reminders through their own SMTP server or a
+    #: messenger webhook. Off by default: on a hosted instance that means the
+    #: server connecting to hosts its users choose. Even when on, a host that
+    #: resolves to a private, loopback or link-local address is refused.
+    notify_custom_channels: bool = False
     error_tracker_dsn: str | None = None
     #: Redis for state shared between replicas: NiceGUI session storage and
     #: the login rate limiter. Unset means files under ``~/.kaleta/nicegui``

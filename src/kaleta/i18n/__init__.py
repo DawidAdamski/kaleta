@@ -3,31 +3,8 @@ from __future__ import annotations
 
 import contextlib
 import json
-from pathlib import Path
-from typing import Any, cast
 
-_LOCALES_DIR = Path(__file__).parent / "locales"
-_cache: dict[str, dict[str, Any]] = {}
-
-
-def _load(lang: str) -> dict[str, Any]:
-    if lang not in _cache:
-        path = _LOCALES_DIR / f"{lang}.json"
-        if not path.exists():
-            path = _LOCALES_DIR / "en.json"
-        with open(path, encoding="utf-8") as f:
-            _cache[lang] = cast(dict[str, Any], json.load(f))
-    return _cache[lang]
-
-
-def _resolve(data: dict[str, Any], parts: list[str]) -> str | None:
-    node: object = data
-    for part in parts:
-        if isinstance(node, dict) and part in node:
-            node = node[part]
-        else:
-            return None
-    return node if isinstance(node, str) else None
+from kaleta.i18n.catalog import LOCALES_DIR, translate
 
 
 def t(key: str, **kwargs: object) -> str:
@@ -38,14 +15,7 @@ def t(key: str, **kwargs: object) -> str:
         lang: str = app.storage.user.get("language", "en")
     except Exception:
         lang = "en"
-
-    parts = key.split(".")
-    value = _resolve(_load(lang), parts)
-    if value is None and lang != "en":
-        value = _resolve(_load("en"), parts)
-    if value is None:
-        return key
-    return value.format(**kwargs) if kwargs else value
+    return translate(lang, key, **kwargs)
 
 
 def plural_key(prefix: str, count: int) -> str:
@@ -68,7 +38,7 @@ def plural_key(prefix: str, count: int) -> str:
 def available_languages() -> dict[str, str]:
     """Return {code: native_name} for all locale files found."""
     result: dict[str, str] = {}
-    for path in sorted(_LOCALES_DIR.glob("*.json")):
+    for path in sorted(LOCALES_DIR.glob("*.json")):
         with contextlib.suppress(OSError, json.JSONDecodeError):
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)

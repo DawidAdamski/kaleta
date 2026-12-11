@@ -243,6 +243,15 @@ def _register_nbp_rate_scheduler() -> None:
     nicegui_app.on_shutdown(NbpRateScheduler.stop)
 
 
+def _register_notification_scheduler() -> None:
+    from kaleta.services.notification_scheduler import NotificationScheduler
+
+    # Web mode only (the plan): reminders are produced and delivered in every
+    # family's schema, hourly; `run_api` does not start it.
+    nicegui_app.on_startup(NotificationScheduler.start)
+    nicegui_app.on_shutdown(NotificationScheduler.stop)
+
+
 def _register_storage_sweep() -> None:
     nicegui_app.on_startup(_sweep_nicegui_storage)
 
@@ -292,6 +301,7 @@ def run_web() -> None:
     _register_event_retention_scheduler()
     _register_subscription_settlement_scheduler()
     _register_nbp_rate_scheduler()
+    _register_notification_scheduler()
     _register_storage_sweep()
     # Last, so it is the outermost middleware and stamps headers on every
     # response, including AuthMiddleware's redirects.
