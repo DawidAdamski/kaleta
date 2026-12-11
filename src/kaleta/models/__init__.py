@@ -19,6 +19,15 @@ from kaleta.models.import_run import ImportRun
 from kaleta.models.institution import Institution, InstitutionType
 from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.monthly_readiness import MonthlyReadiness
+from kaleta.models.notification import (
+    Notification,
+    NotificationChannel,
+    NotificationKind,
+    NotificationPreference,
+    NotificationReceipt,
+    NotificationSettings,
+    NotificationSource,
+)
 from kaleta.models.payee import Payee
 from kaleta.models.payee_identity import PayeeIdentity
 from kaleta.models.payee_merge import DismissedPayeeMerge, PayeeAutoMerge
@@ -82,6 +91,13 @@ __all__ = [
     "LoanProfile",
     "LoanStatus",
     "MonthlyReadiness",
+    "Notification",
+    "NotificationChannel",
+    "NotificationKind",
+    "NotificationPreference",
+    "NotificationReceipt",
+    "NotificationSettings",
+    "NotificationSource",
     "Payee",
     "PayeeAutoMerge",
     "PayeeIdentity",

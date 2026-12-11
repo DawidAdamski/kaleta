@@ -4,7 +4,7 @@ title: Wizard — notifications and reminders across all sections
 area: wizard
 effort: large
 roadmap_ref: ../product/financial-wizard.md#shared-wizard-patterns
-status: draft
+status: in-progress
 deferred_to: q4-2026
 ---
 
@@ -151,4 +151,43 @@ Out of scope:
    90 days** via a daily housekeeping job.
 
 ## Implementation notes
-_Filled in as work progresses._
+
+### Decisions (confirmed by the owner, 2026-12-11)
+
+This plan predates ADR-35/38 (user-held encryption, one schema per family,
+households). Where its prose disagreed with `docs/privacy.md` the owner
+decided:
+
+1. **Content without the data key.** The daily job runs with no member
+   signed in, so no data key: it cannot read `counterparties.name`,
+   `subscriptions.name`, `reserve_funds.name` or `planned_transactions.name`.
+   A notification stores no free text — only its kind, the source it points
+   at, the event date and, where one exists, an amount and currency (all in
+   the clear by design). Title and body are rendered from i18n templates at
+   display or delivery time. `title` / `body` columns are therefore dropped
+   from the model.
+2. **SMTP password.** Never plain text: a family's own SMTP password and
+   webhook URL are `EncryptedString` (encrypted under `KALETA_SECRET_KEY`,
+   like the TOTP secret), not `EncryptedText` — the background job has to
+   read them without a data key.
+3. **Channels on a hosted instance.** v1 delivers in-app, and e-mail through
+   the operator's `KALETA_SMTP_*` to the member's own address. A family's
+   own SMTP server and the messenger webhook exist only when the instance
+   sets `KALETA_NOTIFY_CUSTOM_CHANNELS=true` (default off); even then a host
+   that resolves to a private, loopback, link-local or reserved address is
+   refused.
+4. **Scheduler.** No `apscheduler`: the same per-family asyncio task as the
+   three existing schedulers (`subscription_settlement_scheduler.py`
+   pattern), started in `main.py` next to them. It ticks hourly: producers
+   run once a day after the family's configured hour, delivery runs every
+   tick (so quiet hours delay delivery by hours, not a day).
+5. **Who.** A notification belongs to the family; read / dismissed /
+   delivered is recorded per member, and each member sets their own
+   channels, kind toggles and quiet hours. The schedule (lead days, cadence,
+   hour) and the on/off switch are the family's.
+6. **Loans** use `PersonalLoan.due_at` (the plan's `expected_return_date`
+   does not exist); a loan without `due_at` gets no reminder.
+7. **`funds_missed_transfer` is out of v1.** `ReserveFund` has no planned
+   monthly transfer date to miss; it would need matching a recurring planned
+   transfer to the fund's account. Recorded in `docs/plans/chores.md`.
+
