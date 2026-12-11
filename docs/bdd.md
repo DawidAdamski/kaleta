@@ -6077,6 +6077,47 @@ Feature: Reminders across the wizard sections
     When I open Settings, the Notifications tab, turn reminders on and save
     Then I see "Notification settings saved"
       And the household's reminders are on
+
+  KAL-NTF-013 @automated
+  Scenario: Marking reminders read clears the count but keeps them
+    Given two reminders are due
+    When I mark one as read
+    Then the bell shows 1 and the drawer still lists both
+    When I choose "Mark all as read"
+    Then the bell shows no count
+      And the drawer still lists both
+
+  KAL-NTF-014 @automated
+  Scenario: A loan past its due date gets the overdue reminder
+    Given reminders are turned on for the household
+      And today is 2026-03-20
+      And I lent 500.00 PLN, due back on 2026-03-19
+    When the daily run fires
+    Then there is one "loan overdue" reminder dated 2026-03-19
+    Given the loan was due on 2026-03-12, 8 days ago
+    When the daily run fires
+    Then no reminder is written for it
+
+  KAL-NTF-015 @automated
+  Scenario: A member mutes one kind of reminder for themselves
+    Given a "loan due soon" reminder is due
+    When I turn off "Personal loan due soon" in my notification settings
+    Then my drawer no longer lists it
+
+  KAL-NTF-016 @automated
+  Scenario: Old reminders are pruned after 90 days
+    Given a reminder that showed on 2025-12-01 and one that showed on 2026-03-01
+    When the daily run fires on 2026-03-20
+    Then the one from 2025-12-01 is deleted
+      And the one from 2026-03-01 is kept
+
+  KAL-NTF-017 @automated
+  Scenario: Planning reminders come only in the month's last days
+    Given reminders are on and "plan next month" comes 5 days before the month ends
+    When the daily run fires on 2026-03-26
+    Then no "plan next month" reminder is written
+    When the daily run fires on 2026-03-27
+    Then the "plan next month" reminder for 2026-04-01 is written
 ```
 
 ## Feature: Interaction feedback

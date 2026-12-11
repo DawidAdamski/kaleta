@@ -167,14 +167,16 @@ async def test_nothing_is_produced_while_reminders_are_off(
 async def test_an_overdue_loan_gets_the_overdue_reminder(
     session: AsyncSession, suite_owner: User
 ) -> None:
-    """Covers: KAL-NTF-001 — the day after the due date it is overdue."""
+    """Covers: KAL-NTF-014"""
     await _turn_on(session)
     await _loan(session, suite_owner, due=datetime.date(2026, 3, 19))
+    await _loan(session, suite_owner, due=datetime.date(2026, 3, 12), name="Ewa Lis")
 
     await NotificationService(session).run_producers(TODAY)
 
     [reminder] = await _notifications(session)
     assert reminder.kind is NotificationKind.LOAN_OVERDUE
+    assert reminder.event_date == datetime.date(2026, 3, 19)
 
 
 @pytest.mark.asyncio
@@ -296,21 +298,59 @@ async def test_a_dismissed_reminder_stays_gone(session: AsyncSession, suite_owne
 
 
 @pytest.mark.asyncio
-async def test_mark_read_clears_the_count_but_keeps_the_item(
+async def test_marking_read_clears_the_count_but_keeps_the_items(
     session: AsyncSession, suite_owner: User
 ) -> None:
-    """Covers: KAL-NTF-002 — read is the member's own."""
+    """Covers: KAL-NTF-013"""
     await _turn_on(session)
     await _loan(session, suite_owner)
+    await _loan(session, suite_owner, due=datetime.date(2026, 3, 25), name="Ewa Lis")
     service = NotificationService(session)
-    await service.run_producers(TODAY)
-    [listed] = await service.list_for_member(suite_owner.id, today=TODAY)
+    assert await service.run_producers(TODAY) == 2
+    first, _second = await service.list_for_member(suite_owner.id, today=TODAY)
 
-    await service.mark_read(listed.id, suite_owner.id)
+    await service.mark_read(first.id, suite_owner.id)
+    assert await service.unread_count(suite_owner.id, today=TODAY) == 1
+    assert len(await service.list_for_member(suite_owner.id, today=TODAY)) == 2
 
+    assert await service.mark_all_read(suite_owner.id, today=TODAY) == 1
     assert await service.unread_count(suite_owner.id, today=TODAY) == 0
-    [again] = await service.list_for_member(suite_owner.id, today=TODAY)
-    assert again.read_at is not None
+    listed = await service.list_for_member(suite_owner.id, today=TODAY)
+    assert len(listed) == 2
+    assert all(n.read_at is not None for n in listed)
+
+
+@pytest.mark.asyncio
+async def test_old_reminders_are_pruned_after_90_days(session: AsyncSession) -> None:
+    """Covers: KAL-NTF-016"""
+    for shown in (datetime.date(2025, 12, 1), datetime.date(2026, 3, 1)):
+        session.add(
+            Notification(
+                kind=NotificationKind.CUSTOM,
+                source_kind=ns.NotificationSource.SYSTEM,
+                source_id=0,
+                event_date=shown,
+                target_date=shown,
+            )
+        )
+    await session.commit()
+
+    assert await NotificationService(session).prune(TODAY) == 1
+
+    [kept] = await _notifications(session)
+    assert kept.target_date == datetime.date(2026, 3, 1)
+
+
+@pytest.mark.asyncio
+async def test_planning_reminders_come_only_in_the_last_days(session: AsyncSession) -> None:
+    """Covers: KAL-NTF-017"""
+    await _turn_on(session, readiness_days_before=5)
+    service = NotificationService(session)
+
+    assert await service.run_producers(datetime.date(2026, 3, 26)) == 0
+    assert await service.run_producers(datetime.date(2026, 3, 27)) == 1
+    [readiness] = await _notifications(session)
+    assert readiness.event_date == datetime.date(2026, 4, 1)
 
 
 @pytest.mark.asyncio
@@ -339,7 +379,7 @@ async def test_a_settled_loans_reminder_disappears(
 
 @pytest.mark.asyncio
 async def test_a_muted_kind_is_hidden(session: AsyncSession, suite_owner: User) -> None:
-    """Covers: KAL-NTF-012 — a member turns one kind off for themselves."""
+    """Covers: KAL-NTF-015"""
     await _turn_on(session)
     await _loan(session, suite_owner)
     service = NotificationService(session)

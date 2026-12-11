@@ -10,6 +10,7 @@ through ``translate``.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, cast
 
@@ -17,7 +18,15 @@ LOCALES_DIR = Path(__file__).parent / "locales"
 _cache: dict[str, dict[str, Any]] = {}
 
 
+#: A language code as the locale files are named (``en``, ``pl``, ``pt-BR``).
+#: ``lang`` can come from a request (``?lang=``), so it never reaches a path
+#: unchecked: anything else is English.
+_LANG_CODE = re.compile(r"[a-z]{2}(-[A-Z]{2})?")
+
+
 def _load(lang: str) -> dict[str, Any]:
+    if not _LANG_CODE.fullmatch(lang):
+        lang = "en"
     if lang not in _cache:
         path = LOCALES_DIR / f"{lang}.json"
         if not path.exists():

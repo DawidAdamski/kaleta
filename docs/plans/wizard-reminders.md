@@ -217,7 +217,8 @@ decided:
 - **Producer windows** keep pruning safe and avoid a backlog:
   - `loan_due_soon`: from N days before `due_at` (default 7) until `due_at`.
   - `loan_overdue`: from the day after `due_at` for 7 days.
-  - `monthly_readiness_plan`: the last N days of the month (default 5),
+  - `monthly_readiness_plan`: the last N days of the month (default 5,
+    so from the 27th of a 31-day month),
     unless the next month's `MonthlyReadiness.ready_at` is set.
   - `subs_review`: the first 7 days of every N-month period (default 3,
     periods aligned to January), only when an active subscription exists.
@@ -240,6 +241,10 @@ decided:
   and `notification_receipts` (keyless bookkeeping written by the job) are
   in `db.audit._SKIP_TABLES`, alongside `user_mfa`. Without that,
   `json.dumps` of the `quiet_*` `time` values also failed.
+- **Language codes are checked.** `?lang=` on the API reaches the
+  catalog, which builds the locale file's path from it. Anything that is
+  not a code like `en` / `pl` / `pt-BR` is read as English, so a path
+  never reaches the filesystem (found by the cross-family critic sample).
 - **i18n split.** `kaleta.i18n.t` imports NiceGUI, which the service
   layer must not (import-linter). The catalog moved to
   `kaleta.i18n.catalog` (`translate(lang, key)`); `t` delegates to it.

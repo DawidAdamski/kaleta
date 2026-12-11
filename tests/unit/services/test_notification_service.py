@@ -9,6 +9,7 @@ from decimal import Decimal
 import pytest
 
 from kaleta.exceptions import ValidationError
+from kaleta.i18n.catalog import translate
 from kaleta.models.notification import Notification, NotificationKind, NotificationSource
 from kaleta.services.notification_service import (
     MemberPreferences,
@@ -101,3 +102,10 @@ class TestHelpers:
     def test_muted_kinds_ignore_garbage(self) -> None:
         assert _parse_kinds('["subs_review", "nope", 3]') == [NotificationKind.SUBS_REVIEW]
         assert _parse_kinds("not json") == []
+
+
+class TestLanguageCode:
+    def test_a_path_is_never_a_language(self) -> None:
+        key = "notifications.kinds.custom.title"
+        assert translate("../../x", key) == "Reminder"
+        assert translate("pl", key) == "Przypomnienie"

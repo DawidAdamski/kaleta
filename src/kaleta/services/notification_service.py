@@ -499,7 +499,8 @@ class NotificationService:
         next month is already marked ready."""
         next_month = _first_of_next_month(today)
         month_end = next_month - datetime.timedelta(days=1)
-        if not month_end - datetime.timedelta(days=config.readiness_days_before) <= today:
+        # The last N days: with N = 5, from the 27th of a 31-day month.
+        if today <= month_end - datetime.timedelta(days=config.readiness_days_before):
             return 0
         ready = (
             await self.session.execute(
