@@ -760,3 +760,42 @@ async def test_the_first_producer_failing_leaves_the_rest_working(
     assert await NotificationService(session).run_producers(TODAY) == 1
     [reminder] = await _notifications(session)
     assert reminder.kind is NotificationKind.LOAN_DUE_SOON
+
+
+@pytest.mark.asyncio
+async def test_muted_dismissed_and_old_reminders_are_not_emailed(
+    session: AsyncSession, suite_owner: User, outbox: _Outbox
+) -> None:
+    """Covers: KAL-NTF-005, KAL-NTF-015 — what the drawer hides is not sent either."""
+    await _turn_on(session, subs_review_months=3)
+    await _loan(session, suite_owner)
+    await _loan(session, suite_owner, due=datetime.date(2026, 3, 19), name="Ewa Lis")
+    service = NotificationService(session)
+    assert await service.run_producers(TODAY) == 2
+    session.add(
+        Notification(
+            kind=NotificationKind.CUSTOM,
+            source_kind=ns.NotificationSource.SYSTEM,
+            source_id=0,
+            event_date=datetime.date(2026, 3, 16),
+            target_date=datetime.date(2026, 3, 16),
+        )
+    )
+    await session.commit()
+    member = await _member(session, suite_owner)
+    await service.update_preferences(
+        suite_owner.id,
+        NotificationPreferenceUpdate(email=True, muted_kinds=[NotificationKind.LOAN_DUE_SOON]),
+    )
+    [overdue] = await service.list_for_member(
+        suite_owner.id, today=TODAY, kind=NotificationKind.LOAN_OVERDUE
+    )
+    await service.dismiss(overdue.id, suite_owner.id)
+
+    sent = await NotificationDispatcher(session).deliver(
+        [member], today=TODAY, now=datetime.time(9, 0)
+    )
+
+    # Muted (due soon), dismissed (overdue), older than 3 days (custom).
+    assert sent == 0
+    assert outbox.emails == []
