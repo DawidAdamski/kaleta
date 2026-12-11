@@ -337,6 +337,7 @@ def page_layout(title: str, *, wide: bool = False, container: str | None = None)
     # Imported here, not at module scope: the report dialog reaches back into
     # views.settings for the user's preferences, which imports this module.
     from kaleta.views.bug_report_dialog import install_bug_report_dialog, open_bug_report_dialog
+    from kaleta.views.components.notification_bell import NotificationBell
     from kaleta.views.error_handling import install_error_tray
 
     ui.page_title(f"{title} · Kaleta")
@@ -415,6 +416,7 @@ def page_layout(title: str, *, wide: bool = False, container: str | None = None)
         ui.button(icon="search", on_click=open_palette).props(
             "flat round dense color=primary"
         ).classes(PHONE_SEARCH).tooltip(t("nav.palette_open"))
+        NotificationBell(button_classes=HEADER_ICON)
         toggle_btn = (
             ui.button(
                 icon="light_mode" if is_dark else "dark_mode",

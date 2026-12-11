@@ -350,6 +350,15 @@
     },
     "account_deletion": {
       "tenant_not_found": "Tenant {tenant_id} not found"
+    },
+    "notification": {
+      "not_found": "That notification no longer exists.",
+      "host_required": "Enter a host name.",
+      "host_unresolved": "That host name could not be found.",
+      "host_private": "Reminders can only be sent to a public address, not a private or local one.",
+      "webhook_https": "The webhook must be an https:// address.",
+      "custom_channels_off": "This instance does not allow your own mail server or a messenger webhook.",
+      "webhook_required": "Enter a webhook address to turn on the messenger channel."
     }
   },
   "dashboard": {
@@ -2368,7 +2377,8 @@
     "rate_source": "Source",
     "rate_source_family": "Yours",
     "rate_source_nbp": "NBP",
-    "tab_household": "Household"
+    "tab_household": "Household",
+    "tab_notifications": "Notifications"
   },
   "audit": {
     "title": "Change History",
@@ -2800,6 +2810,85 @@
       "easter": "Easter",
       "st_nicholas": "St Nicholas' Day",
       "other": "Other"
+    }
+  },
+  "notifications": {
+    "bell": "Notifications",
+    "drawer_title": "Notifications",
+    "empty": "Nothing to remind you of.",
+    "mark_read": "Mark as read",
+    "mark_all_read": "Mark all as read",
+    "dismiss": "Dismiss",
+    "open": "Open",
+    "unread": "Unread",
+    "kinds": {
+      "monthly_readiness_plan": {
+        "title": "Plan next month",
+        "body": "The month starting {date} is not planned yet. Take a few minutes to get it ready."
+      },
+      "subs_review": {
+        "title": "Time to review your subscriptions",
+        "body": "Check which subscriptions you still use and cancel the rest."
+      },
+      "loan_due_soon_outgoing": {
+        "title": "A loan you gave is due soon",
+        "body": "{amount} {currency} is due back on {date}."
+      },
+      "loan_due_soon_incoming": {
+        "title": "A loan you owe is due soon",
+        "body": "You are due to repay {amount} {currency} on {date}."
+      },
+      "loan_overdue_outgoing": {
+        "title": "A loan you gave is overdue",
+        "body": "{amount} {currency} was due back on {date}."
+      },
+      "loan_overdue_incoming": {
+        "title": "Your loan repayment is overdue",
+        "body": "You were due to repay {amount} {currency} on {date}."
+      },
+      "custom": {
+        "title": "Reminder",
+        "body": "You have a reminder for {date}."
+      }
+    },
+    "kind_names": {
+      "monthly_readiness_plan": "Plan next month",
+      "subs_review": "Subscription review",
+      "loan_due_soon": "Personal loan due soon",
+      "loan_overdue": "Personal loan overdue",
+      "custom": "Other reminders"
+    },
+    "settings": {
+      "family_title": "Reminders for the whole household",
+      "family_hint": "Reminders are written once a day. Nothing is backfilled: they start from the day you turn them on.",
+      "enabled": "Turn reminders on",
+      "run_hour": "Hour of the daily run (0-23)",
+      "readiness_days": "Plan next month: days before the month ends",
+      "subs_months": "Subscription review: every how many months",
+      "loan_days": "Personal loans: days before the due date",
+      "member_title": "How you receive them",
+      "member_hint": "Only you see these settings. Reminders never contain names or descriptions, only amounts and dates.",
+      "in_app": "Bell in the app",
+      "email": "E-mail to {email}",
+      "email_no_address": "E-mail (your account has no e-mail address)",
+      "email_no_server": "E-mail is not available: this instance has no mail server set up.",
+      "messenger": "Messenger webhook",
+      "webhook_url": "Webhook address (https://)",
+      "webhook_set": "A webhook address is saved. Enter a new one to replace it.",
+      "smtp_title": "Your own mail server (optional)",
+      "smtp_host": "SMTP host",
+      "smtp_port": "SMTP port",
+      "smtp_username": "SMTP user name",
+      "smtp_password": "SMTP password",
+      "smtp_password_set": "A password is saved. Enter a new one to replace it.",
+      "smtp_from": "Sender address",
+      "kinds_title": "Which reminders",
+      "quiet_title": "Quiet hours",
+      "quiet_hint": "No e-mail or webhook between these times; delivery waits until they end.",
+      "quiet_start": "From",
+      "quiet_end": "Until",
+      "save": "Save",
+      "saved": "Notification settings saved"
     }
   }
 }

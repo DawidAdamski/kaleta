@@ -50,6 +50,7 @@ from kaleta.models.notification import (
 )
 from kaleta.models.personal_loan import LoanStatus, PersonalLoan
 from kaleta.models.subscription import Subscription, SubscriptionStatus
+from kaleta.models.user import User
 from kaleta.schemas.notification import (
     NotificationPreferenceUpdate,
     NotificationResponse,
@@ -409,6 +410,12 @@ class NotificationService:
         await self.session.commit()
         await self.session.refresh(row)
         return row
+
+    async def member_email(self, user_id: int) -> str | None:
+        """The address e-mail reminders go to: the member's own."""
+        return (
+            await self.session.execute(select(User.email).where(User.id == user_id))
+        ).scalar_one_or_none()
 
     # Producers --------------------------------------------------------------
 

@@ -10,6 +10,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from kaleta.models.notification import NotificationKind, NotificationSource
 
+__all__ = [
+    "NotificationKind",
+    "NotificationPreferenceUpdate",
+    "NotificationResponse",
+    "NotificationSettingsUpdate",
+    "NotificationSource",
+]
+
 
 class NotificationResponse(BaseModel):
     """One notification as one member sees it: rendered, with their receipt."""
@@ -42,16 +50,6 @@ class NotificationSettingsUpdate(BaseModel):
     loan_due_days_before: int | None = Field(default=None, ge=1, le=60)
 
 
-class NotificationSettingsResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    enabled: bool
-    run_hour: int
-    readiness_days_before: int
-    subs_review_months: int
-    loan_due_days_before: int
-
-
 class NotificationPreferenceUpdate(BaseModel):
     """One member's channels; every field optional.
 
@@ -73,21 +71,3 @@ class NotificationPreferenceUpdate(BaseModel):
     smtp_username: str | None = Field(default=None, max_length=255)
     smtp_password: str | None = Field(default=None, max_length=1024)
     smtp_from: str | None = Field(default=None, max_length=320)
-
-
-class NotificationPreferenceResponse(BaseModel):
-    """A member's preferences without the secrets: only whether they are set."""
-
-    in_app: bool
-    email: bool
-    messenger: bool
-    muted_kinds: list[NotificationKind]
-    quiet_start: datetime.time | None = None
-    quiet_end: datetime.time | None = None
-    locale: str
-    has_webhook: bool
-    smtp_host: str | None = None
-    smtp_port: int | None = None
-    smtp_username: str | None = None
-    has_smtp_password: bool
-    smtp_from: str | None = None
