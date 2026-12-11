@@ -46,6 +46,12 @@ from kaleta.models import (
     LoanProfile,
     LoanStatus,
     MonthlyReadiness,
+    Notification,
+    NotificationKind,
+    NotificationPreference,
+    NotificationReceipt,
+    NotificationSettings,
+    NotificationSource,
     Payee,
     PayeeAutoMerge,
     PersonalLoan,
@@ -388,6 +394,24 @@ async def seed_every_model(session: AsyncSession) -> None:
             stage_1_done=True,
             seen_planned_ids="[]",
         )
+    )
+    notification = Notification(
+        kind=NotificationKind.SUBS_REVIEW,
+        source_kind=NotificationSource.SYSTEM,
+        source_id=0,
+        event_date=date(2024, 4, 1),
+        target_date=date(2024, 4, 1),
+    )
+    session.add(notification)
+    await session.flush()
+    session.add_all(
+        [
+            NotificationReceipt(notification_id=notification.id, user_id=user.id),
+            NotificationSettings(enabled=True),
+            NotificationPreference(
+                user_id=user.id, email=True, webhook_url="https://hooks.example.test/x"
+            ),
+        ]
     )
     session.add(
         YearlyPlan(

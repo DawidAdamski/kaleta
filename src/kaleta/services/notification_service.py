@@ -34,7 +34,6 @@ import httpx
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from kaleta.config import settings
 from kaleta.exceptions import NotFoundError, ValidationError
@@ -48,7 +47,7 @@ from kaleta.models.notification import (
     NotificationSettings,
     NotificationSource,
 )
-from kaleta.models.personal_loan import LoanStatus, PersonalLoan
+from kaleta.models.personal_loan import LoanStatus, PersonalLoan, PersonalLoanRepayment
 from kaleta.models.subscription import Subscription, SubscriptionStatus
 from kaleta.models.user import User
 from kaleta.schemas.notification import (
@@ -150,7 +149,9 @@ class OutboundHostGuard:
     async def check(cls, host: str) -> None:
         host = host.strip().strip("[]")
         if not host:
-            raise ValidationError("errors.notification.host_required")
+            raise ValidationError(
+                "Enter a host name.", message_key="errors.notification.host_required"
+            )
         try:
             ipaddress.ip_address(host)
             addresses = [host]
@@ -159,16 +160,25 @@ class OutboundHostGuard:
             try:
                 infos = await loop.getaddrinfo(host, None)
             except OSError as exc:
-                raise ValidationError("errors.notification.host_unresolved") from exc
+                raise ValidationError(
+                    "That host name could not be found.",
+                    message_key="errors.notification.host_unresolved",
+                ) from exc
             addresses = [str(info[4][0]) for info in infos]
         if not addresses or not all(cls._is_public(a) for a in addresses):
-            raise ValidationError("errors.notification.host_private")
+            raise ValidationError(
+                "Reminders can only be sent to a public address, not a private or local one.",
+                message_key="errors.notification.host_private",
+            )
 
     @classmethod
     async def check_webhook(cls, url: str) -> None:
         parts = urlsplit(url.strip())
         if parts.scheme != "https" or not parts.hostname:
-            raise ValidationError("errors.notification.webhook_https")
+            raise ValidationError(
+                "The webhook must be an https:// address.",
+                message_key="errors.notification.webhook_https",
+            )
         await cls.check(parts.hostname)
 
 
@@ -383,7 +393,10 @@ class NotificationService:
         custom = custom_channels_allowed()
         wants_custom = bool(payload.webhook_url or payload.smtp_host or payload.messenger)
         if wants_custom and not custom:
-            raise ValidationError("errors.notification.custom_channels_off")
+            raise ValidationError(
+                "This instance does not allow your own mail server or a messenger webhook.",
+                message_key="errors.notification.custom_channels_off",
+            )
         if payload.webhook_url:
             await OutboundHostGuard.check_webhook(payload.webhook_url)
         if payload.smtp_host:
@@ -406,7 +419,10 @@ class NotificationService:
             row.quiet_start = None
             row.quiet_end = None
         if row.messenger and not row.webhook_url:
-            raise ValidationError("errors.notification.webhook_required")
+            raise ValidationError(
+                "Enter a webhook address to turn on the messenger channel.",
+                message_key="errors.notification.webhook_required",
+            )
         await self.session.commit()
         await self.session.refresh(row)
         return row
@@ -530,41 +546,53 @@ class NotificationService:
 
     async def _produce_loans(self, config: NotificationSettings, today: datetime.date) -> int:
         """``loan_due_soon`` N days before ``due_at``; ``loan_overdue`` from the
-        day after. A loan without a due date gets neither."""
-        loans = (
-            (
-                await self.session.execute(
-                    select(PersonalLoan)
-                    .where(
-                        PersonalLoan.status == LoanStatus.OUTSTANDING,
-                        PersonalLoan.due_at.is_not(None),
-                        PersonalLoan.due_at
-                        >= today - datetime.timedelta(days=_OVERDUE_WINDOW_DAYS),
-                        PersonalLoan.due_at
-                        <= today + datetime.timedelta(days=config.loan_due_days_before),
-                    )
-                    .options(selectinload(PersonalLoan.repayments))
+        day after. A loan without a due date gets neither.
+
+        Selects columns, not the entity: a loan's notes are encrypted, and this
+        runs without the data key.
+        """
+        repaid = (
+            select(
+                PersonalLoanRepayment.loan_id,
+                func.sum(PersonalLoanRepayment.amount).label("repaid"),
+            )
+            .group_by(PersonalLoanRepayment.loan_id)
+            .subquery()
+        )
+        rows = (
+            await self.session.execute(
+                select(
+                    PersonalLoan.id,
+                    PersonalLoan.due_at,
+                    PersonalLoan.principal,
+                    PersonalLoan.currency,
+                    PersonalLoan.direction,
+                    func.coalesce(repaid.c.repaid, 0),
+                )
+                .outerjoin(repaid, repaid.c.loan_id == PersonalLoan.id)
+                .where(
+                    PersonalLoan.status == LoanStatus.OUTSTANDING,
+                    PersonalLoan.due_at.is_not(None),
+                    PersonalLoan.due_at >= today - datetime.timedelta(days=_OVERDUE_WINDOW_DAYS),
+                    PersonalLoan.due_at
+                    <= today + datetime.timedelta(days=config.loan_due_days_before),
                 )
             )
-            .scalars()
-            .all()
-        )
+        ).all()
         written = 0
-        for loan in loans:
-            due = loan.due_at
+        for loan_id, due, principal, currency, direction, repaid_total in rows:
             if due is None:
                 continue
             kind = NotificationKind.LOAN_DUE_SOON if today <= due else NotificationKind.LOAN_OVERDUE
-            repaid = sum((r.amount for r in loan.repayments), Decimal("0"))
             written += await self._emit(
                 kind=kind,
                 source_kind=NotificationSource.PERSONAL_LOAN,
-                source_id=loan.id,
+                source_id=loan_id,
                 event_date=due,
                 target_date=today,
-                amount=(loan.principal - repaid).quantize(Decimal("0.01")),
-                currency=loan.currency,
-                variant=loan.direction.value,
+                amount=(Decimal(principal) - Decimal(repaid_total)).quantize(Decimal("0.01")),
+                currency=currency,
+                variant=direction.value,
             )
         return written
 
@@ -589,11 +617,43 @@ class NotificationService:
                 .execution_options(populate_existing=True)
             )
         ).all()
+        stale = await self.stale_sources([n for n, _ in rows])
         return [
             (n, r)
             for n, r in rows
-            if n.kind not in prefs.muted_kinds and (r is None or r.dismissed_at is None)
+            if n.kind not in prefs.muted_kinds
+            and (r is None or r.dismissed_at is None)
+            and n.id not in stale
         ]
+
+    async def stale_sources(self, notifications: Sequence[Notification]) -> set[int]:
+        """Ids of loan reminders whose loan was settled or deleted since.
+
+        Such a reminder would tell the member to chase money that is already
+        back, so it is neither shown nor delivered.
+        """
+        loan_ids = {
+            n.source_id for n in notifications if n.source_kind is NotificationSource.PERSONAL_LOAN
+        }
+        if not loan_ids:
+            return set()
+        outstanding = set(
+            (
+                await self.session.execute(
+                    select(PersonalLoan.id).where(
+                        PersonalLoan.id.in_(loan_ids),
+                        PersonalLoan.status == LoanStatus.OUTSTANDING,
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return {
+            n.id
+            for n in notifications
+            if n.source_kind is NotificationSource.PERSONAL_LOAN and n.source_id not in outstanding
+        }
 
     async def list_for_member(
         self,
@@ -639,7 +699,9 @@ class NotificationService:
 
     async def receipt_for(self, notification_id: int, user_id: int) -> NotificationReceipt:
         if await self.session.get(Notification, notification_id) is None:
-            raise NotFoundError("errors.notification.not_found")
+            raise NotFoundError(
+                "That notification no longer exists.", message_key="errors.notification.not_found"
+            )
         receipt = (
             await self.session.execute(
                 select(NotificationReceipt).where(
@@ -725,6 +787,8 @@ class NotificationDispatcher:
             .scalars()
             .all()
         )
+        stale = await self.service.stale_sources(due)
+        due = [n for n in due if n.id not in stale]
         if not due:
             return 0
         sent = 0

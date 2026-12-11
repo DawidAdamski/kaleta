@@ -38,6 +38,7 @@ from kaleta.models.gift import GiftCell, GiftOccasion, GiftPerson
 from kaleta.models.holding import Holding, HoldingPurchase, HoldingValuation
 from kaleta.models.institution import Institution
 from kaleta.models.irregular_item import IrregularItem
+from kaleta.models.notification import Notification, NotificationReceipt
 from kaleta.models.payee import Payee
 from kaleta.models.payee_identity import PayeeIdentity
 from kaleta.models.payee_merge import DismissedPayeeMerge, PayeeAutoMerge
@@ -54,6 +55,10 @@ from kaleta.seeders import SeedOutcome, seed_all, seed_features, seed_status
 #: off. Users, API tokens and bug reports are deliberately absent: wiping the
 #: ledger must not take the login with it.
 _CLEARED_MODELS = (
+    # Reminders point at loans and subscriptions by id (no foreign key), so
+    # they go with the data they describe; a receipt goes with its reminder.
+    NotificationReceipt,
+    Notification,
     # A purchase points at the transaction that paid for it, so it goes first.
     HoldingValuation,
     HoldingPurchase,
