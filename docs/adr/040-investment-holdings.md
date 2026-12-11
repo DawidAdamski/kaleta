@@ -76,4 +76,4 @@ status: accepted
     the new tables and the link. A merged duplicate hands its purchase link
     to the keeper, as it does `gift_id`.
 
-- **Plans**: [`investment-tracking`](../plans/investment-tracking.md).
+- **Plans**: [`investment-tracking`](../plans/archive/investment-tracking.md).

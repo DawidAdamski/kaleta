@@ -3,8 +3,9 @@ plan_id: investment-tracking
 title: Investment tracking — holdings, valuations and contributions in net worth
 area: net-worth
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md
+status: archived
+archived_at: 2026-12-11
+roadmap_ref: ../../roadmap.md
 issue: 15
 ---
 
@@ -282,3 +283,63 @@ valuations, a net-worth bucket"**.
   `KALETA_CROSS_REVIEW_MODEL=unsloth/Qwen4-35B-A3B-GGUF`, as the owner asked
   on 2026-12-10. All three samples came back clean. This setup has its own
   critic hash (`4dbb0c4ed81b5f0f`), which is not calibrated yet.
+
+## Implementation
+
+Landed on 2026-12-11 (PR #476).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `be8b2f29` | Dawid Adamski | 2026-12-11 | Merge pull request #476 from DawidAdamski/plan/investment-tracking |
+
+**Files changed:**
+- alembic/versions/0ab8cc4436ca_investment_holdings.py
+- docs/adr/035-hosted-multi-tenancy-and-user-held-encryption.md
+- docs/adr/040-investment-holdings.md
+- docs/architecture.md
+- docs/bdd.md
+- docs/harness/runs/investment-tracking.jsonl
+- docs/plans/investment-tracking.md
+- docs/privacy.md
+- src/kaleta/api/v1/__init__.py
+- src/kaleta/api/v1/holdings.py
+- src/kaleta/api/v1/net_worth.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/models/__init__.py
+- src/kaleta/models/holding.py
+- src/kaleta/models/transaction.py
+- src/kaleta/schemas/analysis.py
+- src/kaleta/schemas/holding.py
+- src/kaleta/schemas/transaction.py
+- src/kaleta/seeders/__init__.py
+- src/kaleta/seeders/investments.py
+- src/kaleta/services/__init__.py
+- src/kaleta/services/data_service.py
+- src/kaleta/services/dedupe_service.py
+- src/kaleta/services/investment_service.py
+- src/kaleta/services/net_worth_service.py
+- src/kaleta/services/planned_transaction_service.py
+- src/kaleta/services/transaction_service.py
+- src/kaleta/views/components/transaction_table.py
+- src/kaleta/views/investments.py
+- src/kaleta/views/layout.py
+- src/kaleta/views/net_worth.py
+- src/kaleta/views/theme.py
+- tests/backup_helpers.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_investments.py
+- tests/integration/test_dedupe_merge_links.py
+- tests/integration/test_investments.py
+- tests/integration/test_investments_api.py
+- tests/unit/seeders/test_registry.py
+- tests/unit/services/test_investment_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
