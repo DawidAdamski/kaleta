@@ -6118,6 +6118,21 @@ Feature: Reminders across the wizard sections
     Then no "plan next month" reminder is written
     When the daily run fires on 2026-03-27
     Then the "plan next month" reminder for 2026-04-01 is written
+
+  KAL-NTF-018 @automated
+  Scenario: A member sends reminders through their own mail server
+    Given the instance allows members' own channels
+      And I saved my own SMTP server mail.example.test, sender me@example.test
+      And e-mail reminders are on and a reminder is due
+    When the delivery runs
+    Then the e-mail goes through mail.example.test from me@example.test
+      And not through the instance's mail server
+
+  KAL-NTF-019 @automated
+  Scenario: Turning the bell off hides reminders in the app
+    Given a "loan due soon" reminder is due
+    When I turn off "Bell in the app"
+    Then my drawer lists nothing and the bell shows no count
 ```
 
 ## Feature: Interaction feedback

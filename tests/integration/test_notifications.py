@@ -567,3 +567,68 @@ async def test_secrets_are_stored_encrypted(
     ).scalar_one()
     assert isinstance(raw, bytes)
     assert b"not-a-real-password" not in raw
+
+
+@pytest.mark.asyncio
+async def test_a_member_sends_through_their_own_mail_server(
+    session: AsyncSession,
+    suite_owner: User,
+    outbox: _Outbox,
+    custom_channels: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Covers: KAL-NTF-018"""
+    checked: list[str] = []
+
+    async def _public(host: str) -> None:
+        checked.append(host)
+
+    monkeypatch.setattr(ns.OutboundHostGuard, "check", staticmethod(_public))
+    await _turn_on(session)
+    await _loan(session, suite_owner)
+    service = NotificationService(session)
+    await service.run_producers(TODAY)
+    member = await _member(session, suite_owner)
+    await service.update_preferences(
+        suite_owner.id,
+        NotificationPreferenceUpdate(
+            email=True,
+            smtp_host="mail.example.test",
+            smtp_port=2525,
+            smtp_username="me",
+            smtp_password="not-a-real-password",
+            smtp_from="me@example.test",
+        ),
+    )
+    assert await service.member_email(suite_owner.id) == "member@example.test"
+    prefs = await service.preferences(suite_owner.id)
+    assert prefs.smtp is not None
+    assert prefs.smtp.password == "not-a-real-password"
+
+    sent = await NotificationDispatcher(session).deliver(
+        [member], today=TODAY, now=datetime.time(9, 0)
+    )
+
+    assert sent == 1
+    [(config, recipient, _subject, _body)] = outbox.emails
+    assert config.host == "mail.example.test"
+    assert config.port == 2525
+    assert config.sender == "me@example.test"
+    assert recipient == "member@example.test"
+    assert checked.count("mail.example.test") == 2  # on save, and before connecting
+
+
+@pytest.mark.asyncio
+async def test_turning_the_bell_off_hides_reminders(
+    session: AsyncSession, suite_owner: User
+) -> None:
+    """Covers: KAL-NTF-019"""
+    await _turn_on(session)
+    await _loan(session, suite_owner)
+    service = NotificationService(session)
+    await service.run_producers(TODAY)
+
+    await service.update_preferences(suite_owner.id, NotificationPreferenceUpdate(in_app=False))
+
+    assert await service.list_for_member(suite_owner.id, today=TODAY) == []
+    assert await service.unread_count(suite_owner.id, today=TODAY) == 0
