@@ -457,6 +457,8 @@ class NotificationService:
             except Exception:
                 await self.session.rollback()
                 logger.exception("Notification producer %s failed", name)
+                # The rollback expired the settings row the next producer reads.
+                config = await self.settings()
         config = await self.settings()
         config.last_produced_on = today
         await self.session.commit()
@@ -775,20 +777,7 @@ class NotificationDispatcher:
         config = await self.service.settings()
         if not config.enabled:
             return 0
-        since = today - datetime.timedelta(days=_DELIVERY_WINDOW_DAYS)
-        due = (
-            (
-                await self.session.execute(
-                    select(Notification)
-                    .where(Notification.target_date <= today, Notification.target_date >= since)
-                    .order_by(Notification.id)
-                )
-            )
-            .scalars()
-            .all()
-        )
-        stale = await self.service.stale_sources(due)
-        due = [n for n in due if n.id not in stale]
+        due = await self._due(today)
         if not due:
             return 0
         sent = 0
@@ -796,9 +785,30 @@ class NotificationDispatcher:
             try:
                 sent += await self._deliver_to(member, due, now)
             except Exception:
-                await self.session.rollback()
                 logger.exception("Notification delivery failed for member %s", member.user_id)
+                await self.session.rollback()
+                # The rollback expired every loaded row; read them again
+                # rather than lazy-load inside the next member's loop.
+                due = await self._due(today)
         return sent
+
+    async def _due(self, today: datetime.date) -> list[Notification]:
+        """Notifications inside the delivery window whose source still stands."""
+        since = today - datetime.timedelta(days=_DELIVERY_WINDOW_DAYS)
+        due = (
+            (
+                await self.session.execute(
+                    select(Notification)
+                    .where(Notification.target_date <= today, Notification.target_date >= since)
+                    .order_by(Notification.id)
+                    .execution_options(populate_existing=True)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        stale = await self.service.stale_sources(due)
+        return [n for n in due if n.id not in stale]
 
     async def _deliver_to(
         self, member: Member, due: Sequence[Notification], now: datetime.time

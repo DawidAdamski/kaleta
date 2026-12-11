@@ -262,6 +262,11 @@ decided:
   - The hourly job across families: `test_notification_scheduler.py`.
   - Unit: `tests/unit/services/test_notification_service.py`.
   - E2E: `tests/e2e/test_notifications.py` (bell, settings tab).
+- **Rollback expires rows.** After a producer or a member fails, the
+  session rolls back, and that expires every loaded row. Lazy-loading one
+  under asyncio fails, so `run_producers` reads the settings again and the
+  dispatcher reads the due notifications again before going on. Tests
+  break the first producer and the first member to check this.
 - **E2E bell fix.** "Open" refreshed the list before navigating, which
   deleted the clicked button and with it the client context `navigate`
   needs. It now marks the reminder read, closes the drawer and navigates.

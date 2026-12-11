@@ -32,6 +32,7 @@ from kaleta.models.subscription import Subscription, SubscriptionStatus
 from kaleta.models.user import User
 from kaleta.schemas.notification import NotificationPreferenceUpdate, NotificationSettingsUpdate
 from kaleta.services import notification_service as ns
+from kaleta.services.data_service import DataService
 from kaleta.services.notification_service import (
     Member,
     NotificationDispatcher,
@@ -683,3 +684,79 @@ async def test_the_messenger_needs_a_webhook(
             suite_owner.id, NotificationPreferenceUpdate(messenger=True)
         )
     assert caught.value.message_key == "errors.notification.webhook_required"
+
+
+@pytest.mark.asyncio
+async def test_one_members_failure_does_not_stop_the_next(
+    session: AsyncSession,
+    suite_owner: User,
+    outbox: _Outbox,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Covers: KAL-NTF-007 — delivery goes on past a member that fails."""
+    await _turn_on(session)
+    await _loan(session, suite_owner)
+    service = NotificationService(session)
+    await service.run_producers(TODAY)
+    partner = User(username="partner@example.test", email="partner@example.test")
+    session.add(partner)
+    await session.commit()
+    owner_id, partner_id = suite_owner.id, partner.id
+    for user_id in (owner_id, partner_id):
+        await service.update_preferences(user_id, NotificationPreferenceUpdate(email=True))
+    real = NotificationService.preferences
+
+    async def _owner_breaks(self: NotificationService, user_id: int) -> ns.MemberPreferences:
+        if user_id == owner_id:
+            raise RuntimeError("member row unreadable")
+        return await real(self, user_id)
+
+    monkeypatch.setattr(NotificationService, "preferences", _owner_breaks)
+    members = [
+        Member(user_id=owner_id, email=MEMBER_EMAIL),
+        Member(user_id=partner_id, email="partner@example.test"),
+    ]
+
+    sent = await NotificationDispatcher(session).deliver(
+        members, today=TODAY, now=datetime.time(9, 0)
+    )
+
+    assert sent == 1
+    assert [recipient for _, recipient, _, _ in outbox.emails] == ["partner@example.test"]
+
+
+@pytest.mark.asyncio
+async def test_clearing_the_data_takes_the_reminders_with_it(
+    session: AsyncSession, suite_owner: User
+) -> None:
+    """Covers: KAL-NTF-016 — reminders go with the data they describe."""
+    await _turn_on(session)
+    await _loan(session, suite_owner)
+    service = NotificationService(session)
+    await service.run_producers(TODAY)
+    [listed] = await service.list_for_member(suite_owner.id, today=TODAY)
+    await service.mark_read(listed.id, suite_owner.id)
+
+    await DataService(session).clear_all()
+
+    assert await _notifications(session) == []
+    assert (await session.execute(select(NotificationReceipt))).first() is None
+    assert (await service.settings()).enabled is True
+
+
+@pytest.mark.asyncio
+async def test_the_first_producer_failing_leaves_the_rest_working(
+    session: AsyncSession, suite_owner: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-NTF-007 — the planning producer fails; loans still get theirs."""
+    await _turn_on(session)
+    await _loan(session, suite_owner)
+
+    async def _boom(self: NotificationService, *_args: Any) -> int:
+        raise RuntimeError("readiness producer down")
+
+    monkeypatch.setattr(NotificationService, "_produce_readiness", _boom)
+
+    assert await NotificationService(session).run_producers(TODAY) == 1
+    [reminder] = await _notifications(session)
+    assert reminder.kind is NotificationKind.LOAN_DUE_SOON
