@@ -220,8 +220,11 @@ decided:
   - `monthly_readiness_plan`: the last N days of the month (default 5,
     so from the 27th of a 31-day month),
     unless the next month's `MonthlyReadiness.ready_at` is set.
-  - `subs_review`: the first 7 days of every N-month period (default 3,
-    periods aligned to January), only when an active subscription exists.
+  - `subs_review`: the first 7 days of every N-month period (default 3),
+    only when an active subscription exists. Periods are counted in
+    absolute months (`year*12 + month`). They line up with January when N
+    divides 12 (1, 2, 3, 4, 6, 12); with N = 5 a period may start in, say,
+    November.
 
   The loan amount is the principal minus repayments.
 - **Stale loan reminders.** Once a loan is settled or deleted, its
