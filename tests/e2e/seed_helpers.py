@@ -891,26 +891,38 @@ def delete_family_rate(rate_id: int) -> None:
     _run_async_worker(_delete)
 
 
-def seed_loan_reminder(counterparty: str, principal: float) -> int:
-    """Turn reminders on, lend ``principal`` due in 7 days, run today's producers.
+def seed_loan_reminder(counterparty: str, principal: float) -> tuple[int, int]:
+    """Lend ``principal`` due in 7 days and write its "loan due soon" reminder.
 
-    Returns the loan's ID. The bell then lists one "loan due soon" reminder.
+    Only this loan's reminder is written (not every producer), so loans other
+    tests left behind do not add to the bell. Returns (loan id, reminder id).
     """
+    from decimal import Decimal
+
     from kaleta.db import AsyncSessionFactory
-    from kaleta.schemas.notification import NotificationSettingsUpdate
-    from kaleta.services import NotificationService
+    from kaleta.models.notification import Notification, NotificationKind, NotificationSource
 
     today = datetime.date.today()
-    loan_id = seed_personal_loan(counterparty, principal, due_at=today + datetime.timedelta(days=7))
+    due = today + datetime.timedelta(days=7)
+    loan_id = seed_personal_loan(counterparty, principal, due_at=due)
 
-    async def _produce() -> None:
+    async def _write() -> int:
         async with AsyncSessionFactory() as session:
-            service = NotificationService(session)
-            await service.update_settings(NotificationSettingsUpdate(enabled=True))
-            await service.run_producers(today)
+            reminder = Notification(
+                kind=NotificationKind.LOAN_DUE_SOON,
+                source_kind=NotificationSource.PERSONAL_LOAN,
+                source_id=loan_id,
+                event_date=due,
+                target_date=today,
+                amount=Decimal(str(principal)),
+                currency="PLN",
+                variant="outgoing",
+            )
+            session.add(reminder)
+            await session.commit()
+            return reminder.id
 
-    _run_async_worker(_produce)
-    return loan_id
+    return loan_id, int(_run_async_worker(_write))
 
 
 def clear_notifications() -> None:

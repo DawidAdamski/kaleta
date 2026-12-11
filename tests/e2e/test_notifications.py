@@ -27,7 +27,7 @@ def test_the_bell_shows_the_reminder_and_leads_to_its_page(page: Page, base_url:
     the count goes away.
     """
     clear_notifications()
-    loan_id = seed_loan_reminder("Anna Nowak", 500.0)
+    loan_id, reminder_id = seed_loan_reminder("Anna Nowak", 500.0)
     try:
         page.goto(f"{base_url}/")
         badge = page.get_by_test_id("notification-badge")
@@ -38,7 +38,7 @@ def test_the_bell_shows_the_reminder_and_leads_to_its_page(page: Page, base_url:
         expect(drawer).to_contain_text("A loan you gave is due soon")
         expect(drawer).not_to_contain_text("Anna Nowak")
 
-        drawer.locator('[data-testid^="notification-open-"]').first.click()
+        page.get_by_test_id(f"notification-open-{reminder_id}").click()
         expect(page).to_have_url(re.compile(r"/wizard/personal-loans$"), timeout=10000)
         expect(page.get_by_test_id("notification-badge")).to_be_hidden(timeout=10000)
     finally:
