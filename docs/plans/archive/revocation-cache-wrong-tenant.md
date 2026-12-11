@@ -3,8 +3,9 @@ plan_id: revocation-cache-wrong-tenant
 title: Disabling a login forgets the wrong revocation-cache entry
 area: auth
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#auth
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md#auth
 ---
 
 # Disabling a login forgets the wrong revocation-cache entry
@@ -62,3 +63,29 @@ Does **not** cover:
 - `_key(user_id, tenant_id=None)` returns `(tenant_id, user_id)` when a tenant
   is given, else falls back to `current_tenant()` exactly as before —
   `valid_from` keeps calling `_key(user_id)` unchanged.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #340).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `a07e4f4b` | Dawid Adamski | 2026-10-22 | Merge pull request #340 from DawidAdamski/fix/revocation-cache-wrong-tenant |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/chores.md
+- docs/plans/revocation-cache-wrong-tenant.md
+- src/kaleta/auth/local_logins.py
+- src/kaleta/auth/revocation_cache.py
+- tests/integration/test_instance_admin_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run pytest tests/integration/test_instance_admin_service.py -q` | 0 |
+| `grep -q "KAL-ADM-011" docs/bdd.md` | 0 |
+| `uv run python scripts/spec_coverage.py` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run lint-imports` | 0 |

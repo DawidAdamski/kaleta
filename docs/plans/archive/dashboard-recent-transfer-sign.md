@@ -3,8 +3,9 @@ plan_id: dashboard-recent-transfer-sign
 title: Recent-transactions card signs a transfer leg by its direction
 area: dashboard
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md
 ---
 
 # Recent-transactions card signs a transfer leg by its direction
@@ -81,3 +82,32 @@ None.
   `+500.00` (arriving), taken straight from KAL-DSH-011.
 
 ## Implementation (filled by plan-archiver)
+
+## Implementation
+
+Landed on 2026-12-10 (PR #343).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `e5a3039e` | Dawid Adamski | 2026-10-22 | Merge pull request #343 from DawidAdamski/fix/dashboard-recent-transfer-sign |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/chores.md
+- docs/plans/dashboard-recent-transfer-sign.md
+- src/kaleta/views/components/amount_label.py
+- src/kaleta/views/dashboard_widgets/recent_transactions.py
+- tests/e2e/test_dashboard_transfer_sign.py
+- tests/integration/test_transfer_pairing.py
+- tests/unit/views/test_amount_label.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run pytest tests/unit/views/test_amount_label.py -q` | 0 |
+| `uv run pytest tests/integration/test_transfer_pairing.py -q` | 0 |
+| `uv run python scripts/spec_coverage.py` | 0 |
+| `uv run ruff check .` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run lint-imports` | 0 |

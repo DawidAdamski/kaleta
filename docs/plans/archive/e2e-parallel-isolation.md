@@ -3,8 +3,9 @@ plan_id: e2e-parallel-isolation
 title: Make the e2e suite safe to run in parallel (per-process ports + storage)
 area: tests (e2e harness)
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md
 ---
 
 # Make the e2e suite safe to run in parallel
@@ -164,3 +165,34 @@ free ports.
   "test_mfa … flaky sign-in") is worth doing before, or alongside, the first
   parallel wave — it is the one test between "lanes run green unattended" and
   "lanes need babysitting".
+
+## Implementation
+
+Landed on 2026-12-10 (PR #325).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `bf987ed2` | Dawid Adamski | 2026-10-21 | Merge pull request #325 from DawidAdamski/feat/e2e-parallel-isolation |
+
+**Files changed:**
+- docs/plans/e2e-parallel-isolation.md
+- tests/e2e/_ports.py
+- tests/e2e/conftest.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_auth.py
+- tests/e2e/test_demo_banner.py
+- tests/e2e/test_encryption_unlock.py
+- tests/e2e/test_household.py
+- tests/e2e/test_instance_admin.py
+- tests/e2e/test_self_hosted_first_run.py
+- tests/e2e/test_tenant_signup.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Touchpoints verified by hand: the merge commit changes the files the plan lists (they are inline, which the archive script does not parse).
+
+**Notes:** Static criteria re-run by hand at archive time (2026-12-10) and pass, except `grep -q 'pick_free_port' tests/e2e/seed_helpers.py`: seed_helpers.py never named the function; it imports E2E_PORT, which tests/e2e/_ports.py sets from pick_free_port(), so the intent (no hardcoded port) holds. The e2e and parallel-run proofs are the ones recorded in Implementation notes at merge time.

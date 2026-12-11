@@ -3,8 +3,9 @@ plan_id: extract-merchant-key-helper
 title: Extract merchant_key_from_description into a shared helper module
 area: services
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md
 ---
 
 # Extract merchant_key_from_description into a shared helper module
@@ -54,3 +55,30 @@ Does NOT cover:
   inside the services layer (`text_order.py`, `loan_links.py`,
   `day_totals.py`, `attribution.py`). Same-layer siblings may import it, so
   the import-linter `layers` contract stays satisfied with no new ignore.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #334).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `b5b867d2` | Dawid Adamski | 2026-10-21 | Merge pull request #334 from DawidAdamski/refactor/extract-merchant-key-helper |
+
+**Files changed:**
+- docs/plans/chores.md
+- docs/plans/extract-merchant-key-helper.md
+- src/kaleta/services/merchant_key.py
+- src/kaleta/services/planned_price_drift_service.py
+- src/kaleta/services/subscription_service.py
+- src/kaleta/services/unplanned_radar_service.py
+- tests/unit/services/test_merchant_key.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run lint-imports` | 0 |
+| `uv run ruff check . && uv run ruff format --check .` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run pytest tests/unit/services/test_merchant_key.py -q` | 0 |
+| `grep -q "from kaleta.services.merchant_key import merchant_key_from_description" src/kaleta/services/subscription_service.py` | 0 |

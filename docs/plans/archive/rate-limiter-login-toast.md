@@ -3,8 +3,9 @@ plan_id: rate-limiter-login-toast
 title: Surface a toast when the login/MFA rate limiter's backend is unreachable
 area: auth / views
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#auth
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md#auth
 ---
 
 # Surface a toast when the login/MFA rate limiter's backend is unreachable
@@ -97,3 +98,35 @@ None blocking. Defaults taken (recorded below).
   deployment).
 - **Default taken:** one shared key `common.rate_limit_unavailable` (not per-page)
   since the message is identical across login, MFA and the security dialogs.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #338).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `251261b5` | Dawid Adamski | 2026-10-21 | Merge pull request #338 from DawidAdamski/fix/rate-limiter-login-toast |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/chores.md
+- docs/plans/rate-limiter-login-toast.md
+- src/kaleta/auth/login_rate_limit.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/views/login_mfa.py
+- src/kaleta/views/login.py
+- src/kaleta/views/settings/security_tab.py
+- tests/integration/test_login_rate_limit_backend_down.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run pytest tests/integration/test_login_rate_limit_backend_down.py -q` | 0 |
+| `uv run ruff check .` | 0 |
+| `uv run ruff format --check .` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run lint-imports` | 0 |
+| `uv run python scripts/spec_coverage.py` | 0 |
+| `uv run python -c "import json; a=json.load(open('src/kaleta/i18n/locales/en.json')); b=json.load(open('src/kaleta/i18n/locales/pl.json')); assert a['common']['rate_limit_unavailable'] and b['common']['rate_limit_unavailable']"` | 0 |

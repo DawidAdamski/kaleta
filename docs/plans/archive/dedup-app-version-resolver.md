@@ -3,8 +3,9 @@ plan_id: dedup-app-version-resolver
 title: Dedup the app-version resolver in the view layer
 area: views
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md
 ---
 
 # Dedup the app-version resolver in the view layer
@@ -74,3 +75,28 @@ deployment, so the user-visible label is unchanged.
   both files.
 - Behaviour-preserving refactor: no new BDD scenario (Working Agreement
   rule 5 N/A).
+
+## Implementation
+
+Landed on 2026-12-10 (PR #337).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `4d700c92` | Dawid Adamski | 2026-10-21 | Merge pull request #337 from DawidAdamski/refactor/dedup-app-version-resolver |
+
+**Files changed:**
+- docs/plans/chores.md
+- docs/plans/dedup-app-version-resolver.md
+- src/kaleta/views/auth_common.py
+- src/kaleta/views/layout.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run ruff check .` | 0 |
+| `uv run ruff format --check .` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run lint-imports` | 0 |
+| `uv run pytest tests/unit/observability/test_version.py -q` | 0 |
+| `uv run python scripts/spec_coverage.py` | 0 |

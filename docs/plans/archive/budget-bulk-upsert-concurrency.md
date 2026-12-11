@@ -3,8 +3,9 @@ plan_id: budget-bulk-upsert-concurrency
 title: Budget bulk-upsert is concurrency-idempotent for a brand-new plan
 area: budgets
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#q3-2026-jul-sep-stabilisation--debt
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md#q3-2026-jul-sep-stabilisation--debt
 ---
 
 # Budget bulk-upsert is concurrency-idempotent for a brand-new plan
@@ -113,3 +114,30 @@ None.
   raises `UnboundLocalError` if setup fails and the engines are always disposed.
 
 ## Implementation (filled by plan-archiver)
+
+## Implementation
+
+Landed on 2026-12-10 (PR #348).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `f8c861f9` | Dawid Adamski | 2026-10-22 | Merge pull request #348 from DawidAdamski/fix/budget-bulk-upsert-concurrency |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/budget-bulk-upsert-concurrency.md
+- docs/plans/chores.md
+- src/kaleta/services/budget_service.py
+- src/kaleta/services/yearly_plan_service.py
+- tests/integration/test_budget_bulk_upsert_concurrency.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run pytest tests/integration/test_budget_bulk_upsert_concurrency.py -q` | 0 |
+| `uv run pytest tests/integration/test_budgets.py tests/integration/test_annual_review.py tests/unit/services/test_yearly_plan_service.py -q` | 0 |
+| `grep -q "KAL-BBD-002" docs/bdd.md` | 0 |
+| `uv run python scripts/spec_coverage.py` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run lint-imports` | 0 |

@@ -3,8 +3,9 @@ plan_id: budget-builder-apply-handler-stack
 title: Budget Builder — register the Apply-confirm handler once
 area: wizard
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md
 ---
 
 # Budget Builder — register the Apply-confirm handler once
@@ -84,3 +85,29 @@ passes post-fix.
 concurrent applies of a brand-new plan: both see no existing rows and INSERT,
 tripping the unique constraint. The handler fix removes the trigger, but the
 service is not itself concurrency-idempotent. Left out of this slice by scope.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #344).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `d3d5656b` | Dawid Adamski | 2026-10-22 | Merge pull request #344 from DawidAdamski/fix/budget-builder-apply-handler-stack |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/budget-builder-apply-handler-stack.md
+- docs/plans/chores.md
+- src/kaleta/views/budget_builder.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_budget_builder_apply.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run pytest tests/e2e/test_budget_builder_apply.py -q` | 0 |
+| `uv run ruff check . && uv run ruff format --check .` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run lint-imports` | 0 |
+| `uv run python scripts/spec_coverage.py` | 0 |

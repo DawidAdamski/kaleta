@@ -3,8 +3,9 @@ plan_id: alembic-drift-reconcile
 title: Reconcile Alembic model/DB drift
 area: db / migrations
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#q3-2026-jul-sep-stabilisation--debt
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md#q3-2026-jul-sep-stabilisation--debt
 ---
 
 # Reconcile Alembic model/DB drift
@@ -106,3 +107,25 @@ No user-facing behaviour changes, so no new BDD scenario (Working Agreement §5)
   upgrade round-trips clean.
 
 ## Implementation (filled by plan-archiver)
+
+## Implementation
+
+Landed on 2026-12-10 (PR #339).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `c47d6f95` | Dawid Adamski | 2026-10-22 | Merge pull request #339 from DawidAdamski/fix/alembic-drift-reconcile |
+
+**Files changed:**
+- alembic/versions/9f318d21f98a_reconcile_model_db_drift_fk_ondelete_.py
+- docs/plans/alembic-drift-reconcile.md
+- docs/plans/chores.md
+- src/kaleta/models/import_run.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Criteria re-run by hand at archive time (2026-12-10) on a fresh scratch database on the test server (KALETA_DB_URL pointed at it; the criterion as written assumes a database on :5432): upgrade head, alembic check (no new upgrade operations), downgrade -1 / upgrade head round-trip and a single head all passed.

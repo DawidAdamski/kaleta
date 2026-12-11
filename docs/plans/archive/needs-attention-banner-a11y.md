@@ -3,8 +3,9 @@ plan_id: needs-attention-banner-a11y
 title: Desktop "Needs attention" banner items reachable by keyboard
 area: dashboard
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#dashboard
+status: archived
+archived_at: 2026-12-10
+roadmap_ref: ../../roadmap.md#dashboard
 ---
 
 # Desktop "Needs attention" banner items reachable by keyboard
@@ -71,3 +72,29 @@ None.
   and same-file definition order guarantees this seed is added only after
   the fragile sibling has already run. The latent fragility it exposed is
   logged in `docs/plans/chores.md`.
+
+## Implementation
+
+Landed on 2026-12-10 (PR #349).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `b7432f5b` | Dawid Adamski | 2026-10-22 | Merge pull request #349 from DawidAdamski/fix/needs-attention-banner-a11y |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/chores.md
+- docs/plans/needs-attention-banner-a11y.md
+- src/kaleta/views/dashboard_widgets/wizard_actions.py
+- tests/e2e/test_wizard_actions_widget.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| `uv run ruff check . && uv run ruff format --check .` | 0 |
+| `uv run mypy src/` | 0 |
+| `uv run lint-imports` | 0 |
+| `uv run python scripts/spec_coverage.py` | 0 |
+| `grep -q "KAL-DSH-012" docs/bdd.md` | 0 |
+| `grep -q "Covers: KAL-DSH-012" tests/e2e/test_wizard_actions_widget.py` | 0 |
