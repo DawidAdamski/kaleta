@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.models.budget import Budget
 from kaleta.models.category import Category
+from kaleta.models.holding import HoldingPurchase
 from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.payee import Payee
 from kaleta.models.planned_transaction import PlannedTransaction
@@ -251,8 +252,9 @@ class DedupeService:
 
         A duplicate may be the row that carries a link the keeper lacks: the
         irregular-fund item it settles (``irregular_item_id``), the planned
-        occurrence it posts (``planned_transaction_id``) or the gift it settles
-        (``gift_id``). Deleting the duplicate outright would lose that link, so
+        occurrence it posts (``planned_transaction_id``), the gift it settles
+        (``gift_id``) or the holding purchase it paid for (KAL-INV-004).
+        Deleting the duplicate outright would lose that link, so
         each is moved onto the keeper when the keeper has none of its own. A link
         the keeper already holds is never overwritten; when several duplicates
         offer one, the lowest-id duplicate wins (deterministic). Returns the
@@ -291,6 +293,8 @@ class DedupeService:
                     (tx.gift_id for tx in txs if tx.gift_id is not None),
                     None,
                 )
+        if keeper is not None:
+            await self._carry_contribution(keeper, [tx.id for tx in txs])
         for tx in txs:
             await self.session.delete(tx)
         if keeper is not None and (
@@ -310,6 +314,31 @@ class DedupeService:
                 keeper.gift_id = carried_gift_id
         await self.session.commit()
         return len(txs)
+
+    async def _carry_contribution(
+        self, keeper: Transaction, duplicate_ids: builtins.list[int]
+    ) -> None:
+        """Point a purchase paid by a duplicate at the keeper, unless the keeper pays one.
+
+        Done before the duplicates are deleted: the link is ``SET NULL`` on
+        delete, so afterwards there would be nothing left to move.
+        """
+        keeper_pays = await self.session.execute(
+            select(HoldingPurchase.id).where(HoldingPurchase.transaction_id == keeper.id)
+        )
+        if keeper_pays.scalar_one_or_none() is not None:
+            return
+        result = await self.session.execute(
+            select(HoldingPurchase)
+            .where(HoldingPurchase.transaction_id.in_(duplicate_ids))
+            .order_by(HoldingPurchase.transaction_id)
+            .limit(1)
+        )
+        purchase = result.scalar_one_or_none()
+        if purchase is not None:
+            purchase.transaction_id = keeper.id
+            await self.session.flush()
+            self.session.expire(keeper, ["investment_contribution"])
 
     # ── Similar payees ────────────────────────────────────────────────────
 

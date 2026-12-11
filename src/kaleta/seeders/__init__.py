@@ -23,6 +23,7 @@ from kaleta.seeders.base import Seeder, SeedOutcome
 from kaleta.seeders.budgets import BudgetsSeeder
 from kaleta.seeders.credit_cards import CreditCardsSeeder
 from kaleta.seeders.gifts import GiftsSeeder
+from kaleta.seeders.investments import InvestmentsSeeder
 from kaleta.seeders.personal_loans import PersonalLoansSeeder
 from kaleta.seeders.planned import PlannedTransactionsSeeder
 from kaleta.seeders.reserve_funds import ReserveFundsSeeder
@@ -46,6 +47,7 @@ SEEDERS: tuple[Seeder, ...] = (
     TaxonomySeeder(),
     AccountsSeeder(),
     AssetsSeeder(),
+    InvestmentsSeeder(),
     TransactionsSeeder(),
     BudgetsSeeder(),
     PlannedTransactionsSeeder(),

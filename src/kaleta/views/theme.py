@@ -1335,6 +1335,7 @@ a:not(.q-btn):not(.q-item){color:var(--k-accent-text)}
 .k-split--ink{background:var(--k-ink)}
 .k-split--asset{background:var(--k-income)}
 .k-split--asset-soft{background:var(--k-asset-soft)}
+.k-split--invest{background:var(--k-accent-light)}
 .k-split--owed{background:var(--k-expense)}
 /* Safe-to-spend (artboard 1f): what is promised, what is gone, what is left. */
 .k-split--spent{background:var(--k-neutral-bar)}
@@ -1992,6 +1993,17 @@ a:not(.q-btn):not(.q-item){color:var(--k-accent-text)}
   padding:0
 }
 .k-select-sunken .q-field__marginal{height:28px;color:var(--k-muted)}
+/* A ledger row that paid for a holding purchase (KAL-INV-004): words in the
+   accent, outlined, so it cannot be mistaken for the category pill beside it. */
+.k-contribution-chip{
+  display:inline-block;
+  padding:2px 8px;
+  border-radius:999px;
+  border:1px solid var(--k-accent);
+  color:var(--k-accent);
+  font-size:11px;
+  white-space:nowrap;
+}
 /* Ledger rows: the category reads as a pill, the group separator as a band. */
 .k-cat-pill{
   display:inline-block;

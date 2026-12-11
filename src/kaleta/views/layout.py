@@ -105,6 +105,7 @@ NAV_GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = [
         [
             ("assessment", "/reports", "nav.reports"),
             ("pie_chart", "/net-worth", "nav.net_worth"),
+            ("trending_up", "/investments", "nav.investments"),
             ("insights", "/forecast", "nav.forecast"),
             ("credit_card", "/credit", "nav.credit"),
             ("calculate", "/credit-calculator", "nav.credit_calculator"),

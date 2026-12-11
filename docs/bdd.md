@@ -3331,25 +3331,25 @@ Feature: Investment Tracking
   I want to track investment holdings and their value
   So that my net worth includes more than my bank accounts
 
-  KAL-INV-001 @planned
+  KAL-INV-001 @automated
   Scenario: Add a holding
     Given I am on the Investments page
     When I add 10 units of ETF "V80A" bought at 420.00 each
     Then the holding appears with a cost basis of 4200.00
 
-  KAL-INV-002 @planned
+  KAL-INV-002 @automated
   Scenario: Update the valuation
     Given a holding of 10 units of "V80A"
     When I update the unit price to 450.00
     Then the holding value shows 4500.00 and gain +300.00
 
-  KAL-INV-003 @planned
+  KAL-INV-003 @automated
   Scenario: Investments count toward net worth
     Given accounts total 20000.00 and holdings are valued at 4500.00
     When I view the net worth summary
     Then it shows 24500.00 with an investments breakdown
 
-  KAL-INV-004 @planned
+  KAL-INV-004 @automated
   Scenario: Contribution linked to a transfer
     Given a 1000.00 transfer to my brokerage account
     When I link it to a purchase of "V80A" units
@@ -3361,6 +3361,37 @@ Feature: Investment Tracking
       And 2000.00 owed on a credit account
     When I view the net worth summary
     Then the balance-sheet bar reads 60% in accounts, 20% physical, 20% owed
+
+  KAL-INV-006 @automated
+  Scenario: A transfer that landed on a tracked account cannot pay for a purchase
+    Given a 1000.00 transfer from my current account to my brokerage cash account in Kaleta
+    When I try to link it to a purchase of "V80A" units
+    Then the link is refused, because that money already counts as the brokerage account's cash
+      And I am told to link the row that left the brokerage account instead
+
+  KAL-INV-007 @automated
+  Scenario: An archived holding leaves net worth
+    Given accounts total 20000.00 and a holding of 10 units of "V80A" at 420.00
+    When I archive the holding
+    Then net worth shows 20000.00
+      And the holding is still listed on the Investments page as archived
+
+  KAL-INV-008 @automated
+  Scenario: Purchases are added, corrected, unlinked and deleted
+    Given a holding of 10 units of "V80A" bought at 420.00
+    When I add a purchase of 5 units at 400.00
+    Then the cost basis shows 6200.00
+    When I unlink a purchase from the payment that paid for it
+    Then that payment no longer reads as an investment contribution
+    When I delete the added purchase
+    Then the holding keeps only its first purchase
+
+  KAL-INV-009 @automated
+  Scenario: Deleting a holding keeps the ledger
+    Given a holding whose purchase was paid by a 420.00 expense
+    When I delete the holding
+    Then the holding, its purchases and its prices are gone
+      And the 420.00 expense is still in the ledger, no longer marked as a contribution
 ```
 
 ## Feature: AI Insights

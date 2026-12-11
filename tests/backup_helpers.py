@@ -33,10 +33,14 @@ from kaleta.models import (
     GiftCell,
     GiftOccasion,
     GiftPerson,
+    Holding,
+    HoldingPurchase,
+    HoldingValuation,
     ImportRule,
     ImportRun,
     Institution,
     InstitutionType,
+    InstrumentKind,
     IrregularItem,
     LoanDirection,
     LoanProfile,
@@ -357,6 +361,25 @@ async def seed_every_model(session: AsyncSession) -> None:
             note="flowers",
             user_id=user.id,
         )
+    )
+    holding = Holding(
+        name="World ETF", symbol="ETFW", kind=InstrumentKind.ETF, currency="PLN", user_id=user.id
+    )
+    session.add(holding)
+    await session.flush()
+    session.add_all(
+        [
+            HoldingPurchase(
+                holding_id=holding.id,
+                purchased_on=date(2024, 6, 1),
+                units=Decimal("2.5"),
+                unit_price=Decimal("100.00"),
+                transaction_id=txn.id,
+            ),
+            HoldingValuation(
+                holding_id=holding.id, valued_on=date(2024, 6, 30), unit_price=Decimal("110.00")
+            ),
+        ]
     )
     session.add(
         MonthlyReadiness(

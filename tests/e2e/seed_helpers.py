@@ -562,6 +562,37 @@ def clear_gifts() -> None:
     _run_async_worker(_clear)
 
 
+def seed_holding(name: str, symbol: str, units: str, unit_price: str) -> tuple[int, int]:
+    """Add a holding bought today through the API; return (holding id, purchase id)."""
+    import datetime
+
+    resp = _client.post(
+        f"{API_BASE}/holdings/",
+        json={
+            "name": name,
+            "symbol": symbol,
+            "kind": "etf",
+            "currency": "PLN",
+            "first_purchase": {
+                "purchased_on": datetime.date.today().isoformat(),
+                "units": units,
+                "unit_price": unit_price,
+            },
+        },
+    )
+    resp.raise_for_status()
+    body = resp.json()
+    return body["id"], body["purchases"][0]["id"]
+
+
+def clear_holdings() -> None:
+    """Delete every holding — the Investments page lists them all, so tests start clean."""
+    resp = _client.get(f"{API_BASE}/holdings/")
+    resp.raise_for_status()
+    for holding in resp.json():
+        _client.delete(f"{API_BASE}/holdings/{holding['id']}").raise_for_status()
+
+
 def seed_recurring_payee_charges(
     account_id: int,
     category_id: int,

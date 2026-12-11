@@ -150,7 +150,7 @@ def _balance_sheet_bar(summary: NetWorthSummary, currency: str) -> None:
     if split is None:
         return
 
-    segments = (
+    segments = [
         (t("net_worth.split_accounts"), split.accounts, summary.account_assets, "k-split--asset"),
         (
             t("net_worth.split_physical"),
@@ -164,7 +164,19 @@ def _balance_sheet_bar(summary: NetWorthSummary, currency: str) -> None:
             summary.total_liabilities,
             "k-split--owed",
         ),
-    )
+    ]
+    # A fourth segment only when there is something in it (ADR-40): without
+    # holdings the bar and its legend are artboard `3b`'s three parts.
+    if summary.investments:
+        segments.insert(
+            2,
+            (
+                t("net_worth.split_investments"),
+                split.investments,
+                summary.total_investments,
+                "k-split--invest",
+            ),
+        )
 
     with ui.column().classes("w-full gap-0 max-w-[620px] mt-[26px]"):
         # A plain div, not ui.row: nicegui-row puts a default gap between
@@ -500,6 +512,24 @@ def _physical_assets_section(summary: NetWorthSummary) -> None:
         ).classes("k-asset-add-btn")
 
 
+def _investments_section(summary: NetWorthSummary, currency: str) -> None:
+    """The holdings in the total, under the physical assets (KAL-INV-003).
+
+    Read-only: holdings are kept on their own page, which the title links to.
+    """
+    with ui.row().classes("w-full items-center justify-between mt-6 mb-2"):
+        ui.link(t("net_worth.investments"), "/investments").classes(f"{CARD_TITLE_SM} no-underline")
+        ui.label(_fmt(summary.total_investments, currency)).classes(
+            f"{MONO} {INK} text-[13px] font-medium"
+        ).props('data-testid="net-worth-investments-total"')
+    for i in summary.investments:
+        with ui.element("div").classes(f"{ASSET_ROW} w-full"):
+            ui.label(i.name).classes("truncate")
+            ui.label(i.symbol or "").classes(f"{MUTED} text-[11.5px]")
+            ui.label(spaced_thousands(f"{i.value_in_default:,.2f}")).classes(f"{MONO} text-right")
+            ui.label("")
+
+
 def register() -> None:
     @ui.page("/net-worth")
     async def net_worth_page() -> None:
@@ -535,6 +565,8 @@ def register() -> None:
                             f"{MONO} {INK} text-[13px] font-medium"
                         )
                     _physical_assets_section(summary)
+                    if summary.investments:
+                        _investments_section(summary, default_currency)
 
             # ── Stacked trend chart ───────────────────────────────────────────
             with ui.card().classes(f"{SECTION_CARD_FEATURE} gap-0"):

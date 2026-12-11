@@ -136,6 +136,7 @@ def _register_views() -> None:
         housekeeping,
         import_view,
         institutions,
+        investments,
         irregular_fund,
         join,
         login,
@@ -176,6 +177,7 @@ def _register_views() -> None:
     transactions.register()
     accounts.register()
     institutions.register()
+    investments.register()
     payees.register()
     categories.register()
     budgets.register()

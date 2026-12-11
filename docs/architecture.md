@@ -226,6 +226,7 @@ out of sequence in the original monolithic document).
 | [037](adr/037-account-balances-derived-from-the-ledger.md) | Account Balances Derived from the Ledger | accepted |
 | [038](adr/038-postgresql-only-one-tenancy-layout.md) | PostgreSQL Only, One Tenancy Layout for Self-Hosted and Hosted | accepted |
 | [039](adr/039-measurable-critic-deterministic-judge.md) | Separation of Powers in the Coding Loop: Measurable Critic, Deterministic Judge, Owner-Signed Profile | accepted |
+| [040](adr/040-investment-holdings.md) | Investment Holdings: Purchases, Hand-Entered Valuations, a Net-Worth Bucket | accepted |
 
 ## UI Colour Schema
 

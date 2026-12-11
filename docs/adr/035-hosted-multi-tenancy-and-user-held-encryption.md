@@ -189,3 +189,5 @@ opt-in. The design and threat model are tracked in the research plan
 > [`hosted-supabase-rollout`](../plans/archive/hosted-supabase-rollout.md),
 > [`hosted-household-sharing`](../plans/archive/hosted-household-sharing.md).
 > Amended by [ADR-38](038-postgresql-only-one-tenancy-layout.md).
+> Applied to investment holdings by [ADR-40](040-investment-holdings.md): their
+> names, symbols and notes are encrypted; units and prices stay plaintext.

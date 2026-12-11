@@ -21,6 +21,7 @@ async def get_net_worth(
         total_assets=summary.total_assets,
         total_liabilities=summary.total_liabilities,
         net_worth=summary.net_worth,
+        total_investments=summary.total_investments,
         default_currency=summary.default_currency,
         prev_month_net_worth=summary.prev_month_net_worth,
         has_unknown_rates=summary.has_unknown_rates,

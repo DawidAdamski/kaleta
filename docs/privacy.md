@@ -24,7 +24,8 @@ column a person writes free text into: account, payee, category, tag
 and institution names; transaction descriptions and notes; split
 notes; payee contact fields (address, e-mail, phone, website); saved
 report names and configs; rule patterns; import filenames; yearly plan
-lines; and audit log snapshots. Columns that need an equality check —
+lines; investment holdings' names, symbols and notes; and audit log
+snapshots. Columns that need an equality check —
 a unique name, an account-number match — use a keyed index stored
 next to the ciphertext rather than the value itself.
 
@@ -59,6 +60,8 @@ hash; Kaleta never stores it.
 
 Amounts, dates, currencies, enum values, colours, icons and foreign
 keys stay unencrypted — SQL needs to aggregate, filter and sort them.
+That includes the units and unit prices of investment holdings
+([ADR-40](adr/040-investment-holdings.md)).
 So does data that is not financial content: display names and e-mail
 addresses, the fields in a bug report (you choose to send those to
 the operator in the clear — see below), and the two-factor secret,
