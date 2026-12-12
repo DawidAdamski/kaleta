@@ -3,8 +3,9 @@ plan_id: wizard-reminders
 title: Wizard — notifications and reminders across all sections
 area: wizard
 effort: large
-roadmap_ref: ../product/financial-wizard.md#shared-wizard-patterns
-status: in-progress
+roadmap_ref: ../../product/financial-wizard.md#shared-wizard-patterns
+status: archived
+archived_at: 2026-12-12
 deferred_to: q4-2026
 ---
 
@@ -275,3 +276,57 @@ decided:
 - **E2E bell fix.** "Open" refreshed the list before navigating, which
   deleted the clicked button and with it the client context `navigate`
   needs. It now marks the reminder read, closes the drawer and navigates.
+
+## Implementation
+
+Landed on 2026-12-12 (PR #478).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `76ba5fa6` | Dawid Adamski | 2026-12-12 | Merge pull request #478 from DawidAdamski/plan/wizard-reminders |
+
+**Files changed:**
+- alembic/versions/6f5e8d9a660c_notifications.py
+- docs/adr/041-keyless-reminders.md
+- docs/architecture.md
+- docs/bdd.md
+- docs/harness/runs/wizard-reminders.jsonl
+- docs/plans/chores.md
+- docs/plans/wizard-reminders.md
+- docs/privacy.md
+- docs/tech-stack.md
+- src/kaleta/api/v1/__init__.py
+- src/kaleta/api/v1/notifications.py
+- src/kaleta/config/settings.py
+- src/kaleta/db/audit.py
+- src/kaleta/i18n/__init__.py
+- src/kaleta/i18n/catalog.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/models/__init__.py
+- src/kaleta/models/notification.py
+- src/kaleta/schemas/notification.py
+- src/kaleta/services/__init__.py
+- src/kaleta/services/data_service.py
+- src/kaleta/services/notification_scheduler.py
+- src/kaleta/services/notification_service.py
+- src/kaleta/views/components/notification_bell.py
+- src/kaleta/views/layout.py
+- src/kaleta/views/settings/notifications_tab.py
+- src/kaleta/views/settings/page.py
+- tests/backup_helpers.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_notifications.py
+- tests/integration/test_notification_scheduler.py
+- tests/integration/test_notifications.py
+- tests/integration/test_notifications_api.py
+- tests/unit/services/test_notification_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
