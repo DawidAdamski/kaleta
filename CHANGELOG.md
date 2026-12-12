@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.12.0](https://github.com/DawidAdamski/kaleta/compare/v0.11.0...v0.12.0) (2026-12-12)
+
+
+### Features
+
+* **budgets:** one month for Realization and Plan, edit link, tab URL and Alt shortcuts ([91251be](https://github.com/DawidAdamski/kaleta/commit/91251be350c3d93c209a88e24e45cdabb8ccc35c))
+* **funds:** bars/reservoirs layout toggle on the safety-funds page ([8250bb9](https://github.com/DawidAdamski/kaleta/commit/8250bb9e0c6f1798b537f4c4acfe79766cc0bd0e))
+* **funds:** reservoir (jeziorka) layout for reserve funds ([266fa90](https://github.com/DawidAdamski/kaleta/commit/266fa90adc5f65cf7576aee74b3ce5b5e5d19e06))
+* **funds:** reservoir SVG component with theme tokens and motion budget ([e7f7729](https://github.com/DawidAdamski/kaleta/commit/e7f7729cb799d031be60dbd7775a2843e58e42bf))
+* **investments:** /investments page, net worth section, ledger contribution chip, seeder, i18n ([575e267](https://github.com/DawidAdamski/kaleta/commit/575e267407aa80315f4deab45d29a3ea110017eb))
+* **investments:** holdings, purchases and valuations models + migration ([270ada4](https://github.com/DawidAdamski/kaleta/commit/270ada4671a039f09eefeeb3e7e474535a5387a1))
+* **investments:** holdings, valuations and contributions in net worth ([#15](https://github.com/DawidAdamski/kaleta/issues/15)) ([be8b2f2](https://github.com/DawidAdamski/kaleta/commit/be8b2f29349f3efb4d7ea2a91ee2baddba145251))
+* **investments:** InvestmentService, schemas and the contribution flag on ledger rows ([6ce1e0a](https://github.com/DawidAdamski/kaleta/commit/6ce1e0a0ccbaf7299d7e00d169bcc521252ada37))
+* **notifications:** header bell with drawer, Notifications settings tab, en/pl keys ([e0a4a86](https://github.com/DawidAdamski/kaleta/commit/e0a4a869676818fc987210a4d3a5d43c039e7f9d))
+* **notifications:** migration, service, hourly scheduler and API ([e13323b](https://github.com/DawidAdamski/kaleta/commit/e13323b29406a61e56bc8361d88453fdd16eb0ed))
+* **notifications:** notification, receipt, settings and preference models ([6f37ee7](https://github.com/DawidAdamski/kaleta/commit/6f37ee7f3ca793a799d3d4aeb474a9765fa96b5f))
+* **wizard:** reminders — bell, e-mail and webhook delivery (ADR-41) ([76ba5fa](https://github.com/DawidAdamski/kaleta/commit/76ba5fa6c6e5c54264c05932bf85328507d9643c))
+
+
+### Bug Fixes
+
+* **ci:** docker.yml version check without the grep -q pipe race ([7cd35da](https://github.com/DawidAdamski/kaleta/commit/7cd35da6f0d792ab402541da4301e3ced1cf7c15))
+* **harness:** check_doc_links sees image links, as mkdocs --strict does ([72ce417](https://github.com/DawidAdamski/kaleta/commit/72ce417b6b152ce7115cf81285227f7790dc6dd5))
+* **harness:** plan archiving rewrites image links too ([6c457b3](https://github.com/DawidAdamski/kaleta/commit/6c457b3f7a1ad3e3b7e18712dac844a62b4ed314))
+* **i18n:** pick a locale file from the shipped set, never build its path from the request ([ccfefdb](https://github.com/DawidAdamski/kaleta/commit/ccfefdb8683925669f8ec6c80881a5980b4f36ef))
+* **investments:** totals in the service, FX tests, scenarios for the double-count refusal and archiving ([22642ff](https://github.com/DawidAdamski/kaleta/commit/22642fffa014d980d36d26e175cc51a583ebb517))
+* **notifications:** language codes never reach a path; review gaps ([1804e86](https://github.com/DawidAdamski/kaleta/commit/1804e8615c732eedcefcbcfebef22475ab2c1109))
+* **notifications:** re-read rows after a rollback so one failure cannot break the next ([1f75c0b](https://github.com/DawidAdamski/kaleta/commit/1f75c0b3ae11301234cda7883049ea8d0e1066e0))
+
 ## [0.11.0](https://github.com/DawidAdamski/kaleta/compare/v0.10.0...v0.11.0) (2026-11-16)
 
 
