@@ -244,10 +244,12 @@ decided:
   and `notification_receipts` (keyless bookkeeping written by the job) are
   in `db.audit._SKIP_TABLES`, alongside `user_mfa`. Without that,
   `json.dumps` of the `quiet_*` `time` values also failed.
-- **Language codes are checked.** `?lang=` on the API reaches the
-  catalog, which builds the locale file's path from it. Anything that is
-  not a code like `en` / `pl` / `pt-BR` is read as English, so a path
-  never reaches the filesystem (found by the cross-family critic sample).
+- **Language codes never become a path.** `?lang=` on the API reaches the
+  catalog. The catalog maps the codes of the files shipped in `locales/`
+  (`en`, `pl`) to those files and reads English for anything else, so the
+  request only selects a known file (first found by the cross-family
+  critic sample; a regex guard was replaced by this allowlist after
+  CodeQL `py/path-injection` flagged it on the PR).
 - **i18n split.** `kaleta.i18n.t` imports NiceGUI, which the service
   layer must not (import-linter). The catalog moved to
   `kaleta.i18n.catalog` (`translate(lang, key)`); `t` delegates to it.
