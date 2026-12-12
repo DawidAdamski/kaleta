@@ -444,7 +444,7 @@ and [ADR-032](../adr/032-retire-the-controller-layer-views-call-services-directl
 | [hosted-field-encryption](archive/hosted-field-encryption.md) | archived | Hosted programme (2) |
 | [hosted-household-sharing](archive/hosted-household-sharing.md) | archived | Hosted programme (3) |
 | [wizard-what-if-scenarios](archive/wizard-what-if-scenarios.md) | archived | Wizard / Forecast — dogfooding gap (Coming soon tile) |
-| [wizard-reminders](wizard-reminders.md) | draft | Wizard → notifications |
+| [wizard-reminders](archive/wizard-reminders.md) | archived | Wizard → notifications |
 | [funds-reservoir-view](archive/funds-reservoir-view.md) | archived | Funds — reservoir view (after reports-money-flow) |
 | [dashboard-command-center](archive/dashboard-command-center.md) | archived | Dashboard |
 | [budgets-rename-and-payment-calendar](archive/budgets-rename-and-payment-calendar.md) | archived | Budgets + new Payment Calendar |
