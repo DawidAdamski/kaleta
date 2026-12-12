@@ -889,3 +889,77 @@ def delete_family_rate(rate_id: int) -> None:
             await CurrencyRateService(session).delete(rate_id)
 
     _run_async_worker(_delete)
+
+
+def seed_loan_reminder(counterparty: str, principal: float) -> tuple[int, int]:
+    """Lend ``principal`` due in 7 days and write its "loan due soon" reminder.
+
+    Only this loan's reminder is written (not every producer), so loans other
+    tests left behind do not add to the bell. Returns (loan id, reminder id).
+    """
+    from decimal import Decimal
+
+    from kaleta.db import AsyncSessionFactory
+    from kaleta.models.notification import Notification, NotificationKind, NotificationSource
+
+    today = datetime.date.today()
+    due = today + datetime.timedelta(days=7)
+    loan_id = seed_personal_loan(counterparty, principal, due_at=due)
+
+    async def _write() -> int:
+        async with AsyncSessionFactory() as session:
+            reminder = Notification(
+                kind=NotificationKind.LOAN_DUE_SOON,
+                source_kind=NotificationSource.PERSONAL_LOAN,
+                source_id=loan_id,
+                event_date=due,
+                target_date=today,
+                amount=Decimal(str(principal)),
+                currency="PLN",
+                variant="outgoing",
+            )
+            session.add(reminder)
+            await session.commit()
+            return reminder.id
+
+    return loan_id, int(_run_async_worker(_write))
+
+
+def clear_notifications() -> None:
+    """Delete every reminder and the household's reminder settings (back to off)."""
+    from sqlalchemy import delete
+
+    from kaleta.db import AsyncSessionFactory
+    from kaleta.models.notification import Notification, NotificationSettings
+
+    async def _clear() -> None:
+        async with AsyncSessionFactory() as session:
+            await session.execute(delete(Notification))
+            await session.execute(delete(NotificationSettings))
+            await session.commit()
+
+    _run_async_worker(_clear)
+
+
+def reminders_enabled() -> bool:
+    """Whether the household's reminders are on."""
+    from kaleta.db import AsyncSessionFactory
+    from kaleta.services import NotificationService
+
+    async def _read() -> bool:
+        async with AsyncSessionFactory() as session:
+            return (await NotificationService(session).settings()).enabled
+
+    return bool(_run_async_worker(_read))
+
+
+def delete_personal_loan(loan_id: int) -> None:
+    """Remove a loan seeded by a test."""
+    from kaleta.db import AsyncSessionFactory
+    from kaleta.services import PersonalLoanService
+
+    async def _delete() -> None:
+        async with AsyncSessionFactory() as session:
+            await PersonalLoanService(session).delete_loan(loan_id)
+
+    _run_async_worker(_delete)

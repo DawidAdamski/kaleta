@@ -18,6 +18,7 @@ from kaleta.views.settings.general_tab import render_general_tab
 from kaleta.views.settings.history_tab import render_history_tab
 from kaleta.views.settings.household_tab import render_household_tab
 from kaleta.views.settings.import_tab import render_import_tab
+from kaleta.views.settings.notifications_tab import render_notifications_tab
 from kaleta.views.settings.privacy_tab import render_privacy_tab
 from kaleta.views.settings.security_tab import render_security_tab
 
@@ -53,6 +54,9 @@ async def settings_page(*, tab: str = "") -> None:
                 "appearance", label=t("settings.tab_appearance"), icon="palette"
             )
             features_tab = ui.tab("features", label=t("settings.tab_features"), icon="toggle_on")
+            notifications_tab = ui.tab(
+                "notifications", label=t("settings.tab_notifications"), icon="notifications"
+            )
             privacy_tab = ui.tab("privacy", label=t("settings.tab_privacy"), icon="shield")
             import_tab = ui.tab("import", label=t("settings.tab_import"), icon="upload_file")
             data_tab = ui.tab("data", label=t("settings.tab_data"), icon="storage")
@@ -65,6 +69,7 @@ async def settings_page(*, tab: str = "") -> None:
             "general",
             "appearance",
             "features",
+            "notifications",
             "privacy",
             "import",
             "data",
@@ -81,6 +86,8 @@ async def settings_page(*, tab: str = "") -> None:
                 render_appearance_tab()
             with ui.tab_panel(features_tab):
                 render_features_tab()
+            with ui.tab_panel(notifications_tab):
+                await render_notifications_tab()
             with ui.tab_panel(privacy_tab):
                 await render_privacy_tab()
             with ui.tab_panel(import_tab):

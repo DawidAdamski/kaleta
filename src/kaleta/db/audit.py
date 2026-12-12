@@ -36,8 +36,20 @@ log = logging.getLogger(__name__)
 # Tables we never audit (prevents infinite recursion and noise).
 # ``user_mfa`` is skipped because auditing it would copy the decrypted TOTP
 # secret into ``audit_log`` in plain text, which is the one place the
-# encrypted column exists to keep it out of.
-_SKIP_TABLES: frozenset[str] = frozenset({"audit_log", "app_events", "user_mfa"})
+# encrypted column exists to keep it out of. ``notification_preferences`` is
+# skipped for the same reason (a member's SMTP password and webhook URL);
+# ``notifications`` and their receipts are bookkeeping the hourly reminder job
+# writes with nobody signed in, not changes anyone made to the ledger.
+_SKIP_TABLES: frozenset[str] = frozenset(
+    {
+        "audit_log",
+        "app_events",
+        "user_mfa",
+        "notification_preferences",
+        "notifications",
+        "notification_receipts",
+    }
+)
 
 
 # ── Serialisation helpers ─────────────────────────────────────────────────────

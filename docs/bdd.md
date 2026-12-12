@@ -5959,6 +5959,182 @@ Feature: Wizard Action Items
     And each action still shows its severity
 ```
 
+## Feature: Reminders
+
+```gherkin
+Feature: Reminders across the wizard sections
+  As a household member
+  I want Kaleta to remind me when a loan is due, a month needs planning
+  or my subscriptions need a review
+  So that I act on time without visiting every wizard page
+
+  Reminders are written by a daily job that runs with nobody signed in, so
+  they hold no names or descriptions: only the kind, a date and an amount.
+
+  KAL-NTF-001 @automated
+  Scenario: A loan due in 7 days produces a reminder after the daily run
+    Given reminders are turned on for the household
+      And today is 2026-03-20
+      And I lent 500.00 PLN to someone, due back on 2026-03-27
+    When the daily run fires
+    Then there is one "loan due soon" reminder for 500.00 PLN dated 2026-03-27
+    When the daily run fires again the same day
+    Then there is still exactly one
+
+  KAL-NTF-002 @automated
+  Scenario: The bell shows the reminder and leads to its page
+    Given a "loan due soon" reminder is due
+    When I open the dashboard
+    Then the bell in the header shows 1
+    When I open the bell's drawer
+    Then it lists "A loan you gave is due soon"
+    When I click "Open"
+    Then I am on /wizard/personal-loans
+      And the bell shows no count
+
+  KAL-NTF-003 @automated
+  Scenario: A reminder is e-mailed to the member
+    Given the instance has a mail server configured
+      And I turned on e-mail reminders
+      And a "loan due soon" reminder for 500.00 PLN is due
+    When the delivery runs
+    Then one e-mail goes to my own address
+      And its subject is "[Kaleta] A loan you gave is due soon"
+    When the delivery runs again
+    Then no second e-mail is sent
+
+  KAL-NTF-004 @automated
+  Scenario: A reminder is posted to a messenger webhook
+    Given the instance allows members' own channels
+      And my webhook is https://hooks.example.test/kaleta
+      And a "loan due soon" reminder is due
+    When the delivery runs
+    Then the webhook receives JSON with "title", "body" and a "source_url"
+      ending in /wizard/personal-loans
+
+  KAL-NTF-005 @automated
+  Scenario: A dismissed reminder stays gone
+    Given a "loan due soon" reminder is due
+    When I dismiss it
+    Then the drawer no longer lists it
+    When the daily run fires again within the reminder's window
+    Then it is not written again
+
+  KAL-NTF-006 @automated
+  Scenario: Quiet hours hold delivery back until they end
+    Given my quiet hours are 22:00 to 07:00
+      And e-mail reminders are on and a reminder is due
+    When the delivery runs at 23:00
+    Then no e-mail is sent
+    When the delivery runs at 08:00
+    Then the e-mail is sent
+
+  KAL-NTF-007 @automated
+  Scenario: One failing producer does not stop the others
+    Given a loan due within the reminder window and an active subscription
+      at the start of a review period
+      And the loan producer fails
+    When the daily run fires
+    Then the subscription review reminder is still written
+
+  KAL-NTF-008 @automated
+  Scenario: A webhook on a private address is refused
+    Given the instance allows members' own channels
+    When I save the webhook https://127.0.0.1/hook
+    Then I see "Reminders can only be sent to a public address, not a private or local one."
+    Given the instance does not allow members' own channels
+    When I save any webhook
+    Then I see "This instance does not allow your own mail server or a messenger webhook."
+
+  KAL-NTF-009 @automated
+  Scenario: A reminder holds no names
+    Given I lent 500.00 PLN to "Jan Kowalski", due back in 7 days
+    When the daily run fires with nobody signed in
+    Then the reminder is written
+      And neither the stored reminder nor its text contains "Jan Kowalski"
+
+  KAL-NTF-010 @automated
+  Scenario: Monthly planning and subscription review reminders
+    Given today is 2026-03-27, 4 days before the month ends
+      And April 2026 is not marked ready
+    When the daily run fires
+    Then a "plan next month" reminder for 2026-04-01 is written
+    Given today is 2026-04-02 and I have one active subscription
+      And reviews come every 3 months
+    When the daily run fires
+    Then a "subscription review" reminder for the period starting 2026-04-01 is written
+
+  KAL-NTF-011 @automated
+  Scenario: A settled loan's reminder disappears
+    Given a "loan due soon" reminder is due
+    When the loan is repaid in full
+    Then the drawer no longer lists the reminder
+      And it is not e-mailed
+
+  KAL-NTF-012 @automated
+  Scenario: Reminders are turned on in Settings
+    Given reminders are off
+    When I open Settings, the Notifications tab, turn reminders on and save
+    Then I see "Notification settings saved"
+      And the household's reminders are on
+
+  KAL-NTF-013 @automated
+  Scenario: Marking reminders read clears the count but keeps them
+    Given two reminders are due
+    When I mark one as read
+    Then the bell shows 1 and the drawer still lists both
+    When I choose "Mark all as read"
+    Then the bell shows no count
+      And the drawer still lists both
+
+  KAL-NTF-014 @automated
+  Scenario: A loan past its due date gets the overdue reminder
+    Given reminders are turned on for the household
+      And today is 2026-03-20
+      And I lent 500.00 PLN, due back on 2026-03-19
+    When the daily run fires
+    Then there is one "loan overdue" reminder dated 2026-03-19
+    Given the loan was due on 2026-03-12, 8 days ago
+    When the daily run fires
+    Then no reminder is written for it
+
+  KAL-NTF-015 @automated
+  Scenario: A member mutes one kind of reminder for themselves
+    Given a "loan due soon" reminder is due
+    When I turn off "Personal loan due soon" in my notification settings
+    Then my drawer no longer lists it
+
+  KAL-NTF-016 @automated
+  Scenario: Old reminders are pruned after 90 days
+    Given a reminder that showed on 2025-12-01 and one that showed on 2026-03-01
+    When the daily run fires on 2026-03-20
+    Then the one from 2025-12-01 is deleted
+      And the one from 2026-03-01 is kept
+
+  KAL-NTF-017 @automated
+  Scenario: Planning reminders come only in the month's last days
+    Given reminders are on and "plan next month" comes 5 days before the month ends
+    When the daily run fires on 2026-03-26
+    Then no "plan next month" reminder is written
+    When the daily run fires on 2026-03-27
+    Then the "plan next month" reminder for 2026-04-01 is written
+
+  KAL-NTF-018 @automated
+  Scenario: A member sends reminders through their own mail server
+    Given the instance allows members' own channels
+      And I saved my own SMTP server mail.example.test, sender me@example.test
+      And e-mail reminders are on and a reminder is due
+    When the delivery runs
+    Then the e-mail goes through mail.example.test from me@example.test
+      And not through the instance's mail server
+
+  KAL-NTF-019 @automated
+  Scenario: Turning the bell off hides reminders in the app
+    Given a "loan due soon" reminder is due
+    When I turn off "Bell in the app"
+    Then my drawer lists nothing and the bell shows no count
+```
+
 ## Feature: Interaction feedback
 
 ```gherkin

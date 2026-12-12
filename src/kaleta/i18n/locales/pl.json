@@ -350,6 +350,15 @@
     },
     "account_deletion": {
       "tenant_not_found": "Nie znaleziono konta {tenant_id}."
+    },
+    "notification": {
+      "not_found": "To powiadomienie już nie istnieje.",
+      "host_required": "Podaj nazwę hosta.",
+      "host_unresolved": "Nie znaleziono takiego hosta.",
+      "host_private": "Przypomnienia można wysyłać tylko na adres publiczny, nie prywatny ani lokalny.",
+      "webhook_https": "Adres webhooka musi zaczynać się od https://.",
+      "custom_channels_off": "Ta instancja nie pozwala na własny serwer poczty ani webhook komunikatora.",
+      "webhook_required": "Podaj adres webhooka, żeby włączyć kanał komunikatora."
     }
   },
   "dashboard": {
@@ -2368,7 +2377,8 @@
     "rate_source": "Źródło",
     "rate_source_family": "Twój",
     "rate_source_nbp": "NBP",
-    "tab_household": "Gospodarstwo"
+    "tab_household": "Gospodarstwo",
+    "tab_notifications": "Powiadomienia"
   },
   "audit": {
     "title": "Historia zmian",
@@ -2800,6 +2810,85 @@
       "easter": "Wielkanoc",
       "st_nicholas": "Mikołajki",
       "other": "Inne"
+    }
+  },
+  "notifications": {
+    "bell": "Powiadomienia",
+    "drawer_title": "Powiadomienia",
+    "empty": "Nie ma o czym przypominać.",
+    "mark_read": "Oznacz jako przeczytane",
+    "mark_all_read": "Oznacz wszystkie jako przeczytane",
+    "dismiss": "Odrzuć",
+    "open": "Otwórz",
+    "unread": "Nieprzeczytane",
+    "kinds": {
+      "monthly_readiness_plan": {
+        "title": "Zaplanuj następny miesiąc",
+        "body": "Miesiąc od {date} nie jest jeszcze zaplanowany. Poświęć kilka minut, żeby go przygotować."
+      },
+      "subs_review": {
+        "title": "Czas przejrzeć subskrypcje",
+        "body": "Sprawdź, z których subskrypcji nadal korzystasz, a resztę anuluj."
+      },
+      "loan_due_soon_outgoing": {
+        "title": "Zbliża się termin zwrotu udzielonej pożyczki",
+        "body": "{amount} {currency} ma wrócić do {date}."
+      },
+      "loan_due_soon_incoming": {
+        "title": "Zbliża się termin spłaty Twojej pożyczki",
+        "body": "Do {date} masz oddać {amount} {currency}."
+      },
+      "loan_overdue_outgoing": {
+        "title": "Udzielona pożyczka jest po terminie",
+        "body": "{amount} {currency} miało wrócić do {date}."
+      },
+      "loan_overdue_incoming": {
+        "title": "Spłata Twojej pożyczki jest po terminie",
+        "body": "Termin spłaty minął {date}: do oddania {amount} {currency}."
+      },
+      "custom": {
+        "title": "Przypomnienie",
+        "body": "Masz przypomnienie na {date}."
+      }
+    },
+    "kind_names": {
+      "monthly_readiness_plan": "Plan następnego miesiąca",
+      "subs_review": "Przegląd subskrypcji",
+      "loan_due_soon": "Zbliżający się zwrot pożyczki",
+      "loan_overdue": "Pożyczka po terminie",
+      "custom": "Inne przypomnienia"
+    },
+    "settings": {
+      "family_title": "Przypomnienia dla całego gospodarstwa",
+      "family_hint": "Przypomnienia powstają raz dziennie. Nic nie jest uzupełniane wstecz: zaczynają się od dnia włączenia.",
+      "enabled": "Włącz przypomnienia",
+      "run_hour": "Godzina codziennego uruchomienia (0-23)",
+      "readiness_days": "Plan miesiąca: ile dni przed końcem miesiąca",
+      "subs_months": "Przegląd subskrypcji: co ile miesięcy",
+      "loan_days": "Pożyczki prywatne: ile dni przed terminem",
+      "member_title": "Jak je otrzymujesz",
+      "member_hint": "Te ustawienia widzisz tylko Ty. Przypomnienia nigdy nie zawierają nazw ani opisów, tylko kwoty i daty.",
+      "in_app": "Dzwonek w aplikacji",
+      "email": "E-mail na {email}",
+      "email_no_address": "E-mail (Twoje konto nie ma adresu e-mail)",
+      "email_no_server": "E-mail niedostępny: ta instancja nie ma skonfigurowanego serwera poczty.",
+      "messenger": "Webhook komunikatora",
+      "webhook_url": "Adres webhooka (https://)",
+      "webhook_set": "Adres webhooka jest zapisany. Wpisz nowy, żeby go zastąpić.",
+      "smtp_title": "Własny serwer poczty (opcjonalnie)",
+      "smtp_host": "Host SMTP",
+      "smtp_port": "Port SMTP",
+      "smtp_username": "Użytkownik SMTP",
+      "smtp_password": "Hasło SMTP",
+      "smtp_password_set": "Hasło jest zapisane. Wpisz nowe, żeby je zastąpić.",
+      "smtp_from": "Adres nadawcy",
+      "kinds_title": "Które przypomnienia",
+      "quiet_title": "Godziny ciszy",
+      "quiet_hint": "W tych godzinach nie wysyłamy e-maili ani webhooków; wysyłka czeka do ich końca.",
+      "quiet_start": "Od",
+      "quiet_end": "Do",
+      "save": "Zapisz",
+      "saved": "Zapisano ustawienia powiadomień"
     }
   }
 }

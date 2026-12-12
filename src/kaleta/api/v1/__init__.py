@@ -13,6 +13,7 @@ from kaleta.api.v1.import_rules import router as import_rules_router
 from kaleta.api.v1.imports import router as imports_router
 from kaleta.api.v1.institutions import router as institutions_router
 from kaleta.api.v1.net_worth import router as net_worth_router
+from kaleta.api.v1.notifications import router as notifications_router
 from kaleta.api.v1.payees import router as payees_router
 from kaleta.api.v1.personal_loans import router as personal_loans_router
 from kaleta.api.v1.planned import router as planned_router
@@ -42,5 +43,6 @@ v1_router.include_router(personal_loans_router)
 v1_router.include_router(reserve_funds_router)
 v1_router.include_router(net_worth_router)
 v1_router.include_router(holdings_router)
+v1_router.include_router(notifications_router)
 v1_router.include_router(reports_router)
 v1_router.include_router(forecast_router)

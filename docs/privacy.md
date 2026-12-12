@@ -68,6 +68,29 @@ the operator in the clear — see below), and the two-factor secret,
 which is already encrypted separately under `KALETA_SECRET_KEY` (see
 [SECURITY.md](https://github.com/DawidAdamski/kaleta/blob/main/SECURITY.md)).
 
+### Reminders
+
+Reminders ([ADR-41](adr/041-keyless-reminders.md)) are written by an hourly
+job that runs with nobody signed in, so without your data key. A stored
+reminder therefore holds no names or descriptions: only its kind, the row
+it is about (by number), a date and, for a loan, the amount and currency.
+Its words come from the app's translations when you read it.
+
+- **In the app** nothing leaves the instance.
+- **By e-mail**, which you turn on yourself, the reminder's title, the
+  amount, the date and a link go to your own address through the
+  operator's mail server, and so pass through that server and your mail
+  provider.
+- **Your own mail server or a messenger webhook** is only offered when the
+  operator allows it (`KALETA_NOTIFY_CUSTOM_CHANNELS`). The webhook then
+  receives `{title, body, source_url}`. Your SMTP password and webhook
+  address are encrypted under the instance's `KALETA_SECRET_KEY`, like the
+  two-factor secret, because the job has to read them without your key.
+  They are kept out of the change history.
+
+Reminders are deleted 90 days after the day they show, and with your data
+when you clear or delete it.
+
 ### Passphrase and recovery code
 
 At first sign-in you choose the data passphrase (minimum 12

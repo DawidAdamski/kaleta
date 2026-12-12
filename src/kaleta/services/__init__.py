@@ -27,6 +27,7 @@ from kaleta.services.money_flow_service import MoneyFlowService
 from kaleta.services.monthly_readiness_service import MonthlyReadinessService
 from kaleta.services.nbp_rate_service import NbpRateService
 from kaleta.services.net_worth_service import NetWorthService
+from kaleta.services.notification_service import NotificationService
 from kaleta.services.payee_service import PayeeService
 from kaleta.services.personal_loan_service import PersonalLoanService
 from kaleta.services.planned_price_drift_service import PlannedPriceDriftService
@@ -81,6 +82,7 @@ __all__ = [
     "MonthlyReadinessService",
     "NbpRateService",
     "NetWorthService",
+    "NotificationService",
     "PayeeService",
     "PersonalLoanService",
     "PlannedPriceDriftService",
