@@ -10,30 +10,24 @@ through ``translate``.
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 from typing import Any, cast
 
 LOCALES_DIR = Path(__file__).parent / "locales"
+
+#: The shipped catalogs, by language code (``en``, ``pl``). ``lang`` can come
+#: from a request (``?lang=``), so it only ever selects one of these files and
+#: never becomes part of a path: an unknown code is English.
+_LOCALES: dict[str, Path] = {p.stem: p for p in LOCALES_DIR.glob("*.json")}
 _cache: dict[str, dict[str, Any]] = {}
 
 
-#: A language code as the locale files are named (``en``, ``pl``, ``pt-BR``).
-#: ``lang`` can come from a request (``?lang=``), so it never reaches a path
-#: unchecked: anything else is English.
-_LANG_CODE = re.compile(r"[a-z]{2}(-[A-Z]{2})?")
-
-
 def _load(lang: str) -> dict[str, Any]:
-    if not _LANG_CODE.fullmatch(lang):
-        lang = "en"
-    if lang not in _cache:
-        path = LOCALES_DIR / f"{lang}.json"
-        if not path.exists():
-            path = LOCALES_DIR / "en.json"
-        with open(path, encoding="utf-8") as f:
-            _cache[lang] = cast(dict[str, Any], json.load(f))
-    return _cache[lang]
+    code = lang if lang in _LOCALES else "en"
+    if code not in _cache:
+        with open(_LOCALES[code], encoding="utf-8") as f:
+            _cache[code] = cast(dict[str, Any], json.load(f))
+    return _cache[code]
 
 
 def _resolve(data: dict[str, Any], parts: list[str]) -> str | None:
