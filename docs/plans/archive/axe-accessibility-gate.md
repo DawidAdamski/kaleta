@@ -3,14 +3,15 @@ plan_id: axe-accessibility-gate
 title: An automated accessibility check on the main pages
 area: testing
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#ux
+status: archived
+archived_at: 2026-12-13
+roadmap_ref: ../../roadmap.md#ux
 ---
 
 # An automated accessibility check on the main pages
 
 ## Intent
-The [audit](../ux/modern-web-audit.md) was made from source, not in a browser. Run
+The [audit](../../ux/modern-web-audit.md) was made from source, not in a browser. Run
 axe, the standard accessibility checker, on the main pages in the e2e suite first:
 it shows what the audit missed, and the plans after it remove their own entries from
 its list of known problems.
@@ -85,3 +86,31 @@ None.
 - **`text-slate-400`.** None of the checked pages showed text in that class, so axe does
   not guard the fix; a unit test in `test_theme.py` does. No fidelity report is refreshed:
   no artboard is restyled here, but their hashes go stale because `theme.py` changed.
+
+## Implementation
+
+Landed on 2026-12-13 (PR #486).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `5996d991` | Dawid Adamski | 2026-12-13 | Merge pull request #486 from DawidAdamski/plan/axe-accessibility-gate |
+
+**Files changed:**
+- docs/bdd.md
+- docs/harness/runs/axe-accessibility-gate.jsonl
+- docs/plans/axe-accessibility-gate.md
+- docs/plans/chores.md
+- docs/tech-stack.md
+- pyproject.toml
+- src/kaleta/views/theme.py
+- tests/e2e/test_accessibility.py
+- tests/unit/views/test_theme.py
+- uv.lock
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.

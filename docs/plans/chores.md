@@ -24,7 +24,7 @@ the "Small findings" section of `AGENTS.md` for the rule of thumb.
       card in light mode and 2.91:1 in dark, below the 4.5:1 that text needs. Now
       `--k-muted` (5.70:1 / 6.35:1). From the
       [modern web audit](../ux/modern-web-audit.md), done in
-      [axe-accessibility-gate](axe-accessibility-gate.md).
+      [axe-accessibility-gate](archive/axe-accessibility-gate.md).
 
 Found by axe (KAL-UIX-002). Fixing one means also taking its entry out of `KNOWN`
 in `tests/e2e/test_accessibility.py`; the test fails until you do.

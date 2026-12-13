@@ -140,7 +140,7 @@ KAL-NAV-010–012.
 
 | # | Plan | Status | Effort | Depends on |
 |---|---|---|---|---|
-| 1 | [axe-accessibility-gate](axe-accessibility-gate.md) | draft | small | — |
+| 1 | [axe-accessibility-gate](archive/axe-accessibility-gate.md) | archived | small | — |
 | 2 | [pwa-cache-privacy](pwa-cache-privacy.md) | draft | small | — |
 | 3 | [page-shell-semantics](page-shell-semantics.md) | draft | small | 2 |
 | 4 | [auth-forms-autofill](auth-forms-autofill.md) | draft | small | 3 |
