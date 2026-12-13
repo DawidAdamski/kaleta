@@ -374,6 +374,8 @@ and [ADR-032](../adr/032-retire-the-controller-layer-views-call-services-directl
 | [subscriptions-notes](archive/subscriptions-notes.md) | archived | Wizard → Subscriptions |
 | [auth-session-cookie-flags](archive/auth-session-cookie-flags.md) | archived | Auth — session hardening (1) |
 | [auth-session-idle-timeout](archive/auth-session-idle-timeout.md) | archived | Auth — session hardening (4) |
+| [gifts-remove-person-clears-amounts](gifts-remove-person-clears-amounts.md) | draft | Wizard → Gifts |
+| [planned-update-payee-target](planned-update-payee-target.md) | draft | Payment Calendar — planned edit |
 
 ### Medium
 
@@ -430,6 +432,8 @@ and [ADR-032](../adr/032-retire-the-controller-layer-views-call-services-directl
 | [wizard-safety-funds](archive/wizard-safety-funds.md) | archived | Wizard → Safety funds |
 | [wizard-personal-loans](archive/wizard-personal-loans.md) | archived | Wizard → Personal loans |
 | [subscriptions-category-driven](archive/subscriptions-category-driven.md) | archived | Wizard → Subscriptions |
+| [payment-calendar-accuracy](payment-calendar-accuracy.md) | draft | Payment Calendar — real charge days, planned auto-match, skip |
+| [irregular-fund-panel](irregular-fund-panel.md) | draft | Wizard → Irregular fund panel |
 
 ### Large
 
