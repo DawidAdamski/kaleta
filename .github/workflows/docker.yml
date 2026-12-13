@@ -98,25 +98,27 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # A cache that cannot be written makes the next build slower; it is no
+          # reason to fail this one.
+          cache-to: type=gha,mode=max,ignore-error=true
 
-      # Report-only for now (docs/plans/v011-review-cleanup.md): a HIGH or
-      # CRITICAL finding marks this step failed but not the build. Make it
-      # blocking once the current findings are triaged. Same pinned Trivy as
-      # the nightly scan (scripts/security/scan_trivy.sh).
-      - name: Cache Trivy vulnerability DB
+      # Fails the build on a HIGH or CRITICAL finding that has a fix; one
+      # without a fix is left out, since nothing here could turn it green. Same
+      # pinned Trivy as the nightly scan (scripts/security/scan_trivy.sh),
+      # which also saves the database this step only reads.
+      - name: Restore Trivy vulnerability DB
         if: github.event_name == 'pull_request'
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cache/trivy
           key: trivy-db-${{ github.run_id }}
           restore-keys: |
             trivy-db-
 
-      - name: Trivy image scan (report only)
+      - name: Trivy image scan
         if: github.event_name == 'pull_request'
-        continue-on-error: true
         env:
           IMAGE_REF: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
           TRIVY_RUNNER: docker
+          TRIVY_IGNORE_UNFIXED: "true"
         run: ./scripts/security/scan_trivy.sh image "$IMAGE_REF"

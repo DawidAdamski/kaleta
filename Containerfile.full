@@ -31,6 +31,15 @@ RUN SETUPTOOLS_SCM_PRETEND_VERSION="${KALETA_VERSION:-0.0.0}" \
 # `uv run` would otherwise sync the dev group into the image at every start.
 ENV UV_NO_SYNC=1
 
+# Security updates Debian has published since the base image was built, and no
+# pip: uv installs everything, and pip carries old copies of urllib3, msgpack and
+# setuptools. Kept after the project layer on purpose: that layer changes with
+# every version, so the build cache cannot serve this one from weeks ago.
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip uninstall -y --root-user-action=ignore pip
+
 # Run as a non-root user (Trivy DS-0002 / assessment F-6). The code and the
 # .venv were built as root; hand /app to the runtime user and drop to it.
 # An explicit HOME keeps NiceGUI's file-backed sessions under /home/app/.kaleta.
