@@ -26,6 +26,9 @@
 #   TRIVY_VERSION   pinned Trivy version (default 0.76.0)
 #   TRIVY_SEVERITY  severity gate; a finding at/above it exits non-zero
 #                   (default HIGH,CRITICAL)
+#   TRIVY_IGNORE_UNFIXED
+#                   true = `image` leaves out findings no release fixes yet
+#                   (default false: report everything)
 #   TRIVY_IMAGE     full image ref for the container runner
 #                   (default aquasec/trivy:$TRIVY_VERSION)
 #   TRIVY_RUNNER    force the runner: trivy | docker | podman
@@ -129,6 +132,9 @@ scan_image() {
     fi
     echo "== trivy image $ref =="
     local sev=(--severity "$TRIVY_SEVERITY" --exit-code 1 --no-progress)
+    if [[ "${TRIVY_IGNORE_UNFIXED:-false}" == "true" ]]; then
+        sev+=(--ignore-unfixed)
+    fi
 
     if [[ "$RUNNER" == "trivy" ]]; then
         trivy image "${sev[@]}" "$ref"

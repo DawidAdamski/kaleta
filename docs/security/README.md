@@ -27,6 +27,11 @@ without rendering — the `deploy/k3s` Helm *templates* are skipped (they are no
 valid YAML until rendered); the plain compose files and `Containerfile*` are
 covered.
 
+Every pull request builds the image and scans it with
+`TRIVY_IGNORE_UNFIXED=true` (`.github/workflows/docker.yml`): a HIGH or CRITICAL
+finding that has a fix fails that check, one without a fix is left out. Run
+`scan_trivy.sh image <ref>` without the variable to see them all.
+
 The two server-less checks also run **nightly in CI**
 (`.github/workflows/security-nightly.yml`, scheduled + `workflow_dispatch`):
 `audit_deps.sh` and `scan_trivy.sh all`. The workflow only invokes the scripts —
