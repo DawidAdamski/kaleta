@@ -131,6 +131,24 @@ KAL-API-008–009.
 
 1–4 are independent; 1 and 2 go before 5 so the extraction moves fixed logic.
 
+### Modern web — browser-side audit of 2026-12-13 (execute in this order)
+
+Findings and evidence: [modern-web-audit](../ux/modern-web-audit.md). Drafted with the
+Elephant-Goldfish method (three fresh-context reviewers: scope, implementation readiness,
+codebase details). BDD ids reserved: KAL-UIX-002–010, KAL-PWA-001–002, KAL-AUTH-043–044,
+KAL-NAV-010–012.
+
+| # | Plan | Status | Effort | Depends on |
+|---|---|---|---|---|
+| 1 | [axe-accessibility-gate](axe-accessibility-gate.md) | draft | small | — |
+| 2 | [pwa-cache-privacy](pwa-cache-privacy.md) | draft | small | — |
+| 3 | [page-shell-semantics](page-shell-semantics.md) | draft | small | 2 |
+| 4 | [auth-forms-autofill](auth-forms-autofill.md) | draft | small | 3 |
+| 5 | [dialog-enter-submits](dialog-enter-submits.md) | draft | small | 4 |
+| 6 | [navigation-real-links](navigation-real-links.md) | draft | medium | 3 |
+| 7 | [icon-button-names](icon-button-names.md) | draft | medium | 1, 6 |
+| 8 | [pointer-only-controls](pointer-only-controls.md) | draft | medium | 7 |
+
 ### Harness — measurable critic, deterministic judge (execute in this order)
 
 Decision: [ADR-39](../adr/039-measurable-critic-deterministic-judge.md). The
