@@ -3,9 +3,10 @@ plan_id: investments-api-gaps
 title: Investments API — totals per currency, contribution candidates, correcting a price
 area: api, net-worth
 effort: small
-status: in-progress
+status: archived
+archived_at: 2026-12-13
 depends_on: investment-tracking (archived 2026-12-11)
-roadmap_ref: ../roadmap.md#q4-2026-open-source-launch
+roadmap_ref: ../../roadmap.md#q4-2026-open-source-launch
 ---
 
 # Investments API — totals per currency, contribution candidates, correcting a price
@@ -267,3 +268,29 @@ Docs:
   that income is left out.
 
 ## Implementation (filled by plan-archiver)
+
+## Implementation
+
+Landed on 2026-12-13 (PR #483).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `560965ec` | Dawid Adamski | 2026-12-13 | Merge pull request #483 from DawidAdamski/plan/investments-api-gaps |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/chores.md
+- docs/plans/investments-api-gaps.md
+- src/kaleta/api/v1/holdings.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/schemas/holding.py
+- src/kaleta/services/investment_service.py
+- tests/integration/test_investments.py
+- tests/integration/test_investments_api.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
