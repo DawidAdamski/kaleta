@@ -82,8 +82,8 @@ Depends on: [page-shell-semantics](archive/page-shell-semantics.md); stop if it 
 `join.py`, `change_password.py`; `tests/e2e/test_auth.py`, `docs/bdd.md`, fidelity report
 `3f`, `scripts/shots_unchanged.py` and its unit test (new), and the acceptance criteria of
 [navigation-real-links](navigation-real-links.md) and
-[pointer-only-controls](pointer-only-controls.md). Touches sign-in code: read `docs/security/` first and run the `security-auditor`
-subagent after.
+[pointer-only-controls](pointer-only-controls.md). Touches sign-in code: read
+`docs/security/` first and run the `security-auditor` subagent after.
 
 ## Open questions
 None.
@@ -103,8 +103,8 @@ None.
 - **KAL-AUTH-044 counts announcements**, because the text is the same every time. Checked
   that it fails with a second Enter handler put back, and with the focus flag removed.
 - **KAL-AUTH-043 is also covered** in `test_household.py` (join), `test_instance_admin.py`
-  (change password) and `test_mfa.py` (code and recovery code). `reset_password.py` runs
-  only with Supabase Auth and has no e2e test; its fields are the same calls.
+  (change password), `test_mfa.py` (code and recovery code) and `test_tenant_signup.py`
+  (sign-up and both steps of the password reset).
 - **Security review** (`security-auditor` subagent, after the change): no findings. It
   looked at native submission, event data, the rate limiter, the account hint and
   `unlock.py`.
