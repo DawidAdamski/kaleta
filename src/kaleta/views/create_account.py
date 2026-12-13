@@ -26,6 +26,7 @@ from kaleta.views.auth_common import (
     auth_page_shell,
     auth_submit,
 )
+from kaleta.views.components.submit_form import submit_form
 from kaleta.views.theme import AUTH_SUBTITLE
 
 
@@ -50,14 +51,6 @@ def register() -> None:
             shell = await auth_page_shell("auth.signup_title", subtitle or "auth.signup_subtitle")
 
         with shell, ui.column().classes("w-full gap-4") as form:
-            username = auth_field("auth.email").props("autofocus")
-            password = auth_field("auth.password", password=True, password_toggle_button=True)
-            confirm = auth_field(
-                "auth.password_confirm", password=True, password_toggle_button=True
-            )
-            # The same reserved strip the login page uses: a message that
-            # appears must not move the button out from under the pointer.
-            _say = auth_error_slot()
 
             async def _submit() -> None:
                 _say("")
@@ -114,8 +107,26 @@ def register() -> None:
                     auth_action("auth.resend_button", _resend)
                     auth_link("auth.have_account_link", "/login")
 
-            confirm.on("keydown.enter", _submit)
-            auth_submit("auth.signup_button", _submit)
+            with submit_form(_submit):
+                username = auth_field(
+                    "auth.email", autocomplete="username", input_type="email"
+                ).props("autofocus")
+                password = auth_field(
+                    "auth.password",
+                    password=True,
+                    password_toggle_button=True,
+                    autocomplete="new-password",
+                )
+                confirm = auth_field(
+                    "auth.password_confirm",
+                    password=True,
+                    password_toggle_button=True,
+                    autocomplete="new-password",
+                )
+                # The same reserved strip the login page uses: a message that
+                # appears must not move the button out from under the pointer.
+                _say = auth_error_slot()
+                auth_submit("auth.signup_button")
             if not signup.first_run:
                 auth_link("auth.have_account_link", "/login")
 

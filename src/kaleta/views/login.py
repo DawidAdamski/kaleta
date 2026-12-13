@@ -42,6 +42,7 @@ from kaleta.views.auth_common import (
     auth_page_shell,
     auth_submit,
 )
+from kaleta.views.components.submit_form import submit_form
 
 logger = logging.getLogger(__name__)
 
@@ -91,35 +92,6 @@ def register() -> None:
         # a phone this form is the whole screen, and a 40px field in the
         # middle of it is a target the thumb has to aim at.
         with shell, ui.column().classes("w-full gap-4"):
-            username = auth_field("auth.email").props("autofocus")
-            password = auth_field("auth.password", password=True, password_toggle_button=True).on(
-                "keydown.enter", lambda: None
-            )
-            _say = auth_error_slot()
-            if reason == "mfa_expired":
-                # Sent here by the code prompt after the challenge aged out.
-                _say(t("auth.mfa_expired"))
-            elif reason == "mfa_gone":
-                # Sent here by the code prompt when the factor it was asking
-                # for stopped existing underneath it.
-                _say(t("auth.mfa_gone"))
-            elif reason == "idle":
-                # Sent here by the auth guard after the idle window ran out.
-                _say(t("auth.reason_idle"))
-            elif reason == "signed_out_everywhere":
-                # Sent here by the auth guard after a credential change (or
-                # "Sign out everywhere") revoked this browser's session.
-                _say(t("auth.reason_signed_out_everywhere"))
-            elif reason == "verified":
-                # Sent here by the verification link in the sign-up e-mail.
-                _say(t("auth.reason_verified"))
-            elif reason == "password_reset":
-                _say(t("auth.reason_password_reset"))
-            elif reason == "link_expired":
-                # Sent here by /auth/magic when the sign-in link was stale.
-                _say(t("auth.reason_link_expired"))
-            elif reason == "link_failed":
-                _say(t("auth.reason_link_failed"))
 
             async def _submit() -> None:
                 _say("")
@@ -250,12 +222,47 @@ def register() -> None:
                     return
                 _say(t("auth.magic_link_sent"))
 
-            # Shown only after a sign-in was refused for an unconfirmed address.
-            resend = auth_action("auth.resend_button", _resend)
-            resend.set_visibility(False)
+            with submit_form(_submit):
+                username = auth_field(
+                    "auth.email", autocomplete="username", input_type="email"
+                ).props("autofocus")
+                password = auth_field(
+                    "auth.password",
+                    password=True,
+                    password_toggle_button=True,
+                    autocomplete="current-password",
+                )
+                _say = auth_error_slot()
+                # Shown only after a sign-in was refused for an unconfirmed address.
+                resend = auth_action("auth.resend_button", _resend)
+                resend.set_visibility(False)
+                auth_submit("auth.login_button")
 
-            password.on("keydown.enter", _submit)
-            auth_submit("auth.login_button", _submit)
+            if reason == "mfa_expired":
+                # Sent here by the code prompt after the challenge aged out.
+                _say(t("auth.mfa_expired"))
+            elif reason == "mfa_gone":
+                # Sent here by the code prompt when the factor it was asking
+                # for stopped existing underneath it.
+                _say(t("auth.mfa_gone"))
+            elif reason == "idle":
+                # Sent here by the auth guard after the idle window ran out.
+                _say(t("auth.reason_idle"))
+            elif reason == "signed_out_everywhere":
+                # Sent here by the auth guard after a credential change (or
+                # "Sign out everywhere") revoked this browser's session.
+                _say(t("auth.reason_signed_out_everywhere"))
+            elif reason == "verified":
+                # Sent here by the verification link in the sign-up e-mail.
+                _say(t("auth.reason_verified"))
+            elif reason == "password_reset":
+                _say(t("auth.reason_password_reset"))
+            elif reason == "link_expired":
+                # Sent here by /auth/magic when the sign-in link was stale.
+                _say(t("auth.reason_link_expired"))
+            elif reason == "link_failed":
+                _say(t("auth.reason_link_failed"))
+
             if sends_mail:
                 with ui.row().classes("w-full justify-between gap-2"):
                     auth_link("auth.forgot_password", "/reset-password")

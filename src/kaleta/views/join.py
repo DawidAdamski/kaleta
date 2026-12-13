@@ -22,12 +22,14 @@ from kaleta.exceptions import KaletaError
 from kaleta.i18n import t
 from kaleta.schemas.identity import Identity
 from kaleta.views.auth_common import (
+    auth_account_hint,
     auth_error_slot,
     auth_field,
     auth_link,
     auth_page_shell,
     auth_submit,
 )
+from kaleta.views.components.submit_form import submit_form
 from kaleta.views.theme import AUTH_SUBTITLE
 
 JOIN_PATH = "/join"
@@ -63,12 +65,6 @@ def register() -> None:
 
 
 def _password_form(token: str, email: str) -> None:
-    password = auth_field("auth.password", password=True, password_toggle_button=True).props(
-        "autofocus"
-    )
-    confirm = auth_field("auth.password_confirm", password=True, password_toggle_button=True)
-    say = auth_error_slot()
-
     async def _submit() -> None:
         say("")
         value = password.value or ""
@@ -104,5 +100,19 @@ def _password_form(token: str, email: str) -> None:
             tenant=signed_in.tenant,
         )
 
-    confirm.on("keydown.enter", _submit)
-    button = auth_submit("household.join_button", _submit)
+    with submit_form(_submit):
+        auth_account_hint(email)
+        password = auth_field(
+            "auth.password",
+            password=True,
+            password_toggle_button=True,
+            autocomplete="new-password",
+        ).props("autofocus")
+        confirm = auth_field(
+            "auth.password_confirm",
+            password=True,
+            password_toggle_button=True,
+            autocomplete="new-password",
+        )
+        say = auth_error_slot()
+        button = auth_submit("household.join_button")

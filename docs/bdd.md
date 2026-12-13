@@ -3785,6 +3785,23 @@ Feature: Single-user authentication
     Then that e-mail is locked out even though no single address reached five failures
     And the lock lasts 15 minutes
 
+  KAL-AUTH-043 @automated
+  Scenario: A password manager can tell the sign-in fields apart
+    When I open the login page
+    Then the e-mail and the password sit in one form
+    And the e-mail field is marked as the username and opens the e-mail keyboard
+    And the password field is marked as the current password
+    And where I choose a new password, the fields are marked as new and the form names my account
+    And the second-factor code is marked as a one-time code, and the recovery code is never suggested
+
+  KAL-AUTH-044 @automated
+  Scenario: Enter submits the login once, and a failure is announced
+    Given I am on the login page
+    When I type a wrong password and press Enter, four times
+    Then each time an alert says "Invalid e-mail or password."
+    And I am still in the password field
+    And I am not locked out, because four failures were counted and not eight
+
   KAL-AUTH-009 @automated
   Scenario: Sessions expire after the configured TTL
     Given KALETA_SESSION_TTL_HOURS is 72

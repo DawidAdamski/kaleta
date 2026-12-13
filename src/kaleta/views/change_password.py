@@ -11,19 +11,21 @@ data passphrase, as after any sign-in.
 from __future__ import annotations
 
 from fastapi.responses import RedirectResponse
-from nicegui import ui
+from nicegui import app, ui
 
 from kaleta.auth.admin import CHANGE_PASSWORD_PATH, change_own_password, must_change_password
 from kaleta.auth.session import finish_logout, is_authenticated
 from kaleta.exceptions import KaletaError
 from kaleta.i18n import t
 from kaleta.views.auth_common import (
+    auth_account_hint,
     auth_action,
     auth_error_slot,
     auth_field,
     auth_page_shell,
     auth_submit,
 )
+from kaleta.views.components.submit_form import submit_form
 
 #: ``LocalIdentityService.MIN_PASSWORD_LENGTH``; the service says so again.
 _MIN_LENGTH = 8
@@ -39,13 +41,6 @@ def register() -> None:
 
         shell = await auth_page_shell("auth.change_password_title", "auth.change_password_subtitle")
         with shell, ui.column().classes("w-full gap-4"):
-            password = auth_field(
-                "auth.new_password", password=True, password_toggle_button=True
-            ).props("autofocus")
-            confirm = auth_field(
-                "auth.password_confirm", password=True, password_toggle_button=True
-            )
-            _say = auth_error_slot()
 
             async def _submit() -> None:
                 _say("")
@@ -64,7 +59,21 @@ def register() -> None:
                 ui.notify(t("auth.change_password_done"), type="positive")
                 ui.navigate.to("/")
 
-            confirm.on("keydown.enter", _submit)
-            auth_submit("auth.change_password_button", _submit)
+            with submit_form(_submit):
+                auth_account_hint(app.storage.user.get("username", ""))
+                password = auth_field(
+                    "auth.new_password",
+                    password=True,
+                    password_toggle_button=True,
+                    autocomplete="new-password",
+                ).props("autofocus")
+                confirm = auth_field(
+                    "auth.password_confirm",
+                    password=True,
+                    password_toggle_button=True,
+                    autocomplete="new-password",
+                )
+                _say = auth_error_slot()
+                auth_submit("auth.change_password_button")
             auth_action("auth.logout", finish_logout)
         return None

@@ -24,6 +24,7 @@ from kaleta.views.auth_common import (
     auth_page_shell,
     auth_submit,
 )
+from kaleta.views.components.submit_form import submit_form
 from kaleta.views.theme import AUTH_SUBTITLE
 
 
@@ -41,8 +42,6 @@ def register() -> None:
 
         with shell, ui.column().classes("w-full gap-4") as form:
             if not token_hash:
-                email = auth_field("auth.email").props("autofocus")
-                _say = auth_error_slot()
 
                 async def _send() -> None:
                     _say("")
@@ -60,18 +59,14 @@ def register() -> None:
                         ui.label(t("auth.reset_sent")).classes(AUTH_SUBTITLE)
                         auth_link("auth.have_account_link", "/login")
 
-                email.on("keydown.enter", _send)
-                auth_submit("auth.reset_send", _send)
+                with submit_form(_send):
+                    email = auth_field(
+                        "auth.email", autocomplete="username", input_type="email"
+                    ).props("autofocus")
+                    _say = auth_error_slot()
+                    auth_submit("auth.reset_send")
                 auth_link("auth.have_account_link", "/login")
                 return None
-
-            password = auth_field(
-                "auth.password", password=True, password_toggle_button=True
-            ).props("autofocus")
-            confirm = auth_field(
-                "auth.password_confirm", password=True, password_toggle_button=True
-            )
-            _say_new = auth_error_slot()
 
             async def _save() -> None:
                 _say_new("")
@@ -89,7 +84,20 @@ def register() -> None:
                     return
                 ui.navigate.to("/login?reason=password_reset")
 
-            confirm.on("keydown.enter", _save)
-            auth_submit("auth.reset_new_button", _save)
+            with submit_form(_save):
+                password = auth_field(
+                    "auth.password",
+                    password=True,
+                    password_toggle_button=True,
+                    autocomplete="new-password",
+                ).props("autofocus")
+                confirm = auth_field(
+                    "auth.password_confirm",
+                    password=True,
+                    password_toggle_button=True,
+                    autocomplete="new-password",
+                )
+                _say_new = auth_error_slot()
+                auth_submit("auth.reset_new_button")
 
         return None

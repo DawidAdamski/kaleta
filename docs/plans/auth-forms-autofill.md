@@ -3,7 +3,7 @@ plan_id: auth-forms-autofill
 title: Password managers and screen readers work on the sign-in pages
 area: auth
 effort: small
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#ux
 ---
 
@@ -85,3 +85,28 @@ subagent after.
 None.
 
 ## Implementation notes
+
+- **Focus stays in the field.** When Enter submits, Quasar moves the focus to the submit
+  button, so someone who mistyped would have to go back. The old `keydown.enter` handlers
+  did not do that. `submit_form` sets the flag Quasar offers against it (`qAvoidFocus`).
+- **Enter now submits from every field**, the e-mail among them; before, only from the
+  last one. That is what a form does.
+- **The "resend confirmation" button sits inside the login form**, between the strip and
+  the submit button, where it was. It is `type=button`, so Enter does not press it.
+- **The submit event carries no data** (`args=[]`); the handler reads the fields, as before.
+- **`unlock.py` is not changed**, but its error strip comes from `auth_error_slot` and so is
+  announced too.
+- **KAL-AUTH-044 counts announcements**, because the text is the same every time. Checked
+  that it fails with a second Enter handler put back, and with the focus flag removed.
+- **KAL-AUTH-043 is also covered** in `test_household.py` (join), `test_instance_admin.py`
+  (change password) and `test_mfa.py` (code and recovery code). `reset_password.py` runs
+  only with Supabase Auth and has no e2e test; its fields are the same calls.
+- **Security review** (`security-auditor` subagent, after the change): no findings. It
+  looked at native submission, event data, the rate limiter, the account hint and
+  `unlock.py`.
+- **Fidelity `3f`: open question for the owner.** The fresh critique has four `open` rows:
+  the side panel's width (37 % against 46 %), the wordmark icon's shade, the fields' height
+  (56 px against about 44 px) and the panel text's colour. None comes from this plan: the
+  measured differences equal those of the 2026-11-09 report to within 0.01. The first row
+  was open there already. `check 3f` cannot pass without changing the layout, which "Not
+  in scope" excludes.
