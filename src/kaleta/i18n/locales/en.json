@@ -171,7 +171,8 @@
       "transaction_not_found": "Transaction {transaction_id} not found",
       "transaction_pays_another": "That transaction already pays for another purchase.",
       "only_outflow_pays": "Only money leaving your accounts can pay for a purchase.",
-      "transfer_lands_on_tracked_account": "This transfer landed on another of your accounts, which already counts that money. Link the row that left that account instead."
+      "transfer_lands_on_tracked_account": "This transfer landed on another of your accounts, which already counts that money. Link the row that left that account instead.",
+      "valuation_not_found": "Price {valuation_id} not found"
     },
     "gift": {
       "not_found": "Gift {gift_id} not found",

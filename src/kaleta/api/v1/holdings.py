@@ -12,7 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from kaleta.api.deps import get_session
 from kaleta.models.holding import Holding
 from kaleta.schemas.holding import (
+    ContributionCandidate,
     ContributionLink,
+    CurrencyTotalsResponse,
     HoldingCreate,
     HoldingSnapshotResponse,
     HoldingUpdate,
@@ -21,11 +23,13 @@ from kaleta.schemas.holding import (
     PurchaseUpdate,
     ValuationCreate,
     ValuationResponse,
+    ValuationUpdate,
 )
 from kaleta.services.investment_service import InvestmentService
 
 _HOLDING_404: dict[int | str, dict[str, Any]] = {404: {"description": "Holding not found"}}
 _PURCHASE_404: dict[int | str, dict[str, Any]] = {404: {"description": "Purchase not found"}}
+_VALUATION_404: dict[int | str, dict[str, Any]] = {404: {"description": "Price not found"}}
 _LINK_ERRORS: dict[int | str, dict[str, Any]] = {
     404: {"description": "The purchase or the transaction does not exist"},
     409: {"description": "The transaction already pays for another purchase"},
@@ -83,6 +87,57 @@ async def create_holding(
 ) -> HoldingSnapshotResponse:
     holding = await InvestmentService(session).create(data)
     return _out(holding, datetime.date.today())
+
+
+# These two are declared before ``GET /{holding_id}``: that route would match
+# ``/holdings/totals`` first and answer 422 from its int validation.
+@router.get(
+    "/totals",
+    response_model=list[CurrencyTotalsResponse],
+    summary="Value, cost and gain per currency",
+    description=(
+        "What the holdings still held add up to on a day, one row per currency, ordered by "
+        "currency. Archived holdings are left out, and currencies are never summed together."
+    ),
+)
+async def holding_totals(
+    as_of: datetime.date | None = Query(None, description="Value the holdings on this day"),
+    session: AsyncSession = Depends(get_session),
+) -> list[CurrencyTotalsResponse]:
+    day = as_of or datetime.date.today()
+    snapshots = await InvestmentService(session).snapshots(day)
+    return [
+        CurrencyTotalsResponse.model_validate(row)
+        for row in InvestmentService.totals_by_currency(snapshots)
+    ]
+
+
+@router.get(
+    "/contribution-candidates",
+    response_model=list[ContributionCandidate],
+    summary="Ledger rows that can pay for a purchase",
+    description=(
+        "Recent expenses and outgoing transfers that left your accounts, newest first, "
+        "that no purchase is linked to yet."
+    ),
+)
+async def contribution_candidates(
+    limit: int = Query(50, ge=1, le=200),
+    session: AsyncSession = Depends(get_session),
+) -> list[ContributionCandidate]:
+    rows = await InvestmentService(session).contribution_candidates(limit=limit)
+    return [
+        ContributionCandidate(
+            id=tx.id,
+            date=tx.date,
+            type=tx.type,
+            amount=tx.amount,
+            description=tx.description,
+            account_name=tx.account.name,
+            currency=tx.account.currency,
+        )
+        for tx in rows
+    ]
 
 
 @router.get(
@@ -172,6 +227,30 @@ async def set_valuation(
 ) -> ValuationResponse:
     valuation = await InvestmentService(session).set_valuation(holding_id, data)
     return ValuationResponse.model_validate(valuation)
+
+
+@router.patch(
+    "/valuations/{valuation_id}",
+    response_model=ValuationResponse,
+    responses=_VALUATION_404,
+    summary="Correct a price",
+    description="Change the unit price. A price on the wrong day is deleted and set again.",
+)
+async def update_valuation(
+    valuation_id: int, data: ValuationUpdate, session: AsyncSession = Depends(get_session)
+) -> ValuationResponse:
+    valuation = await InvestmentService(session).update_valuation(valuation_id, data)
+    return ValuationResponse.model_validate(valuation)
+
+
+@router.delete(
+    "/valuations/{valuation_id}",
+    status_code=204,
+    responses=_VALUATION_404,
+    summary="Delete a price",
+)
+async def delete_valuation(valuation_id: int, session: AsyncSession = Depends(get_session)) -> None:
+    await InvestmentService(session).delete_valuation(valuation_id)
 
 
 @router.put(
