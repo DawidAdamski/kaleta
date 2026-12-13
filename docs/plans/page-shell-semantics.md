@@ -76,7 +76,7 @@ shared `page` fixture.
 KAL-UIX-003, KAL-UIX-004 and KAL-UIX-005 as above, under "Interaction feedback".
 
 ## Touchpoints
-Depends on: [pwa-cache-privacy](pwa-cache-privacy.md); stop if it is not merged.
+Depends on: [pwa-cache-privacy](archive/pwa-cache-privacy.md); stop if it is not merged.
 `src/kaleta/views/page_head.py` (new), `src/kaleta/views/layout.py`,
 `src/kaleta/views/auth_common.py`, `src/kaleta/views/theme.py`, `src/kaleta/pwa.py`,
 `tests/unit/test_pwa.py` (`PWA_HEAD` becomes a function),
