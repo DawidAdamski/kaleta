@@ -3,7 +3,7 @@ plan_id: investments-api-gaps
 title: Investments API — totals per currency, contribution candidates, correcting a price
 area: api, net-worth
 effort: small
-status: draft
+status: in-progress
 depends_on: investment-tracking (archived 2026-12-11)
 roadmap_ref: ../roadmap.md#q4-2026-open-source-launch
 ---
@@ -251,5 +251,19 @@ Docs:
    `/purchases/{int}`.
 
 ## Implementation notes
+- **Open questions taken at their defaults.** (1) The Investments page gets no
+  "correct / delete price"; the chore line in `docs/plans/chores.md` records it.
+  (2) The candidates route is `/holdings/contribution-candidates`.
+- **No change to `contribution_candidates`.** The route builds each
+  `ContributionCandidate` from the row and its eager-loaded `account`, so no
+  lazy relationship is touched.
+- **`ValuationUpdate.unit_price` is required.** An empty PATCH body is 422
+  (asserted in the KAL-API-022 API test), not a no-op: a price has nothing
+  else to change.
+- **Route order** is commented in `holdings.py`: `/totals` and
+  `/contribution-candidates` sit before `GET /{holding_id}`.
+- KAL-API-021's transfer is made through `/api/v1/transactions/transfers`, so
+  both legs are linked and neither is a candidate; the 50.00 income checks
+  that income is left out.
 
 ## Implementation (filled by plan-archiver)

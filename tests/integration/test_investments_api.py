@@ -9,9 +9,10 @@ from decimal import Decimal
 import pytest
 from httpx import AsyncClient
 
-from tests.integration.conftest import create_account
+from tests.integration.conftest import create_account, create_category
 
 TODAY = datetime.date.today().isoformat()
+YESTERDAY = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
 
 
 async def _v80a(client: AsyncClient) -> dict:
@@ -170,3 +171,144 @@ async def test_purchases_update_archive_and_delete(api_client: AsyncClient) -> N
 
     assert (await api_client.delete(f"/api/v1/holdings/{hid}")).status_code == 204
     assert (await api_client.get(f"/api/v1/holdings/{hid}")).status_code == 404
+
+
+async def _holding(client: AsyncClient, symbol: str, currency: str, units: str, price: str) -> dict:
+    resp = await client.post(
+        "/api/v1/holdings/",
+        json={
+            "name": f"Fundusz {symbol}",
+            "symbol": symbol,
+            "kind": "etf",
+            "currency": currency,
+            "first_purchase": {"purchased_on": TODAY, "units": units, "unit_price": price},
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+async def _price(client: AsyncClient, holding_id: int, day: str, price: str) -> dict:
+    resp = await client.post(
+        f"/api/v1/holdings/{holding_id}/valuations",
+        json={"valued_on": day, "unit_price": price},
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+@pytest.mark.asyncio
+async def test_totals_per_currency(api_client: AsyncClient) -> None:
+    """Covers: KAL-API-020"""
+    v80a = await _holding(api_client, "V80A", "PLN", "10", "420.00")
+    await _price(api_client, v80a["id"], TODAY, "450.00")
+    await _holding(api_client, "VWCE", "EUR", "2", "100.00")
+    old1 = await _holding(api_client, "OLD1", "PLN", "1", "50.00")
+    resp = await api_client.patch(f"/api/v1/holdings/{old1['id']}", json={"archived": True})
+    assert resp.status_code == 200, resp.text
+
+    resp = await api_client.get("/api/v1/holdings/totals")
+    assert resp.status_code == 200, resp.text
+    rows = resp.json()
+    assert [r["currency"] for r in rows] == ["EUR", "PLN"]
+    eur, pln = rows
+    assert Decimal(eur["value"]) == Decimal("200.00")
+    assert Decimal(eur["cost_basis"]) == Decimal("200.00")
+    assert Decimal(eur["gain"]) == Decimal("0.00")
+    assert Decimal(pln["value"]) == Decimal("4500.00")
+    assert Decimal(pln["cost_basis"]) == Decimal("4200.00")
+    assert Decimal(pln["gain"]) == Decimal("300.00")
+
+
+@pytest.mark.asyncio
+async def test_totals_require_credentials(api_client_unauth: AsyncClient) -> None:
+    """Covers: KAL-API-020"""
+    assert (await api_client_unauth.get("/api/v1/holdings/totals")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_contribution_candidates(api_client: AsyncClient) -> None:
+    """Covers: KAL-API-021"""
+    account = await create_account(api_client, name="Konto osobiste", balance="5000.00")
+    savings = await create_account(api_client, name="Konto oszczędnościowe", balance="0.00")
+    expense_cat = await create_category(api_client, name="Inwestycje", type="expense")
+    income_cat = await create_category(api_client, name="Zwroty", type="income")
+
+    async def _row(amount: str, kind: str, category_id: int, description: str) -> dict:
+        resp = await api_client.post(
+            "/api/v1/transactions/",
+            json={
+                "account_id": account["id"],
+                "category_id": category_id,
+                "amount": amount,
+                "type": kind,
+                "date": TODAY,
+                "description": description,
+            },
+        )
+        assert resp.status_code == 201, resp.text
+        return resp.json()
+
+    candidate = await _row("420.00", "expense", expense_cat["id"], "Zakup jednostek")
+    paid = await _row("300.00", "expense", expense_cat["id"], "Wcześniejszy zakup")
+    await _row("50.00", "income", income_cat["id"], "Zwrot")
+    holding = await _v80a(api_client)
+    resp = await api_client.put(
+        f"/api/v1/holdings/purchases/{holding['purchases'][0]['id']}/contribution",
+        json={"transaction_id": paid["id"]},
+    )
+    assert resp.status_code == 200, resp.text
+    resp = await api_client.post(
+        "/api/v1/transactions/transfers",
+        json={
+            "from_account_id": account["id"],
+            "to_account_id": savings["id"],
+            "amount": "1000.00",
+            "date": TODAY,
+            "description": "Na oszczędności",
+        },
+    )
+    assert resp.status_code == 201, resp.text
+
+    resp = await api_client.get("/api/v1/holdings/contribution-candidates")
+    assert resp.status_code == 200, resp.text
+    rows = resp.json()
+    assert [r["id"] for r in rows] == [candidate["id"]]
+    assert Decimal(rows[0]["amount"]) == Decimal("420.00")
+    assert rows[0]["type"] == "expense"
+    assert rows[0]["account_name"] == "Konto osobiste"
+    assert rows[0]["currency"] == "PLN"
+
+    for limit in (0, 201):
+        resp = await api_client.get(f"/api/v1/holdings/contribution-candidates?limit={limit}")
+        assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_a_price_is_corrected_and_deleted(api_client: AsyncClient) -> None:
+    """Covers: KAL-API-022"""
+    holding = await _v80a(api_client)
+    hid = holding["id"]
+    older = await _price(api_client, hid, YESTERDAY, "450.00")
+    latest = await _price(api_client, hid, TODAY, "460.00")
+
+    resp = await api_client.patch(
+        f"/api/v1/holdings/valuations/{latest['id']}", json={"unit_price": "440.00"}
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["valued_on"] == TODAY
+    body = (await api_client.get(f"/api/v1/holdings/{hid}")).json()
+    assert Decimal(body["value"]) == Decimal("4400.00")
+
+    for valuation in (latest, older):
+        resp = await api_client.delete(f"/api/v1/holdings/valuations/{valuation['id']}")
+        assert resp.status_code == 204
+    body = (await api_client.get(f"/api/v1/holdings/{hid}")).json()
+    assert Decimal(body["value"]) == Decimal("4200.00")
+    assert body["valuations"] == []
+
+    resp = await api_client.patch("/api/v1/holdings/valuations/999999", json={"unit_price": "1.00"})
+    assert resp.status_code == 404
+    assert (await api_client.delete("/api/v1/holdings/valuations/999999")).status_code == 404
+    resp = await api_client.patch(f"/api/v1/holdings/valuations/{older['id']}", json={})
+    assert resp.status_code == 422

@@ -5661,6 +5661,40 @@ Feature: Public API
     And an unknown account_id is 404
     And horizon_days 0 or 721 is 422
     And a request without credentials is 401
+
+  KAL-API-020 @automated
+  Scenario: Read investment totals per currency through the API
+    Given a valid API bearer token
+    And a holding "V80A" in PLN of 10 units bought at 420.00 and priced at 450.00, all dated today
+    And a holding "VWCE" in EUR of 2 units bought at 100.00 today
+    And a holding "OLD1" in PLN of 1 unit bought at 50.00 today, then archived
+    When I GET /api/v1/holdings/totals
+    Then the response is 200 with two rows, "EUR" first, then "PLN"
+    And the EUR row reads value 200.00, cost_basis 200.00, gain 0.00
+    And the PLN row reads value 4500.00, cost_basis 4200.00, gain 300.00
+    And without credentials the response is 401
+
+  KAL-API-021 @automated
+  Scenario: List the ledger rows that can pay for a purchase
+    Given a valid API bearer token
+    And on one PLN account with an expense category: a 420.00 expense,
+      a 300.00 expense linked to a purchase of "V80A", and a 50.00 income
+    And a 1000.00 transfer from that account to another of my accounts, made through /api/v1/transactions/transfers
+    When I GET /api/v1/holdings/contribution-candidates
+    Then the response is 200 and lists the 420.00 expense only, with its account's name and currency "PLN"
+    And a limit of 0 or 201 is 422
+
+  KAL-API-022 @automated
+  Scenario: Correct and delete a holding's price through the API
+    Given a valid API bearer token
+    And a holding "V80A" of 10 units bought at 420.00 today
+    And its price set to 450.00 yesterday and to 460.00 today
+    When I PATCH the 460.00 price to 440.00
+    Then GET /api/v1/holdings/{id} reads value 4400.00
+    When I DELETE both prices
+    Then the response is 204 each time and the holding's value reads 4200.00
+    And an unknown price id is 404 for PATCH and DELETE
+    And a PATCH without unit_price is 422
 ```
 
 ## Feature: Build version

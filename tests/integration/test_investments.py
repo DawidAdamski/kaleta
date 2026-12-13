@@ -12,7 +12,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.exceptions import ConflictError, ValidationError
+from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.category import CategoryType
 from kaleta.models.currency_rate import CurrencyRate
 from kaleta.models.transaction import TransactionType, TransferDirection
@@ -24,6 +24,7 @@ from kaleta.schemas.holding import (
     InstrumentKind,
     PurchaseCreate,
     ValuationCreate,
+    ValuationUpdate,
 )
 from kaleta.schemas.transaction import TransactionCreate
 from kaleta.services import (
@@ -336,3 +337,46 @@ async def test_a_foreign_holding_without_a_rate_is_flagged(session: AsyncSession
     assert inv.rate_known is False
     assert inv.value_in_default == Decimal("1000.00")  # 1:1 fallback, as for accounts
     assert summary.has_unknown_rates is True
+
+
+@pytest.mark.asyncio
+async def test_a_price_is_corrected_and_deleted(session: AsyncSession) -> None:
+    """Covers: KAL-API-022
+
+    10 units of "V80A" bought at 420.00, priced 450.00 yesterday and 460.00
+    today: re-pricing today's 460.00 to 440.00 reads 4400.00; with both prices
+    gone the holding falls back to its purchase price, 4200.00.
+    """
+    svc = InvestmentService(session)
+    holding = await svc.create(_v80a())
+    yesterday = TODAY - datetime.timedelta(days=1)
+    older = await svc.set_valuation(
+        holding.id, ValuationCreate(valued_on=yesterday, unit_price=Decimal("450.00"))
+    )
+    latest = await svc.set_valuation(
+        holding.id, ValuationCreate(valued_on=TODAY, unit_price=Decimal("460.00"))
+    )
+
+    corrected = await svc.update_valuation(latest.id, ValuationUpdate(unit_price=Decimal("440.00")))
+    assert corrected.valued_on == TODAY
+    snapshot = InvestmentService.snapshot_of(await svc.get(holding.id), TODAY)
+    assert snapshot.position.value == Decimal("4400.00")
+
+    await svc.delete_valuation(latest.id)
+    await svc.delete_valuation(older.id)
+    snapshot = InvestmentService.snapshot_of(await svc.get(holding.id), TODAY)
+    assert snapshot.position.value == Decimal("4200.00")
+
+
+@pytest.mark.asyncio
+async def test_an_unknown_price_is_not_found(session: AsyncSession) -> None:
+    """Covers: KAL-API-022"""
+    svc = InvestmentService(session)
+
+    with pytest.raises(NotFoundError) as caught:
+        await svc.get_valuation(999999)
+    assert caught.value.message_key == "errors.investment.valuation_not_found"
+    with pytest.raises(NotFoundError):
+        await svc.update_valuation(999999, ValuationUpdate(unit_price=Decimal("1.00")))
+    with pytest.raises(NotFoundError):
+        await svc.delete_valuation(999999)

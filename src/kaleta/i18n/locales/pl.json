@@ -171,7 +171,8 @@
       "transaction_not_found": "Nie znaleziono transakcji {transaction_id}",
       "transaction_pays_another": "Ta transakcja opłaca już inny zakup.",
       "only_outflow_pays": "Zakup można opłacić tylko pieniędzmi, które wyszły z Twoich kont.",
-      "transfer_lands_on_tracked_account": "Ten przelew trafił na inne Twoje konto, które już liczy te pieniądze. Powiąż wiersz, który wyszedł z tamtego konta."
+      "transfer_lands_on_tracked_account": "Ten przelew trafił na inne Twoje konto, które już liczy te pieniądze. Powiąż wiersz, który wyszedł z tamtego konta.",
+      "valuation_not_found": "Nie znaleziono ceny {valuation_id}"
     },
     "gift": {
       "not_found": "Nie znaleziono prezentu {gift_id}",

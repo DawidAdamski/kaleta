@@ -9,9 +9,12 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
 from kaleta.models.holding import InstrumentKind
+from kaleta.models.transaction import TransactionType
 
 __all__ = [
+    "ContributionCandidate",
     "ContributionLink",
+    "CurrencyTotalsResponse",
     "HoldingCreate",
     "HoldingResponse",
     "HoldingSnapshotResponse",
@@ -22,6 +25,7 @@ __all__ = [
     "PurchaseUpdate",
     "ValuationCreate",
     "ValuationResponse",
+    "ValuationUpdate",
 ]
 
 
@@ -50,6 +54,12 @@ class PurchaseResponse(BaseModel):
 
 class ValuationCreate(BaseModel):
     valued_on: datetime.date
+    unit_price: Decimal = Field(..., ge=0, max_digits=18, decimal_places=6)
+
+
+class ValuationUpdate(BaseModel):
+    """A corrected price. Only the price: a price on the wrong day is deleted and set again."""
+
     unit_price: Decimal = Field(..., ge=0, max_digits=18, decimal_places=6)
 
 
@@ -110,3 +120,27 @@ class HoldingSnapshotResponse(HoldingResponse):
 
 class ContributionLink(BaseModel):
     transaction_id: int
+
+
+class CurrencyTotalsResponse(BaseModel):
+    """Value, cost and gain of the holdings still held in one currency."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    currency: str
+    value: Decimal
+    cost_basis: Decimal
+    gain: Decimal
+
+
+class ContributionCandidate(BaseModel):
+    """A ledger row that can pay for a purchase — one choice of the link picker."""
+
+    id: int
+    date: datetime.date
+    type: TransactionType
+    amount: Decimal
+    description: str
+    account_name: str
+    #: The paying account's currency, which may differ from the holding's.
+    currency: str

@@ -30,6 +30,7 @@ from kaleta.schemas.holding import (
     PurchaseCreate,
     PurchaseUpdate,
     ValuationCreate,
+    ValuationUpdate,
 )
 from kaleta.services.text_order import by_name
 
@@ -230,6 +231,30 @@ class InvestmentService:
         await self.session.commit()
         await self.session.refresh(valuation)
         return valuation
+
+    async def get_valuation(self, valuation_id: int) -> HoldingValuation:
+        valuation = await self.session.get(HoldingValuation, valuation_id)
+        if valuation is None:
+            raise NotFoundError(
+                f"Price {valuation_id} not found",
+                message_key="errors.investment.valuation_not_found",
+                params={"valuation_id": valuation_id},
+            )
+        return valuation
+
+    async def update_valuation(self, valuation_id: int, data: ValuationUpdate) -> HoldingValuation:
+        """Correct a price. Its day stays: a price on the wrong day is deleted and set again."""
+        valuation = await self.get_valuation(valuation_id)
+        valuation.unit_price = data.unit_price
+        await self.session.commit()
+        await self.session.refresh(valuation)
+        return valuation
+
+    async def delete_valuation(self, valuation_id: int) -> None:
+        """Remove a price; the holding falls back to its previous price, or its purchase price."""
+        valuation = await self.get_valuation(valuation_id)
+        await self.session.delete(valuation)
+        await self.session.commit()
 
     # ── figures ───────────────────────────────────────────────────────────
 
