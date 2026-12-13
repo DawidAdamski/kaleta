@@ -3,8 +3,9 @@ plan_id: pwa-cache-privacy
 title: The service worker keeps no page of the user's, and offline works
 area: pwa
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#ux
+status: archived
+archived_at: 2026-12-13
+roadmap_ref: ../../roadmap.md#ux
 ---
 
 # The service worker keeps no page of the user's, and offline works
@@ -14,7 +15,7 @@ Kaleta's service worker stores the page `/` on the device. If it installs or upd
 while the browser is signed in, that copy holds the account's e-mail and stays after
 logout. If it installs signed out, the copy is a redirect that browsers refuse to show
 offline. Store one small static page instead, and nothing else. Findings F1–F5 of the
-[audit](../ux/modern-web-audit.md).
+[audit](../../ux/modern-web-audit.md).
 
 ## Scope
 1. **Offline page.** New `src/kaleta/static/offline.html`: self-contained (inline
@@ -114,3 +115,40 @@ None.
   there: the header is a security header, not part of the installed app.
 - **With `KALETA_SECURITY_HEADERS_ENABLED=false`** `/static/` is `public` again, because
   the middleware is not registered. NiceGUI's files stay `private`.
+
+## Implementation
+
+Landed on 2026-12-13 (PR #489).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `0b25324d` | Dawid Adamski | 2026-12-13 | Merge pull request #489 from DawidAdamski/plan/pwa-cache-privacy |
+
+**Files changed:**
+- docs/adr/017-progressive-web-app-pwa-support.md
+- docs/architecture.md
+- docs/bdd.md
+- docs/harness/runs/pwa-cache-privacy.jsonl
+- docs/plans/pwa-cache-privacy.md
+- docs/tech-stack.md
+- src/kaleta/main.py
+- src/kaleta/pwa.py
+- src/kaleta/security_headers.py
+- src/kaleta/static/icons/icon-180.png
+- src/kaleta/static/icons/icon-192.png
+- src/kaleta/static/icons/icon-512.png
+- src/kaleta/static/icons/icon-maskable-512.png
+- src/kaleta/static/manifest.json
+- src/kaleta/static/offline.html
+- src/kaleta/static/sw.js
+- tests/e2e/test_pwa_offline.py
+- tests/integration/test_security_headers.py
+- tests/unit/test_pwa.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
