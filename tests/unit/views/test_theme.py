@@ -165,6 +165,12 @@ def test_eyebrow_matches_the_type_scale() -> None:
     assert "text-transform:uppercase" in block
 
 
+def test_the_palest_text_class_is_readable() -> None:
+    # Views use it for sentences: empty states and hints. `--k-disabled` is
+    # 2.18:1 on a card, where text needs 4.5:1.
+    assert "color:var(--k-muted)" in _block(theme.BASE_CSS, ".text-slate-400")
+
+
 # ── class constants ───────────────────────────────────────────────────────────
 
 
