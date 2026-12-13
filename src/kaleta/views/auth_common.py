@@ -61,11 +61,17 @@ def auth_field(
     *,
     password: bool = False,
     password_toggle_button: bool = False,
+    autocomplete: str | None = None,
+    input_type: str | None = None,
 ) -> ui.input:
     """One field with its name above it, the way artboard `3f` draws them.
 
     Quasar floats a label inside the control; the artboard sets it outside as
     an eyebrow, which is what lets the field itself be a plain box.
+
+    ``autocomplete`` tells a password manager what the field is for, in the
+    words of the HTML standard (``username``, ``new-password``…).
+    ``input_type`` picks the phone's keyboard (``email``).
     """
     with ui.column().classes("w-full gap-0"):
         ui.label(t(label_key)).classes(AUTH_FIELD_LABEL)
@@ -77,7 +83,28 @@ def auth_field(
         # Quasar's own label is what a screen reader reads; the eyebrow is
         # type on the page and announces nothing.
         field.props["aria-label"] = t(label_key)
+        if autocomplete is not None:
+            field.props["autocomplete"] = autocomplete
+            field.props["name"] = label_key.rsplit(".", 1)[-1]
+        if input_type is not None:
+            field.props["type"] = input_type
     return field
+
+
+def auth_account_hint(email: str) -> None:
+    """Tell a password manager whose new password this is, where no field says so.
+
+    Out of sight rather than ``type=hidden``, which password managers skip.
+    """
+    hint = (
+        ui.element("input")
+        .props(
+            'type="text" name="username" autocomplete="username" readonly'
+            ' tabindex="-1" aria-hidden="true"'
+        )
+        .style("position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)")
+    )
+    hint.props["value"] = email
 
 
 def auth_error_slot() -> Callable[[str], None]:
@@ -89,8 +116,11 @@ def auth_error_slot() -> Callable[[str], None]:
     second attempt became a misclick. With nothing to say it keeps its height
     and drops its clothes, so the page is not carrying a pink box that says
     nothing.
+
+    ``role=alert`` has a screen reader say the message when it changes; that
+    works because the strip itself is always on the page.
     """
-    with ui.row().classes(f"{ERROR_SLOT} {ERROR_SLOT_EMPTY} w-full") as slot:
+    with ui.row().classes(f"{ERROR_SLOT} {ERROR_SLOT_EMPTY} w-full").props("role=alert") as slot:
         ui.icon("error_outline")
         label = ui.label("")
 
@@ -124,15 +154,17 @@ def auth_action(label_key: str, on_click: Callable[[], Any]) -> ui.button:
     )
 
 
-def auth_submit(label_key: str, on_click: Callable[[], Any]) -> ui.button:
+def auth_submit(label_key: str, on_click: Callable[[], Any] | None = None) -> ui.button:
     """The one button on an auth page: ink, full width, and no icon.
+
+    Without ``on_click`` it submits the ``submit_form`` it sits in.
 
     On artboard `3f` the accent belongs to the wordmark alone, and a page
     with a single action needs no mark to say which one it is.
     """
     return (
         ui.button(t(label_key), on_click=on_click, color=None)
-        .props("unelevated no-caps")
+        .props(f"unelevated no-caps type={'submit' if on_click is None else 'button'}")
         .classes(f"w-full {AUTH_CONTROL} {BUTTON_INK_WIDE}")
     )
 

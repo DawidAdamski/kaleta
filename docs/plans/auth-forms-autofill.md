@@ -3,7 +3,7 @@ plan_id: auth-forms-autofill
 title: Password managers and screen readers work on the sign-in pages
 area: auth
 effort: small
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#ux
 ---
 
@@ -56,10 +56,12 @@ the password fields in Settings, posting the form over HTTP, texts and layout.
 ## Acceptance criteria
 
 - `uv run pytest tests/e2e/test_auth.py tests/e2e/test_mfa.py tests/e2e/test_encryption_unlock.py tests/e2e/test_household.py tests/e2e/test_instance_admin.py -q`
-- `uv run python scripts/restyle_fidelity.py check 3f`
+- `uv run python scripts/shots_unchanged.py 3f`
 - `uv run python scripts/spec_coverage.py`
 
-`check` needs a fresh `shoot 3f` and `critique 3f` first.
+`shots_unchanged.py` photographs the login page before and after the branch, at both widths,
+and fails if a pixel changed. It replaced `restyle_fidelity.py check 3f` on the owner's
+decision; see Implementation notes.
 
 Tests to write in `tests/e2e/test_auth.py`:
 
@@ -78,10 +80,44 @@ Depends on: [page-shell-semantics](archive/page-shell-semantics.md); stop if it 
 `src/kaleta/views/components/submit_form.py` (new) and, in `src/kaleta/views/`,
 `auth_common.py`, `login.py`, `login_mfa.py`, `create_account.py`, `reset_password.py`,
 `join.py`, `change_password.py`; `tests/e2e/test_auth.py`, `docs/bdd.md`, fidelity report
-`3f`. Touches sign-in code: read `docs/security/` first and run the `security-auditor`
-subagent after.
+`3f`, `scripts/shots_unchanged.py` and its unit test (new), and the acceptance criteria of
+[navigation-real-links](navigation-real-links.md) and
+[pointer-only-controls](pointer-only-controls.md). Touches sign-in code: read
+`docs/security/` first and run the `security-auditor` subagent after.
 
 ## Open questions
 None.
 
 ## Implementation notes
+
+- **Focus stays in the field.** When Enter submits, Quasar moves the focus to the submit
+  button, so someone who mistyped would have to go back. The old `keydown.enter` handlers
+  did not do that. `submit_form` sets the flag Quasar offers against it (`qAvoidFocus`).
+- **Enter now submits from every field**, the e-mail among them; before, only from the
+  last one. That is what a form does.
+- **The "resend confirmation" button sits inside the login form**, between the strip and
+  the submit button, where it was. It is `type=button`, so Enter does not press it.
+- **The submit event carries no data** (`args=[]`); the handler reads the fields, as before.
+- **`unlock.py` is not changed**, but its error strip comes from `auth_error_slot` and so is
+  announced too.
+- **KAL-AUTH-044 counts announcements**, because the text is the same every time. Checked
+  that it fails with a second Enter handler put back, and with the focus flag removed.
+- **KAL-AUTH-043 is also covered** in `test_household.py` (join), `test_instance_admin.py`
+  (change password), `test_mfa.py` (code and recovery code) and `test_tenant_signup.py`
+  (sign-up and both steps of the password reset).
+- **Security review** (`security-auditor` subagent, after the change): no findings. It
+  looked at native submission, event data, the rate limiter, the account hint and
+  `unlock.py`.
+- **The `3f` criterion was changed, by the owner, on 2026-12-13.** The fresh critique has four
+  `open` rows: the side panel's width (37 % against 46 %), the wordmark icon's shade, the
+  fields' height (56 px against about 44 px) and the panel text's colour. None comes from
+  this plan: the measured differences equal those of the 2026-11-09 report to within 0.01.
+  `check 3f` could not pass without changing the layout, which "Not in scope" excludes. The
+  criterion is now that the page looks as it did: 0 % of pixels changed at 1360 and at 390.
+  The rows stay `open` in the report and are listed in `chores.md` for a plan of their own.
+- **`scripts/shots_unchanged.py` is a new script** and not a command of
+  `restyle_fidelity.py`, because that file belongs to the protected harness.
+- **The same criterion was wrong in two later plans** (`navigation-real-links`,
+  `pointer-only-controls`), so it is changed there too. Tried on their screens: `1c`, `1f`,
+  `2d`, `3c`, `3d` and `3e` gave 0 %. `2a` differs between two runs of the same commit,
+  because a transaction's tags have no fixed order; both plans now ask for that fix first.

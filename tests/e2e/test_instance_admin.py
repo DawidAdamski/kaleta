@@ -176,6 +176,14 @@ def test_a_new_familys_owner_must_replace_the_one_time_password(
     expect(owner).to_have_url(f"{BASE}/change-password", timeout=15000)
     owner.goto(f"{BASE}/transactions")
     expect(owner).to_have_url(f"{BASE}/change-password", timeout=10000)
+    # KAL-AUTH-043 — no field here says whose password it is, so the form does.
+    account = owner.locator("form input[name=username]")
+    expect(account).to_have_value(JAN)
+    expect(account).to_have_attribute("autocomplete", "username")
+    for label in ("New password", "Confirm password"):
+        expect(owner.get_by_label(label, exact=True)).to_have_attribute(
+            "autocomplete", "new-password"
+        )
     owner.get_by_label("New password", exact=True).fill(JAN_PASSWORD)
     owner.get_by_label("Confirm password", exact=True).fill(JAN_PASSWORD)
     owner.get_by_role("button", name="Save password").click()

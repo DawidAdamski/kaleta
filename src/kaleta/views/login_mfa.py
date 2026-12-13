@@ -41,6 +41,7 @@ from kaleta.views.auth_common import (
     auth_page_shell,
     auth_submit,
 )
+from kaleta.views.components.submit_form import submit_form
 from kaleta.views.theme import AUTH_SUBTITLE
 
 if TYPE_CHECKING:
@@ -109,13 +110,6 @@ async def _prompt(pending: MfaRequired, target: str) -> None:
     shell = await auth_page_shell("auth.mfa_title", "auth.mfa_subtitle")
 
     with shell, ui.column().classes("w-full gap-4"):
-        with ui.column().classes("w-full gap-0") as code_block:
-            code = auth_field("auth.mfa_code").props('autofocus inputmode="numeric" maxlength="6"')
-        with ui.column().classes("w-full gap-0") as recovery_block:
-            recovery = auth_field("auth.mfa_recovery_code")
-        recovery_block.set_visibility(False)
-
-        _say = auth_error_slot()
 
         def _toggle() -> None:
             to_recovery = not recovery_block.visible
@@ -205,9 +199,16 @@ async def _prompt(pending: MfaRequired, target: str) -> None:
                 tenant=signed_in.tenant,
             )
 
-        code.on("keydown.enter", _submit)
-        recovery.on("keydown.enter", _submit)
-        auth_submit("auth.mfa_verify", _submit)
+        with submit_form(_submit):
+            with ui.column().classes("w-full gap-0") as code_block:
+                code = auth_field("auth.mfa_code", autocomplete="one-time-code").props(
+                    'autofocus inputmode="numeric" maxlength="6"'
+                )
+            with ui.column().classes("w-full gap-0") as recovery_block:
+                recovery = auth_field("auth.mfa_recovery_code", autocomplete="off")
+            recovery_block.set_visibility(False)
+            _say = auth_error_slot()
+            auth_submit("auth.mfa_verify")
 
         switch = (
             ui.button(t("auth.mfa_use_recovery"), on_click=_toggle, color=None)

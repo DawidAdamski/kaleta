@@ -3,12 +3,14 @@
 
 Covers: KAL-AUTH-001, KAL-AUTH-002, KAL-AUTH-003, KAL-AUTH-005,
 KAL-AUTH-006, KAL-AUTH-011, KAL-AUTH-025, KAL-AUTH-026,
-KAL-AUTH-027, KAL-AUTH-029, KAL-AUTH-030, KAL-AUTH-031, KAL-AUTH-033
+KAL-AUTH-027, KAL-AUTH-029, KAL-AUTH-030, KAL-AUTH-031, KAL-AUTH-033,
+KAL-AUTH-043, KAL-AUTH-044
 """
 
 from __future__ import annotations
 
 import os
+import re
 import stat
 import subprocess
 import threading
@@ -89,6 +91,25 @@ def test_failed_login_does_not_move_the_button(page_no_auth: Page, base_url: str
     assert after["y"] == before["y"], (
         f"the button moved from y={before['y']} to y={after['y']} when the message appeared"
     )
+
+
+def test_a_password_manager_can_tell_the_login_fields_apart(
+    page_no_auth: Page, base_url: str
+) -> None:
+    """Covers: KAL-AUTH-043"""
+    page_no_auth.goto(f"{base_url}/login")
+    form = page_no_auth.locator("form")
+    expect(form).to_have_count(1, timeout=10000)
+
+    email = form.get_by_label("E-mail", exact=True)
+    expect(email).to_have_attribute("autocomplete", "username")
+    expect(email).to_have_attribute("type", "email")
+    expect(email).to_have_attribute("name", "email")
+    password = form.get_by_label("Password", exact=True)
+    expect(password).to_have_attribute("autocomplete", "current-password")
+    expect(password).to_have_attribute("type", "password")
+    expect(password).to_have_attribute("name", "password")
+    expect(form.get_by_role("button", name="Log in")).to_have_attribute("type", "submit")
 
 
 def test_guard_redirects_unauthenticated_deep_link(page_no_auth: Page, base_url: str) -> None:
@@ -386,3 +407,43 @@ def test_login_survives_an_app_restart(
         assert stat.S_IMODE(storage_dir.stat().st_mode) == 0o700
         for path in user_files:
             assert stat.S_IMODE(path.stat().st_mode) == 0o600, path
+
+
+#: Counts how often the alert comes to say something. The wrong-password text is
+#: the same every time, so its presence alone does not show that an attempt ended.
+_COUNT_ALERTS = """() => {
+  const alert = document.querySelector('[role=alert]');
+  const text = () => alert.innerText.trim();
+  let last = text();
+  window.alertsSaid = 0;
+  new MutationObserver(() => {
+    if (text() !== last && text() !== '') window.alertsSaid += 1;
+    last = text();
+  }).observe(alert, {subtree: true, childList: true, characterData: true});
+}"""
+
+
+def test_enter_submits_once_and_the_failure_is_announced(
+    page_no_auth: Page, restartable_server: _RestartableServer
+) -> None:
+    """Covers: KAL-AUTH-044
+
+    On a server of its own, because it spends four of the five failures an
+    address has. Were Enter to submit twice, the third one would already lock.
+    """
+    restartable_server.start()
+    page = page_no_auth
+    page.goto(f"{RESTART_BASE}/login")
+    page.get_by_label("E-mail", exact=True).fill(E2E_EMAIL)
+    password = page.get_by_label("Password", exact=True)
+    page.evaluate(_COUNT_ALERTS)
+
+    for attempt in range(1, 5):
+        password.fill(f"wrong-{attempt}")
+        password.press("Enter")
+        page.wait_for_function(f"() => window.alertsSaid >= {attempt}", timeout=10000)
+        # Still in the field, ready for another try.
+        expect(password).to_be_focused()
+
+    expect(page.get_by_role("alert")).to_have_text(re.compile("Invalid e-mail or password\\."))
+    assert page.evaluate("window.alertsSaid") == 4

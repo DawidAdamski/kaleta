@@ -158,6 +158,9 @@ def test_two_factor_authentication(
     page_no_auth.goto(f"{base_url}/login/mfa")
     code_field = page_no_auth.get_by_label("6-digit code", exact=True)
     expect(code_field).to_be_visible(timeout=10000)
+    # KAL-AUTH-043 — the phone may offer the code it was sent or generated.
+    expect(code_field).to_have_attribute("autocomplete", "one-time-code")
+    expect(code_field).to_have_attribute("inputmode", "numeric")
     code_field.fill("000000")
     page_no_auth.get_by_role("button", name="Verify").click()
     expect(page_no_auth.get_by_text("That code is not right.")).to_be_visible(timeout=10000)
@@ -190,6 +193,7 @@ def test_two_factor_authentication(
     page_no_auth.get_by_role("button", name="Use a recovery code").click()
     recovery_field = page_no_auth.get_by_label("Recovery code", exact=True)
     expect(recovery_field).to_be_visible()
+    expect(recovery_field).to_have_attribute("autocomplete", "off")
     # The way back out: someone who clicked the link to see what it did must
     # not have to reload, which is the one action that can cost them the
     # password step as well.

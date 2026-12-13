@@ -59,13 +59,13 @@ the order or grouping of entries.
 ## Acceptance criteria
 
 - `uv run pytest tests/e2e/test_navigation.py tests/e2e/test_dashboard_desktop.py tests/e2e/test_dashboard_mobile.py tests/e2e/test_import_leave_guard.py -q`
-- `uv run python scripts/restyle_fidelity.py check 1c`
-- `uv run python scripts/restyle_fidelity.py check 1f`
-- `uv run python scripts/restyle_fidelity.py check 2a`
+- `uv run python scripts/shots_unchanged.py 1c 1f 2a`
 - `uv run python scripts/spec_coverage.py`
 
-Each `check` needs a fresh `shoot` and `critique` of that artboard first. This is the plan
-of the series with real visual risk: the result must look as it does today.
+This is the plan of the series with real visual risk: the result must look as it does
+today. `shots_unchanged.py` compares the last commit with `main`, so commit before running it.
+`2a` is not repeatable until a transaction's tags have a fixed order (see
+[chores](chores.md)): fix that on its own branch first, or `2a` fails at random.
 
 Tests to write in `tests/e2e/test_navigation.py`:
 
@@ -83,7 +83,7 @@ KAL-NAV-010, KAL-NAV-011 and KAL-NAV-012 as above, under "Navigation".
 Depends on: [page-shell-semantics](archive/page-shell-semantics.md); stop if it is not merged.
 `src/kaleta/views/layout.py`, `src/kaleta/views/theme.py`,
 `src/kaleta/i18n/locales/en.json`, `src/kaleta/i18n/locales/pl.json`,
-`tests/e2e/test_navigation.py`, `docs/bdd.md`, fidelity reports `1c`, `1f`, `2a`.
+`tests/e2e/test_navigation.py`, `docs/bdd.md`.
 
 ## Open questions
 None.

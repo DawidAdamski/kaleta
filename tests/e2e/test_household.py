@@ -175,6 +175,14 @@ def test_the_owner_invites_and_the_partner_joins_and_waits(
     partner = partner_page
     partner.goto(link)
     expect(partner.get_by_test_id("join-email")).to_have_text(PARTNER, timeout=15000)
+    # KAL-AUTH-043 — no field here says whose password it is, so the form does.
+    account = partner.locator("form input[name=username]")
+    expect(account).to_have_value(PARTNER)
+    expect(account).to_have_attribute("autocomplete", "username")
+    for label in ("Password", "Confirm password"):
+        expect(partner.get_by_label(label, exact=True)).to_have_attribute(
+            "autocomplete", "new-password"
+        )
     partner.get_by_label("Password", exact=True).fill(PARTNER_PASSWORD)
     partner.get_by_label("Confirm password", exact=True).fill(PARTNER_PASSWORD)
     partner.get_by_role("button", name="Join").click()

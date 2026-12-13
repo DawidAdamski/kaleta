@@ -149,10 +149,18 @@ def _log_in_as(page: Page, base: str, email: str, password: str) -> None:
     page.get_by_role("button", name="Log in").click()
 
 
+def _expect_autofill_hints(page: Page, hints: dict[str, tuple[str, str]]) -> None:
+    """Each field, by label, sits in a form and has this ``autocomplete`` and ``type``."""
+    for label, (autocomplete, kind) in hints.items():
+        field = page.locator("form").get_by_label(label, exact=True)
+        expect(field).to_have_attribute("autocomplete", autocomplete)
+        expect(field).to_have_attribute("type", kind)
+
+
 def test_sign_up_verify_and_first_login_provisions_an_account(
     hosted: HostedInstance, fresh_page: Page
 ) -> None:
-    """Covers: KAL-TEN-001"""
+    """Covers: KAL-TEN-001, KAL-AUTH-043"""
     page = fresh_page
     base = hosted.base
 
@@ -161,6 +169,14 @@ def test_sign_up_verify_and_first_login_provisions_an_account(
     expect(page).to_have_url(f"{base}/login?redirect_to=/", timeout=10000)
     page.get_by_role("link", name="Create an account").click()
 
+    _expect_autofill_hints(
+        page,
+        {
+            "E-mail": ("username", "email"),
+            "Password": ("new-password", "password"),
+            "Confirm password": ("new-password", "password"),
+        },
+    )
     page.get_by_label("E-mail", exact=True).fill(EMAIL)
     page.get_by_label("Password", exact=True).fill(PASSWORD)
     page.get_by_label("Confirm password", exact=True).fill(PASSWORD)
@@ -218,7 +234,7 @@ def test_signing_in_again_reuses_the_account(hosted: HostedInstance, fresh_page:
 def test_forgotten_password_is_reset_through_an_emailed_link(
     hosted: HostedInstance, fresh_page: Page
 ) -> None:
-    """Covers: KAL-TEN-005"""
+    """Covers: KAL-TEN-005, KAL-AUTH-043"""
     assert hosted.tenant_schemas(), "runs after the sign-up test in this module"
     page = fresh_page
     base = hosted.base
@@ -227,6 +243,7 @@ def test_forgotten_password_is_reset_through_an_emailed_link(
     page.goto(f"{base}/login")
     page.get_by_role("link", name="Forgot password?").click()
     expect(page).to_have_url(f"{base}/reset-password", timeout=10000)
+    _expect_autofill_hints(page, {"E-mail": ("username", "email")})
     page.get_by_label("E-mail", exact=True).fill(EMAIL)
     page.get_by_role("button", name="Send link").click()
     expect(
@@ -236,6 +253,13 @@ def test_forgotten_password_is_reset_through_an_emailed_link(
     link = httpx.get(f"{hosted.gotrue.base_url}/_test/inbox", params={"email": EMAIL}).json()
     assert link["link"].startswith(f"{base}/reset-password?token_hash=")
     page.goto(link["link"])
+    _expect_autofill_hints(
+        page,
+        {
+            "Password": ("new-password", "password"),
+            "Confirm password": ("new-password", "password"),
+        },
+    )
     page.get_by_label("Password", exact=True).fill(new_password)
     page.get_by_label("Confirm password", exact=True).fill(new_password)
     page.get_by_role("button", name="Save password").click()
