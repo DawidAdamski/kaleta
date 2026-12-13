@@ -3,7 +3,7 @@ plan_id: investments-api-gaps
 title: Investments API — totals per currency, contribution candidates, correcting a price
 area: api, net-worth
 effort: small
-status: draft
+status: in-progress
 depends_on: investment-tracking (archived 2026-12-11)
 roadmap_ref: ../roadmap.md#q4-2026-open-source-launch
 ---
