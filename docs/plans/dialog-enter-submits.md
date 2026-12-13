@@ -18,7 +18,7 @@ always has it. Keyboard entry is what the product promises its users
 
 ## Scope
 1. In each dialog below, put the fields and the button row inside `submit_form` (from
-   [auth-forms-autofill](auth-forms-autofill.md)), make the saving button `type=submit`
+   [auth-forms-autofill](archive/auth-forms-autofill.md)), make the saving button `type=submit`
    without `on_click`, and delete the `ui.keyboard`. Cancel stays a plain button.
 
    | File | Dialogs |
@@ -58,7 +58,7 @@ Tests to write:
 KAL-UIX-006 "Enter saves the dialog I am typing in", under "Interaction feedback".
 
 ## Touchpoints
-Depends on: [auth-forms-autofill](auth-forms-autofill.md) (the form component); stop if it
+Depends on: [auth-forms-autofill](archive/auth-forms-autofill.md) (the form component); stop if it
 is not merged. The seven view files above, `tests/e2e/test_dialog_enter.py` (new),
 `docs/bdd.md`, `docs/plans/chores.md` (tick the entry).
 

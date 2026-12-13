@@ -3,8 +3,9 @@ plan_id: auth-forms-autofill
 title: Password managers and screen readers work on the sign-in pages
 area: auth
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#ux
+status: archived
+archived_at: 2026-12-13
+roadmap_ref: ../../roadmap.md#ux
 ---
 
 # Password managers and screen readers work on the sign-in pages
@@ -13,7 +14,7 @@ roadmap_ref: ../roadmap.md#ux
 The sign-in pages give the browser no hint about what their fields are: no form, no
 `autocomplete`, the e-mail field is plain text. Password managers have to guess, phones
 show the wrong keyboard, and a failed login is silent to a screen reader. Findings F13 and
-F14 of the [audit](../ux/modern-web-audit.md).
+F14 of the [audit](../../ux/modern-web-audit.md).
 
 ## Scope
 1. **A form component.** New `src/kaleta/views/components/submit_form.py`:
@@ -76,13 +77,13 @@ Tests to write in `tests/e2e/test_auth.py`:
 KAL-AUTH-043 and KAL-AUTH-044 as above, under "Authentication".
 
 ## Touchpoints
-Depends on: [page-shell-semantics](archive/page-shell-semantics.md); stop if it is not merged.
+Depends on: [page-shell-semantics](page-shell-semantics.md); stop if it is not merged.
 `src/kaleta/views/components/submit_form.py` (new) and, in `src/kaleta/views/`,
 `auth_common.py`, `login.py`, `login_mfa.py`, `create_account.py`, `reset_password.py`,
 `join.py`, `change_password.py`; `tests/e2e/test_auth.py`, `docs/bdd.md`, fidelity report
 `3f`, `scripts/shots_unchanged.py` and its unit test (new), and the acceptance criteria of
-[navigation-real-links](navigation-real-links.md) and
-[pointer-only-controls](pointer-only-controls.md). Touches sign-in code: read
+[navigation-real-links](../navigation-real-links.md) and
+[pointer-only-controls](../pointer-only-controls.md). Touches sign-in code: read
 `docs/security/` first and run the `security-auditor` subagent after.
 
 ## Open questions
@@ -121,3 +122,43 @@ None.
   `pointer-only-controls`), so it is changed there too. Tried on their screens: `1c`, `1f`,
   `2d`, `3c`, `3d` and `3e` gave 0 %. `2a` differs between two runs of the same commit,
   because a transaction's tags have no fixed order; both plans now ask for that fix first.
+
+## Implementation
+
+Landed on 2026-12-13 (PR #494).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `dadfab85` | Dawid Adamski | 2026-12-14 | Merge pull request #494 from DawidAdamski/plan/auth-forms-autofill |
+
+**Files changed:**
+- docs/bdd.md
+- docs/design/restyle/fidelity/3f.md
+- docs/harness/runs/auth-forms-autofill.jsonl
+- docs/plans/auth-forms-autofill.md
+- docs/plans/chores.md
+- docs/plans/navigation-real-links.md
+- docs/plans/pointer-only-controls.md
+- scripts/shots_unchanged.py
+- src/kaleta/views/auth_common.py
+- src/kaleta/views/change_password.py
+- src/kaleta/views/components/submit_form.py
+- src/kaleta/views/create_account.py
+- src/kaleta/views/join.py
+- src/kaleta/views/login.py
+- src/kaleta/views/login_mfa.py
+- src/kaleta/views/reset_password.py
+- tests/e2e/test_auth.py
+- tests/e2e/test_household.py
+- tests/e2e/test_instance_admin.py
+- tests/e2e/test_mfa.py
+- tests/e2e/test_tenant_signup.py
+- tests/unit/harness/test_shots_unchanged.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
