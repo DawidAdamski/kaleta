@@ -1,0 +1,87 @@
+---
+plan_id: auth-forms-autofill
+title: Password managers and screen readers work on the sign-in pages
+area: auth
+effort: small
+status: draft
+roadmap_ref: ../roadmap.md#ux
+---
+
+# Password managers and screen readers work on the sign-in pages
+
+## Intent
+The sign-in pages give the browser no hint about what their fields are: no form, no
+`autocomplete`, the e-mail field is plain text. Password managers have to guess, phones
+show the wrong keyboard, and a failed login is silent to a screen reader. Findings F13 and
+F14 of the [audit](../ux/modern-web-audit.md).
+
+## Scope
+1. **A form component.** New `src/kaleta/views/components/submit_form.py`:
+   `submit_form(on_submit) -> ui.element`. It is `ui.element("form")` with `novalidate`,
+   classes `w-full flex flex-col gap-4`, and `form.on("submit.prevent", on_submit)`.
+   `novalidate` keeps Kaleta's own translated messages instead of the browser's.
+2. **`auth_common.py`.**
+   - `auth_field` takes two optional keywords, `autocomplete` and `input_type`. When
+     `autocomplete` is given it sets that attribute and `name` (the last part of
+     `label_key`, so it is stable); `input_type` sets `type`.
+   - `auth_submit(label_key, on_click=None)`: without a handler it is `type=submit`, with
+     one it is `type=button` as today.
+   - The error strip gets `role="alert"`. It is always in the page, so a change of its
+     text is what gets announced.
+3. **Pages.** On each page below the fields, the error strip and the submit button go
+   inside a `submit_form`, and the button loses its handler:
+
+   | Page | Field | `autocomplete` | Also |
+   |---|---|---|---|
+   | `login.py`, `create_account.py`, `reset_password.py` (request) | e-mail | `username` | `type=email` |
+   | `login.py` | password | `current-password` | |
+   | `create_account.py`, `join.py`, `reset_password.py` (new), `change_password.py` | password and its repeat | `new-password` | |
+   | `login_mfa.py` | six-digit code | `one-time-code` | keeps `inputmode=numeric` |
+   | `login_mfa.py` | recovery code | `off` | |
+
+4. **Enter.** The form submits on Enter, so every `keydown.enter` handler on these pages
+   goes, including the empty one on the login password. Otherwise one Enter would submit
+   twice and count two failures against the rate limiter.
+5. **Which account.** `join.py` and `change_password.py` have no e-mail field, so the new
+   password could be saved for the wrong account. Add inside their form
+   `<input type="text" name="username" autocomplete="username" readonly tabindex="-1"
+   aria-hidden="true">` holding the e-mail, hidden visually (a 1px box,
+   `clip-path:inset(50%)`). Not `type="hidden"`: password managers skip those.
+
+Not in scope: **`unlock.py`**, which keeps its handlers unchanged. A password manager that
+saved the data passphrase under this site could overwrite the login password with it, and a
+form there would also wrap the panel that shows the recovery code once. Also out: passkeys,
+the password fields in Settings, posting the form over HTTP, texts and layout.
+
+## Acceptance criteria
+
+- `uv run pytest tests/e2e/test_auth.py tests/e2e/test_mfa.py tests/e2e/test_encryption_unlock.py tests/e2e/test_household.py tests/e2e/test_instance_admin.py -q`
+- `uv run python scripts/restyle_fidelity.py check 3f`
+- `uv run python scripts/spec_coverage.py`
+
+`check` needs a fresh `shoot 3f` and `critique 3f` first.
+
+Tests to write in `tests/e2e/test_auth.py`:
+
+- KAL-AUTH-043: the login fields sit in a `<form>` and have `autocomplete` `username` and
+  `current-password`; the e-mail field's type is `email`.
+- KAL-AUTH-044: on a server of the test's own (`restartable_server`), submit a wrong
+  password with Enter four times, waiting for the alert each time. The element with role
+  `alert` still shows the wrong-password text the fourth time, not the rate-limit text. The
+  lock comes at five failures, so a double submit would have locked by the third.
+
+## BDD
+KAL-AUTH-043 and KAL-AUTH-044 as above, under "Authentication".
+
+## Touchpoints
+Depends on: [page-shell-semantics](page-shell-semantics.md); stop if it is not merged.
+`src/kaleta/views/components/submit_form.py` (new) and, in `src/kaleta/views/`,
+`auth_common.py`, `login.py`, `login_mfa.py`, `create_account.py`, `reset_password.py`,
+`join.py`, `change_password.py`; `tests/e2e/test_auth.py`, `docs/bdd.md`, fidelity report
+`3f`. Touches sign-in code: read `docs/security/` first and run the `security-auditor`
+subagent after.
+
+## Open questions
+None.
+
+## Implementation notes

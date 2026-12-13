@@ -20,6 +20,16 @@ the "Small findings" section of `AGENTS.md` for the rule of thumb.
 
 ## Open
 
+- [ ] `.text-slate-400` maps to `--k-disabled` (`theme.py`), which is 2.18:1 on a
+      card in light mode and 2.91:1 in dark, below the 4.5:1 that text needs. 24
+      uses in the views, several of them sentences (empty states, hints in the
+      budget dialogs). Map it to `--k-muted` (5.70:1 / 6.35:1). From the
+      [modern web audit](../ux/modern-web-audit.md); taken up by
+      [axe-accessibility-gate](axe-accessibility-gate.md).
+
+- [ ] `static/fonts/inter-var.woff2` (352 kB) is shipped but no `@font-face`
+      uses it since the restyle. Delete it. From the same audit.
+
 - [ ] `tests/e2e/_ports.py` `pick_free_port()` is called ~10 times back to back
       at import; two calls could in theory return the same OS-ephemeral port
       before either binds. Odds are negligible and a collision is self-announcing
@@ -743,6 +753,7 @@ check it still reproduces before acting on it.
       works. Decide on a cross-cutting fix (e.g. per-input `keydown.enter`
       submit, or a non-ignoring keyboard) rather than patching one dialog.
       Noted during `dogfooding-bugs-wave-1` slice 2.
+      Promoted to the plan [dialog-enter-submits](dialog-enter-submits.md).
 - [ ] **Subscriptions root protection is service-layer only (follow-ups from
       `dogfooding-bugs-wave-1` slice 5).** `CategoryService.delete` refuses the
       flagged root, and the Categories view hides its delete button, but: (a)
