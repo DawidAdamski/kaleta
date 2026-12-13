@@ -49,15 +49,15 @@ test for click handlers, which would need to follow variables and would miss the
 ## Acceptance criteria
 
 - `uv run pytest tests/e2e/test_pointer_only_controls.py tests/e2e/test_reports_builder.py tests/e2e/test_payee_identities.py tests/e2e/test_planned_transactions.py -q`
-- `uv run python scripts/restyle_fidelity.py check 2a`
-- `uv run python scripts/restyle_fidelity.py check 2d`
-- `uv run python scripts/restyle_fidelity.py check 3c`
-- `uv run python scripts/restyle_fidelity.py check 3d`
-- `uv run python scripts/restyle_fidelity.py check 3e`
+- `uv run python scripts/shots_unchanged.py 2d 3c 3d 3e`
+- `uv run python scripts/shots_unchanged.py 2a --max-changed 0.5`
 - `uv run python scripts/spec_coverage.py`
 
-Each `check` needs a fresh `shoot` and `critique` of that artboard first. The planned row's
-new button is a visible addition to `2a` and goes into that report as a `deviation`.
+`shots_unchanged.py` compares the last commit with `main`, so commit before running it. The
+planned row's new button is a visible addition to `2a`; 0.5 % leaves room for a few such
+icons and not for a row that changed height.
+`2a` is not repeatable until a transaction's tags have a fixed order (see
+[chores](chores.md)): fix that on its own branch first, or `2a` fails at random.
 
 Tests to write in `tests/e2e/test_pointer_only_controls.py`, all with the keyboard only:
 
@@ -73,7 +73,7 @@ KAL-UIX-008, KAL-UIX-009 and KAL-UIX-010 as above, under "Interaction feedback".
 Depends on: [icon-button-names](icon-button-names.md); stop if it is not merged. The nine
 view files in the table, `src/kaleta/views/theme.py`, `src/kaleta/i18n/locales/en.json`,
 `src/kaleta/i18n/locales/pl.json`, `tests/e2e/test_pointer_only_controls.py` (new),
-`docs/bdd.md`, fidelity reports `2a`, `2d`, `3c`, `3d`, `3e`.
+`docs/bdd.md`.
 
 ## Open questions
 None.
