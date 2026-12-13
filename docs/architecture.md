@@ -83,9 +83,11 @@ kaleta/
 │   ├── pwa.py               # PWA setup: manifest, service worker, static routes, PWA_HEAD
 │   ├── static/              # Static assets served at /static
 │   │   ├── manifest.json    # Web App Manifest (name, display: standalone, theme_color)
-│   │   ├── sw.js            # Service worker (cache-first static, network-first nav, bypass API)
+│   │   ├── sw.js            # Service worker: shows offline.html when a page cannot be fetched
+│   │   ├── offline.html     # The only thing the worker stores
 │   │   └── icons/
-│   │       └── icon.svg     # SVG wallet icon
+│   │       ├── icon.svg     # SVG wallet icon
+│   │       └── icon-*.png   # The same at 180 (iOS), 192 and 512, and padded for masks
 │   ├── config/              # App configuration, settings
 │   │   └── settings.py      # Pydantic settings (env-based)
 │   ├── db/                  # Database setup, session management

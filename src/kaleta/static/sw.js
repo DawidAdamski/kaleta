@@ -1,11 +1,17 @@
-const CACHE_NAME = 'kaleta-v2';
-
-// Assets to pre-cache on install (app shell)
-const PRECACHE = ['/'];
+// Kaleta's service worker does one thing: without a connection it shows the
+// offline page. That page is all it stores. Nothing the user opens is kept.
+//
+// Bump CACHE_NAME when offline.html changes; that is what makes a browser
+// fetch the new copy.
+const CACHE_NAME = 'kaleta-v3';
+const OFFLINE_URL = '/static/offline.html';
 
 self.addEventListener('install', (event) => {
+  // 'reload': the browser's own cache could answer with an old copy.
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.add(new Request(OFFLINE_URL, { cache: 'reload' }))
+    )
   );
   self.skipWaiting();
 });
@@ -24,32 +30,11 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = new URL(request.url);
 
-  // Skip non-GET and cross-origin requests
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Everything but opening a page is the browser's business.
+  if (request.mode !== 'navigate') return;
 
-  // API calls: always network, never cache
-  if (url.pathname.startsWith('/api/')) return;
-
-  // Navigation: network-first, fall back to cached shell
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(() => caches.match('/'))
-    );
-    return;
-  }
-
-  // Static assets (_nicegui, /static): cache-first
-  if (url.pathname.startsWith('/_nicegui/') || url.pathname.startsWith('/static/')) {
-    event.respondWith(
-      caches.match(request).then(
-        (cached) => cached ?? fetch(request).then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          return response;
-        })
-      )
-    );
-  }
+  event.respondWith(
+    fetch(request).catch(() => caches.match(OFFLINE_URL))
+  );
 });

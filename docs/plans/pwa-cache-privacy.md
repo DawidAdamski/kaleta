@@ -3,7 +3,7 @@ plan_id: pwa-cache-privacy
 title: The service worker keeps no page of the user's, and offline works
 area: pwa
 effort: small
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#ux
 ---
 
@@ -97,3 +97,20 @@ worker in `docs/adr/017-progressive-web-app-pwa-support.md`, `docs/architecture.
 None.
 
 ## Implementation notes
+
+- **`set_offline` is enough.** In the installed Playwright it cuts off the worker's own
+  requests too, so KAL-PWA-002 needs no server of its own.
+- **KAL-PWA-001 also covers the upgrade.** The test first stores a signed-in `/` in a
+  `kaleta-v2` cache, as the old worker did, and checks that it is gone afterwards.
+- **`test_sw_guards_api_calls` is removed**, as the plan says: the branch it looked for no
+  longer exists. Its replacement checks that the worker returns before `respondWith`
+  unless the request is a navigation.
+- **The maskable icon is at 62 %, not 80 %.** A mask may be a circle 80 % wide, and the
+  corners of a rounded tile that fills an 80 % square stick out of it. At 62 % the whole
+  tile fits inside the circle.
+- **`icon-180.png` is opaque.** iOS paints transparent corners black, so they carry the
+  ground colour; the iOS mask cuts them off anyway.
+- **KAL-SEC-006 gains a line** about `Cache-Control`, and the e2e header test covers it
+  there: the header is a security header, not part of the installed app.
+- **With `KALETA_SECURITY_HEADERS_ENABLED=false`** `/static/` is `public` again, because
+  the middleware is not registered. NiceGUI's files stay `private`.

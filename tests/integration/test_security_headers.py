@@ -104,6 +104,28 @@ async def test_hsts_is_sent_only_behind_tls(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("sent", "received"),
+    [("public, max-age=3600", "private, max-age=3600"), ("no-store", "no-store")],
+)
+async def test_no_response_may_be_kept_by_a_shared_cache(sent: str, received: str) -> None:
+    """`public` becomes `private`; every other cache header passes unchanged.
+
+    Covers: KAL-SEC-006
+    """
+
+    async def cached(_request: Request) -> JSONResponse:
+        return JSONResponse({"ok": True}, headers={"cache-control": sent})
+
+    app = Starlette(routes=[Route("/cached", cached)])
+    app.add_middleware(SecurityHeadersMiddleware)
+    async with _client(app) as client:
+        resp = await client.get("/cached")
+
+    assert resp.headers["cache-control"] == received
+
+
+@pytest.mark.asyncio
 async def test_the_toggle_off_skips_the_middleware(monkeypatch: pytest.MonkeyPatch) -> None:
     """KALETA_SECURITY_HEADERS_ENABLED=false registers no middleware.
 
