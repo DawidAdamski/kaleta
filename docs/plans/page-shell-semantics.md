@@ -3,7 +3,7 @@ plan_id: page-shell-semantics
 title: Each page states its language, its name and its colour scheme
 area: ux
 effort: small
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#ux
 ---
 
@@ -88,3 +88,17 @@ Depends on: [pwa-cache-privacy](archive/pwa-cache-privacy.md); stop if it is not
 None.
 
 ## Implementation notes
+
+- **The list of languages is read once.** `available_languages()` parses every locale file
+  on each call, and the head is built on every navigation. `page_head.py` keeps the codes
+  after the first call; they cannot change while the app runs.
+- **Only a shipped code reaches the script**, so a stored value cannot inject into it; a
+  unit test tries one with a quote.
+- **`is_dark` is read earlier in `page_layout`**, because the head needs it. Nothing else
+  about it changes.
+- **`KNOWN` in `tests/e2e/test_accessibility.py` loses its `html-has-lang` entries**, 14 in
+  all. That file is not among the touchpoints, but its test fails while a fixed problem is
+  still listed. axe now reports no missing language on any page it checks.
+- **KAL-UIX-004 also covers the login page**, since scope 3 gives it a heading too.
+- **Checked by hand, not in a test:** the body's colour sampled on every frame while three
+  pages loaded in dark mode was `rgb(23, 22, 19)` throughout.

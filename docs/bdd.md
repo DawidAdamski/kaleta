@@ -6205,6 +6205,27 @@ Feature: Accessibility of the main pages
     When axe checks a main page at desktop width, and the dashboard and the ledger at phone width
     Then it reports no serious or critical problem that is not on the list
     And every problem on that page's list is still there
+
+  KAL-UIX-003 @automated
+  Scenario: A page says which language it is in
+    Given my language is English
+    When I open any page
+    Then the page is marked as English
+    When I choose Polish in Settings
+    Then every page I open is marked as Polish
+
+  KAL-UIX-004 @automated
+  Scenario: A page has one main heading that names it
+    When I open Transactions on a desktop or on a phone
+    Then a screen reader finds exactly one level-1 heading, "Transactions"
+    And the login page has exactly one level-1 heading too
+
+  KAL-UIX-005 @automated
+  Scenario: A dark page does not start light
+    Given I use dark mode
+    When I open a page and its scripts have not run yet
+    Then the page background is already dark
+    And the browser is told that the page is dark
 ```
 
 ---

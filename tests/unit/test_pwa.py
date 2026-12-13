@@ -2,7 +2,7 @@
 """Unit tests for the PWA module (pwa.py).
 
 Covers:
-- PWA_HEAD string contains all required HTML tags and script
+- pwa_head() contains all required HTML tags and script
 - Static files exist on disk (manifest.json, sw.js, icon.svg)
 - manifest.json is valid JSON with required PWA fields
 - The manifest's icons exist and have the size they claim
@@ -20,7 +20,9 @@ from pathlib import Path
 
 import pytest
 
-from kaleta.pwa import _STATIC_DIR, PWA_HEAD
+from kaleta.pwa import _STATIC_DIR, pwa_head
+
+PWA_HEAD = pwa_head(dark=False)
 
 
 def _png_size(path: Path) -> str:
@@ -32,12 +34,12 @@ def _png_size(path: Path) -> str:
 
 
 # ---------------------------------------------------------------------------
-# PWA_HEAD content
+# pwa_head() content
 # ---------------------------------------------------------------------------
 
 
 class TestPwaHead:
-    """PWA_HEAD must include every tag required for a PWA-capable page."""
+    """pwa_head() must include every tag required for a PWA-capable page."""
 
     def test_manifest_link_present(self):
         assert '<link rel="manifest" href="/manifest.json">' in PWA_HEAD
@@ -47,6 +49,11 @@ class TestPwaHead:
 
     def test_theme_color_meta_present(self):
         assert '<meta name="theme-color" content="#F3EFE7">' in PWA_HEAD
+
+    def test_theme_color_follows_the_mode(self):
+        dark = pwa_head(dark=True)
+        assert '<meta name="theme-color" content="#171613">' in dark
+        assert "#F3EFE7" not in dark
 
     def test_mobile_web_app_capable_meta_present(self):
         assert '<meta name="mobile-web-app-capable" content="yes">' in PWA_HEAD

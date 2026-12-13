@@ -1534,9 +1534,14 @@ a:not(.q-btn):not(.q-item){color:var(--k-accent-text)}
    avatar. The divider and the page name are the wide window's; kept on a
    390px line they pushed the avatar onto a second row, which a header fixed
    at 60px shows by dropping it over the page. The page title is the next
-   thing down the page anyway. */
+   thing down the page anyway. The name stays for a screen reader, though:
+   it is the page's level-1 heading, which `display:none` would take away. */
 @media (max-width:767.98px){
-  .k-header-divider,.k-header-page{display:none}
+  .k-header-divider{display:none}
+  .k-header-page{
+    position:absolute;width:1px;height:1px;
+    overflow:hidden;clip-path:inset(50%);white-space:nowrap
+  }
 }
 /* `.q-btn.k-*`, two classes: NiceGUI gives every button `color=primary`, and
    a single-class rule loses to Quasar's `.text-primary` — the same trick

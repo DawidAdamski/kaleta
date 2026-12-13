@@ -13,10 +13,14 @@ _STATIC_DIR = Path(__file__).parent / "static"
 #: Ask the server every time, so a release reaches an installed app at once.
 _NO_CACHE = {"Cache-Control": "no-cache"}
 
-PWA_HEAD = """
+#: The page ground, light and dark (`--k-ground` in ``views/theme.py``).
+GROUND_LIGHT = "#F3EFE7"
+GROUND_DARK = "#171613"
+
+_HEAD = """
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg">
-<meta name="theme-color" content="#F3EFE7">
+<meta name="theme-color" content="$ground">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -28,6 +32,15 @@ PWA_HEAD = """
   }
 </script>
 """.strip()
+
+
+def pwa_head(*, dark: bool) -> str:
+    """The tags every page needs to be installable.
+
+    ``theme-color`` paints the browser's own bar above the page, so it follows
+    the page's mode.
+    """
+    return _HEAD.replace("$ground", GROUND_DARK if dark else GROUND_LIGHT)
 
 
 def setup() -> None:

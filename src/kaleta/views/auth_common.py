@@ -17,7 +17,7 @@ from nicegui import ui
 
 from kaleta.i18n import t
 from kaleta.observability import app_version as _app_version
-from kaleta.pwa import PWA_HEAD
+from kaleta.views.page_head import install_page_head
 from kaleta.views.theme import (
     ACCENT_TEXT,
     AUTH_FIELD,
@@ -32,7 +32,6 @@ from kaleta.views.theme import (
     INK,
     PAGE_SHELL,
     apply_brand,
-    theme_css,
 )
 
 logger = logging.getLogger(__name__)
@@ -140,8 +139,7 @@ def auth_submit(label_key: str, on_click: Callable[[], Any]) -> ui.button:
 
 async def auth_page_shell(title_key: str, subtitle_key: str) -> ui.column:
     """Paint the split and return the column the page's form goes into."""
-    ui.add_head_html(PWA_HEAD)
-    ui.add_head_html(f"<style>{theme_css()}</style>")
+    install_page_head(dark=False)
     apply_brand()
     ui.query("body").classes(PAGE_SHELL)
     # NiceGUI pads its content wrapper by 1rem, which would leave the ink
@@ -158,7 +156,7 @@ async def auth_page_shell(title_key: str, subtitle_key: str) -> ui.column:
                 ui.label("Kaleta").classes(f"{INK} text-[21px] font-semibold tracking-tight")
             ui.element("div").classes("flex-1 min-h-[36px]")
             with ui.column().classes("w-full max-w-[340px] gap-0") as form_column:
-                ui.label(t(title_key)).classes(AUTH_TITLE)
+                ui.label(t(title_key)).classes(AUTH_TITLE).props('role="heading" aria-level="1"')
                 ui.label(t(subtitle_key)).classes(f"{AUTH_SUBTITLE} mt-2.5 mb-8")
             ui.element("div").classes("flex-1 min-h-[36px]")
             ui.label(f"{app_version()} · {LICENCE}").classes(AUTH_FOOT)

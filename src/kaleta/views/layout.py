@@ -10,7 +10,7 @@ from kaleta.auth.admin import ADMIN_PATH, session_is_admin
 from kaleta.config import settings
 from kaleta.i18n import t
 from kaleta.observability import app_version
-from kaleta.pwa import PWA_HEAD
+from kaleta.views.page_head import install_page_head
 from kaleta.views.theme import (
     AVATAR,
     BODY_MUTED,
@@ -41,7 +41,6 @@ from kaleta.views.theme import (
     TAB_BAR_SPACER,
     WORDMARK,
     apply_brand,
-    theme_css,
 )
 
 # The drawer foot carries the app version, `v`-prefixed. The version
@@ -341,14 +340,13 @@ def page_layout(title: str, *, wide: bool = False, container: str | None = None)
     from kaleta.views.error_handling import install_error_tray
 
     ui.page_title(f"{title} · Kaleta")
-    ui.add_head_html(PWA_HEAD)
-    ui.add_head_html(f"<style>{theme_css()}</style>")
+    is_dark: bool = app.storage.user.get("dark_mode", False)
+    install_page_head(dark=is_dark)
     apply_brand()
 
     # Session-start equivalent of auto-post (storage.user unavailable at process startup).
     ui.timer(0.01, maybe_auto_post_due, once=True)
 
-    is_dark: bool = app.storage.user.get("dark_mode", False)
     is_mini: bool = app.storage.user.get("sidebar_mini", False)
 
     dark_mode = ui.dark_mode(value=is_dark)
@@ -395,7 +393,9 @@ def page_layout(title: str, *, wide: bool = False, container: str | None = None)
             )
         ui.label("Kaleta").classes(f"{WORDMARK} k-heading text-[17px] font-semibold tracking-tight")
         ui.element("span").classes(HEADER_DIVIDER)
-        ui.label(title).classes(HEADER_PAGE)
+        # The page's one level-1 heading. Here and not on the title in the page:
+        # about ten pages have none, and the payment calendar's is the month.
+        ui.label(title).classes(HEADER_PAGE).props('role="heading" aria-level="1"')
         mini_btn = (
             ui.button(
                 icon="chevron_right" if is_mini else "chevron_left",
