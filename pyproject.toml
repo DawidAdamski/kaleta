@@ -267,4 +267,5 @@ dev = [
     "pytest-rerunfailures>=16.0",
     "pip-audit>=2.10.1",
     "schemathesis>=4.0",
+    "axe-playwright-python>=0.1.10",
 ]

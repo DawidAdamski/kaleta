@@ -3,7 +3,7 @@ plan_id: axe-accessibility-gate
 title: An automated accessibility check on the main pages
 area: testing
 effort: small
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#ux
 ---
 
@@ -60,3 +60,28 @@ Depends on: nothing. `pyproject.toml`, `uv.lock`, `src/kaleta/views/theme.py`,
 None.
 
 ## Implementation notes
+
+- **Scope 1, the condition.** `axe-playwright-python` 0.1.10 carries axe-core 4.14.1 as
+  a file in the wheel and injects it from disk: no network. That copy is MPL-2.0. It is a
+  `dev` dependency, so it is not shipped with Kaleta.
+- **The test seeds a small ledger** (account, transaction, budget, planned payment) and
+  removes it afterwards. On empty tables axe missed two of the rules now in `KNOWN`, and
+  an entry that depends on data must not depend on which tests ran before.
+- **Two additions to "ready".** The dashboard's widgets arrive one by one, so its locator
+  is the chart in the last widget; waiting for any widget measured 140 of 353 elements.
+  The test also waits for Quasar's loading bar to go, because it is an unnamed
+  `progressbar` while it shows.
+- **`preload: False`.** By default axe fetches the stylesheets again, which turns that
+  loading bar on during the run and made the result depend on timing. Two
+  rules use preloaded files: `css-orientation-lock`, which is experimental and not run
+  here, and `no-autoplay-audio`, which is only `moderate` and needs an `<audio>` or
+  `<video>` that Kaleta does not have.
+- **What axe found beyond the audit:** pale inactive tabs, accent text on the page
+  ground, split bar segments with a label and no role, the ledger's unnamed row checkbox,
+  and the unnamed loading bar. None is fixed here ("Not in scope"); each is a line in
+  `chores.md`, and all but the loading bar have a `KNOWN` entry.
+- **Checked that the test can fail.** With an entry taken out of `KNOWN` the case fails on
+  the new problem; with a made-up entry it fails on the missing one.
+- **`text-slate-400`.** None of the checked pages showed text in that class, so axe does
+  not guard the fix; a unit test in `test_theme.py` does. No fidelity report is refreshed:
+  no artboard is restyled here, but their hashes go stale because `theme.py` changed.

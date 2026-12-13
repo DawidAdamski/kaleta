@@ -20,12 +20,33 @@ the "Small findings" section of `AGENTS.md` for the rule of thumb.
 
 ## Open
 
-- [ ] `.text-slate-400` maps to `--k-disabled` (`theme.py`), which is 2.18:1 on a
-      card in light mode and 2.91:1 in dark, below the 4.5:1 that text needs. 24
-      uses in the views, several of them sentences (empty states, hints in the
-      budget dialogs). Map it to `--k-muted` (5.70:1 / 6.35:1). From the
-      [modern web audit](../ux/modern-web-audit.md); taken up by
+- [x] `.text-slate-400` mapped to `--k-disabled` (`theme.py`), which is 2.18:1 on a
+      card in light mode and 2.91:1 in dark, below the 4.5:1 that text needs. Now
+      `--k-muted` (5.70:1 / 6.35:1). From the
+      [modern web audit](../ux/modern-web-audit.md), done in
       [axe-accessibility-gate](axe-accessibility-gate.md).
+
+Found by axe (KAL-UIX-002). Fixing one means also taking its entry out of `KNOWN`
+in `tests/e2e/test_accessibility.py`; the test fails until you do.
+
+- [ ] Inactive tabs are too pale: on `/budgets` "Overview" and "Plan" are 3.82:1
+      on the page ground, because Quasar puts `opacity:.85` on an inactive tab on
+      top of `--k-muted`. `.k-tabs .q-tab` in `theme.py`.
+
+- [ ] Accent text on the page ground is 4.17:1 (`--k-accent` on `--k-ground`):
+      the flat primary buttons "Load template" on `/categories` and "Open Builder"
+      on `/reports`. `--k-accent-text` is the darker shade meant for text.
+
+- [ ] Split bar segments have a label and no role, so a screen reader may ignore
+      the label: `dashboard_widgets/safe_to_spend.py` and `net_worth.py`. Give
+      them `role="img"`.
+
+- [ ] The row checkbox in the ledger has no name
+      (`components/transaction_table.py`); the one in `payees.py` is built the
+      same way. Name it after the row, or "Select row".
+
+- [ ] Quasar's loading bar is a `progressbar` without a name. It shows only while
+      a request runs, so the test waits for it to go and has no `KNOWN` entry.
 
 - [ ] `static/fonts/inter-var.woff2` (352 kB) is shipped but no `@font-face`
       uses it since the restyle. Delete it. From the same audit.

@@ -113,6 +113,7 @@ DoD gate with `./scripts/verify.sh` (add `--e2e` when views change).
 | ruff         | Linting and formatting               |
 | mypy         | Static type checking (strict mode)   |
 | pytest-cov   | Code coverage reporting              |
+| axe-playwright-python | Accessibility check in the e2e suite; brings its own axe-core (MPL-2.0), dev only |
 | Faker        | Realistic Polish test/seed data      |
 
 ## Testing Strategy

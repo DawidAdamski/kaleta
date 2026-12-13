@@ -6189,6 +6189,23 @@ Feature: Button press feedback
     Then the button returns to its resting position
 ```
 
+```gherkin
+Feature: Accessibility of the main pages
+  As a person who uses a screen reader or needs readable contrast
+  I want the main pages to meet the WCAG 2.1 A and AA rules a machine can check
+  So that a change does not quietly lock me out
+
+  KAL-UIX-002 @automated
+  Scenario: The main pages pass an automated accessibility check
+    The problems already known are listed in the test, each with the plan or
+    chore that fixes it. The list can only shrink.
+
+    Given a ledger with an account, a transaction, a budget and a planned payment
+    When axe checks a main page at desktop width, and the dashboard and the ledger at phone width
+    Then it reports no serious or critical problem that is not on the list
+    And every problem on that page's list is still there
+```
+
 ---
 
 ## Notes for test implementation
