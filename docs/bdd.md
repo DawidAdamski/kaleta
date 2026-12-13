@@ -5354,6 +5354,7 @@ Feature: Public API
     Then it carries a Content-Security-Policy and X-Frame-Options DENY so it cannot be framed
     And it carries X-Content-Type-Options nosniff, a Referrer-Policy and a Permissions-Policy
     And it carries the Spectre site-isolation set: Cross-Origin-Opener-Policy same-origin, Cross-Origin-Embedder-Policy require-corp and Cross-Origin-Resource-Policy same-origin
+    And no Cache-Control says public, because the response also carries the session cookie
     But Strict-Transport-Security is sent only when the session cookie is Secure (TLS in front)
     And KALETA_SECURITY_HEADERS_ENABLED false removes the headers for an unusual deploy
 
@@ -6204,6 +6205,32 @@ Feature: Accessibility of the main pages
     When axe checks a main page at desktop width, and the dashboard and the ledger at phone width
     Then it reports no serious or critical problem that is not on the list
     And every problem on that page's list is still there
+```
+
+---
+
+## Feature: Installed app
+
+```gherkin
+Feature: Kaleta as an installed app
+  As a person who opens Kaleta from my phone's home screen
+  I want the app to keep none of my data in the browser and to say when it has no connection
+  So that a shared device shows nothing of mine and I know why the app does not open
+
+  KAL-PWA-001 @automated
+  Scenario: Nothing of mine stays in the browser's app cache
+    Given a browser where an earlier version had stored my dashboard page
+    And I am signed in
+    When I open the dashboard and then Transactions
+    Then the only thing in the app cache is the offline page
+
+  KAL-PWA-002 @automated
+  Scenario: Without a connection the app says so
+    Given I have opened Kaleta in this browser before
+    When I open a page without a connection
+    Then I read in English and in Polish that Kaleta cannot be reached
+    When the connection is back and I choose "Try again"
+    Then the dashboard opens
 ```
 
 ---

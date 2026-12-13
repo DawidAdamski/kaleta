@@ -5,8 +5,12 @@ A pure-ASGI middleware (like :class:`kaleta.logging_config.RequestContextMiddlew
 that sets a NiceGUI/Vue-safe set of hardening headers on the
 ``http.response.start`` of every HTTP response — the fix for security
 assessment **F-8** (the ZAP baseline found none were set). Registered last in
-``run_web`` so it is the outermost middleware and stamps every response,
-including the redirects ``AuthMiddleware`` returns.
+``run_web`` so it is the outermost of Kaleta's own middlewares and stamps every
+response, including the redirects ``AuthMiddleware`` returns. NiceGUI adds its
+own outside it, ``SessionMiddleware`` among them, so the session cookie is not
+on the response yet when this one sees it. That is why a ``public`` response is
+made ``private`` here: the cookie will be added to it, and a shared proxy that
+kept the response would hand one person's session to another.
 """
 
 from __future__ import annotations
@@ -80,6 +84,12 @@ _STATIC_HEADERS: tuple[tuple[str, str], ...] = (
 )
 
 
+def _not_public(cache_control: str) -> str:
+    """``cache_control`` with the ``public`` directive replaced by ``private``."""
+    directives = (directive.strip() for directive in cache_control.split(","))
+    return ", ".join("private" if d.lower() == "public" else d for d in directives)
+
+
 class SecurityHeadersMiddleware:
     """Set the hardening response headers on every HTTP response."""
 
@@ -96,6 +106,8 @@ class SecurityHeadersMiddleware:
                 headers = MutableHeaders(scope=message)
                 for name, value in _STATIC_HEADERS:
                     headers[name] = value
+                if "cache-control" in headers:
+                    headers["cache-control"] = _not_public(headers["cache-control"])
                 # HSTS only behind TLS. session_cookie_secure is the existing
                 # signal that the deployment terminates https (F-3), so a
                 # legitimate plain-http-behind-proxy / localhost install — which

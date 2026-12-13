@@ -303,8 +303,9 @@ def run_web() -> None:
     _register_nbp_rate_scheduler()
     _register_notification_scheduler()
     _register_storage_sweep()
-    # Last, so it is the outermost middleware and stamps headers on every
-    # response, including AuthMiddleware's redirects.
+    # Last, so it is the outermost of Kaleta's own middlewares and stamps headers
+    # on every response, including AuthMiddleware's redirects. ui.run() still adds
+    # NiceGUI's outside it: the session cookie and the cache header of its files.
     _register_security_headers()
     ui.run(
         host=settings.host,
@@ -314,6 +315,11 @@ def run_web() -> None:
         show=False,
         storage_secret=settings.secret_key,
         session_middleware_kwargs=session_middleware_kwargs(),
+        # NiceGUI's default with `private` for `public`: these responses carry the
+        # session cookie, so a shared proxy must not keep them.
+        cache_control_directives=(
+            "private, max-age=31536000, immutable, stale-while-revalidate=31536000"
+        ),
     )
 
 
