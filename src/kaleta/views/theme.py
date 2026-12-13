@@ -2134,7 +2134,7 @@ body.k-dragging .k-slot--drop{
    warm in both modes without a mechanical rewrite of every view. Only
    classes a grep of src/kaleta/views proves are still referenced are
    listed; see the plan's Implementation notes for the survivor table. */
-.text-slate-400{color:var(--k-disabled)}
+.text-slate-400{color:var(--k-muted)}
 .text-slate-500{color:var(--k-muted)}
 .text-slate-600{color:var(--k-muted-strong)}
 .text-slate-700{color:var(--k-ink-2)}
