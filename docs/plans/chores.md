@@ -54,6 +54,17 @@ in `tests/e2e/test_accessibility.py`; the test fails until you do.
       failing tests. Start it with `-c max_wal_size=256MB`. Until then:
       `./scripts/test_db.sh down`, then `up`.
 
+- [ ] The gate writes its record after the session's last turn, minutes after the
+      report that tells the owner to commit it, so a commit made in between
+      leaves the decision out. It happened twice. `page-shell-semantics.jsonl` got
+      its `done` record in a later PR. `axe-accessibility-gate.jsonl` never will:
+      the record was discarded by mistake, so that log ends on a `block` caused by
+      the test database running out of space. The gate did pass on 2026-12-13
+      at 19:33 UTC (mode B, diff 602dba781dbc3606), before #486 was merged; the log
+      is left as it is, because a record written by hand would not be evidence.
+      To fix: have the goal-mode report say to wait for `result: done` in
+      `scripts/plan_goal.sh status`. (Harness change, ADR-39.)
+
 - [ ] `static/fonts/inter-var.woff2` (352 kB) is shipped but no `@font-face`
       uses it since the restyle. Delete it. From the same audit.
 
