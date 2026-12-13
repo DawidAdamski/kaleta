@@ -80,7 +80,7 @@ kaleta/
 ├── src/kaleta/
 │   ├── __init__.py          # Package root, version
 │   ├── main.py              # Application entrypoint
-│   ├── pwa.py               # PWA setup: manifest, service worker, static routes, PWA_HEAD
+│   ├── pwa.py               # PWA setup: manifest, service worker, static routes, pwa_head()
 │   ├── static/              # Static assets served at /static
 │   │   ├── manifest.json    # Web App Manifest (name, display: standalone, theme_color)
 │   │   ├── sw.js            # Service worker: shows offline.html when a page cannot be fetched
