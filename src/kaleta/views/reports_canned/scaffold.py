@@ -78,6 +78,21 @@ def export_button(on_click: Any) -> None:
         )
 
 
+def iso_date_or_none(value: object) -> str | None:
+    """``value`` when it is a whole ISO date (``YYYY-MM-DD``), else ``None``.
+
+    A ``type=date`` input reports ``""`` (NiceGUI 4) or ``None`` (NiceGUI 3)
+    while it is cleared or half typed; neither is a date a report can run on.
+    """
+    if not isinstance(value, str):
+        return None
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return None
+    return value
+
+
 def date_range_controls(
     state: dict[str, Any],
     on_change: Any,
@@ -85,14 +100,27 @@ def date_range_controls(
     start_key: str = "start",
     end_key: str = "end",
 ) -> None:
+    """From/to date inputs bound to ``state[start_key]`` / ``state[end_key]``.
+
+    An emptied or incomplete field keeps the last range: the state is left as
+    it was and the report does not reload, so it never parses a non-date.
+    """
+
+    def _set(key: str, value: object) -> None:
+        iso = iso_date_or_none(value)
+        if iso is None:
+            return
+        state[key] = iso
+        on_change()
+
     with ui.row().classes("items-end gap-3 mb-2"):
         ui.input(
             t("transactions.date_from"),
             value=state[start_key],
-            on_change=lambda e: (state.update(**{start_key: e.value}), on_change()),
+            on_change=lambda e: _set(start_key, e.value),
         ).props("type=date").classes("w-44")
         ui.input(
             t("transactions.date_to"),
             value=state[end_key],
-            on_change=lambda e: (state.update(**{end_key: e.value}), on_change()),
+            on_change=lambda e: _set(end_key, e.value),
         ).props("type=date").classes("w-44")

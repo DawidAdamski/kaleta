@@ -909,8 +909,21 @@ check it still reproduces before acting on it.
 - [ ] **`POST /api/v1/budgets/` with an unknown `category_id` is a 500.** `upsert` lets it reach the foreign key. `bulk_upsert` now refuses unknown categories (422 `unknown_category`); the single upsert could share that check. Found 2026-11-16 in `plan/budgets-api-realization`.
 - [ ] **The forecast cache is never invalidated.** `forecast_service._forecast_cache` keeps a result until restart, so a transaction added after the first forecast is not reflected (UI and `GET /api/v1/forecast/balance` alike). Key it on the ledger's last change, or expire entries. Found 2026-11-16 in `plan/forecast-api`.
 - [ ] **`ForecastService.forecast_account` uses the deprecated `asyncio.get_event_loop()`** for its executor call; switch to `asyncio.get_running_loop()`. Found 2026-11-16 in `plan/forecast-api`.
-- [ ] **Clearing a date field on a canned report crashes the load.** `reports_canned/top_merchants.py`, `spending_by_category.py` and `money_flow.py` (custom period) call `datetime.date.fromisoformat(state["start"])` with no guard, so an emptied date input raises (TypeError on NiceGUI 3, ValueError on 4) instead of keeping the last range or showing a message. Found 2026-11-17 in `plan/nicegui-4-upgrade`.
-- [ ] **A failed `tests/e2e/test_mfa.py` leaves 2FA on and fails the rest of the e2e run.** On 2026-11-17 the recovery-codes dialog took over 10 s under a full run (argon2 on the event loop, see the argon2 chore above). Enrolment had committed, so every later test got 401 from the API: 97 failed, 4 errors. Make the test disable 2FA in a `finally`/fixture teardown. Found 2026-11-17 in `plan/nicegui-4-upgrade`.
+- [x] **Clearing a date field on a canned report crashes the load.** `reports_canned/top_merchants.py`, `spending_by_category.py` and `money_flow.py` (custom period) call `datetime.date.fromisoformat(state["start"])` with no guard, so an emptied date input raises (TypeError on NiceGUI 3, ValueError on 4) instead of keeping the last range or showing a message. Found 2026-11-17 in `plan/nicegui-4-upgrade`.
+      (Fixed in `chore/canned-report-empty-date`. `scaffold.date_range_controls` stores a field
+      only once it holds a whole ISO date, so an emptied or half-typed field keeps the last range.
+      Tests: `tests/unit/views/test_canned_report_dates.py` and
+      `tests/e2e/test_canned_report_dates.py`; the e2e test fails without the fix.)
+- [x] **A failed `tests/e2e/test_mfa.py` leaves 2FA on and fails the rest of the e2e run.** On 2026-11-17 the recovery-codes dialog took over 10 s under a full run (argon2 on the event loop, see the argon2 chore above). Enrolment had committed, so every later test got 401 from the API: 97 failed, 4 errors. Make the test disable 2FA in a `finally`/fixture teardown. Found 2026-11-17 in `plan/nicegui-4-upgrade`.
+      (Misdiagnosed; no test change. The teardown already disables 2FA, in the
+      `no_enrolment_left_behind` fixture. The real cause was a second e2e session on the same
+      Postgres: the DoD Stop hook's `verify.sh --e2e` started while a background
+      `pytest tests/e2e/` was still running, and `fresh_database_url("e2e")` ran
+      `DROP DATABASE <db>_e2e WITH (FORCE)` and provisioned it again under the running suite.
+      The server log shows the family schema changing mid-run, from `t_af81707e2c17` to
+      `t_52ab58945093`. The teardown then failed with `relation … user_mfa does not exist`, and
+      the API token, which belonged to the vanished family, got 401. This is the documented "one
+      pytest session per server" limit, not a bug in `test_mfa`.)
 - [ ] **`pr-review.yml` cannot post its review.** Its `--allowedTools` list is `git diff`, `git log`, `Read`, `Grep`, `Glob`: no `gh pr comment`/`gh pr review` and no inline-comment MCP tool, while the prompt asks for one review comment. The workflow is also disabled in the repo settings. Grant the narrowest posting tool when it is turned back on. Found 2026-12-09 in `plan/ci-security-hardening`.
 - [ ] **Plans implemented on a non-`plan/<id>` branch are never archived.** `plan-archive.yml` only fires for `plan/*` branches, so 21 plans merged in October from `fix/…`/`feat/…` branches stayed `in-progress` until a manual sweep. Either have the workflow match a `Plan: <id>` line in the PR body, or add a CI check that flags an active plan whose PR has merged. Found 2026-12-10 in `docs/archive-merged-backlog`.
 - [ ] **`plan_archive.sh` only parses backtick-wrapped touchpoint bullets.** Plans that list touchpoints as plain bullets or inline get a false "Partial coverage … verify the SHA" note in their archive. Parse plain paths too, or warn instead of writing the note into the plan. Found 2026-12-10 in `docs/archive-merged-backlog`.
