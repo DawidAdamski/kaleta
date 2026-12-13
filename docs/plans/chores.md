@@ -48,6 +48,12 @@ in `tests/e2e/test_accessibility.py`; the test fails until you do.
 - [ ] Quasar's loading bar is a `progressbar` without a name. It shows only while
       a request runs, so the test waits for it to go and has no `KNOWN` entry.
 
+- [ ] `scripts/test_db.sh` leaves `max_wal_size` at 1 GB while the data directory
+      is a 1.8 GB tmpfs here. After two days of runs the server stopped in the
+      middle of `verify.sh` with "No space left on device", which looks like 77
+      failing tests. Start it with `-c max_wal_size=256MB`. Until then:
+      `./scripts/test_db.sh down`, then `up`.
+
 - [ ] `static/fonts/inter-var.woff2` (352 kB) is shipped but no `@font-face`
       uses it since the restyle. Delete it. From the same audit.
 
