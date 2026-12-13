@@ -80,7 +80,7 @@ Tests to write in `tests/e2e/test_navigation.py`:
 KAL-NAV-010, KAL-NAV-011 and KAL-NAV-012 as above, under "Navigation".
 
 ## Touchpoints
-Depends on: [page-shell-semantics](page-shell-semantics.md); stop if it is not merged.
+Depends on: [page-shell-semantics](archive/page-shell-semantics.md); stop if it is not merged.
 `src/kaleta/views/layout.py`, `src/kaleta/views/theme.py`,
 `src/kaleta/i18n/locales/en.json`, `src/kaleta/i18n/locales/pl.json`,
 `tests/e2e/test_navigation.py`, `docs/bdd.md`, fidelity reports `1c`, `1f`, `2a`.

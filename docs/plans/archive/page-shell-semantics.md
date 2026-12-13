@@ -3,8 +3,9 @@ plan_id: page-shell-semantics
 title: Each page states its language, its name and its colour scheme
 area: ux
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#ux
+status: archived
+archived_at: 2026-12-13
+roadmap_ref: ../../roadmap.md#ux
 ---
 
 # Each page states its language, its name and its colour scheme
@@ -13,7 +14,7 @@ roadmap_ref: ../roadmap.md#ux
 A screen reader is not told whether Kaleta is in Polish or English, and no page has a
 heading that says where you are. A dark-mode user sees a light page first on every
 navigation. All three are fixed in the shared page shell. Findings F6–F8 of the
-[audit](../ux/modern-web-audit.md).
+[audit](../../ux/modern-web-audit.md).
 
 ## Scope
 1. **One place for the head.** New `src/kaleta/views/page_head.py`:
@@ -76,7 +77,7 @@ shared `page` fixture.
 KAL-UIX-003, KAL-UIX-004 and KAL-UIX-005 as above, under "Interaction feedback".
 
 ## Touchpoints
-Depends on: [pwa-cache-privacy](archive/pwa-cache-privacy.md); stop if it is not merged.
+Depends on: [pwa-cache-privacy](pwa-cache-privacy.md); stop if it is not merged.
 `src/kaleta/views/page_head.py` (new), `src/kaleta/views/layout.py`,
 `src/kaleta/views/auth_common.py`, `src/kaleta/views/theme.py`, `src/kaleta/pwa.py`,
 `tests/unit/test_pwa.py` (`PWA_HEAD` becomes a function),
@@ -102,3 +103,36 @@ None.
 - **KAL-UIX-004 also covers the login page**, since scope 3 gives it a heading too.
 - **Checked by hand, not in a test:** the body's colour sampled on every frame while three
   pages loaded in dark mode was `rgb(23, 22, 19)` throughout.
+
+## Implementation
+
+Landed on 2026-12-13 (PR #491).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `29dd0506` | Dawid Adamski | 2026-12-13 | Merge pull request #491 from DawidAdamski/plan/page-shell-semantics |
+
+**Files changed:**
+- docs/adr/017-progressive-web-app-pwa-support.md
+- docs/architecture.md
+- docs/bdd.md
+- docs/harness/runs/page-shell-semantics.jsonl
+- docs/plans/page-shell-semantics.md
+- docs/tech-stack.md
+- src/kaleta/pwa.py
+- src/kaleta/views/auth_common.py
+- src/kaleta/views/layout.py
+- src/kaleta/views/page_head.py
+- src/kaleta/views/theme.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_page_shell.py
+- tests/unit/test_pwa.py
+- tests/unit/views/test_page_head.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.

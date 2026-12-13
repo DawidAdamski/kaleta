@@ -74,7 +74,7 @@ Tests to write in `tests/e2e/test_auth.py`:
 KAL-AUTH-043 and KAL-AUTH-044 as above, under "Authentication".
 
 ## Touchpoints
-Depends on: [page-shell-semantics](page-shell-semantics.md); stop if it is not merged.
+Depends on: [page-shell-semantics](archive/page-shell-semantics.md); stop if it is not merged.
 `src/kaleta/views/components/submit_form.py` (new) and, in `src/kaleta/views/`,
 `auth_common.py`, `login.py`, `login_mfa.py`, `create_account.py`, `reset_password.py`,
 `join.py`, `change_password.py`; `tests/e2e/test_auth.py`, `docs/bdd.md`, fidelity report

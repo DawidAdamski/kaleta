@@ -142,7 +142,7 @@ KAL-NAV-010–012.
 |---|---|---|---|---|
 | 1 | [axe-accessibility-gate](archive/axe-accessibility-gate.md) | archived | small | — |
 | 2 | [pwa-cache-privacy](archive/pwa-cache-privacy.md) | archived | small | — |
-| 3 | [page-shell-semantics](page-shell-semantics.md) | draft | small | 2 |
+| 3 | [page-shell-semantics](archive/page-shell-semantics.md) | archived | small | 2 |
 | 4 | [auth-forms-autofill](auth-forms-autofill.md) | draft | small | 3 |
 | 5 | [dialog-enter-submits](dialog-enter-submits.md) | draft | small | 4 |
 | 6 | [navigation-real-links](navigation-real-links.md) | draft | medium | 3 |
