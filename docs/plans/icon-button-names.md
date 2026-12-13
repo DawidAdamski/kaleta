@@ -89,7 +89,7 @@ KAL-UIX-007 "An icon button says what it does", under "Interaction feedback".
 
 ## Touchpoints
 Depends on: [navigation-real-links](navigation-real-links.md) and
-[axe-accessibility-gate](axe-accessibility-gate.md); stop if either is not merged. In
+[axe-accessibility-gate](archive/axe-accessibility-gate.md); stop if either is not merged. In
 `src/kaleta/views/`: `components/icon_button.py` (new), `accounts.py`, `budget_builder.py`,
 `budgets/dialogs.py`, `categories.py`, `components/filter_bar.py`,
 `components/notification_bell.py`, `components/transaction_table.py`, `error_handling.py`,
