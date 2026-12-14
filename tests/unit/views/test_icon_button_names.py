@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 import pytest
+from nicegui import Client, core, ui
 
 from kaleta.views.components.icon_button import icon_button
 
@@ -165,6 +166,14 @@ def test_the_check_accepts_a_named_button(source: str) -> None:
 
 def test_a_quote_in_the_label_stays_in_the_label() -> None:
     """The name is one value, whatever the translation holds."""
-    button = icon_button("edit", 'Edit "Groceries" disable')
-    assert button.props["aria-label"] == 'Edit "Groceries" disable'
-    assert "disable" not in button.props
+    # A client of its own. Without one NiceGUI starts its script mode for the
+    # whole process, and every later test in it runs with that on.
+    client = Client(ui.page("/"))
+    try:
+        with client:
+            button = icon_button("edit", 'Edit "Groceries" disable')
+        assert button.props["aria-label"] == 'Edit "Groceries" disable'
+        assert "disable" not in button.props
+    finally:
+        client.delete()
+    assert not core.script_mode
