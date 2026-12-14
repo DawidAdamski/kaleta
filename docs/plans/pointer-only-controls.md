@@ -18,7 +18,7 @@ Finding F12 of the [audit](../ux/modern-web-audit.md).
 ## Scope
 1. **Use the browser's own button.** Where the table says "button", the element becomes
    `ui.element("button")` with `type="button"` and `PLAIN_BUTTON` (from
-   [navigation-real-links](navigation-real-links.md)), plus the `flex …` classes that
+   [navigation-real-links](archive/navigation-real-links.md)), plus the `flex …` classes that
    `ui.row` or `ui.column` gave it. Focus, role, Enter and Space then come for free.
 
    | Where | Becomes |
