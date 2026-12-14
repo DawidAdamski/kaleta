@@ -300,6 +300,8 @@ class Sample:
     cost_usd: float = 0.0
     turns: int = 0
     error: str = ""
+    #: tokens and cost the endpoint reported (the cross sample; empty for Claude)
+    usage: dict[str, Any] = field(default_factory=dict)
 
 
 def _first_json_object(text: str) -> dict[str, Any] | None:
@@ -356,6 +358,22 @@ def claude_sample(prompt: str, model: str, idx: int) -> Sample:
     )
 
 
+def reply_usage(reply: dict[str, Any]) -> dict[str, Any]:
+    """Tokens and USD from an OpenAI-compatible reply's ``usage``.
+
+    OpenRouter reports the price of the request in ``usage.cost``. A local server
+    reports tokens only: its sample costs nothing.
+    """
+    raw = reply.get("usage")
+    if not isinstance(raw, dict):
+        return {}
+    return {
+        "prompt_tokens": int(raw.get("prompt_tokens") or 0),
+        "completion_tokens": int(raw.get("completion_tokens") or 0),
+        "cost_usd": float(raw.get("cost") or 0),
+    }
+
+
 def _strip_thinking(text: str) -> str:
     return re.sub(r"<think>.*?</think>", "", text, flags=re.S)
 
@@ -398,11 +416,21 @@ def local_sample(prompt: str, url: str, model: str, key: str, timeout: float) ->
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError) as exc:
         reviewer = f"{CROSS_PREFIX}{model or '?'}"
         return Sample(reviewer, model, False, error=f"local model at {url} unavailable: {exc}")
+    (STATE / "critic-raw-cross.json").write_text(json.dumps(reply), encoding="utf-8")
+    usage = reply_usage(reply)
+    cost = float(usage.get("cost_usd") or 0)
     content = str(((reply.get("choices") or [{}])[0].get("message") or {}).get("content") or "")
     (STATE / "critic-raw-cross.txt").write_text(content, encoding="utf-8")
     payload = _first_json_object(_strip_thinking(content))
     if not payload or "answers" not in payload:
-        return Sample(reviewer, model, False, error="local model output could not be parsed")
+        return Sample(
+            reviewer,
+            model,
+            False,
+            error="local model output could not be parsed",
+            cost_usd=cost,
+            usage=usage,
+        )
     return Sample(
         reviewer,
         model,
@@ -410,6 +438,8 @@ def local_sample(prompt: str, url: str, model: str, key: str, timeout: float) ->
         answers=list(payload["answers"]),
         findings=list(payload.get("findings") or []),
         turns=1,
+        cost_usd=cost,
+        usage=usage,
     )
 
 
@@ -417,15 +447,21 @@ def fake_sample(directory: Path, name: str, reviewer: str, model: str) -> Sample
     path = directory / name
     if not path.exists():
         return Sample(reviewer, model, False, error=f"fake sample {name} missing")
-    data = json.loads(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    (STATE / f"critic-raw-{path.stem.removeprefix('sample-')}.json").write_text(
+        text, encoding="utf-8"
+    )
+    data = json.loads(text)
+    usage = reply_usage(data)
     return Sample(
         reviewer,
         model,
         True,
         answers=list(data.get("answers") or []),
         findings=list(data.get("findings") or []),
-        cost_usd=float(data.get("cost_usd") or 0),
+        cost_usd=float(data.get("cost_usd") or usage.get("cost_usd") or 0),
         turns=int(data.get("turns") or 0),
+        usage=usage,
     )
 
 
@@ -703,6 +739,7 @@ def run(plan_id: str, samples: int | None, dry: bool, base_rev: str | None = Non
                 "error": s.error,
                 "cost_usd": s.cost_usd,
                 "turns": s.turns,
+                "usage": s.usage,
             }
             for s in results
         ],

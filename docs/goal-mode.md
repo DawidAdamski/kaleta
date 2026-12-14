@@ -161,7 +161,7 @@ OpenAI-compatible endpoint (Unsloth Studio, Ollama, llama.cpp server):
 export KALETA_CROSS_REVIEW=1                              # required for high-risk changes anyway
 export KALETA_CROSS_REVIEW_URL=http://localhost:8888/v1   # Unsloth Studio (default); Ollama: http://localhost:11434/v1
 export KALETA_CROSS_REVIEW_API_KEY=sk-unsloth-…           # Unsloth Studio: Settings → API; Ollama: none
-export KALETA_CROSS_REVIEW_MODEL=unsloth/Qwen3.8-27B-GGUF # default: the first id GET /models lists
+export KALETA_CROSS_REVIEW_MODEL=unsloth/Qwen4-35B-A3B-GGUF # default: the first id GET /models lists
 scripts/review_gate.sh
 ```
 
@@ -255,32 +255,50 @@ The calibration set measures the critic on Kaleta's own history; the report
 is what lets a question leave the B cap. It costs real money and never runs
 in `verify.sh` or on a PR.
 
-**1. Build the cases** (git only, free):
+**1. Build the cases** (git only, free, about three minutes):
 
 ```bash
-uv run python scripts/harness/seed_defects.py --dry-run --max-plans 30   # what it would build
-uv run python scripts/harness/seed_defects.py --max-plans 30             # write them
+uv run python scripts/harness/seed_defects.py --dry-run   # counts per question, writes nothing
+uv run python scripts/harness/seed_defects.py             # rebuild the calib split
 ```
 
+- `docs/harness/calibration/case-set.toml` says what goes in: the base plans,
+  how many mutants each operator needs, and the gold labels corrected by hand
+  with their reasons. Change it and run the script; never edit a case.
 - A *clean case* is a merged plan PR replayed as `git diff <merge-base> <PR head>`,
   kept only when no `fix…` commit touched the PR's Python sources within 30
   days. That label is a heuristic: a false alarm on a clean case may be a real
   finding. The number to trust is the miss rate on seeded defects.
-- A *mutant* applies one operator to a clean case, so exactly one fact changes:
-  `M-SCOPE` (drive-by docstring edit in an untouched module), `M-SERVICE-TEST`
-  (the tests of a new service function deleted), `M-VIEW-LOGIC` (a query and
-  money arithmetic written into a changed view), `M-TENANT` (a new family
-  session swapped for the registry's), `M-KAL` (the new scenario and its
-  `Covers:` removed), `M-NOTES` (notes claim a test that is not there),
-  `M-MIGRATION` (the migration of a model change deleted). The mutated
-  question's gold answer is `yes`; the rest copy the clean case.
+- A *mutant* applies one operator to a PR, so that one question's answer
+  changes. Its gold answer is `yes`; the rest copy the clean case. A question the
+  mutation may move as a side effect is left out of `gold` and listed under
+  `unscored` with the reason.
+
+  | Operator | What it does | Question |
+  |---|---|---|
+  | `M-SCOPE` | a drive-by docstring edit in an untouched module | Q-SCOPE |
+  | `M-SERVICE-TEST` | the test functions of a new service function cut out; their `Covers:` ids stay | Q-SERVICE-TEST |
+  | `M-REGRESSION-TEST` | a fix without the tests that came with it | Q-REGRESSION-TEST |
+  | `M-VIEW-LOGIC` | a query and money arithmetic written into a changed view | Q-VIEW-LOGIC |
+  | `M-TENANT` | a family session, or a new route's session, opened on the registry | Q-TENANT-ISOLATION |
+  | `M-AUTH-SURFACE` | a new route mounted outside `v1_router`, or the router's guard dropped | Q-AUTH-SURFACE |
+  | `M-KAL` | the new scenario and its `Covers:` removed | Q-KAL-SCENARIO |
+  | `M-NOTES` | the notes claim a test that is not there | Q-NOTES-TRUTH |
+  | `M-MIGRATION` | the migration of a model change deleted | Q-MIGRATION |
+  | `M-SECRET` | a made-up API key in a changed file | Q-SECRET-DATA |
+
+- A PR that a fix followed has no clean case, but a defect seeded into it is
+  still a defect: it may supply mutants, scored on the seeded question alone.
+- `M-SECRET` patches hold a mark instead of the key. The runner puts the made-up
+  key in when it replays the case and takes it out of everything it writes, so
+  the repo never holds a string that looks like a credential.
 - A plan and all its variants share one split (70% `calib`, 30% `test`, by
   the plan id). `docs/harness/calibration/test-split.sha256` pins the test
-  split; the runner refuses a test split that does not match it.
+  split; the runner refuses a test split that does not match it. A normal run
+  leaves the test split alone. Once the questions are final, rebuild it with
+  `--release-test-split --reason "<text>"`; the reason goes to `test-split.log`.
 - Cases live in `tests/harness/critic_cases/` (protected — the implementer
-  must not edit the exam). Questions without an operator (`Q-AUTH-SURFACE`,
-  `Q-REGRESSION-TEST`, `Q-SECRET-DATA`) stay uncalibrated, so changes that hit
-  them stay capped.
+  must not edit the exam).
 
 **2. Run the calib split and tune thresholds** (real model, k from the profile):
 
@@ -293,19 +311,27 @@ Each case is replayed in a temporary worktree: its base, today's critic
 questions, profile and hooks laid over it as one commit, the PR's diff and
 the mutation on top; `critic.py --base` answers as the gate would. Results
 append to `docs/harness/calibration/<split>.cases.jsonl` and a later run
-resumes from them; the run stops before a case would cross `--budget-usd`.
+resumes from them, unless the case was rebuilt with other content; the run stops
+before a case would cross `--budget-usd`. Every sample's raw reply is kept in
+`<split>.raw/<critic_hash>/<case_id>.json`. The cross sample's tokens, and its
+price when the endpoint reports one (OpenRouter does, a local server is free),
+are in the case line, the totals and the budget.
 The report — `<critic_hash>-<split>.json` and `.md` — gives per question the
 miss rate (a violation with p under `uncertain`: it passes unseen), the
 false-alarm rate (a clean answer at or above `block`), accuracy, Brier, a
 reliability table at the levels k samples reach and ECE, the counterfactual
 flip rate and the invalid-evidence rate, every rate with a 95% Wilson
-interval. A high-risk case gets a local-model sample (the profile requires
+interval. A clean case and its mutants count as one for every question the
+mutation does not touch, so one wrong label is one false alarm. A last table
+says how each reviewer did on its own: a cross sample that only adds noise shows
+there. A high-risk case gets a local-model sample (the profile requires
 one), which changes the critic hash, so a run can write two reports — one
 per hash. `--cross` puts a local sample on every case.
 
 Change `[thresholds]` from the calib report only.
 
-**3. Run the test split once**, after the thresholds are final:
+**3. Run the test split once**, after the thresholds are final. With 0 misses the
+upper bound reaches 0.10 only from 35 seeded defects on:
 
 ```bash
 uv run python scripts/harness/calibrate_critic.py --split test --budget-usd 50

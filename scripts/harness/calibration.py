@@ -128,6 +128,35 @@ def rate(num: int, den: int) -> dict[str, Any]:
     }
 
 
+def collapse_families(obs: list[Observation]) -> list[Observation]:
+    """One observation per PR for a question its mutants do not touch.
+
+    A clean case and its mutants show the critic the same code for every question
+    but the seeded one, so they are repeated looks at one PR, not independent
+    cases: one wrong label would count once per mutant. Their ``p`` is averaged.
+    Seeded violations stay one by one.
+    """
+    out = [o for o in obs if o.target == o.question]
+    families: dict[tuple[str, str, str], list[Observation]] = {}
+    for o in obs:
+        if o.target != o.question:
+            families.setdefault((o.question, o.plan_id, o.gold), []).append(o)
+    for (question, plan_id, gold), members in families.items():
+        answered = [o.p for o in members if o.p is not None]
+        out.append(
+            Observation(
+                case_id=plan_id,
+                plan_id=plan_id,
+                question=question,
+                gold=gold,
+                p=sum(answered) / len(answered) if answered else None,
+                samples=sum(o.samples for o in members),
+                invalid=sum(o.invalid for o in members),
+            )
+        )
+    return out
+
+
 def question_metrics(obs: list[Observation], thresholds: Thresholds, k: int) -> dict[str, Any]:
     """Metrics for one question.
 
@@ -167,6 +196,8 @@ def question_metrics(obs: list[Observation], thresholds: Thresholds, k: int) -> 
     return {
         "n": len(obs),
         "violations": len(yes),
+        # mutants of one PR are alike: the interval on the miss rate is as good as this number
+        "violation_plans": len({o.plan_id for o in yes}),
         "clean": len(no),
         "accuracy": rate(correct, len(obs)),
         "miss_rate": rate(misses, len(yes)),

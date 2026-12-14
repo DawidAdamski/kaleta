@@ -160,3 +160,36 @@ class TestReport:
         assert report["calibrated"] == ["Q-LOOSE"]
         assert report["totals"]["block_recall"]["num"] == 31
         assert "Q-LOOSE" in calibrate_critic.render_md(report)
+
+    def test_mutants_of_one_pr_count_once_for_the_questions_they_do_not_touch(self) -> None:
+        """One PR with a wrong "clean" label and three mutants was four false alarms."""
+        import judge
+
+        profile = judge.Profile(raw={"thresholds": {"block": 0.66, "uncertain": 0.33}})
+
+        def line(case: str, plan: str, target: str, p: float) -> dict:
+            said = [{"reviewer": "claude", "answer": "yes" if p else "no"}] * 2
+            said.append({"reviewer": "local:x", "answer": "no"})
+            return {
+                "case_id": case, "plan_id": plan, "kind": "mutant" if target else "clean",
+                "operator": "", "target": target, "status": "ok", "cost_usd": 0.0,
+                "gold": {"Q-A": "no", "Q-B": "yes" if target else "no"},
+                "answers": {
+                    "Q-A": {"p": p, "k_total": 3, "invalid": 0, "answers": said},
+                    "Q-B": {"p": 1.0 if target else 0.0, "k_total": 3, "invalid": 0},
+                },
+            }  # fmt: skip
+
+        results = [line("bad", "bad", "", 1.0), line("good", "good", "", 0.0)]
+        results += [line(f"bad--{i}", "bad", "Q-B", 1.0) for i in range(3)]
+        report = calibrate_critic.build_report(
+            results, chash="h", split="calib", k=3, profile=profile, cases_total=5, forced=[]
+        )
+        untouched = report["questions"]["Q-A"]["false_alarm_rate"]
+        assert (untouched["num"], untouched["den"]) == (1, 2)  # two PRs, not five cases
+        seeded = report["questions"]["Q-B"]
+        assert seeded["miss_rate"]["den"] == 3  # seeded defects stay one by one
+        assert seeded["violation_plans"] == 1
+        # gold says "no" five times: the local model is always right, Claude once in five
+        assert report["reviewers"]["local:x"]["accuracy"]["value"] == 1.0
+        assert report["reviewers"]["claude"]["accuracy"]["value"] == 0.2
