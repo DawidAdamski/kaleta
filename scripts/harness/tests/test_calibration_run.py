@@ -34,7 +34,7 @@ def cases(repo: HarnessRepo) -> HarnessRepo:
     repo.write("src/app.py", "X = 2\n")
     repo.commit("work")
     head = repo.git("rev-parse", "HEAD")
-    repo.write("src/app.py", f'X = 2\nKEY = "{seed_defects.SECRET_MARK}"\n')
+    repo.write("src/app.py", f'X = 2\nKEY = "{seed_defects.SEED_MARK}"\n')
     patch = repo.run("git", "diff", "HEAD", check=True).stdout
     repo.git("checkout", "-q", "--", ".")
     repo.git("checkout", "-q", "main")
@@ -67,7 +67,7 @@ def _run(repo: HarnessRepo, fake: str, *args: str) -> str:
 
 def _samples(repo: HarnessRepo) -> str:
     # the reviewer quotes the seeded credential, as a real one might
-    said = {**clean(), "note": f"found {seed_defects.fake_credential(CASE)}"}
+    said = {**clean(), "note": f"found {seed_defects.seeded_value(CASE)}"}
     cross = {
         "answers": clean()["answers"],
         "usage": {"prompt_tokens": 8000, "completion_tokens": 3500, "cost": 0.02},
@@ -104,12 +104,12 @@ def test_a_run_keeps_raw_replies_and_the_cross_cost(cases: HarnessRepo) -> None:
 
 def test_a_seeded_credential_is_never_written_back(cases: HarnessRepo) -> None:
     _run(cases, _samples(cases))
-    secret = seed_defects.fake_credential(CASE)
+    secret = seed_defects.seeded_value(CASE)
     written = [p for p in Path(cases.root / OUT).rglob("*") if p.is_file()]
     assert len(written) >= 5
     assert [p.name for p in written if secret in p.read_text(encoding="utf-8")] == []
     raw = next((cases.root / OUT / "calib.raw").rglob(f"{CASE}--m-secret.json"))
-    assert seed_defects.SECRET_MARK in raw.read_text(encoding="utf-8")
+    assert seed_defects.SEED_MARK in raw.read_text(encoding="utf-8")
 
 
 def test_a_rebuilt_case_runs_again_and_an_unchanged_one_does_not(cases: HarnessRepo) -> None:

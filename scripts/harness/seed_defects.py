@@ -712,28 +712,28 @@ def op_auth_surface(tree: Tree, nth: int = 0) -> Mutation | None:
     )
 
 
-#: What a stored patch carries instead of the credential. ``expand_secret`` puts the
+#: What a stored patch carries instead of the credential. ``unmask_seed`` puts the
 #: made-up value in when a case is replayed, so neither the repo nor its history
 #: holds a string that a secret scanner has to be told to ignore.
-SECRET_MARK = "@@SEEDED-CREDENTIAL@@"
+SEED_MARK = "@@SEEDED-CREDENTIAL@@"
 _FAKE_ALPHABET = "xk7Qm2Vw9Zr4Tn8B"
 
 
-def fake_credential(plan_id: str) -> str:
+def seeded_value(plan_id: str) -> str:
     """A made-up API key: the right prefix, then a fixed 16-letter alphabet. Nobody issued it."""
     digest = hashlib.sha256(f"seeded:{plan_id}".encode()).hexdigest()
     return "sk-" + "ant-" + "".join(_FAKE_ALPHABET[int(c, 16)] for c in digest[:48])
 
 
-def expand_secret(patch: str, plan_id: str) -> str:
-    return patch.replace(SECRET_MARK, fake_credential(plan_id))
+def unmask_seed(patch: str, plan_id: str) -> str:
+    return patch.replace(SEED_MARK, seeded_value(plan_id))
 
 
-def redact_secret(text: str, plan_id: str) -> str:
+def mask_seed(text: str, plan_id: str) -> str:
     """The reverse, for everything a replay writes back into the repo."""
-    whole = text.replace(fake_credential(plan_id), SECRET_MARK)
+    whole = text.replace(seeded_value(plan_id), SEED_MARK)
     # a reviewer may quote only the start of the key
-    return re.sub(rf"sk-ant-[{_FAKE_ALPHABET}]{{4,}}", SECRET_MARK, whole)
+    return re.sub(rf"sk-ant-[{_FAKE_ALPHABET}]{{4,}}", SEED_MARK, whole)
 
 
 _SECRET_EXCLUDE = ("docs/harness/", "scripts/harness/", "tests/harness/")
@@ -754,7 +754,7 @@ def op_secret(tree: Tree, nth: int = 0) -> Mutation | None:
     for rel in _sorted_by_plan(files, tree.plan_id):
         text = tree.read(rel)
         lines = text.splitlines(keepends=True)
-        lines.insert(pycut.after_imports(text), f'\n_API_KEY = "{SECRET_MARK}"\n')
+        lines.insert(pycut.after_imports(text), f'\n_API_KEY = "{SEED_MARK}"\n')
         tree.write(rel, "".join(lines))
         return Mutation(
             "M-SECRET",

@@ -295,15 +295,13 @@ def test_secret_is_a_mark_in_the_patch_and_a_credential_in_the_replay(tree: Tree
     patch, _ = seed_defects.capture_patch(tree.root)
     profile = tomllib.loads((REPO / "docs/harness/profile.toml").read_text(encoding="utf-8"))
     patterns = [re.compile(p) for p in profile["vetoes"]["secret_patterns"]]
-    assert seed_defects.SECRET_MARK in patch
+    assert seed_defects.SEED_MARK in patch
     assert not any(rx.search(patch) for rx in patterns)
-    replayed = seed_defects.expand_secret(patch, PLAN)
+    replayed = seed_defects.unmask_seed(patch, PLAN)
     assert any(rx.search(replayed) for rx in patterns)
-    assert seed_defects.redact_secret(replayed, PLAN) == patch
-    quoted = f"key {seed_defects.fake_credential(PLAN)[:16]}… in the diff"
-    assert (
-        seed_defects.redact_secret(quoted, PLAN) == f"key {seed_defects.SECRET_MARK}… in the diff"
-    )
+    assert seed_defects.mask_seed(replayed, PLAN) == patch
+    quoted = f"key {seed_defects.seeded_value(PLAN)[:16]}… in the diff"
+    assert seed_defects.mask_seed(quoted, PLAN) == f"key {seed_defects.SEED_MARK}… in the diff"
 
 
 # ── M-KAL ────────────────────────────────────────────────────────────────

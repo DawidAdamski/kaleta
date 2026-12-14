@@ -162,9 +162,7 @@ def run_case(root: Path, case: dict[str, Any], k: int, cross: bool) -> dict[str,
         git("apply", "--index", "--whitespace=nowarn", "-", cwd=work, input_text=diff)
         patch = root / seed_defects.CASES / case["id"] / "mutation.patch"
         if patch.exists():
-            mutation = seed_defects.expand_secret(
-                patch.read_text(encoding="utf-8"), case["plan_id"]
-            )
+            mutation = seed_defects.unmask_seed(patch.read_text(encoding="utf-8"), case["plan_id"])
             git("apply", "--index", "--whitespace=nowarn", "-", cwd=work, input_text=mutation)
 
         env = dict(os.environ)
@@ -204,7 +202,7 @@ def write_raw(root: Path, split: str, case: dict[str, Any], record: dict[str, An
     path = root / raw_path(split, record.get("critic_hash") or "no-record", case["id"])
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps({"case_id": case["id"], "at": _now(), "replies": record["raw"]}, indent=1)
-    path.write_text(seed_defects.redact_secret(text, case["plan_id"]) + "\n", encoding="utf-8")
+    path.write_text(seed_defects.mask_seed(text, case["plan_id"]) + "\n", encoding="utf-8")
 
 
 def _now() -> str:
@@ -251,9 +249,7 @@ def result_line(case: dict[str, Any], record: dict[str, Any], digest: str = "") 
         "at": _now(),
         "answers": answers,
     }
-    redacted: dict[str, Any] = json.loads(
-        seed_defects.redact_secret(json.dumps(line), case["plan_id"])
-    )
+    redacted: dict[str, Any] = json.loads(seed_defects.mask_seed(json.dumps(line), case["plan_id"]))
     return redacted
 
 
