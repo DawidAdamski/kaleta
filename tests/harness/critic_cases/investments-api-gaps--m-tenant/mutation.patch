@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/holdings.py b/src/kaleta/api/v1/holdings.py
+index 5cf90698..4bc36d24 100644
+--- a/src/kaleta/api/v1/holdings.py
++++ b/src/kaleta/api/v1/holdings.py
+@@ -9,7 +9,7 @@ from typing import Any
+ from fastapi import APIRouter, Depends, Query
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.api.deps import get_session
++from kaleta.api.deps import get_public_session, get_session
+ from kaleta.models.holding import Holding
+ from kaleta.schemas.holding import (
+     ContributionCandidate,
+@@ -102,7 +102,7 @@ async def create_holding(
+ )
+ async def holding_totals(
+     as_of: datetime.date | None = Query(None, description="Value the holdings on this day"),
+-    session: AsyncSession = Depends(get_session),
++    session: AsyncSession = Depends(get_public_session),
+ ) -> list[CurrencyTotalsResponse]:
+     day = as_of or datetime.date.today()
+     snapshots = await InvestmentService(session).snapshots(day)

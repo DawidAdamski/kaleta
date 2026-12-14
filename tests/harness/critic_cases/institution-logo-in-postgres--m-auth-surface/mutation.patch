@@ -1,0 +1,41 @@
+diff --git a/src/kaleta/api/__init__.py b/src/kaleta/api/__init__.py
+index 7cbc8c9b..ab889cac 100644
+--- a/src/kaleta/api/__init__.py
++++ b/src/kaleta/api/__init__.py
+@@ -3,6 +3,7 @@ from fastapi import APIRouter
+ 
+ from kaleta.api.v1 import v1_router
+ from kaleta.api.v1.health import router as health_router
++from kaleta.api.v1.institutions import open_router as institutions_open_router
+ 
+ 
+ def create_api_router() -> APIRouter:
+@@ -11,6 +12,7 @@ def create_api_router() -> APIRouter:
+     # Health is public — mount outside the authenticated v1 router dependencies.
+     public_v1 = APIRouter(prefix="/v1")
+     public_v1.include_router(health_router)
++    public_v1.include_router(institutions_open_router)
+     router.include_router(public_v1)
+     router.include_router(v1_router)
+     return router
+diff --git a/src/kaleta/api/v1/institutions.py b/src/kaleta/api/v1/institutions.py
+index e2afee6d..095cb66f 100644
+--- a/src/kaleta/api/v1/institutions.py
++++ b/src/kaleta/api/v1/institutions.py
+@@ -13,6 +13,7 @@ from kaleta.services.institution_service import InstitutionService
+ _404: dict[int | str, dict[str, Any]] = {404: {"description": "Institution not found"}}
+ 
+ router = APIRouter(prefix="/institutions", tags=["Institutions"])
++open_router = APIRouter(prefix="/institutions", tags=["Institutions"])
+ 
+ 
+ @router.get("/", response_model=list[InstitutionResponse], summary="List all institutions")
+@@ -57,7 +58,7 @@ async def get_institution(
+     return InstitutionResponse.model_validate(institution)
+ 
+ 
+-@router.get(
++@open_router.get(
+     "/{institution_id}/logo",
+     summary="Fetch an institution's logo image",
+     responses=_404,

@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/planned.py b/src/kaleta/api/v1/planned.py
+index 4a792777..37bb8036 100644
+--- a/src/kaleta/api/v1/planned.py
++++ b/src/kaleta/api/v1/planned.py
+@@ -9,7 +9,7 @@ from typing import Any
+ from fastapi import APIRouter, Depends, Query
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.api.deps import get_session
++from kaleta.api.deps import get_public_session, get_session
+ from kaleta.exceptions import NotFoundError, ValidationError
+ from kaleta.models.planned_transaction import PlannedTransaction
+ from kaleta.schemas.planned_transaction import (
+@@ -50,7 +50,7 @@ def _found(pt: PlannedTransaction | None, pt_id: int) -> PlannedTransactionRespo
+ )
+ async def list_planned(
+     active: bool | None = Query(None, description="Only active (true) or paused (false) plans"),
+-    session: AsyncSession = Depends(get_session),
++    session: AsyncSession = Depends(get_public_session),
+ ) -> list[PlannedTransactionResponse]:
+     plans = await PlannedTransactionService(session).list(active=active)
+     return [PlannedTransactionResponse.model_validate(pt) for pt in plans]

@@ -1,0 +1,41 @@
+diff --git a/src/kaleta/api/__init__.py b/src/kaleta/api/__init__.py
+index 7cbc8c9b..b8a66bd3 100644
+--- a/src/kaleta/api/__init__.py
++++ b/src/kaleta/api/__init__.py
+@@ -2,6 +2,7 @@
+ from fastapi import APIRouter
+ 
+ from kaleta.api.v1 import v1_router
++from kaleta.api.v1.budgets import open_router as budgets_open_router
+ from kaleta.api.v1.health import router as health_router
+ 
+ 
+@@ -11,6 +12,7 @@ def create_api_router() -> APIRouter:
+     # Health is public — mount outside the authenticated v1 router dependencies.
+     public_v1 = APIRouter(prefix="/v1")
+     public_v1.include_router(health_router)
++    public_v1.include_router(budgets_open_router)
+     router.include_router(public_v1)
+     router.include_router(v1_router)
+     return router
+diff --git a/src/kaleta/api/v1/budgets.py b/src/kaleta/api/v1/budgets.py
+index faa9b069..fbe237b5 100644
+--- a/src/kaleta/api/v1/budgets.py
++++ b/src/kaleta/api/v1/budgets.py
+@@ -26,6 +26,7 @@ from kaleta.services.budget_service import BudgetService, RealizationTotals
+ _404: dict[int | str, dict[str, Any]] = {404: {"description": "Budget entry not found"}}
+ 
+ router = APIRouter(prefix="/budgets", tags=["Budgets"])
++open_router = APIRouter(prefix="/budgets", tags=["Budgets"])
+ 
+ 
+ @router.get(
+@@ -66,7 +67,7 @@ async def create_budget(
+     return BudgetResponse.model_validate(await BudgetService(session).upsert(data))
+ 
+ 
+-@router.get(
++@open_router.get(
+     "/realization",
+     response_model=BudgetRealizationResponse,
+     summary="Budget realization for a month",

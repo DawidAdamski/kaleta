@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/reserve_funds.py b/src/kaleta/api/v1/reserve_funds.py
+index 2509ae05..28c18d0a 100644
+--- a/src/kaleta/api/v1/reserve_funds.py
++++ b/src/kaleta/api/v1/reserve_funds.py
+@@ -6,7 +6,7 @@ from typing import Any
+ from fastapi import APIRouter, Depends, Query
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.api.deps import get_session
++from kaleta.api.deps import get_public_session, get_session
+ from kaleta.exceptions import NotFoundError
+ from kaleta.models.reserve_fund import ReserveFund
+ from kaleta.schemas.irregular_item import (
+@@ -90,7 +90,7 @@ async def list_reserve_funds(
+ )
+ async def create_reserve_fund(
+     data: ReserveFundCreate,
+-    session: AsyncSession = Depends(get_session),
++    session: AsyncSession = Depends(get_public_session),
+ ) -> ReserveFundResponse:
+     fund = await ReserveFundService(session).create(data)
+     return ReserveFundResponse.model_validate(fund)

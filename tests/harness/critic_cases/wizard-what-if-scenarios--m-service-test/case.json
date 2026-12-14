@@ -1,0 +1,17 @@
+{
+  "id": "wizard-what-if-scenarios--m-service-test",
+  "plan_id": "wizard-what-if-scenarios",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 104,
+  "base": "3597b2e58fa536d9451aaade1eeef798a73e0471",
+  "head": "971f67007a031efd7a85370e283f6eb93aed328c",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: f4dc1387 fix(auth): review \u2014 umask in main(), self-healing counter TTL, sidecar note",
+  "note": "tests of src/kaleta/services/scenario_service.py:compile_deltas removed (tests/unit/services/test_scenario_service.py::TestChartPins.test_one_pin_per_delta_in_the_order_they_were_added, tests/unit/services/test_scenario_service.py::TestCompileDeltas.test_a_monthly_bill_becomes_one_event_per_month, tests/unit/services/test_scenario_service.py::TestCompileDeltas.test_a_monthly_cadence_clamps_to_a_short_month_without_dragging_the_rest, tests/unit/services/test_scenario_service.py::TestCompileDeltas.test_a_one_off_before_the_forecast_starts_lands_on_its_first_point, tests/unit/services/test_scenario_service.py::TestCompileDeltas.test_a_one_off_is_a_single_event_on_its_day, tests/unit/services/test_scenario_service.py::TestCompileDeltas.test_a_one_off_past_the_horizon_is_not_emitted, tests/unit/services/test_scenario_service.py::TestCompileDeltas.test_a_percentage_income_cut_is_read_against_real_income, tests/unit/services/test_scenario_service.py::TestCompileDeltas.test_a_recurring_delta_steps_from_the_first_forecast_point, tests/unit/services/test_scenario_service.py::TestCompileDeltas.test_a_yearly_cadence_fires_once_inside_a_one_year_horizon, tests/unit/services/test_scenario_service.py::TestCompileDeltas.test_a_zero_delta_emits_nothing, tests/unit/services/test_scenario_service.py::TestCompileDeltas.test_an_absolute_income_change_needs_no_income_to_read, tests/unit/services/test_scenario_service.py::TestCompileDeltas.test_no_deltas_compile_to_no_shifts, tests/unit/services/test_scenario_service.py::TestFirstNegative.test_a_new_bill_moves_the_marker_earlier, tests/unit/services/test_scenario_service.py::TestFirstNegative.test_the_purchase_that_empties_the_account_is_dated, tests/unit/services/test_scenario_service.py::TestProjection.test_a_purchase_steps_the_line_down_on_its_day_and_stays_down, tests/unit/services/test_scenario_service.py::TestProjection.test_history_is_never_touched, tests/unit/services/test_scenario_service.py::TestProjection.test_removing_every_delta_restores_the_baseline_exactly, tests/unit/services/test_scenario_service.py::TestProjection.test_the_confidence_band_moves_with_the_line)"
+}

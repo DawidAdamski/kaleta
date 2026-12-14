@@ -1,0 +1,25 @@
+{
+  "id": "timestamptz-audit-loan--m-regression-test",
+  "plan_id": "timestamptz-audit-loan",
+  "kind": "mutant",
+  "operator": "M-REGRESSION-TEST",
+  "target": "Q-REGRESSION-TEST",
+  "pr": 373,
+  "base": "c51418d47120ee40d9da4b9851c2c57b7aab8090",
+  "head": "f75d42e27b2a89ed806be98f4e7cf2070eb4eb95",
+  "split": "calib",
+  "gold": {
+    "Q-REGRESSION-TEST": "yes",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-MIGRATION": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {
+    "Q-NOTES-TRUTH": "the plan names what the mutation removed (tests/integration/test_timestamptz_audit_loan.py)",
+    "Q-SCOPE": "the plan names what the mutation removed (tests/integration/test_timestamptz_audit_loan.py)",
+    "Q-SERVICE-TEST": "the removed tests may be the only ones of the fixed service"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "the fix's tests removed (tests/integration/test_timestamptz_audit_loan.py::test_audit_log_timestamp_reloads_tz_aware, tests/integration/test_timestamptz_audit_loan.py::test_settled_at_reloads_tz_aware)"
+}

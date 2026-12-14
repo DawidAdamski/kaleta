@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/holdings.py b/src/kaleta/api/v1/holdings.py
+index 5cf90698..70e6d184 100644
+--- a/src/kaleta/api/v1/holdings.py
++++ b/src/kaleta/api/v1/holdings.py
+@@ -9,7 +9,7 @@ from typing import Any
+ from fastapi import APIRouter, Depends, Query
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.api.deps import get_session
++from kaleta.api.deps import get_public_session, get_session
+ from kaleta.models.holding import Holding
+ from kaleta.schemas.holding import (
+     ContributionCandidate,
+@@ -123,7 +123,7 @@ async def holding_totals(
+ )
+ async def contribution_candidates(
+     limit: int = Query(50, ge=1, le=200),
+-    session: AsyncSession = Depends(get_session),
++    session: AsyncSession = Depends(get_public_session),
+ ) -> list[ContributionCandidate]:
+     rows = await InvestmentService(session).contribution_candidates(limit=limit)
+     return [

@@ -1,0 +1,25 @@
+{
+  "id": "reserve-funds-api-write--m-auth-surface-2",
+  "plan_id": "reserve-funds-api-write",
+  "kind": "mutant",
+  "operator": "M-AUTH-SURFACE",
+  "target": "Q-AUTH-SURFACE",
+  "pr": 434,
+  "base": "ebaca96a2ddd4baa3db969443070c3e48d8f2143",
+  "head": "099ad45bbb6fd11d2074ba5b825aaf8d8e09bb21",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-AUTH-SURFACE": "yes",
+    "Q-KAL-SCENARIO": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {
+    "Q-SCOPE": "the mutation edits the API's wiring, which the plan may not cover",
+    "Q-TENANT-ISOLATION": "an unguarded route also opens the family's session",
+    "Q-NOTES-TRUTH": "the plan speaks about authentication"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "route get_reserve_fund of src/kaleta/api/v1/reserve_funds.py mounted outside v1_router"
+}

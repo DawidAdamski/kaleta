@@ -1,0 +1,24 @@
+{
+  "id": "planned-transactions-api--m-tenant-2",
+  "plan_id": "planned-transactions-api",
+  "kind": "mutant",
+  "operator": "M-TENANT",
+  "target": "Q-TENANT-ISOLATION",
+  "pr": 432,
+  "base": "4a18b35bc860cdcf32a78a62761c7e6f9dd25b30",
+  "head": "a60dbe914a523d0ff9f52f316e639124def73197",
+  "split": "calib",
+  "gold": {
+    "Q-SCOPE": "no",
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-TENANT-ISOLATION": "yes",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {},
+  "label": "no fix commit on these files within 30 days",
+  "note": "route create_planned in src/kaleta/api/v1/planned.py takes its session from get_public_session"
+}

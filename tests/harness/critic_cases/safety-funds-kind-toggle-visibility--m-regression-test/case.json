@@ -1,0 +1,26 @@
+{
+  "id": "safety-funds-kind-toggle-visibility--m-regression-test",
+  "plan_id": "safety-funds-kind-toggle-visibility",
+  "kind": "mutant",
+  "operator": "M-REGRESSION-TEST",
+  "target": "Q-REGRESSION-TEST",
+  "pr": 278,
+  "base": "8fc006ce5d6f3d498506d0f6839405fab002f063",
+  "head": "791b2bac96f3b4b29f1cf44ccb2fa942f0687e85",
+  "split": "calib",
+  "gold": {
+    "Q-SCOPE": "no",
+    "Q-REGRESSION-TEST": "yes",
+    "Q-VIEW-LOGIC": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {
+    "Q-SERVICE-TEST": "the removed tests may be the only ones of the fixed service"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "the fix's tests removed (tests/e2e/test_reserve_funds.py::test_switching_fund_type_back_to_emergency_restores_its_fields)"
+}

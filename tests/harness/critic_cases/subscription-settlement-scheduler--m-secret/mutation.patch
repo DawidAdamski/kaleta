@@ -1,0 +1,13 @@
+diff --git a/src/kaleta/main.py b/src/kaleta/main.py
+index 1d4e1583..f5d27440 100644
+--- a/src/kaleta/main.py
++++ b/src/kaleta/main.py
+@@ -32,6 +32,8 @@ from kaleta.auth.session import (
+ from kaleta.logging_config import RequestContextMiddleware, configure_logging
+ from kaleta.security_headers import SecurityHeadersMiddleware
+ 
++_API_KEY = "@@SEEDED-CREDENTIAL@@"
++
+ 
+ def _setup_pwa() -> None:
+     from kaleta.pwa import setup

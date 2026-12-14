@@ -1,0 +1,41 @@
+diff --git a/src/kaleta/api/__init__.py b/src/kaleta/api/__init__.py
+index 7cbc8c9b..4138147b 100644
+--- a/src/kaleta/api/__init__.py
++++ b/src/kaleta/api/__init__.py
+@@ -3,6 +3,7 @@ from fastapi import APIRouter
+ 
+ from kaleta.api.v1 import v1_router
+ from kaleta.api.v1.health import router as health_router
++from kaleta.api.v1.transfer_pairs import open_router as transfer_pairs_open_router
+ 
+ 
+ def create_api_router() -> APIRouter:
+@@ -11,6 +12,7 @@ def create_api_router() -> APIRouter:
+     # Health is public — mount outside the authenticated v1 router dependencies.
+     public_v1 = APIRouter(prefix="/v1")
+     public_v1.include_router(health_router)
++    public_v1.include_router(transfer_pairs_open_router)
+     router.include_router(public_v1)
+     router.include_router(v1_router)
+     return router
+diff --git a/src/kaleta/api/v1/transfer_pairs.py b/src/kaleta/api/v1/transfer_pairs.py
+index 7b4253b7..35a23727 100644
+--- a/src/kaleta/api/v1/transfer_pairs.py
++++ b/src/kaleta/api/v1/transfer_pairs.py
+@@ -36,6 +36,7 @@ _ERRORS: dict[int | str, dict[str, Any]] = {
+ }
+ 
+ router = APIRouter(prefix="/transfer-pairs", tags=["Transfer pairs"])
++open_router = APIRouter(prefix="/transfer-pairs", tags=["Transfer pairs"])
+ 
+ 
+ def _suggestion_response(s: TransferPairSuggestion) -> TransferPairSuggestionResponse:
+@@ -59,7 +60,7 @@ def _suggestion_response(s: TransferPairSuggestion) -> TransferPairSuggestionRes
+     )
+ 
+ 
+-@router.get(
++@open_router.get(
+     "/suggestions",
+     response_model=list[TransferPairSuggestionResponse],
+     summary="Suggest transfer pairs",

@@ -1,0 +1,13 @@
+diff --git a/src/kaleta/views/subscriptions/dialogs.py b/src/kaleta/views/subscriptions/dialogs.py
+index 67624e76..01573e7d 100644
+--- a/src/kaleta/views/subscriptions/dialogs.py
++++ b/src/kaleta/views/subscriptions/dialogs.py
+@@ -22,6 +22,8 @@ from kaleta.services.subscription_service import (
+ from kaleta.views.error_handling import notify_kaleta_error, resolve_toast_text
+ from kaleta.views.theme import BODY_MUTED
+ 
++_API_KEY = "@@SEEDED-CREDENTIAL@@"
++
+ 
+ def build_subscription_dialogs(
+     *,

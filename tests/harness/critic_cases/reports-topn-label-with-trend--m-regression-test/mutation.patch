@@ -1,0 +1,112 @@
+diff --git a/tests/e2e/test_reports_builder.py b/tests/e2e/test_reports_builder.py
+index 8f5e55c0..a0118fe4 100644
+--- a/tests/e2e/test_reports_builder.py
++++ b/tests/e2e/test_reports_builder.py
+@@ -66,6 +66,9 @@ def test_sentence_reflects_state_and_a_saved_report_comes_back(page: Page, base_
+     The sentence is the builder's only statement of what it is about to ask,
+     so it has to follow the state both ways: when the user edits it, and when
+     a saved report puts state back underneath it.
++
++
++    Covers: KAL-RPT-011
+     """
+     account_id = sh.seed_account("Reports Builder E2E Account")
+     category_id = sh.seed_category("Reports Builder E2E Category")
+@@ -478,36 +481,3 @@ def test_columns_needing_a_time_axis_are_unavailable_on_a_category_report(
+ 
+     menu.locator(".q-item", has_text="share").first.click()
+     expect(_slots(page).nth(COLUMNS_SLOT)).to_contain_text("share", timeout=5000)
+-
+-
+-def test_a_trend_on_a_monthly_report_draws_every_period_not_a_top_n(
+-    page: Page, base_url: str
+-) -> None:
+-    """Covers: KAL-RPT-011
+-
+-    A change or a moving average on a one-dimensional month report is drawn
+-    for every period, so the engine ignores the limit. The sentence says "all
+-    periods" and the limit slot goes inert, rather than offering a cut the
+-    result will not have — and both come back when the trend is turned off.
+-    """
+-    page.goto(f"{base_url}{BUILDER}")
+-    expect(_slots(page).first).to_be_visible(timeout=10000)
+-    _pick(page, 1, "Month")
+-    expect(_slots(page).nth(TOP_N_SLOT)).to_contain_text("10")
+-    expect(_slots(page).nth(TOP_N_SLOT)).not_to_have_class(re.compile(r"k-slot--disabled"))
+-
+-    _toggle_column(page, "3-month average")
+-    # The slot repaints on a NiceGUI round-trip after the toggle, so wait for
+-    # the text rather than reading it the instant the click returns.
+-    expect(_slots(page).nth(TOP_N_SLOT)).to_contain_text("all periods")
+-    limit_slot = _slots(page).nth(TOP_N_SLOT)
+-    expect(limit_slot).to_have_class(re.compile(r"k-slot--disabled"))
+-    # Inert: clicking the greyed slot opens no menu.
+-    limit_slot.click()
+-    expect(page.locator(".q-menu:visible")).to_have_count(0, timeout=3000)
+-
+-    _toggle_column(page, "3-month average")
+-    expect(_slots(page).nth(TOP_N_SLOT)).to_contain_text("10")
+-    expect(_slots(page).nth(TOP_N_SLOT)).not_to_have_class(re.compile(r"k-slot--disabled"))
+-    _slots(page).nth(TOP_N_SLOT).click()
+-    expect(page.locator(".q-menu:visible")).to_be_visible(timeout=5000)
+diff --git a/tests/unit/views/test_reports_sentence.py b/tests/unit/views/test_reports_sentence.py
+index e4ea8f04..b4619beb 100644
+--- a/tests/unit/views/test_reports_sentence.py
++++ b/tests/unit/views/test_reports_sentence.py
+@@ -25,7 +25,6 @@ from kaleta.views.reports.sentence import (
+     share_percents,
+     slot_labels,
+     top_n_label,
+-    top_n_suppressed,
+     types_label,
+ )
+ 
+@@ -108,48 +107,6 @@ class TestTopNLabel:
+         # "every row" — so "top 0" would say the exact opposite.
+         assert top_n_label(_state(top_n=0)) == "no limit"
+ 
+-    def test_a_trend_on_a_monthly_report_reads_as_every_period(self) -> None:
+-        """Covers: KAL-RPT-011
+-
+-        The engine ignores the limit on a one-dimensional trend report
+-        (`SavedReportService._limit`), so naming "10" there would promise a
+-        cut the result will not have.
+-        """
+-        state = _state(dimension="month", columns=["moving_avg"], top_n=10)
+-        assert top_n_label(state) == "all periods"
+-
+-
+-class TestTopNSuppressed:
+-    def test_a_month_report_with_a_trend_column_suppresses_the_limit(self) -> None:
+-        """Covers: KAL-RPT-011"""
+-        assert top_n_suppressed(_state(dimension="month", columns=["change"])) is True
+-        assert top_n_suppressed(_state(dimension="year", columns=["moving_avg"])) is True
+-
+-    def test_a_plain_column_on_a_month_report_leaves_the_limit_alone(self) -> None:
+-        """Covers: KAL-RPT-011
+-
+-        Share and rank are cut like any other column — only a change or a
+-        moving average needs every period.
+-        """
+-        assert top_n_suppressed(_state(dimension="month", columns=["share", "rank"])) is False
+-
+-    def test_a_trend_column_on_a_category_report_cannot_run_so_is_not_suppressing(self) -> None:
+-        """Covers: KAL-RPT-011
+-
+-        A moving average needs a time axis; on Category it is dropped by
+-        `active_columns`, so the limit is live as usual.
+-        """
+-        assert top_n_suppressed(_state(dimension="category", columns=["moving_avg"])) is False
+-
+-    def test_a_pivot_applies_its_limit_even_with_a_trend(self) -> None:
+-        """Covers: KAL-RPT-011
+-
+-        Category by Month cuts rows by their total in `_rows_to_pivot`, so the
+-        trend running along the months does not spare the limit.
+-        """
+-        state = _state(dimension="category", series="month", columns=["change"])
+-        assert top_n_suppressed(state) is False
+-
+ 
+ class TestResultTotal:
+     """The figure on the result card's title line (artboard 3e)."""

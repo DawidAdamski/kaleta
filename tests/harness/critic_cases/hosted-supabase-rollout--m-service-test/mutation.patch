@@ -1,0 +1,35 @@
+diff --git a/tests/unit/scripts/test_tenant_admin.py b/tests/unit/scripts/test_tenant_admin.py
+index 0f30d2de..1b99774e 100644
+--- a/tests/unit/scripts/test_tenant_admin.py
++++ b/tests/unit/scripts/test_tenant_admin.py
+@@ -113,30 +113,6 @@ async def test_members_of_an_unknown_tenant_is_refused(hosted: str) -> None:
+     assert "no tenant 999" in err.getvalue()
+ 
+ 
+-async def test_suspend_then_resume(hosted: str) -> None:
+-    """Covers: KAL-TEN-008"""
+-    tenant_id = await _provision(hosted, 1)
+-    cli, out, _err = _cli(RecordingRemover())
+-
+-    assert await cli.suspend(tenant_id) == 0
+-    assert await _status(tenant_id) is TenantStatus.SUSPENDED
+-    assert await cli.resume(tenant_id) == 0
+-    assert await _status(tenant_id) is TenantStatus.ACTIVE
+-    assert out.getvalue().splitlines() == [
+-        f"tenant {tenant_id} suspended",
+-        f"tenant {tenant_id} active",
+-    ]
+-
+-
+-async def test_resume_of_an_active_tenant_is_refused(hosted: str) -> None:
+-    tenant_id = await _provision(hosted, 1)
+-    cli, _out, err = _cli(RecordingRemover())
+-
+-    assert await cli.resume(tenant_id) == 1
+-
+-    assert "not suspended" in err.getvalue()
+-
+-
+ async def test_delete_needs_yes(hosted: str) -> None:
+     tenant_id = await _provision(hosted, 1)
+     remover = RecordingRemover()

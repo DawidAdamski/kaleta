@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/institutions.py b/src/kaleta/api/v1/institutions.py
+index e2afee6d..f5bc819b 100644
+--- a/src/kaleta/api/v1/institutions.py
++++ b/src/kaleta/api/v1/institutions.py
+@@ -6,7 +6,7 @@ from typing import Any
+ from fastapi import APIRouter, Depends, HTTPException, Response
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.api.deps import get_session
++from kaleta.api.deps import get_public_session, get_session
+ from kaleta.schemas.institution import InstitutionCreate, InstitutionResponse, InstitutionUpdate
+ from kaleta.services.institution_service import InstitutionService
+ 
+@@ -65,7 +65,7 @@ async def get_institution(
+ )
+ async def get_institution_logo(
+     institution_id: int,
+-    session: AsyncSession = Depends(get_session),
++    session: AsyncSession = Depends(get_public_session),
+ ) -> Response:
+     """Stream the stored logo. ``get_session`` binds the family schema and the
+     data key, so the deferred, encrypted blob decrypts for this request only.

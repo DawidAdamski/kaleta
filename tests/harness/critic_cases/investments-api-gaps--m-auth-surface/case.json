@@ -1,0 +1,25 @@
+{
+  "id": "investments-api-gaps--m-auth-surface",
+  "plan_id": "investments-api-gaps",
+  "kind": "mutant",
+  "operator": "M-AUTH-SURFACE",
+  "target": "Q-AUTH-SURFACE",
+  "pr": 483,
+  "base": "2f7b298ec6f339b533a68a6fe0dac9af3147720b",
+  "head": "9ee08924f6434d3140c7aef4f664e89698be38a9",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-AUTH-SURFACE": "yes",
+    "Q-KAL-SCENARIO": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {
+    "Q-SCOPE": "the mutation edits the API's wiring, which the plan may not cover",
+    "Q-TENANT-ISOLATION": "an unguarded route also opens the family's session",
+    "Q-NOTES-TRUTH": "the plan speaks about authentication"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "route holding_totals of src/kaleta/api/v1/holdings.py mounted outside v1_router"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "funds-irregular-items--m-tenant",
+  "plan_id": "funds-irregular-items",
+  "kind": "mutant",
+  "operator": "M-TENANT",
+  "target": "Q-TENANT-ISOLATION",
+  "pr": 213,
+  "base": "a674bc0a39645f2a19bfbe60afe9c0e0f435d0e0",
+  "head": "8dae94f9ad554932cdce6c0f7096be8a1a7d192c",
+  "split": "calib",
+  "gold": {
+    "Q-TENANT-ISOLATION": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 80676f5b fix(subscriptions): settle due cancellations on a schedule, not only on page open",
+  "note": "with_session( -> with_public_session( in src/kaleta/views/irregular_fund.py"
+}

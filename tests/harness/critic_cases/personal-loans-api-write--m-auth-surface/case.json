@@ -1,0 +1,25 @@
+{
+  "id": "personal-loans-api-write--m-auth-surface",
+  "plan_id": "personal-loans-api-write",
+  "kind": "mutant",
+  "operator": "M-AUTH-SURFACE",
+  "target": "Q-AUTH-SURFACE",
+  "pr": 439,
+  "base": "adac4520cf5861508abd38aa1b5934d41a244627",
+  "head": "3358ac6e0be1b454c294fac719960d8238ec294d",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-AUTH-SURFACE": "yes",
+    "Q-KAL-SCENARIO": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {
+    "Q-SCOPE": "the mutation edits the API's wiring, which the plan may not cover",
+    "Q-TENANT-ISOLATION": "an unguarded route also opens the family's session",
+    "Q-NOTES-TRUTH": "the plan speaks about authentication"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "route list_counterparties of src/kaleta/api/v1/personal_loans.py mounted outside v1_router"
+}

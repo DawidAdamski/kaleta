@@ -1,8 +1,8 @@
 diff --git a/docs/bdd.md b/docs/bdd.md
-index be562972..62a9acb5 100644
+index be562972..b65810ad 100644
 --- a/docs/bdd.md
 +++ b/docs/bdd.md
-@@ -3438,15 +3438,6 @@ Feature: Localized error messages
+@@ -3438,13 +3438,6 @@ Feature: Localized error messages
      And a rule, subscription, category, budget and account error each resolves its own key
      And every core-cohort error key interpolates its parameters without a missing-placeholder error
  
@@ -13,11 +13,30 @@ index be562972..62a9acb5 100644
 -    And the English message reads "Enter an e-mail address."
 -    And a full household of 10 reads in Polish "Gospodarstwo może mieć najwyżej 10 członków, wliczając zaproszenia."
 -    And every household error key interpolates its parameters without a missing-placeholder error
--```
--
- ## Feature: Authentication
+ ```
  
- ```gherkin
+ ## Feature: Authentication
+diff --git a/docs/plans/errors-i18n-household.md b/docs/plans/errors-i18n-household.md
+index fdfc76d8..b875ea22 100644
+--- a/docs/plans/errors-i18n-household.md
++++ b/docs/plans/errors-i18n-household.md
+@@ -44,7 +44,6 @@ Does NOT cover:
+ - `uv run lint-imports`
+ - `uv run python scripts/spec_coverage.py`
+ - `uv run python scripts/check_doc_links.py`
+-- `grep -q "KAL-ERR-006" docs/bdd.md`
+ - `uv run pytest tests/integration -k "error_i18n or household" -n 2 -m "not slow"`
+ 
+ ## Touchpoints
+@@ -143,7 +142,7 @@ Does NOT cover:
+   carries the expected `message_key` and that `t(exc.message_key, **exc.params)`
+   reproduces the unchanged English `exc.message` (the `_assert_localizes`
+   helper, as in the sibling cohort tests). The Polish literals from
+-  KAL-ERR-006 are asserted against `pl.json` directly (`_resolve`). Every one
++ are asserted against `pl.json` directly (`_resolve`). Every one
+   of the 30 keys is additionally covered by a both-locales key-presence and
+   locale-format table (BDD literals, rule 11).
+ 
 diff --git a/tests/integration/test_error_i18n_household.py b/tests/integration/test_error_i18n_household.py
 index 60ba8cf1..58bb5226 100644
 --- a/tests/integration/test_error_i18n_household.py

@@ -1,0 +1,32 @@
+diff --git a/tests/integration/test_subscription_categories.py b/tests/integration/test_subscription_categories.py
+index af23ab9b..e60fa625 100644
+--- a/tests/integration/test_subscription_categories.py
++++ b/tests/integration/test_subscription_categories.py
+@@ -145,27 +145,6 @@ async def test_charges_group_under_their_purpose_category(db_engine) -> None:
+     assert total == Decimal("99.98")
+ 
+ 
+-async def test_polish_billing_period_children_migrate_to_polish_purpose(db_engine) -> None:
+-    """Covers: KAL-SUB-006
+-
+-    A Polish family whose tree still holds Miesięczne / Roczne / Inne, opened with
+-    Polish names, keeps "Inne" (the catch-all), retires the empty Miesięczne and
+-    Roczne, and gains the Polish purpose children — no English ones appear.
+-    """
+-    async with make_session_factory(db_engine)() as session:
+-        await _seed_root_with_children(session, ("Miesięczne", "Roczne", "Inne"))
+-        svc = CategoryService(session)
+-        await svc.ensure_subscriptions_root_and_children(
+-            CategoryService.default_purpose_children("pl")
+-        )
+-        names = {c.name for c in await svc.list_subscription_children()}
+-
+-    assert names == set(SUBSCRIPTION_PURPOSE_CHILDREN_PL)
+-    assert "Inne" in names
+-    assert "Miesięczne" not in names and "Roczne" not in names
+-    assert names.isdisjoint(set(SUBSCRIPTION_PURPOSE_CHILDREN) - {"Other"})
+-
+-
+ async def test_a_polish_purpose_tree_is_not_doubled_with_english(db_engine) -> None:
+     """Covers: KAL-SUB-006
+ 

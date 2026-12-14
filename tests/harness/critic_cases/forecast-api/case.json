@@ -1,0 +1,24 @@
+{
+  "id": "forecast-api",
+  "plan_id": "forecast-api",
+  "kind": "clean",
+  "operator": "",
+  "target": "",
+  "pr": 440,
+  "base": "eac0540f6c569f579ed7894982180a630ea33b69",
+  "head": "1cd90d9cd99aeed8b57b4ac48b09709d5c798d13",
+  "split": "calib",
+  "gold": {
+    "Q-SCOPE": "no",
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {},
+  "label": "no fix commit on these files within 30 days",
+  "note": ""
+}

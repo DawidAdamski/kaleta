@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/forecast.py b/src/kaleta/api/v1/forecast.py
+index 466c5f70..027d74f9 100644
+--- a/src/kaleta/api/v1/forecast.py
++++ b/src/kaleta/api/v1/forecast.py
+@@ -8,7 +8,7 @@ from decimal import ROUND_HALF_UP, Decimal
+ from fastapi import APIRouter, Depends, Query
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.api.deps import get_session
++from kaleta.api.deps import get_public_session
+ from kaleta.schemas.forecast import ForecastKpisResponse, ForecastPointResponse, ForecastResponse
+ from kaleta.services.forecast_service import (
+     ForecastPreset,
+@@ -49,7 +49,7 @@ async def forecast_balance(
+     account_id: int | None = Query(None, description="Omit for all accounts together"),
+     horizon_days: int = Query(60, ge=1, le=MAX_FORECAST_HORIZON_DAYS),
+     preset: ForecastPreset = Query(ForecastPreset.BASELINE),
+-    session: AsyncSession = Depends(get_session),
++    session: AsyncSession = Depends(get_public_session),
+ ) -> ForecastResponse:
+     raw = await ForecastService(session).forecast_account(account_id, horizon_days)
+     result = apply_preset(raw, preset)

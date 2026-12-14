@@ -1,0 +1,21 @@
+{
+  "id": "import-remember-mapping-pattern--m-service-test",
+  "plan_id": "import-remember-mapping-pattern",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 408,
+  "base": "fcf5f3b60392429564d547016b7b4ecc4051cada",
+  "head": "caa18337d90fe4de0ce8997c1ead1887b1a7a5e4",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {
+    "Q-NOTES-TRUTH": "the plan names what the mutation removed (TestDefaultRememberMapping.test_default_remember_mapping_off_when_auto_matched)",
+    "Q-SCOPE": "the plan names what the mutation removed (TestDefaultRememberMapping.test_default_remember_mapping_off_when_auto_matched)",
+    "Q-REGRESSION-TEST": "the removed tests may be the fix's own"
+  },
+  "label": "fix within 30 days: 139a5895 fix(import): warn before leaving /import with an unfinished queue",
+  "note": "tests of src/kaleta/services/import_service.py:default_remember_mapping removed (tests/unit/services/test_import_rule_service.py::TestDefaultRememberMapping.test_default_remember_mapping_off_when_auto_matched)"
+}

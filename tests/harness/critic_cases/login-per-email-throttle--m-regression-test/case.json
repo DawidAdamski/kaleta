@@ -1,0 +1,22 @@
+{
+  "id": "login-per-email-throttle--m-regression-test",
+  "plan_id": "login-per-email-throttle",
+  "kind": "mutant",
+  "operator": "M-REGRESSION-TEST",
+  "target": "Q-REGRESSION-TEST",
+  "pr": 368,
+  "base": "67d71ea448e416ed46be3af495fb00cf38723ec7",
+  "head": "00c814b121c7b286181884a90fe2982429ef65cc",
+  "split": "calib",
+  "gold": {
+    "Q-REGRESSION-TEST": "yes"
+  },
+  "unscored": {
+    "Q-NOTES-TRUTH": "the plan names what the mutation removed (tests/integration/test_login_email_throttle.py)",
+    "Q-SCOPE": "the plan names what the mutation removed (tests/integration/test_login_email_throttle.py)",
+    "Q-SERVICE-TEST": "the removed tests may be the only ones of the fixed service",
+    "Q-KAL-SCENARIO": "no test names KAL-AUTH-042 any more"
+  },
+  "label": "fix within 30 days: 9f38d609 fix(auth): hand the MFA challenge over the URL, not a racy storage write",
+  "note": "the fix's tests removed (tests/integration/test_login_email_throttle.py::test_one_email_from_many_addresses_locks_the_email, tests/integration/test_login_email_throttle.py::test_the_email_key_is_case_insensitive)"
+}

@@ -1,0 +1,41 @@
+diff --git a/src/kaleta/api/__init__.py b/src/kaleta/api/__init__.py
+index 7cbc8c9b..00884669 100644
+--- a/src/kaleta/api/__init__.py
++++ b/src/kaleta/api/__init__.py
+@@ -3,6 +3,7 @@ from fastapi import APIRouter
+ 
+ from kaleta.api.v1 import v1_router
+ from kaleta.api.v1.health import router as health_router
++from kaleta.api.v1.planned import open_router as planned_open_router
+ 
+ 
+ def create_api_router() -> APIRouter:
+@@ -11,6 +12,7 @@ def create_api_router() -> APIRouter:
+     # Health is public — mount outside the authenticated v1 router dependencies.
+     public_v1 = APIRouter(prefix="/v1")
+     public_v1.include_router(health_router)
++    public_v1.include_router(planned_open_router)
+     router.include_router(public_v1)
+     router.include_router(v1_router)
+     return router
+diff --git a/src/kaleta/api/v1/planned.py b/src/kaleta/api/v1/planned.py
+index 4a792777..9733dd45 100644
+--- a/src/kaleta/api/v1/planned.py
++++ b/src/kaleta/api/v1/planned.py
+@@ -34,6 +34,7 @@ _422: dict[int | str, dict[str, Any]] = {
+ }
+ 
+ router = APIRouter(prefix="/planned-transactions", tags=["Planned transactions"])
++open_router = APIRouter(prefix="/planned-transactions", tags=["Planned transactions"])
+ 
+ 
+ def _found(pt: PlannedTransaction | None, pt_id: int) -> PlannedTransactionResponse:
+@@ -42,7 +43,7 @@ def _found(pt: PlannedTransaction | None, pt_id: int) -> PlannedTransactionRespo
+     return PlannedTransactionResponse.model_validate(pt)
+ 
+ 
+-@router.get(
++@open_router.get(
+     "/",
+     response_model=list[PlannedTransactionResponse],
+     summary="List planned transactions",

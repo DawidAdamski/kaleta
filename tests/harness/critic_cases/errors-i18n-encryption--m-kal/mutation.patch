@@ -1,8 +1,8 @@
 diff --git a/docs/bdd.md b/docs/bdd.md
-index 5ec171e8..1c0f710a 100644
+index 5ec171e8..ed734054 100644
 --- a/docs/bdd.md
 +++ b/docs/bdd.md
-@@ -3454,16 +3454,6 @@ Feature: Localized error messages
+@@ -3454,14 +3454,6 @@ Feature: Localized error messages
      And changing API tokens without a fresh code carries the key "errors.api_token.confirm_code_before_changing" reading in Polish "Potwierdź kodem uwierzytelniania dwuskładnikowego, zanim zmienisz tokeny API."
      And every 2FA-cohort error key interpolates its parameters without a missing-placeholder error
  
@@ -14,11 +14,30 @@ index 5ec171e8..1c0f710a 100644
 -    And unlocking during a re-key carries the key "errors.key.rekeying" reading in Polish "Twoje gospodarstwo jest w trakcie zmiany kluczy. Spróbuj ponownie za chwilę."
 -    And a key-less raise from these services still renders its English message unchanged
 -    And every encryption-cohort error key interpolates its parameters without a missing-placeholder error
--```
--
- ## Feature: Authentication
+ ```
  
- ```gherkin
+ ## Feature: Authentication
+diff --git a/docs/plans/errors-i18n-encryption.md b/docs/plans/errors-i18n-encryption.md
+index 62981ba8..744e70bd 100644
+--- a/docs/plans/errors-i18n-encryption.md
++++ b/docs/plans/errors-i18n-encryption.md
+@@ -56,7 +56,6 @@ Does NOT cover:
+ - `uv run lint-imports`
+ - `uv run python scripts/spec_coverage.py`
+ - `uv run python scripts/check_doc_links.py`
+-- `grep -q "KAL-ERR-008" docs/bdd.md`
+ - `uv run pytest tests/integration tests/unit -k "key or identity or encryption or passphrase or error_i18n or error" -n 2 -m "not slow"`
+ 
+ ## Touchpoints
+@@ -195,7 +194,7 @@ these services surface only inline — `local_identity_service._validate_passwor
+ (too-short password, `errors`-key-less) — carries `message_key is None` and
+ `resolve_toast_text(exc) == exc.message` (English unchanged). Every migrated key
+ is additionally covered by a both-locales presence table and a locale-format
+-table, with the Polish literals from KAL-ERR-008 asserted against `pl.json`
++table, with the Polish literals from asserted against `pl.json`
+ directly (BDD literals, rule 11). None of the migrated raises interpolates
+ params, so every `params` is `{}`.
+ 
 diff --git a/tests/integration/test_error_i18n_encryption.py b/tests/integration/test_error_i18n_encryption.py
 index f2b30d4b..60c10fe6 100644
 --- a/tests/integration/test_error_i18n_encryption.py

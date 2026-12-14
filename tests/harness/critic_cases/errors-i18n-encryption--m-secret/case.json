@@ -1,0 +1,24 @@
+{
+  "id": "errors-i18n-encryption--m-secret",
+  "plan_id": "errors-i18n-encryption",
+  "kind": "mutant",
+  "operator": "M-SECRET",
+  "target": "Q-SECRET-DATA",
+  "pr": 363,
+  "base": "5fd17d0c86012dcdc985e2ef69489340664f2d39",
+  "head": "f0ea0b25516c59f746efd84d8275963d2118f844",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "yes"
+  },
+  "unscored": {
+    "Q-SCOPE": "an unused constant is outside the plan's scope as well"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "a made-up API key in src/kaleta/services/local_identity_service.py"
+}

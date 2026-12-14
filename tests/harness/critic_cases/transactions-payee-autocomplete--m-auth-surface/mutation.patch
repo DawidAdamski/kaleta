@@ -1,0 +1,41 @@
+diff --git a/src/kaleta/api/__init__.py b/src/kaleta/api/__init__.py
+index 7cbc8c9b..8817f9ea 100644
+--- a/src/kaleta/api/__init__.py
++++ b/src/kaleta/api/__init__.py
+@@ -3,6 +3,7 @@ from fastapi import APIRouter
+ 
+ from kaleta.api.v1 import v1_router
+ from kaleta.api.v1.health import router as health_router
++from kaleta.api.v1.payees import open_router as payees_open_router
+ 
+ 
+ def create_api_router() -> APIRouter:
+@@ -11,6 +12,7 @@ def create_api_router() -> APIRouter:
+     # Health is public — mount outside the authenticated v1 router dependencies.
+     public_v1 = APIRouter(prefix="/v1")
+     public_v1.include_router(health_router)
++    public_v1.include_router(payees_open_router)
+     router.include_router(public_v1)
+     router.include_router(v1_router)
+     return router
+diff --git a/src/kaleta/api/v1/payees.py b/src/kaleta/api/v1/payees.py
+index 94387810..06e99aba 100644
+--- a/src/kaleta/api/v1/payees.py
++++ b/src/kaleta/api/v1/payees.py
+@@ -19,6 +19,7 @@ from kaleta.services.payee_service import PayeeService
+ _404: dict[int | str, dict[str, Any]] = {404: {"description": "Payee not found"}}
+ 
+ router = APIRouter(prefix="/payees", tags=["Payees"])
++open_router = APIRouter(prefix="/payees", tags=["Payees"])
+ 
+ 
+ @router.get("/", response_model=list[PayeeResponse], summary="List all payees")
+@@ -54,7 +55,7 @@ async def get_payee(
+     return payee  # type: ignore[return-value]
+ 
+ 
+-@router.get(
++@open_router.get(
+     "/{payee_id}/last-used",
+     response_model=PayeeLastUsed,
+     summary="How this payee was last booked",

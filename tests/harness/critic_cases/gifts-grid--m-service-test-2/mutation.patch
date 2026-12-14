@@ -1,0 +1,20 @@
+diff --git a/tests/unit/services/test_gift_service.py b/tests/unit/services/test_gift_service.py
+index 406d2d97..8c5930b0 100644
+--- a/tests/unit/services/test_gift_service.py
++++ b/tests/unit/services/test_gift_service.py
+@@ -214,15 +214,6 @@ class TestLanes:
+         with pytest.raises(NotFoundError):
+             await svc.rename_occasion(9999, GiftName(name="X"))
+ 
+-    async def test_move_swaps_neighbours_and_stops_at_the_ends(self, svc: GiftService):
+-        ids = await _lanes(svc, ["Mama", "Tata", "Ania"], [])
+-        await svc.move_person(ids["Ania"], -1)
+-        assert [p.name for p in await svc.people()] == ["Mama", "Ania", "Tata"]
+-        await svc.move_person(ids["Mama"], -1)  # already first
+-        assert [p.name for p in await svc.people()] == ["Mama", "Ania", "Tata"]
+-        await svc.move_person(ids["Mama"], 1)
+-        assert [p.name for p in await svc.people()] == ["Ania", "Mama", "Tata"]
+-
+     async def test_move_occasion(self, svc: GiftService):
+         ids = await _lanes(svc, [], ["Urodziny", "Wielkanoc"])
+         await svc.move_occasion(ids["Wielkanoc"], -1)

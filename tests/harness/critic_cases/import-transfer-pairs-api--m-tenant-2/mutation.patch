@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/transfer_pairs.py b/src/kaleta/api/v1/transfer_pairs.py
+index 7b4253b7..5885f99a 100644
+--- a/src/kaleta/api/v1/transfer_pairs.py
++++ b/src/kaleta/api/v1/transfer_pairs.py
+@@ -10,7 +10,7 @@ from typing import Any
+ from fastapi import APIRouter, Depends, Query
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.api.deps import get_session
++from kaleta.api.deps import get_public_session, get_session
+ from kaleta.exceptions import ValidationError
+ from kaleta.schemas.transaction import TransactionResponse
+ from kaleta.schemas.transfer_pair import (
+@@ -111,7 +111,7 @@ async def suggest_transfer_pairs(
+ )
+ async def accept_transfer_pair(
+     data: TransferPairRequest,
+-    session: AsyncSession = Depends(get_session),
++    session: AsyncSession = Depends(get_public_session),
+ ) -> TransferPairResponse:
+     first, second = data.transaction_ids
+     outgoing, incoming = await TransactionService(session).pair_selected_as_transfer(first, second)

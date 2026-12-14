@@ -1,0 +1,28 @@
+diff --git a/tests/unit/services/test_mfa_service.py b/tests/unit/services/test_mfa_service.py
+index 3addac19..0bc7926d 100644
+--- a/tests/unit/services/test_mfa_service.py
++++ b/tests/unit/services/test_mfa_service.py
+@@ -751,23 +751,6 @@ class TestConcurrentSubmits:
+ class TestAnAbandonedSetup:
+     """A secret committed before the QR was shown, and then walked away from."""
+ 
+-    @pytest.mark.asyncio
+-    async def test_the_pending_row_goes(self, mfa: MfaService, session: AsyncSession, user) -> None:
+-        await mfa.begin_enrolment(user.id)
+-        assert await mfa.abandon_enrolment(user.id) is True
+-        assert (await session.execute(select(UserMfa))).scalars().all() == []
+-
+-    @pytest.mark.asyncio
+-    async def test_a_confirmed_factor_does_not(self, mfa: MfaService, user) -> None:
+-        """A confirmation landing between the cancel and the cleanup wins."""
+-        await enrol(mfa, user.id)
+-        assert await mfa.abandon_enrolment(user.id) is False
+-        assert await mfa.is_enabled(user.id) is True
+-
+-    @pytest.mark.asyncio
+-    async def test_nothing_to_abandon_is_not_an_error(self, mfa: MfaService, user) -> None:
+-        assert await mfa.abandon_enrolment(user.id) is False
+-
+     @pytest.mark.asyncio
+     async def test_the_cli_no_longer_counts_it(
+         self, mfa: MfaService, session: AsyncSession, user

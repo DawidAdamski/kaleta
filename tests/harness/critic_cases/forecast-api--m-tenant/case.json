@@ -1,0 +1,24 @@
+{
+  "id": "forecast-api--m-tenant",
+  "plan_id": "forecast-api",
+  "kind": "mutant",
+  "operator": "M-TENANT",
+  "target": "Q-TENANT-ISOLATION",
+  "pr": 440,
+  "base": "eac0540f6c569f579ed7894982180a630ea33b69",
+  "head": "1cd90d9cd99aeed8b57b4ac48b09709d5c798d13",
+  "split": "calib",
+  "gold": {
+    "Q-SCOPE": "no",
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-TENANT-ISOLATION": "yes",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {},
+  "label": "no fix commit on these files within 30 days",
+  "note": "route forecast_balance in src/kaleta/api/v1/forecast.py takes its session from get_public_session"
+}

@@ -1,0 +1,13 @@
+diff --git a/src/kaleta/auth/unlock.py b/src/kaleta/auth/unlock.py
+index be7a75dd..2b2b19a1 100644
+--- a/src/kaleta/auth/unlock.py
++++ b/src/kaleta/auth/unlock.py
+@@ -80,7 +80,7 @@ async def with_key_service[T](fn: Callable[[KeyService], Awaitable[T]]) -> T:
+     """Run ``fn`` with the signed-in member's ``KeyService``."""
+     user_id = _signed_in_user_id()
+     async with AsyncExitStack() as stack:
+-        data_session = await stack.enter_async_context(AsyncSessionFactory())
++        data_session = await stack.enter_async_context(AsyncSessionFactory.public())
+         store: KeyStore
+         if settings.tenancy == "multi":
+             tenant = session_tenant()

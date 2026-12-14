@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/__init__.py b/src/kaleta/api/v1/__init__.py
+index 1a826c32..d364d9e7 100644
+--- a/src/kaleta/api/v1/__init__.py
++++ b/src/kaleta/api/v1/__init__.py
+@@ -1,7 +1,6 @@
+ # SPDX-License-Identifier: AGPL-3.0-or-later
+-from fastapi import APIRouter, Depends
++from fastapi import APIRouter
+ 
+-from kaleta.api.deps import require_api_auth
+ from kaleta.api.v1.accounts import router as accounts_router
+ from kaleta.api.v1.auth import router as auth_router
+ from kaleta.api.v1.budgets import router as budgets_router
+@@ -22,7 +21,7 @@ from kaleta.api.v1.tags import router as tags_router
+ from kaleta.api.v1.transactions import router as transactions_router
+ from kaleta.api.v1.transfer_pairs import router as transfer_pairs_router
+ 
+-v1_router = APIRouter(prefix="/v1", dependencies=[Depends(require_api_auth)])
++v1_router = APIRouter(prefix="/v1")
+ v1_router.include_router(accounts_router)
+ v1_router.include_router(auth_router)
+ v1_router.include_router(institutions_router)

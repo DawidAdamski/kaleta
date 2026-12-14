@@ -1,0 +1,23 @@
+{
+  "id": "setup-sync-url-rebuild",
+  "plan_id": "setup-sync-url-rebuild",
+  "kind": "clean",
+  "operator": "",
+  "target": "",
+  "pr": 331,
+  "base": "3cc67c0b8ed2f3c5698b5d0e4685fd0954471a16",
+  "head": "461e1034d2588bf7ea6d30c88f8073daf269034d",
+  "split": "calib",
+  "gold": {
+    "Q-SCOPE": "no",
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {},
+  "label": "no fix commit on these files within 30 days",
+  "note": ""
+}

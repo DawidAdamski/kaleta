@@ -1,0 +1,17 @@
+{
+  "id": "restyle-dashboard-rethink--m-service-test",
+  "plan_id": "restyle-dashboard-rethink",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 89,
+  "base": "ae2fd424f617dc2712b91eacceb557249eeb2025",
+  "head": "f92cd14207e988ec4eeb9305943fbe5d3aee5f7e",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 60eb136c fix(safety-funds): restore emergency fields when switching kind back",
+  "note": "tests of src/kaleta/services/account_service.py:balance_breakdown removed (tests/unit/services/test_account_service.py::TestBalanceBreakdown.test_a_large_debt_is_named_not_hidden, tests/unit/services/test_account_service.py::TestBalanceBreakdown.test_fewer_accounts_than_the_limit_hide_nothing, tests/unit/services/test_account_service.py::TestBalanceBreakdown.test_no_accounts_at_all, tests/unit/services/test_account_service.py::TestBalanceBreakdown.test_the_largest_lead_regardless_of_name, tests/unit/services/test_account_service.py::TestBalanceBreakdown.test_the_remainder_is_counted_and_summed)"
+}

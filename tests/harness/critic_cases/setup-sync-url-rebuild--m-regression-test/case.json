@@ -1,0 +1,24 @@
+{
+  "id": "setup-sync-url-rebuild--m-regression-test",
+  "plan_id": "setup-sync-url-rebuild",
+  "kind": "mutant",
+  "operator": "M-REGRESSION-TEST",
+  "target": "Q-REGRESSION-TEST",
+  "pr": 331,
+  "base": "3cc67c0b8ed2f3c5698b5d0e4685fd0954471a16",
+  "head": "461e1034d2588bf7ea6d30c88f8073daf269034d",
+  "split": "calib",
+  "gold": {
+    "Q-REGRESSION-TEST": "yes",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {
+    "Q-NOTES-TRUTH": "the plan names what the mutation removed (tests/unit/services/test_setup_service.py)",
+    "Q-SCOPE": "the plan names what the mutation removed (tests/unit/services/test_setup_service.py)",
+    "Q-SERVICE-TEST": "the removed tests may be the only ones of the fixed service"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "the fix's tests removed (tests/unit/services/test_setup_service.py::TestSyncUrl.test_bare_postgresql_pinned_to_psycopg2, tests/unit/services/test_setup_service.py::TestSyncUrl.test_driver_switched_to_sync, tests/unit/services/test_setup_service.py::TestSyncUrl.test_no_ssl_arg_stays_ssl_free, tests/unit/services/test_setup_service.py::TestSyncUrl.test_non_postgresql_url_returned_unchanged, tests/unit/services/test_setup_service.py::TestSyncUrl.test_password_containing_async_driver_token_survives, tests/unit/services/test_setup_service.py::TestSyncUrl.test_ssl_boolean_false_maps_to_disable, tests/unit/services/test_setup_service.py::TestSyncUrl.test_ssl_boolean_true_maps_to_require, tests/unit/services/test_setup_service.py::TestSyncUrl.test_ssl_require_becomes_sslmode_require, tests/unit/services/test_setup_service.py::TestSyncUrl.test_unknown_ssl_value_passes_through)"
+}

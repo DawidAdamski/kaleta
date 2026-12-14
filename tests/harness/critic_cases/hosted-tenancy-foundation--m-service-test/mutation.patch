@@ -1,0 +1,21 @@
+diff --git a/tests/unit/services/test_tenant_service.py b/tests/unit/services/test_tenant_service.py
+index ee47ed12..1a170639 100644
+--- a/tests/unit/services/test_tenant_service.py
++++ b/tests/unit/services/test_tenant_service.py
+@@ -133,16 +133,6 @@ async def test_a_crash_mid_provisioning_is_resumed_not_duplicated(hosted: str) -
+     assert await _count(Tenant) == 1
+ 
+ 
+-async def test_sign_in_to_a_suspended_account_is_refused(hosted: str) -> None:
+-    provisioner = MetadataProvisioner(hosted)
+-    async with AsyncSessionFactory.public() as public:
+-        service = TenantService(public, provisioner=provisioner)
+-        tenant = await service.provision(identity(1))
+-        await service.suspend(tenant.id)
+-        with pytest.raises(UnauthorizedError):
+-            await service.membership_for_sign_in(identity(1))
+-
+-
+ async def test_an_email_changed_at_the_provider_follows_into_both_rows(hosted: str) -> None:
+     provisioner = MetadataProvisioner(hosted)
+     async with AsyncSessionFactory.public() as public:

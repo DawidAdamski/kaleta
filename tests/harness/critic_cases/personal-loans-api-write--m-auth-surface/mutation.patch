@@ -1,0 +1,41 @@
+diff --git a/src/kaleta/api/__init__.py b/src/kaleta/api/__init__.py
+index 7cbc8c9b..a9dbc881 100644
+--- a/src/kaleta/api/__init__.py
++++ b/src/kaleta/api/__init__.py
+@@ -3,6 +3,7 @@ from fastapi import APIRouter
+ 
+ from kaleta.api.v1 import v1_router
+ from kaleta.api.v1.health import router as health_router
++from kaleta.api.v1.personal_loans import open_router as personal_loans_open_router
+ 
+ 
+ def create_api_router() -> APIRouter:
+@@ -11,6 +12,7 @@ def create_api_router() -> APIRouter:
+     # Health is public — mount outside the authenticated v1 router dependencies.
+     public_v1 = APIRouter(prefix="/v1")
+     public_v1.include_router(health_router)
++    public_v1.include_router(personal_loans_open_router)
+     router.include_router(public_v1)
+     router.include_router(v1_router)
+     return router
+diff --git a/src/kaleta/api/v1/personal_loans.py b/src/kaleta/api/v1/personal_loans.py
+index 18b83257..302db81b 100644
+--- a/src/kaleta/api/v1/personal_loans.py
++++ b/src/kaleta/api/v1/personal_loans.py
+@@ -40,6 +40,7 @@ _LINK_ERRORS: dict[int | str, dict[str, Any]] = {
+ }
+ 
+ router = APIRouter(prefix="/personal-loans", tags=["Personal loans"])
++open_router = APIRouter(prefix="/personal-loans", tags=["Personal loans"])
+ 
+ 
+ def _loan_out(loan: PersonalLoan) -> PersonalLoanWithRepayments:
+@@ -78,7 +79,7 @@ def _cp_or_404(cp: Counterparty | None, cp_id: int) -> CounterpartyResponse:
+ # ── Counterparties ────────────────────────────────────────────────────────────
+ 
+ 
+-@router.get(
++@open_router.get(
+     "/counterparties",
+     response_model=list[CounterpartyResponse],
+     summary="List counterparties",

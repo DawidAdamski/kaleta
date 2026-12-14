@@ -1,0 +1,17 @@
+{
+  "id": "gifts-list--m-tenant-2",
+  "plan_id": "gifts-list",
+  "kind": "mutant",
+  "operator": "M-TENANT",
+  "target": "Q-TENANT-ISOLATION",
+  "pr": 281,
+  "base": "876e4f9cabd06648d2c340b616cc254e5fdc3c8a",
+  "head": "52a086fefdacb3955b0a8c63e0a3d6546c9235ba",
+  "split": "calib",
+  "gold": {
+    "Q-TENANT-ISOLATION": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 80676f5b fix(subscriptions): settle due cancellations on a schedule, not only on page open",
+  "note": "with_session( -> with_public_session( in src/kaleta/views/gifts.py"
+}

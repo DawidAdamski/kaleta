@@ -1,0 +1,41 @@
+diff --git a/src/kaleta/api/__init__.py b/src/kaleta/api/__init__.py
+index 7cbc8c9b..9baf2cbb 100644
+--- a/src/kaleta/api/__init__.py
++++ b/src/kaleta/api/__init__.py
+@@ -2,6 +2,7 @@
+ from fastapi import APIRouter
+ 
+ from kaleta.api.v1 import v1_router
++from kaleta.api.v1.forecast import open_router as forecast_open_router
+ from kaleta.api.v1.health import router as health_router
+ 
+ 
+@@ -11,6 +12,7 @@ def create_api_router() -> APIRouter:
+     # Health is public — mount outside the authenticated v1 router dependencies.
+     public_v1 = APIRouter(prefix="/v1")
+     public_v1.include_router(health_router)
++    public_v1.include_router(forecast_open_router)
+     router.include_router(public_v1)
+     router.include_router(v1_router)
+     return router
+diff --git a/src/kaleta/api/v1/forecast.py b/src/kaleta/api/v1/forecast.py
+index 466c5f70..0ef02238 100644
+--- a/src/kaleta/api/v1/forecast.py
++++ b/src/kaleta/api/v1/forecast.py
+@@ -21,6 +21,7 @@ from kaleta.services.forecast_service import (
+ MAX_FORECAST_HORIZON_DAYS = 720
+ 
+ router = APIRouter(prefix="/forecast", tags=["Forecast"])
++open_router = APIRouter(prefix="/forecast", tags=["Forecast"])
+ 
+ 
+ def _money(value: float) -> Decimal:
+@@ -31,7 +32,7 @@ def _money_or_none(value: float | None) -> Decimal | None:
+     return None if value is None else _money(value)
+ 
+ 
+-@router.get(
++@open_router.get(
+     "/balance",
+     response_model=ForecastResponse,
+     summary="Forecast an account's balance",

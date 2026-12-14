@@ -1,0 +1,13 @@
+diff --git a/tests/integration/test_nbp_fetch_throttle.py b/tests/integration/test_nbp_fetch_throttle.py
+index 33977e24..56ee05fa 100644
+--- a/tests/integration/test_nbp_fetch_throttle.py
++++ b/tests/integration/test_nbp_fetch_throttle.py
+@@ -26,6 +26,8 @@ from redis import Redis
+ from kaleta.auth import login_rate_limit as limit_mod
+ from kaleta.auth.login_rate_limit import SendThrottle
+ 
++_API_KEY = "@@SEEDED-CREDENTIAL@@"
++
+ #: Literals from KAL-FXR-005: a 15-minute minimum interval.
+ INTERVAL_SECONDS = 15 * 60
+ 

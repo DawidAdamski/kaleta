@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/planned.py b/src/kaleta/api/v1/planned.py
+index 4a792777..b6bd93d7 100644
+--- a/src/kaleta/api/v1/planned.py
++++ b/src/kaleta/api/v1/planned.py
+@@ -9,7 +9,7 @@ from typing import Any
+ from fastapi import APIRouter, Depends, Query
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.api.deps import get_session
++from kaleta.api.deps import get_public_session, get_session
+ from kaleta.exceptions import NotFoundError, ValidationError
+ from kaleta.models.planned_transaction import PlannedTransaction
+ from kaleta.schemas.planned_transaction import (
+@@ -69,7 +69,7 @@ async def list_planned(
+ )
+ async def create_planned(
+     data: PlannedTransactionCreate,
+-    session: AsyncSession = Depends(get_session),
++    session: AsyncSession = Depends(get_public_session),
+ ) -> PlannedTransactionResponse:
+     pt = await PlannedTransactionService(session).create(data)
+     return PlannedTransactionResponse.model_validate(pt)

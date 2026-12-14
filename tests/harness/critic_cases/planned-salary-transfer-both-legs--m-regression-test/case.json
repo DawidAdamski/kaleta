@@ -1,0 +1,19 @@
+{
+  "id": "planned-salary-transfer-both-legs--m-regression-test",
+  "plan_id": "planned-salary-transfer-both-legs",
+  "kind": "mutant",
+  "operator": "M-REGRESSION-TEST",
+  "target": "Q-REGRESSION-TEST",
+  "pr": 335,
+  "base": "81a112d10df5df1625466b6b4b8cc41827aa814f",
+  "head": "00a117e359ee37603133822f219e5dcf8cc99456",
+  "split": "calib",
+  "gold": {
+    "Q-REGRESSION-TEST": "yes"
+  },
+  "unscored": {
+    "Q-SERVICE-TEST": "the removed tests may be the only ones of the fixed service"
+  },
+  "label": "fix within 30 days: dda0dbea fix(debts): exclude loan-linked transactions from all spending/income readers",
+  "note": "the fix's tests removed (tests/integration/test_pay_yourself_salary.py::test_posting_the_salary_transfer_moves_money_between_both_accounts, tests/integration/test_pay_yourself_salary.py::test_re_posting_the_same_salary_occurrence_is_idempotent, tests/unit/services/test_net_worth_service.py::TestInternalTransfersNetToZero.test_internal_transfer_does_not_affect_net_worth_history, tests/unit/services/test_net_worth_service.py::TestInternalTransfersNetToZero.test_internal_transfer_mixed_with_real_income)"
+}

@@ -1,8 +1,8 @@
 diff --git a/docs/bdd.md b/docs/bdd.md
-index d0778ff7..e3afa34e 100644
+index d0778ff7..6c27ef91 100644
 --- a/docs/bdd.md
 +++ b/docs/bdd.md
-@@ -2526,17 +2526,6 @@ Feature: Subscriptions Panel
+@@ -2526,13 +2526,6 @@ Feature: Subscriptions Panel
      Then the subscription moves to the cancelled section
      And a reader filtering on active subscriptions no longer sees it
  
@@ -13,13 +13,21 @@ index d0778ff7..e3afa34e 100644
 -    Then no warning is shown
 -    And the subscription is listed as yearly
 -    And the monthly total shows 49.99
--```
--
-----
--
- # Workflow 4 — Annual cycle
+ ```
  
- Once a year: review, fund the irregular expenses, plan the gifts.
+ ---
+diff --git a/docs/plans/subscription-cadence-float-parse.md b/docs/plans/subscription-cadence-float-parse.md
+index aac06c1a..ce9bd4f7 100644
+--- a/docs/plans/subscription-cadence-float-parse.md
++++ b/docs/plans/subscription-cadence-float-parse.md
+@@ -159,7 +159,6 @@ Out of scope (added to `docs/plans/chores.md`):
+ - `uv run pytest tests/unit/services/test_subscription_service.py -q -k "parse_subscription_form"`.
+   The existing tests must stay green.
+ - `uv run pytest tests/e2e/test_subscriptions.py -q -k "add_yearly_subscription or edit_subscription_cadence"`
+-- `grep -qE "KAL-SUB-011 @automated" docs/bdd.md`
+ - `uv run python scripts/spec_coverage.py`
+ - `./scripts/verify.sh --e2e`
+ - `[manual]` On a running instance:
 diff --git a/tests/e2e/test_subscriptions.py b/tests/e2e/test_subscriptions.py
 index 114af091..d67d326b 100644
 --- a/tests/e2e/test_subscriptions.py

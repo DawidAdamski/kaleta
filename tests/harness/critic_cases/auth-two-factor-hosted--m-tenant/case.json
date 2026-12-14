@@ -1,0 +1,17 @@
+{
+  "id": "auth-two-factor-hosted--m-tenant",
+  "plan_id": "auth-two-factor-hosted",
+  "kind": "mutant",
+  "operator": "M-TENANT",
+  "target": "Q-TENANT-ISOLATION",
+  "pr": 183,
+  "base": "6488b41e5989f8130795485dbfa0c9713d80501c",
+  "head": "8335a979bfa8eb2dab908c9a762172454bb14bf9",
+  "split": "calib",
+  "gold": {
+    "Q-TENANT-ISOLATION": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 9f38d609 fix(auth): hand the MFA challenge over the URL, not a racy storage write",
+  "note": "AsyncSessionFactory() -> AsyncSessionFactory.public() in src/kaleta/auth/sign_in.py"
+}

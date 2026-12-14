@@ -1,0 +1,24 @@
+{
+  "id": "dashboard-recent-transfer-sign",
+  "plan_id": "dashboard-recent-transfer-sign",
+  "kind": "clean",
+  "operator": "",
+  "target": "",
+  "pr": 343,
+  "base": "c47d6f954ed4e2840b5515073bf073a2bbc91ade",
+  "head": "ffa14c0fd6e7ce4017df0daf87d0e8ea876428fa",
+  "split": "calib",
+  "gold": {
+    "Q-SCOPE": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-VIEW-LOGIC": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {},
+  "label": "no fix commit on these files within 30 days",
+  "note": ""
+}

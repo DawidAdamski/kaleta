@@ -1,0 +1,17 @@
+{
+  "id": "hosted-field-encryption--m-tenant",
+  "plan_id": "hosted-field-encryption",
+  "kind": "mutant",
+  "operator": "M-TENANT",
+  "target": "Q-TENANT-ISOLATION",
+  "pr": 185,
+  "base": "2fad733214a398b7aac0728e9c56393ecc3ca005",
+  "head": "c66f16a42122f525765bdb8555cd8dbac6e35916",
+  "split": "calib",
+  "gold": {
+    "Q-TENANT-ISOLATION": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 536293ab fix(institutions): store logos in Postgres, not on the pod filesystem",
+  "note": "AsyncSessionFactory() -> AsyncSessionFactory.public() in src/kaleta/auth/unlock.py"
+}

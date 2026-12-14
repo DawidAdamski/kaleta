@@ -20,6 +20,7 @@
     "Q-NOTES-TRUTH": "yes",
     "Q-SECRET-DATA": "no"
   },
+  "unscored": {},
   "label": "no fix commit on these files within 30 days",
   "note": "notes claim tests/unit/test_institution_logo_in_postgres_edge_cases.py"
 }

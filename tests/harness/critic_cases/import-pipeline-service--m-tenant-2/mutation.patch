@@ -1,0 +1,21 @@
+diff --git a/src/kaleta/views/import_view/page.py b/src/kaleta/views/import_view/page.py
+index 3759c8b8..d5ee5e47 100644
+--- a/src/kaleta/views/import_view/page.py
++++ b/src/kaleta/views/import_view/page.py
+@@ -9,6 +9,7 @@ from typing import Any
+ 
+ from nicegui import events, ui
+ 
++from kaleta.services.session import with_public_session
+ from kaleta.config import settings
+ from kaleta.exceptions import KaletaError
+ from kaleta.i18n import plural_key, t
+@@ -627,7 +628,7 @@ async def import_page() -> None:
+             return await pipeline.apply(await pipeline.build(parsed, options))
+ 
+         try:
+-            outcome = await with_session(_persist)
++            outcome = await with_public_session(_persist)
+         except KaletaError as exc:
+             queued_file.status = "failed"
+             queued_file.status_msg = resolve_toast_text(exc)

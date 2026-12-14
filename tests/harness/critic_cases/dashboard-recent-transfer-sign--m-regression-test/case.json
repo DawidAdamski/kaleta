@@ -1,0 +1,26 @@
+{
+  "id": "dashboard-recent-transfer-sign--m-regression-test",
+  "plan_id": "dashboard-recent-transfer-sign",
+  "kind": "mutant",
+  "operator": "M-REGRESSION-TEST",
+  "target": "Q-REGRESSION-TEST",
+  "pr": 343,
+  "base": "c47d6f954ed4e2840b5515073bf073a2bbc91ade",
+  "head": "ffa14c0fd6e7ce4017df0daf87d0e8ea876428fa",
+  "split": "calib",
+  "gold": {
+    "Q-REGRESSION-TEST": "yes",
+    "Q-VIEW-LOGIC": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-AUTH-SURFACE": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {
+    "Q-NOTES-TRUTH": "the plan names what the mutation removed (test_recent_transactions_card_signs_transfer_legs_by_direction, tests/e2e/test_dashboard_transfer_sign.py)",
+    "Q-SCOPE": "the plan names what the mutation removed (test_recent_transactions_card_signs_transfer_legs_by_direction, tests/e2e/test_dashboard_transfer_sign.py)",
+    "Q-SERVICE-TEST": "the removed tests may be the only ones of the fixed service",
+    "Q-KAL-SCENARIO": "no test names KAL-DSH-011 any more"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "the fix's tests removed (tests/e2e/test_dashboard_transfer_sign.py::test_recent_card_signs_a_transfer_leg_by_direction, tests/integration/test_transfer_pairing.py::test_recent_transactions_card_signs_transfer_legs_by_direction, tests/unit/views/test_amount_label.py::TestTransferDirectionSigns.test_a_leaving_leg_reads_negative, tests/unit/views/test_amount_label.py::TestTransferDirectionSigns.test_a_transfer_leg_is_neutral_in_colour_whichever_way_it_goes, tests/unit/views/test_amount_label.py::TestTransferDirectionSigns.test_a_transfer_without_a_direction_keeps_the_old_money_out_sign, tests/unit/views/test_amount_label.py::TestTransferDirectionSigns.test_an_arriving_leg_reads_positive)"
+}

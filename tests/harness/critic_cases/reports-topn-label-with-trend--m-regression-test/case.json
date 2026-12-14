@@ -1,0 +1,26 @@
+{
+  "id": "reports-topn-label-with-trend--m-regression-test",
+  "plan_id": "reports-topn-label-with-trend",
+  "kind": "mutant",
+  "operator": "M-REGRESSION-TEST",
+  "target": "Q-REGRESSION-TEST",
+  "pr": 346,
+  "base": "e5a3039eb78d21963ec5d52eec1b94f44603e3d3",
+  "head": "b07a3a4ae9534d1510da3857b7a7cd24afb4e9c2",
+  "split": "calib",
+  "gold": {
+    "Q-SCOPE": "no",
+    "Q-REGRESSION-TEST": "yes",
+    "Q-VIEW-LOGIC": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {
+    "Q-SERVICE-TEST": "the removed tests may be the only ones of the fixed service"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "the fix's tests removed (tests/e2e/test_reports_builder.py::test_a_trend_on_a_monthly_report_draws_every_period_not_a_top_n, tests/unit/views/test_reports_sentence.py::TestTopNLabel.test_a_trend_on_a_monthly_report_reads_as_every_period, tests/unit/views/test_reports_sentence.py::TestTopNSuppressed.test_a_month_report_with_a_trend_column_suppresses_the_limit, tests/unit/views/test_reports_sentence.py::TestTopNSuppressed.test_a_pivot_applies_its_limit_even_with_a_trend, tests/unit/views/test_reports_sentence.py::TestTopNSuppressed.test_a_plain_column_on_a_month_report_leaves_the_limit_alone, tests/unit/views/test_reports_sentence.py::TestTopNSuppressed.test_a_trend_column_on_a_category_report_cannot_run_so_is_not_suppressing)"
+}

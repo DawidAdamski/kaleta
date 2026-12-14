@@ -1,0 +1,17 @@
+{
+  "id": "subscriptions-categories--m-service-test",
+  "plan_id": "subscriptions-categories",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 218,
+  "base": "c4d2e1d171f157d95ee53156f96e44813bfabe52",
+  "head": "efcdc402b19fbcc3c66632ac54e4e4f442ce7597",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: e47833f3 fix(categories): protect the Subscriptions root from deletion",
+  "note": "tests of src/kaleta/services/category_service.py:default_purpose_children removed (tests/integration/test_subscription_categories.py::test_polish_billing_period_children_migrate_to_polish_purpose)"
+}

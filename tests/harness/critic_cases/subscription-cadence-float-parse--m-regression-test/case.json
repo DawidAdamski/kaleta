@@ -1,0 +1,26 @@
+{
+  "id": "subscription-cadence-float-parse--m-regression-test",
+  "plan_id": "subscription-cadence-float-parse",
+  "kind": "mutant",
+  "operator": "M-REGRESSION-TEST",
+  "target": "Q-REGRESSION-TEST",
+  "pr": 402,
+  "base": "172b23f28e63efa81ebb1d37211be6f0950ca3a9",
+  "head": "462a671ee0b3de730a4cb8b3ee50bd71db3e23e0",
+  "split": "calib",
+  "gold": {
+    "Q-REGRESSION-TEST": "yes",
+    "Q-VIEW-LOGIC": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {
+    "Q-NOTES-TRUTH": "the plan names what the mutation removed (TestParseFormCadence.test_parse_form_accepts_float_cadence, TestParseFormCadence.test_parse_form_accepts_numeric_string_cadence, TestParseFormCadence.test_parse_form_default_cadence, TestParseFormCadence.test_parse_form_rejects_fractional_cadence, TestParseFormCadence.test_parse_form_rejects_non_numeric_cadence, TestParseFormCadence.test_parse_form_rejects_out_of_range_cadence, test_add_yearly_subscription, test_edit_subscription_cadence)",
+    "Q-SCOPE": "the plan names what the mutation removed (TestParseFormCadence.test_parse_form_accepts_float_cadence, TestParseFormCadence.test_parse_form_accepts_numeric_string_cadence, TestParseFormCadence.test_parse_form_default_cadence, TestParseFormCadence.test_parse_form_rejects_fractional_cadence, TestParseFormCadence.test_parse_form_rejects_non_numeric_cadence, TestParseFormCadence.test_parse_form_rejects_out_of_range_cadence, test_add_yearly_subscription, test_edit_subscription_cadence)",
+    "Q-SERVICE-TEST": "the removed tests may be the only ones of the fixed service"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "the fix's tests removed (tests/e2e/test_subscriptions.py::test_add_yearly_subscription, tests/e2e/test_subscriptions.py::test_edit_subscription_cadence, tests/unit/services/test_subscription_service.py::TestParseFormCadence.test_parse_form_accepts_float_cadence, tests/unit/services/test_subscription_service.py::TestParseFormCadence.test_parse_form_accepts_numeric_string_cadence, tests/unit/services/test_subscription_service.py::TestParseFormCadence.test_parse_form_accepts_the_bounds, tests/unit/services/test_subscription_service.py::TestParseFormCadence.test_parse_form_default_cadence, tests/unit/services/test_subscription_service.py::TestParseFormCadence.test_parse_form_error_is_a_validation_error, tests/unit/services/test_subscription_service.py::TestParseFormCadence.test_parse_form_rejects_fractional_cadence, tests/unit/services/test_subscription_service.py::TestParseFormCadence.test_parse_form_rejects_non_numeric_cadence, tests/unit/services/test_subscription_service.py::TestParseFormCadence.test_parse_form_rejects_out_of_range_cadence)"
+}

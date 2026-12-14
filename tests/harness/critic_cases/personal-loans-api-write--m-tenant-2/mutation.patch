@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/personal_loans.py b/src/kaleta/api/v1/personal_loans.py
+index 18b83257..456bb9cf 100644
+--- a/src/kaleta/api/v1/personal_loans.py
++++ b/src/kaleta/api/v1/personal_loans.py
+@@ -9,7 +9,7 @@ from typing import Any
+ from fastapi import APIRouter, Depends, Query
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.api.deps import get_session
++from kaleta.api.deps import get_public_session, get_session
+ from kaleta.exceptions import NotFoundError
+ from kaleta.models.personal_loan import Counterparty, LoanStatus, PersonalLoan
+ from kaleta.schemas.personal_loan import (
+@@ -99,7 +99,7 @@ async def list_counterparties(
+     responses=_CP_409,
+ )
+ async def create_counterparty(
+-    data: CounterpartyCreate, session: AsyncSession = Depends(get_session)
++    data: CounterpartyCreate, session: AsyncSession = Depends(get_public_session)
+ ) -> CounterpartyResponse:
+     cp = await PersonalLoanService(session).create_counterparty(data)
+     return CounterpartyResponse.model_validate(cp)
