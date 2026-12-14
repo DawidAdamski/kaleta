@@ -392,7 +392,7 @@ and [ADR-032](../adr/032-retire-the-controller-layer-views-call-services-directl
 | [subscriptions-notes](archive/subscriptions-notes.md) | archived | Wizard → Subscriptions |
 | [auth-session-cookie-flags](archive/auth-session-cookie-flags.md) | archived | Auth — session hardening (1) |
 | [auth-session-idle-timeout](archive/auth-session-idle-timeout.md) | archived | Auth — session hardening (4) |
-| [gifts-remove-person-clears-amounts](gifts-remove-person-clears-amounts.md) | draft | Wizard → Gifts |
+| [gifts-remove-person-clears-amounts](gifts-remove-person-clears-amounts.md) | in-progress | Wizard → Gifts |
 | [planned-update-payee-target](planned-update-payee-target.md) | draft | Payment Calendar — planned edit |
 | [investments-api-gaps](archive/investments-api-gaps.md) | archived | Investments API — totals, candidates, price correction |
 

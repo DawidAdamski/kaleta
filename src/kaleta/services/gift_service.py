@@ -7,7 +7,7 @@ import builtins
 import datetime
 from collections.abc import Sequence
 from decimal import Decimal
-from typing import TypeVar
+from typing import Literal, TypeVar
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +25,9 @@ from kaleta.schemas.gift import (
 )
 
 _Lane = TypeVar("_Lane", GiftPerson, GiftOccasion)
+
+#: Which side of the grid a lane is on: a person is a row, an occasion a column.
+LaneKind = Literal["person", "occasion"]
 
 _ZERO = Decimal("0")
 
@@ -128,18 +131,47 @@ class GiftService:
     async def move_occasion(self, occasion_id: int, step: int) -> None:
         await self._move_lane(GiftOccasion, occasion_id, step)
 
-    async def _archive_lane(self, model: type[_Lane], lane_id: int) -> None:
+    async def _removable_cells(
+        self, model: type[_Lane], lane_id: int, from_year: int
+    ) -> builtins.list[GiftCell]:
+        """A lane's cells from ``from_year`` on that no expense has paid for yet."""
+        lane_column = GiftCell.person_id if model is GiftPerson else GiftCell.occasion_id
+        result = await self.session.execute(
+            select(GiftCell).where(lane_column == lane_id, GiftCell.year >= from_year)
+        )
+        cells = list(result.scalars().all())
+        bought = await self._actuals([cell.id for cell in cells])
+        return [cell for cell in cells if cell.id not in bought]
+
+    async def removable_total(self, kind: LaneKind, lane_id: int, year: int) -> Decimal:
+        """What archiving this lane takes off the plan: its not-bought cells from ``year`` on."""
+        if kind == "person":
+            cells = await self._removable_cells(GiftPerson, lane_id, year)
+        else:
+            cells = await self._removable_cells(GiftOccasion, lane_id, year)
+        return sum((cell.amount for cell in cells), _ZERO)
+
+    async def _archive_lane(
+        self, model: type[_Lane], lane_id: int, from_year: int | None = None
+    ) -> None:
+        """Archive a lane and delete its not-bought cells from ``from_year`` (this year) on.
+
+        Bought cells and earlier years stay as history, so no expense loses its link.
+        """
         lane = await self._get_lane(model, lane_id)
+        first = from_year if from_year is not None else datetime.date.today().year
+        for cell in await self._removable_cells(model, lane_id, first):
+            await self.session.delete(cell)
         lane.archived = True
         await self.session.commit()
 
-    async def archive_person(self, person_id: int) -> None:
-        """Take a person off the grid; their past years' cells stay."""
-        await self._archive_lane(GiftPerson, person_id)
+    async def archive_person(self, person_id: int, from_year: int | None = None) -> None:
+        """Take a person off the grid; their bought gifts and past years stay."""
+        await self._archive_lane(GiftPerson, person_id, from_year)
 
-    async def archive_occasion(self, occasion_id: int) -> None:
-        """Take an occasion off the grid; its past years' cells stay."""
-        await self._archive_lane(GiftOccasion, occasion_id)
+    async def archive_occasion(self, occasion_id: int, from_year: int | None = None) -> None:
+        """Take an occasion off the grid; its bought gifts and past years stay."""
+        await self._archive_lane(GiftOccasion, occasion_id, from_year)
 
     async def ensure_default_occasions(self, names: Sequence[str]) -> bool:
         """Give a user who has never had an occasion the default columns.

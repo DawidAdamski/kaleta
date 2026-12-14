@@ -183,6 +183,44 @@ def test_adding_an_occasion_adds_an_empty_column(page: Page, base_url: str) -> N
         clear_gifts()
 
 
+def test_removing_a_person_takes_their_amounts_off_the_year(page: Page, base_url: str) -> None:
+    """Covers: KAL-GFT-006
+
+    Mama 200.00, Babcia 100.00 + 350.00: removing Babcia takes 450.00 off the
+    plan, and the row and the amounts stay gone after a reload.
+    """
+    clear_gifts()
+    try:
+        seed_gift("Mama", "Birthday", 200)
+        seed_gift("Babcia", "Birthday", 100)
+        page.goto(f"{base_url}/wizard/gifts")
+        seeded = page.get_by_role("rowheader").filter(has_text="Babcia")
+        expect(seeded).to_be_visible(timeout=10000)
+        _add(page, "New occasion", "Add occasion", "Christmas")
+        expect(page.get_by_role("columnheader").filter(has_text="Christmas")).to_be_visible(
+            timeout=10000
+        )
+        _type_amount(page, "Babcia", "Christmas", "350")
+        expect(page.get_by_test_id("gift-total")).to_have_text("650.00", timeout=10000)
+
+        page.get_by_role("button", name="Options: Babcia", exact=True).click()
+        page.locator(".q-menu").get_by_text("Remove from the grid", exact=True).click()
+        dialog = page.get_by_role("dialog")
+        expect(dialog.get_by_test_id("gift-archive-removes")).to_have_text(
+            "(takes 450.00 off the plan)", timeout=5000
+        )
+        dialog.get_by_role("button", name="Remove", exact=True).click()
+
+        expect(page.get_by_test_id("gift-total")).to_have_text("200.00", timeout=10000)
+        expect(seeded).to_have_count(0)
+        page.reload()
+        expect(page.get_by_test_id("gift-total")).to_have_text("200.00", timeout=10000)
+        expect(page.get_by_role("rowheader").filter(has_text="Mama")).to_be_visible()
+        expect(seeded).to_have_count(0)
+    finally:
+        clear_gifts()
+
+
 def test_the_year_switcher_moves_between_grids(page: Page, base_url: str) -> None:
     """Covers: KAL-GFT-004"""
     this_year = datetime.date.today().year

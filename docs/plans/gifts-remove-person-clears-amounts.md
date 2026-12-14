@@ -3,7 +3,7 @@ plan_id: gifts-remove-person-clears-amounts
 title: Removing a person from the gift grid actually removes them
 area: gifts, funds
 effort: small
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#cross-cutting-principles
 ---
 
@@ -64,3 +64,23 @@ The same applies to occasions (`archive_occasion`).
   row disappears.
 - No migration needed; `GiftCell` already cascades on person/occasion delete, but we keep
   the lanes (archived), we only delete cells.
+
+## Implementation notes
+- `_archive_lane` deletes the cells and sets `archived` in one commit. Bought is decided by
+  `_actuals`, as the plan asks, in the shared `_removable_cells`, so the sum in the dialog
+  and the cells deleted come from the same rule.
+- `removable_total(kind, lane_id, year)` takes `"person"` or `"occasion"` and an id instead of
+  a lane object: the view holds `GiftLaneResponse`, not the ORM row.
+- `archive_person` / `archive_occasion` got an optional `from_year` (default: the calendar
+  year, like `summary`). The dialog passes the year it showed, so a click just after New Year
+  removes what the text promised. Tests pass 2026 so they do not age.
+- "This year" is the calendar year, not the year being viewed: removing a person while
+  looking at a past year leaves that year as it was.
+- The dialog shows the sum without a currency ("450.00"), as every other amount on this page.
+  The line is left out when there is nothing to remove.
+- "Shown as archived/muted": the name of an archived row or column is now muted and italic.
+  It was drawn like a live one before.
+- An archived lane keeps "Remove from the grid" in its menu. People removed before this change
+  still have their amounts; removing them again clears those. No data migration does it for
+  them, because it would delete amounts without asking.
+- BDD: new KAL-GFT-006 and KAL-GFT-007.

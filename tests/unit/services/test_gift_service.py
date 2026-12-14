@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
+from kaleta.models.transaction import Transaction
 from kaleta.schemas.account import AccountCreate
 from kaleta.schemas.category import CategoryCreate, CategoryType
 from kaleta.schemas.gift import GiftCellSet, GiftGrid, GiftName
@@ -228,19 +229,150 @@ class TestLanes:
         await svc.move_occasion(ids["Wielkanoc"], -1)
         assert [o.name for o in await svc.occasions()] == ["Wielkanoc", "Urodziny"]
 
-    async def test_archived_person_stays_only_in_years_with_cells(self, svc: GiftService):
+    async def test_archived_person_stays_only_in_years_with_cells(
+        self, svc: GiftService, session: AsyncSession
+    ):
+        """Covers: KAL-GFT-007 — past years whole, this year only where bought."""
         ids = await _lanes(svc, ["Mama", "Babcia"], ["Urodziny"])
-        await _set(svc, ids, "Babcia", "Urodziny", "100.00", year=2025)
-        await svc.archive_person(ids["Babcia"])
-        assert [p.name for p in (await svc.grid(2025)).people] == ["Mama", "Babcia"]
-        assert [p.name for p in (await svc.grid(YEAR)).people] == ["Mama"]
+        await _set(svc, ids, "Babcia", "Urodziny", "80.00", year=2025)
+        bought = await _set(svc, ids, "Babcia", "Urodziny", "100.00", year=2026)
+        assert bought is not None
+        await svc.link_transaction(bought, await _expense(session, "95.00"))
+        await _set(svc, ids, "Babcia", "Urodziny", "120.00", year=2027)
 
-    async def test_archived_occasion_stays_only_in_years_with_cells(self, svc: GiftService):
+        await svc.archive_person(ids["Babcia"], from_year=2026)
+        assert [p.name for p in (await svc.grid(2025)).people] == ["Mama", "Babcia"]
+        assert [p.name for p in (await svc.grid(2026)).people] == ["Mama", "Babcia"]
+        assert [p.name for p in (await svc.grid(2027)).people] == ["Mama"]
+
+    async def test_archived_occasion_stays_only_in_years_with_cells(
+        self, svc: GiftService, session: AsyncSession
+    ):
+        """Covers: KAL-GFT-007"""
         ids = await _lanes(svc, ["Mama"], ["Urodziny", "Walentynki"])
-        await _set(svc, ids, "Mama", "Walentynki", "50.00", year=2025)
-        await svc.archive_occasion(ids["Walentynki"])
+        await _set(svc, ids, "Mama", "Walentynki", "40.00", year=2025)
+        bought = await _set(svc, ids, "Mama", "Walentynki", "50.00", year=2026)
+        assert bought is not None
+        await svc.link_transaction(bought, await _expense(session, "45.00"))
+        await _set(svc, ids, "Mama", "Walentynki", "60.00", year=2027)
+
+        await svc.archive_occasion(ids["Walentynki"], from_year=2026)
         assert [o.name for o in (await svc.grid(2025)).occasions] == ["Urodziny", "Walentynki"]
-        assert [o.name for o in (await svc.grid(YEAR)).occasions] == ["Urodziny"]
+        assert [o.name for o in (await svc.grid(2026)).occasions] == ["Urodziny", "Walentynki"]
+        assert [o.name for o in (await svc.grid(2027)).occasions] == ["Urodziny"]
+
+
+class TestArchiveClearsAmounts:
+    """Removing a lane from the grid also takes its open amounts off the plan."""
+
+    async def test_removing_a_person_deletes_this_and_later_years(self, svc: GiftService):
+        """Covers: KAL-GFT-006 — the BDD literals."""
+        ids = await _lanes(svc, ["Mama", "Babcia"], ["Urodziny", "Boże Narodzenie"])
+        await _set(svc, ids, "Mama", "Urodziny", "200.00", year=2026)
+        await _set(svc, ids, "Babcia", "Urodziny", "100.00", year=2026)
+        await _set(svc, ids, "Babcia", "Boże Narodzenie", "350.00", year=2026)
+        await _set(svc, ids, "Babcia", "Urodziny", "110.00", year=2027)
+        assert (await svc.summary(2026)).yearly_total == Decimal("650.00")
+
+        await svc.archive_person(ids["Babcia"], from_year=2026)
+        assert (await svc.summary(2026)).yearly_total == Decimal("200.00")
+        assert (await svc.summary(2027)).yearly_total == Decimal("0")
+        for year in (2026, 2027):
+            assert [p.name for p in (await svc.grid(year)).people] == ["Mama"]
+
+    async def test_removing_an_occasion_deletes_this_and_later_years(self, svc: GiftService):
+        """Covers: KAL-GFT-007"""
+        ids = await _lanes(svc, ["Mama", "Tata"], ["Urodziny", "Walentynki"])
+        await _set(svc, ids, "Mama", "Urodziny", "200.00", year=2026)
+        await _set(svc, ids, "Mama", "Walentynki", "50.00", year=2026)
+        await _set(svc, ids, "Tata", "Walentynki", "30.00", year=2026)
+        await _set(svc, ids, "Mama", "Walentynki", "60.00", year=2027)
+
+        await svc.archive_occasion(ids["Walentynki"], from_year=2026)
+        assert (await svc.summary(2026)).yearly_total == Decimal("200.00")
+        assert (await svc.summary(2027)).yearly_total == Decimal("0")
+        for year in (2026, 2027):
+            assert [o.name for o in (await svc.grid(year)).occasions] == ["Urodziny"]
+
+    @pytest.mark.parametrize("kind", ["person", "occasion"])
+    async def test_a_bought_cell_and_its_expense_survive(
+        self, svc: GiftService, session: AsyncSession, kind: str
+    ):
+        """Covers: KAL-GFT-007"""
+        ids = await _lanes(svc, ["Babcia"], ["Urodziny", "Boże Narodzenie"])
+        bought = await _set(svc, ids, "Babcia", "Urodziny", "100.00", year=2026)
+        assert bought is not None
+        tx_id = await _expense(session, "95.00")
+        await svc.link_transaction(bought, tx_id)
+        await _set(svc, ids, "Babcia", "Boże Narodzenie", "350.00", year=2026)
+
+        if kind == "person":
+            await svc.archive_person(ids["Babcia"], from_year=2026)
+        else:
+            await svc.archive_occasion(ids["Urodziny"], from_year=2026)
+        session.expire_all()
+
+        grid = await svc.grid(2026)
+        cell = _cell(grid, ids, "Babcia", "Urodziny")
+        assert (cell.id, cell.amount, cell.bought) == (bought, Decimal("100.00"), True)
+        lane = grid.people[0] if kind == "person" else grid.occasions[0]
+        assert lane.archived is True
+        # The occasion's removal leaves the other column's plan alone.
+        assert grid.total == (Decimal("100.00") if kind == "person" else Decimal("450.00"))
+        tx = await session.get(Transaction, tx_id)
+        assert tx is not None and tx.gift_id == bought
+
+    @pytest.mark.parametrize("kind", ["person", "occasion"])
+    async def test_last_years_cells_survive_untouched(self, svc: GiftService, kind: str):
+        """Covers: KAL-GFT-007"""
+        ids = await _lanes(svc, ["Babcia"], ["Boże Narodzenie"])
+        await _set(svc, ids, "Babcia", "Boże Narodzenie", "80.00", year=2025, note="Szalik")
+        await _set(svc, ids, "Babcia", "Boże Narodzenie", "350.00", year=2026)
+
+        if kind == "person":
+            await svc.archive_person(ids["Babcia"], from_year=2026)
+        else:
+            await svc.archive_occasion(ids["Boże Narodzenie"], from_year=2026)
+        cell = _cell(await svc.grid(2025), ids, "Babcia", "Boże Narodzenie")
+        assert (cell.amount, cell.note) == (Decimal("80.00"), "Szalik")
+        assert (await svc.grid(2026)).cells == []
+
+    async def test_the_removal_starts_from_the_calendar_year(self, svc: GiftService):
+        this_year = datetime.date.today().year
+        ids = await _lanes(svc, ["Babcia"], ["Urodziny"])
+        await _set(svc, ids, "Babcia", "Urodziny", "80.00", year=this_year - 1)
+        await _set(svc, ids, "Babcia", "Urodziny", "100.00", year=this_year)
+        await svc.archive_person(ids["Babcia"])
+        assert (await svc.summary(this_year - 1)).yearly_total == Decimal("80.00")
+        assert (await svc.summary(this_year)).yearly_total == Decimal("0")
+
+    async def test_removing_an_already_archived_person_clears_what_is_left(self, svc: GiftService):
+        """People removed before the amounts went with them can be removed for real."""
+        ids = await _lanes(svc, ["Babcia"], ["Urodziny"])
+        await svc.archive_person(ids["Babcia"], from_year=2026)
+        await _set(svc, ids, "Babcia", "Urodziny", "100.00", year=2026)
+        assert [p.name for p in (await svc.grid(2026)).people] == ["Babcia"]
+        await svc.archive_person(ids["Babcia"], from_year=2026)
+        assert (await svc.grid(2026)).people == []
+
+    async def test_removable_total_is_what_the_removal_deletes(
+        self, svc: GiftService, session: AsyncSession
+    ):
+        """Covers: KAL-GFT-006"""
+        ids = await _lanes(svc, ["Mama", "Babcia"], ["Urodziny", "Boże Narodzenie"])
+        await _set(svc, ids, "Mama", "Urodziny", "200.00", year=2026)
+        await _set(svc, ids, "Babcia", "Urodziny", "80.00", year=2025)
+        await _set(svc, ids, "Babcia", "Urodziny", "100.00", year=2026)
+        await _set(svc, ids, "Babcia", "Boże Narodzenie", "350.00", year=2026)
+        assert await svc.removable_total("person", ids["Babcia"], 2026) == Decimal("450.00")
+        assert await svc.removable_total("occasion", ids["Urodziny"], 2026) == Decimal("300.00")
+
+        await _set(svc, ids, "Babcia", "Urodziny", "20.00", year=2027)
+        bought = await _set(svc, ids, "Babcia", "Urodziny", "100.00", year=2026)
+        assert bought is not None
+        await svc.link_transaction(bought, await _expense(session, "95.00"))
+        # 350.00 this year and 20.00 next; the bought 100.00 is not removed.
+        assert await svc.removable_total("person", ids["Babcia"], 2026) == Decimal("370.00")
 
 
 class TestCopyYear:
