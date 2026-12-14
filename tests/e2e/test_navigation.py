@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """E2E tests for Feature: Navigation (workflow-based sidebar).
 
-Covers: KAL-NAV-001, KAL-NAV-002, KAL-NAV-004, KAL-NAV-005
+Covers: KAL-NAV-001, KAL-NAV-002, KAL-NAV-004, KAL-NAV-005, KAL-NAV-010,
+KAL-NAV-011, KAL-NAV-012
 
 Guards the Phase A regroup from docs/ux/feature-categorization-audit.md:
 pinned Dashboard/Wizard entries, workflow groups, Setup collapsed by
 default, and every sidebar entry routing to its page.
 
-All of it runs at phone width, where the drawer is an overlay opened by
+The routing runs at phone width, where the drawer is an overlay opened by
 the tab bar's "More" — the one width at which every group can be expanded
 and clicked without the click racing a docked drawer's scroll. The same
 entries are what the docked desktop drawer shows; that it is docked, 236px
@@ -16,10 +17,7 @@ and collapsible is KAL-NAV-007, in ``test_dashboard_desktop.py``.
 
 from __future__ import annotations
 
-from contextlib import suppress
-
 from playwright.sync_api import Locator, Page, expect
-from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 # (group label, [(item label, path), ...]) — mirrors NAV_GROUPS in views/layout.py.
 GROUPS: list[tuple[str, list[tuple[str, str]]]] = [
@@ -69,6 +67,7 @@ PINNED: list[tuple[str, str]] = [("Dashboard", "/"), ("Financial Wizard", "/wiza
 
 
 PHONE = {"width": 390, "height": 844}
+DESKTOP = {"width": 1360, "height": 900}
 
 
 def _drawer(page: Page) -> Locator:
@@ -100,10 +99,10 @@ def _goto_phone(page: Page, base_url: str, path: str = "/") -> None:
 def _connected(page: Page) -> None:
     """Wait until this document's socket has finished its NiceGUI handshake.
 
-    A nav entry is clickable as soon as Vue mounts, which is before the
-    socket is up; an event fired in that window is queued client-side and
-    only replayed once the socket connects. Waiting for the handshake means
-    the click is going to a client that is already live.
+    A group header or "More" is clickable as soon as Vue mounts, which is
+    before the socket is up; an event fired in that window is queued
+    client-side and only replayed once the socket connects. Waiting for the
+    handshake means the click is going to a client that is already live.
     """
     page.wait_for_function("() => window.did_handshake === true", timeout=20000)
 
@@ -131,32 +130,12 @@ def _navigated(page: Page, *, timeout: float) -> None:
 
 
 def _click_nav(page: Page, label: str, path: str, base_url: str) -> None:
-    """Click one drawer entry and assert it lands on its page, live.
-
-    A nav entry is a ``ui.item`` with a *server-side* handler: the click
-    travels to the server, which answers with a navigate message. That round
-    trip occasionally does not complete — a socket that drops between the two
-    halves leaves the page sitting where it was, most often on the first
-    click after a fresh document — and the whole run then fails on whichever
-    entry happened to be first. One retry covers a dropped round trip; the
-    URL assertion below it is unchanged, so a genuinely broken route still
-    fails here as loudly as before.
-    """
+    """Click one drawer entry and assert it lands on its page, live."""
     entry = _drawer(page).get_by_text(label, exact=True)
     expect(entry).to_be_visible(timeout=10000)
     _arm_nav_probe(page)
     entry.click()
-    try:
-        _navigated(page, timeout=5000)
-    except PlaywrightTimeoutError:
-        _open_drawer(page)
-        # The first click may still be in flight: it closes the drawer on
-        # arrival, and a retry that lands in that window clicks an entry that
-        # is on its way out. Let it fail quietly — the assertion below is what
-        # decides whether the entry routed, and it is unchanged.
-        with suppress(PlaywrightTimeoutError):
-            _drawer(page).get_by_text(label, exact=True).click(timeout=5000)
-            _navigated(page, timeout=15000)
+    _navigated(page, timeout=15000)
     expect(page).to_have_url(f"{base_url}{path}", timeout=10000)
 
 
@@ -224,3 +203,80 @@ def test_every_nav_entry_routes(page: Page, base_url: str) -> None:
             _open_drawer(page)
             _ensure_group_expanded(page, group_label, items[0][0])
             _click_nav(page, label, path, base_url)
+
+
+def _goto_desktop(page: Page, base_url: str, path: str) -> None:
+    page.set_viewport_size(DESKTOP)
+    page.goto(f"{base_url}{path}")
+    _connected(page)
+
+
+def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
+    """Covers: KAL-NAV-010"""
+    _goto_desktop(page, base_url, "/transactions")
+    nav = page.get_by_role("navigation", name="Navigation", exact=True)
+
+    entries = PINNED + [item for _group, items in GROUPS for item in items]
+    for label, path in entries:
+        # By text, and not by role: a collapsed group's links have no role.
+        link = nav.locator("a").filter(has=page.get_by_text(label, exact=True))
+        expect(link).to_have_attribute("href", path)
+    # Nothing in there that only looks like an entry.
+    expect(nav.locator(".q-item:not(a[href])")).to_have_count(0)
+
+    current = nav.locator('[aria-current="page"]')
+    expect(current).to_have_count(1)
+    expect(current).to_have_attribute("href", "/transactions")
+
+
+def test_a_group_opens_and_closes_from_the_keyboard(page: Page, base_url: str) -> None:
+    """Covers: KAL-NAV-011"""
+    _goto_desktop(page, base_url, "/transactions")
+    drawer = _drawer(page)
+    header = drawer.get_by_role("button", name="Setup", exact=True)
+    accounts = drawer.get_by_role("link", name="Accounts", exact=True)
+    # The whole suite shares the stored choice, so start from a known one.
+    if header.get_attribute("aria-expanded") == "true":
+        header.press("Enter")
+    expect(header).to_have_attribute("aria-expanded", "false")
+    expect(accounts).to_be_hidden()
+
+    header.press("Enter")
+    expect(header).to_have_attribute("aria-expanded", "true")
+    expect(accounts).to_be_visible()
+
+    header.press("Space")
+    expect(header).to_have_attribute("aria-expanded", "false")
+    expect(accounts).to_be_hidden()
+
+
+def test_a_palette_row_opens_from_the_keyboard(page: Page, base_url: str) -> None:
+    """Covers: KAL-NAV-012"""
+    _goto_desktop(page, base_url, "/transactions")
+    page.keyboard.press("Control+k")
+    dialog = page.get_by_role("dialog")
+    expect(dialog.locator("input")).to_be_focused(timeout=10000)
+
+    wizard = dialog.get_by_role("link", name="Financial Wizard", exact=True)
+    # The second row: the first is the Dashboard.
+    page.keyboard.press("Tab")
+    page.keyboard.press("Tab")
+    expect(wizard).to_be_focused()
+    page.keyboard.press("Enter")
+
+    expect(page).to_have_url(f"{base_url}/wizard", timeout=10000)
+
+
+def test_the_phone_tabs_are_links_and_more_is_a_button(page: Page, base_url: str) -> None:
+    """Covers: KAL-NAV-006"""
+    _goto_phone(page, base_url, "/transactions")
+    bar = page.get_by_role("navigation", name="Quick navigation", exact=True)
+
+    for label, path in (
+        ("Home", "/"),
+        ("Ledger", "/transactions"),
+        ("Add", "/transactions?new=1"),
+        ("Plan", "/payment-calendar"),
+    ):
+        expect(bar.get_by_role("link", name=label, exact=True)).to_have_attribute("href", path)
+    expect(bar.get_by_role("button", name="More", exact=True)).to_be_visible()

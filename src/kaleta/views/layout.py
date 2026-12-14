@@ -34,6 +34,7 @@ from kaleta.views.theme import (
     PALETTE_CARD,
     PALETTE_ROW,
     PHONE_SEARCH,
+    PLAIN_BUTTON,
     TAB_BAR,
     TAB_BAR_ADD,
     TAB_BAR_ITEM,
@@ -167,20 +168,51 @@ def nav_active(nav_path: str, current_path: str) -> bool:
     return current_path == nav_path or current_path.startswith(f"{nav_path}/")
 
 
+def _nav_entry(
+    icon: str,
+    path: str,
+    key: str,
+    *,
+    active: bool = False,
+    pinned: bool = False,
+    new_tab: bool = False,
+) -> None:
+    """One entry of the drawer: a link, which Quasar renders as an ``<a>``.
+
+    No click handler, so the browser does the navigating: a new tab, a copied
+    address and Enter all work, with or without the socket. The name is on the
+    link itself because the 64px rail hides the label.
+    """
+    classes = [NAV_ITEM]
+    if pinned:
+        classes.append(NAV_ITEM_PINNED)
+    if active:
+        classes.append(NAV_ITEM_ACTIVE)
+    entry = ui.item().classes(" ".join(classes)).props(f'href="{path}" aria-label="{t(key)}"')
+    if active:
+        entry.props('aria-current="page"')
+    if new_tab:
+        entry.props("target=_blank rel=noopener")
+    with entry:
+        with ui.item_section().props("avatar"):
+            ui.icon(icon)
+        with ui.item_section():
+            ui.item_label(t(key))
+
+
 def _tab_bar(drawer: ui.left_drawer, current_path: str) -> None:
     """The phone's navigation. Hidden above ``md`` by ``.k-tabbar``'s own rule.
 
-    Buttons rather than links: an ``<a href>`` would give long-press and
-    open-in-new-tab, at the cost of a full document load on every tap, and on
-    a phone that is the difference the tab bar exists to remove. The active
-    tab carries ``aria-current`` so the bar still says where you are.
+    Links, except More, which opens the drawer and is a button. They cost
+    nothing: ``ui.navigate.to`` loads the whole page as well. The active tab
+    carries ``aria-current`` so the bar still says where you are.
     """
-    with ui.element("nav").classes(TAB_BAR).props(f'aria-label="{t("nav.navigation")}"'):
+    with ui.element("nav").classes(TAB_BAR).props(f'aria-label="{t("nav.tab_bar")}"'):
         for icon, path, key in TAB_BAR_ENTRIES:
             is_add = key == "nav.tab_add"
             active = path is not None and not is_add and nav_active(path, current_path)
             item = (
-                ui.element("button")
+                ui.element("button" if path is None else "a")
                 .classes(f"{TAB_BAR_ITEM} {TAB_BAR_ITEM_ACTIVE if active else ''}".strip())
                 .props(
                     f'data-tab="{key}" aria-label="{t(key)}"'
@@ -195,9 +227,10 @@ def _tab_bar(drawer: ui.left_drawer, current_path: str) -> None:
                     ui.icon(icon, size="1.35rem")
                     ui.label(t(key))
             if path is None:
+                item.props("type=button")
                 item.on("click", lambda: drawer.toggle())
             else:
-                item.on("click", lambda p=path: ui.navigate.to(p))
+                item.props(f'href="{path}"')
 
 
 def _build_palette() -> Callable[[], None]:
@@ -223,9 +256,9 @@ def _build_palette() -> Callable[[], None]:
 
         with listing:
             for icon, path, key in destinations:
-                row = ui.row().classes(f"{PALETTE_ROW} w-full items-center gap-3 cursor-pointer")
+                row = ui.element("a").classes(f"{PALETTE_ROW} flex w-full items-center gap-3")
                 row.props["data-palette-row"] = key
-                row.on("click", lambda p=path: _go(dialog, p))
+                row.props["href"] = path
                 with row:
                     ui.icon(icon, size="1.1rem").classes(MUTED)
                     ui.label(t(key)).classes("text-sm")
@@ -465,83 +498,82 @@ def page_layout(title: str, *, wide: bool = False, container: str | None = None)
     with ui.left_drawer().props(f"{_DRAWER_WIDTH} {_DRAWER_BREAKPOINT}").classes(DRAWER) as drawer:
         if is_mini:
             drawer.props(_MINI_PROPS)
-        # Pinned entries — always visible, above the workflow groups. No rule
-        # under them: artboard `1c` separates them from the first group with
-        # the group's own eyebrow padding, not with a line.
-        for icon, path, key in NAV_PINNED:
-            active = _nav_active(path)
-            item_cls = f"{NAV_ITEM} {NAV_ITEM_PINNED} {NAV_ITEM_ACTIVE if active else ''}".strip()
-            with ui.item(on_click=lambda p=path: ui.navigate.to(p)).classes(item_cls):
-                with ui.item_section().props("avatar"):
-                    ui.icon(icon)
-                with ui.item_section():
-                    ui.item_label(t(key))
+        # The entries and nothing else: the version below is not navigation. The
+        # gap is the drawer's own, which the landmark would otherwise swallow.
+        with (
+            ui.element("nav")
+            .classes("w-full flex flex-col flex-none")
+            .style("gap:var(--nicegui-default-gap)")
+            .props(f'aria-label="{t("nav.navigation")}"')
+        ):
+            # Pinned entries — always visible, above the workflow groups. No rule
+            # under them: artboard `1c` separates them from the first group with
+            # the group's own eyebrow padding, not with a line.
+            for icon, path, key in NAV_PINNED:
+                _nav_entry(icon, path, key, active=_nav_active(path), pinned=True)
 
-        # Collapse state persisted per user across page loads
-        nav_collapsed: dict[str, bool] = dict(app.storage.user.get("nav_collapsed", {}))
+            # Collapse state persisted per user across page loads
+            nav_collapsed: dict[str, bool] = dict(app.storage.user.get("nav_collapsed", {}))
 
-        for group_key, items in NAV_GROUPS:
-            is_col = nav_collapsed.get(group_key, group_key in _DEFAULT_COLLAPSED)
+            for group_key, items in NAV_GROUPS:
+                is_col = nav_collapsed.get(group_key, group_key in _DEFAULT_COLLAPSED)
 
-            # Clickable group header
-            with ui.row().classes(NAV_GROUP_ROW) as hdr:
-                ui.label(t(group_key)).classes(NAV_GROUP)
-                chevron = ui.icon(
-                    "keyboard_arrow_down" if is_col else "keyboard_arrow_up", size="xs"
-                ).classes(MUTED)
+                # Group header: a button that says whether its group is open
+                with (
+                    ui.element("button")
+                    .classes(f"{PLAIN_BUTTON} {NAV_GROUP_ROW}")
+                    .props(f'type=button aria-expanded="{"false" if is_col else "true"}"')
+                ) as hdr:
+                    ui.label(t(group_key)).classes(NAV_GROUP)
+                    chevron = ui.icon(
+                        "keyboard_arrow_down" if is_col else "keyboard_arrow_up", size="xs"
+                    ).classes(MUTED)
 
-            # Items container — hidden when collapsed
-            with ui.column().classes("w-full gap-0") as items_col:
-                for icon, path, key in items:
-                    active = _nav_active(path)
-                    item_cls = f"{NAV_ITEM} {NAV_ITEM_ACTIVE if active else ''}".strip()
-                    with ui.item(on_click=lambda p=path: ui.navigate.to(p)).classes(item_cls):
-                        with ui.item_section().props("avatar"):
-                            ui.icon(icon)
-                        with ui.item_section():
-                            ui.item_label(t(key))
+                # Items container — hidden when collapsed
+                with ui.column().classes("w-full gap-0") as items_col:
+                    for icon, path, key in items:
+                        _nav_entry(icon, path, key, active=_nav_active(path))
 
-            items_col.set_visibility(not is_col)
+                items_col.set_visibility(not is_col)
 
-            # Toggle callback — captures loop vars via default args to avoid closure bug
-            def _make_toggle(gk: str, col: ui.column, ch: ui.icon) -> Callable[[], None]:
-                def _toggle() -> None:
-                    stored: dict[str, bool] = dict(app.storage.user.get("nav_collapsed", {}))
-                    now_col = not stored.get(gk, gk in _DEFAULT_COLLAPSED)
-                    stored[gk] = now_col
-                    app.storage.user["nav_collapsed"] = stored
-                    col.set_visibility(not now_col)
-                    ch.props(f"name={'keyboard_arrow_down' if now_col else 'keyboard_arrow_up'}")
+                # Toggle callback — captures loop vars via default args to avoid closure bug
+                def _make_toggle(
+                    gk: str, head: ui.element, col: ui.column, ch: ui.icon
+                ) -> Callable[[], None]:
+                    def _toggle() -> None:
+                        stored: dict[str, bool] = dict(app.storage.user.get("nav_collapsed", {}))
+                        now_col = not stored.get(gk, gk in _DEFAULT_COLLAPSED)
+                        stored[gk] = now_col
+                        app.storage.user["nav_collapsed"] = stored
+                        col.set_visibility(not now_col)
+                        head.props(f'aria-expanded="{"false" if now_col else "true"}"')
+                        ch.props(
+                            f"name={'keyboard_arrow_down' if now_col else 'keyboard_arrow_up'}"
+                        )
 
-                return _toggle
+                    return _toggle
 
-            hdr.on("click", _make_toggle(group_key, items_col, chevron))
+                hdr.on("click", _make_toggle(group_key, hdr, items_col, chevron))
 
-        # The artboard's index ends at Setup; the app has up to two more routes
-        # to offer and no group to put them in, so they keep a hairline of their
-        # own. The API-docs link follows the docs flag (KAL-SEC-002): a
-        # production run with the docs gated off would otherwise show a dead link
-        # to a 404. The hairline shows only when something sits below it.
-        show_api_docs = settings.api_docs_enabled
-        show_admin = session_is_admin()
-        if show_api_docs or show_admin:
-            ui.separator().classes("mx-6 mt-4 mb-1 opacity-60")
-        if show_api_docs:
-            with ui.item(on_click=lambda: ui.navigate.to("/api-docs", new_tab=True)).classes(
-                NAV_ITEM
-            ):
-                with ui.item_section().props("avatar"):
-                    ui.icon("api")
-                with ui.item_section():
-                    ui.item_label(t("nav.api_docs"))
-        if show_admin:
-            # The instance's, not the family's: below the hairline with the API.
-            admin_cls = f"{NAV_ITEM} {NAV_ITEM_ACTIVE if _nav_active(ADMIN_PATH) else ''}".strip()
-            with ui.item(on_click=lambda: ui.navigate.to(ADMIN_PATH)).classes(admin_cls):
-                with ui.item_section().props("avatar"):
-                    ui.icon("admin_panel_settings")
-                with ui.item_section():
-                    ui.item_label(t("nav.admin"))
+            # The artboard's index ends at Setup; the app has up to two more routes
+            # to offer and no group to put them in, so they keep a hairline of their
+            # own. The API-docs link follows the docs flag (KAL-SEC-002): a
+            # production run with the docs gated off would otherwise show a dead link
+            # to a 404. The hairline shows only when something sits below it.
+            show_api_docs = settings.api_docs_enabled
+            show_admin = session_is_admin()
+            if show_api_docs or show_admin:
+                ui.separator().classes("mx-6 mt-4 mb-1 opacity-60")
+            if show_api_docs:
+                _nav_entry("api", "/api-docs", "nav.api_docs", new_tab=True)
+            if show_admin:
+                # The instance's, not the family's: below the hairline with the API.
+                _nav_entry(
+                    "admin_panel_settings",
+                    ADMIN_PATH,
+                    "nav.admin",
+                    active=_nav_active(ADMIN_PATH),
+                )
 
         ui.space()
         # Left-aligned under the index, in mono, where artboard `1c` puts it.

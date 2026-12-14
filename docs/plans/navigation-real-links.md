@@ -3,7 +3,7 @@ plan_id: navigation-real-links
 title: Navigation entries are links, and all of them work from the keyboard
 area: navigation
 effort: medium
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#ux
 ---
 

@@ -5826,6 +5826,28 @@ Feature: Workflow-based navigation
     And a name that matches nothing says so instead of listing everything
     And pressing Enter with nothing typed leaves me where I am
     And the shortcut works while a text field has the caret, where I most need it
+
+  KAL-NAV-010 @automated
+  Scenario: Sidebar entries are links
+    Given I am signed in
+    When I look at the sidebar on the Transactions page
+    Then every entry is a link to its own page, so I can open it in a new tab
+    And only the Transactions entry is marked as the current page
+
+  KAL-NAV-011 @automated
+  Scenario: A sidebar group opens and closes from the keyboard
+    Given I am signed in and the Setup group is closed
+    When I press Enter on the Setup header
+    Then the group opens and I see Accounts
+    When I press Space on the Setup header
+    Then the group closes
+
+  KAL-NAV-012 @automated
+  Scenario: A palette row opens from the keyboard
+    Given I have opened the command palette
+    When I press Tab until a page's row is focused
+    And I press Enter
+    Then that page opens
 ```
 
 ## Feature: Dashboard Customization
