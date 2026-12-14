@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import datetime
 import re
+from collections.abc import Iterator
 from decimal import Decimal
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.seed_helpers import (
+    delete_categories_starting,
     get_account,
     list_budgets,
     list_planned_transactions,
@@ -23,6 +25,13 @@ from tests.e2e.seed_helpers import (
 )
 
 YEAR = datetime.date.today().year
+
+
+@pytest.fixture(autouse=True)
+def no_categories_left_behind(base_url: str) -> Iterator[None]:
+    """Category lists show only their first rows, and later tests pick theirs from those."""
+    yield
+    delete_categories_starting("Enter ")
 
 
 def _open(page: Page, url: str, button: str) -> Locator:

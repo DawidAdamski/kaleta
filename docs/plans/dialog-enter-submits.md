@@ -82,3 +82,5 @@ None.
   not changed, apart from the `sanitize()` calls.
 - The plan asks for tests of three dialogs; `test_dialog_enter.py` also covers the others, except
   editing a tag, payee or planned payment, which share the dialog with adding.
+- The new e2e file deletes its categories. Left behind, they sort before "Food …" and push the
+  categories of `tests/e2e/test_transactions.py` out of the rendered part of the drop-down.
