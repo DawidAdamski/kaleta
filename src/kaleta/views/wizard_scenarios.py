@@ -29,6 +29,7 @@ from kaleta.services.scenario_service import (
     horizon_days,
 )
 from kaleta.views.components.forecast_chart import forecast_chart
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.layout import page_layout
 from kaleta.views.theme import (
     AMOUNT_EXPENSE,
@@ -295,9 +296,11 @@ def register() -> None:
                         with ui.column().classes("flex-1 min-w-0 gap-0"):
                             ui.label(delta.label).classes("text-sm font-medium truncate")
                             ui.label(delta_summary(delta)).classes(f"{BODY_MUTED} text-xs")
-                        ui.button(
-                            icon="close",
+                        icon_button(
+                            "close",
+                            t("common.remove"),
                             on_click=lambda _e, i=index: remove_delta(i),
+                            tooltip=False,
                         ).props("flat dense round").classes("shrink-0")
 
         def _verdict_card(simulation: ScenarioSimulation) -> None:

@@ -8,6 +8,7 @@ from nicegui import ui
 from kaleta.i18n import t
 from kaleta.schemas.tag import TagCreate, TagResponse, TagUpdate
 from kaleta.services import TagService, with_session
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.components.submit_form import submit_form
 from kaleta.views.layout import page_layout
 
@@ -222,10 +223,9 @@ def register() -> None:
                     icon_input = ui.input(t("tags.icon_name"), value=_DEFAULT_ICON).classes(
                         "flex-1"
                     )
-                    ui.button(
-                        icon="grid_view",
-                        on_click=icon_picker_dialog.open,
-                    ).props("flat round dense color=primary").tooltip(t("tags.pick_icon"))
+                    icon_button(
+                        "grid_view", t("tags.pick_icon"), on_click=icon_picker_dialog.open
+                    ).props("flat round dense color=primary")
 
                 @ui.refreshable
                 def icon_preview_ui() -> None:
@@ -287,9 +287,9 @@ def register() -> None:
                     "gap:4px;max-height:340px;overflow-y:auto;padding:4px"
                 ):
                     for ic in filtered:
-                        ui.button(icon=ic, on_click=lambda i=ic: _pick_icon(i)).props(
+                        icon_button(ic, ic, on_click=lambda i=ic: _pick_icon(i)).props(
                             "flat round dense"
-                        ).tooltip(ic).style("font-size:1.4rem;width:48px;height:48px")
+                        ).style("font-size:1.4rem;width:48px;height:48px")
 
             icon_grid_ui()
 
@@ -398,13 +398,17 @@ def register() -> None:
                                     f"background:{color};flex-shrink:0"
                                 )
                                 ui.label(color).classes("text-xs text-slate-400 font-mono flex-1")
-                                ui.button(
-                                    icon="edit",
+                                icon_button(
+                                    "edit",
+                                    t("common.edit"),
                                     on_click=lambda tg=tag: _open_edit(tg),
+                                    tooltip=False,
                                 ).props("flat round dense size=sm color=primary")
-                                ui.button(
-                                    icon="delete",
+                                icon_button(
+                                    "delete",
+                                    t("common.delete"),
                                     on_click=lambda tg=tag: _open_delete(tg),
+                                    tooltip=False,
                                 ).props("flat round dense size=sm color=negative")
 
         # ── Page ──────────────────────────────────────────────────────────────

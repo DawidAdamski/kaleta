@@ -12,6 +12,7 @@ from kaleta.i18n import t
 from kaleta.schemas.personal_loan import LoanDirection, LoanStatus
 from kaleta.services.personal_loan_service import compute_remaining
 from kaleta.views.components.amount_label import amount_css_class
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.personal_loans.helpers import fmt_amount, fmt_date, notes_preview
 from kaleta.views.theme import BODY_MUTED
 
@@ -65,20 +66,20 @@ def render_loan_row(
                             currency=loan.currency,
                         )
                     ).classes("text-xs text-slate-500")
-            ui.button(icon="edit", on_click=lambda _e, ll=loan: on_edit(ll)).props(
-                "flat dense round color=grey-7"
-            ).tooltip(t("personal_loans.action_edit"))
+            icon_button(
+                "edit", t("personal_loans.action_edit"), on_click=lambda _e, ll=loan: on_edit(ll)
+            ).props("flat dense round color=grey-7")
             if not is_settled:
-                ui.button(
-                    icon="payments",
+                icon_button(
+                    "payments",
+                    t("personal_loans.action_repayment"),
                     on_click=lambda _e, lid=loan.id: on_repayment(lid),
-                ).props("flat dense round color=primary").tooltip(
-                    t("personal_loans.action_repayment")
-                )
-            ui.button(
-                icon="delete",
+                ).props("flat dense round color=primary")
+            icon_button(
+                "delete",
+                t("personal_loans.action_delete"),
                 on_click=lambda _e, lid=loan.id: on_delete(lid),
-            ).props("flat dense round color=negative").tooltip(t("personal_loans.action_delete"))
+            ).props("flat dense round color=negative")
 
         if loan.repayments:
             repayment_cls = amount_css_class("expense" if is_outgoing else "income")
@@ -103,12 +104,11 @@ def render_loan_row(
                         ui.label(f"-{fmt_amount(r.amount)} {loan.currency}").classes(
                             f"{repayment_cls} w-28 text-right text-sm"
                         )
-                        ui.button(
-                            icon="close",
+                        icon_button(
+                            "close",
+                            t("personal_loans.repayment_delete"),
                             on_click=lambda _e, rid=r.id: on_rep_delete(rid),
-                        ).props("flat dense round color=grey-7").tooltip(
-                            t("personal_loans.repayment_delete")
-                        )
+                        ).props("flat dense round color=grey-7")
 
 
 def _loan_row_subtitle(loan: Any) -> None:

@@ -10,6 +10,7 @@ from nicegui import ui
 
 from kaleta.i18n import t
 from kaleta.views.components.empty_state import table_no_data_slot
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.import_view.constants import STATUS_COLOR
 from kaleta.views.import_view.state import QueuedFile
 from kaleta.views.theme import BODY_MUTED, CARD_TITLE, SECTION_CARD
@@ -83,10 +84,11 @@ class QueueSection:
             ui.chip(t(f"import.queue_status_{queued_file.status}"), color=colour).props(
                 "dense outline"
             )
-            ui.button(
-                icon="close",
+            icon_button(
+                "close",
+                t("import.queue_remove"),
                 on_click=lambda _e, fid=queued_file.id: on_remove(fid),
-            ).props("flat dense round color=grey-7").tooltip(t("import.queue_remove"))
+            ).props("flat dense round color=grey-7")
 
     @staticmethod
     def _subtitle(queued_file: QueuedFile) -> None:

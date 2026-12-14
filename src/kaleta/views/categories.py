@@ -7,6 +7,7 @@ from kaleta.i18n import t
 from kaleta.schemas.category import CategoryCreate, CategoryResponse, CategoryType, CategoryUpdate
 from kaleta.schemas.category_template import TemplateSelection
 from kaleta.services import CategoryService, CategoryTemplateService, with_session
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.components.submit_form import submit_form
 from kaleta.views.layout import page_layout
 from kaleta.views.theme import BODY_MUTED, DIALOG_TITLE, PAGE_TITLE, SECTION_CARD
@@ -211,12 +212,11 @@ def register() -> None:
                         ui.icon(icon, color=color).classes("text-xl")
                         ui.label(label).classes("k-heading text-lg font-semibold flex-1")
                         ui.badge(str(total), color=color)
-                        ui.button(
-                            icon="add",
+                        icon_button(
+                            "add",
+                            t("categories.add_type_category", type=label),
                             on_click=lambda gt=group_type: open_add_dialog(gt),
-                        ).props("flat round dense color=primary size=sm").tooltip(
-                            t("categories.add_type_category", type=label)
-                        )
+                        ).props("flat round dense color=primary size=sm")
 
                     if not roots:
                         ui.label(t("categories.no_categories")).classes(f"{BODY_MUTED} px-4 py-3")
@@ -235,29 +235,32 @@ def register() -> None:
                                 if not parent.children:
                                     # Only show "add child" on parents without children limit
                                     pass
-                                ui.button(
-                                    icon="add_circle_outline",
+                                icon_button(
+                                    "add_circle_outline",
+                                    t("categories.add_subcategory"),
                                     on_click=lambda p=parent, gt=group_type: open_add_dialog(
                                         gt, p.id, p.name
                                     ),
-                                ).props("flat round dense size=sm color=grey-6").tooltip(
-                                    t("categories.add_subcategory")
-                                )
-                                ui.button(
-                                    icon="edit",
+                                ).props("flat round dense size=sm color=grey-6")
+                                icon_button(
+                                    "edit",
+                                    t("common.edit"),
                                     on_click=lambda c=parent, gt=group_type: open_edit_dialog(
                                         c, gt, c.parent_id
                                     ),
+                                    tooltip=False,
                                 ).props("flat round dense size=sm color=primary")
                                 # The subscriptions root anchors the whole
                                 # subscriptions feature; deleting it breaks the
                                 # panel and the radar, so it offers no delete.
                                 if not parent.is_subscriptions_root:
-                                    ui.button(
-                                        icon="delete",
+                                    icon_button(
+                                        "delete",
+                                        t("common.delete"),
                                         on_click=lambda c=parent: open_delete_dialog(
                                             c, bool(c.children)
                                         ),
+                                        tooltip=False,
                                     ).props("flat round dense size=sm color=negative")
 
                             # Child rows
@@ -272,15 +275,19 @@ def register() -> None:
                                     ui.label(child.name).classes(
                                         "k-subcat-label flex-1 text-slate-700"
                                     )
-                                    ui.button(
-                                        icon="edit",
+                                    icon_button(
+                                        "edit",
+                                        t("common.edit"),
                                         on_click=lambda c=child, gt=group_type: open_edit_dialog(
                                             c, gt, c.parent_id
                                         ),
+                                        tooltip=False,
                                     ).props("flat round dense size=sm color=primary")
-                                    ui.button(
-                                        icon="delete",
+                                    icon_button(
+                                        "delete",
+                                        t("common.delete"),
                                         on_click=lambda c=child: open_delete_dialog(c, False),
+                                        tooltip=False,
                                     ).props("flat round dense size=sm color=negative")
 
             _render_group(income_roots, CategoryType.INCOME)

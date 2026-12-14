@@ -56,9 +56,8 @@ def test_editing_a_row_keeps_the_current_page(page: Page, base_url: str) -> None
     # that lands on the unfiltered ledger and the repaint puts it back on page 1.
     expect(foot).to_contain_text("of 55", timeout=10000)
 
-    # Step to page 2 via the forward chevron. The button is icon-only with no
-    # accessible name, so match the Material icon ligature in its text.
-    foot.locator("button").filter(has_text="chevron_right").click()
+    # Step to page 2 via the forward chevron.
+    foot.get_by_role("button", name="Next", exact=True).click()
     expect(foot).to_contain_text("Page 2 /", timeout=10000)
 
     # Edit the first row on page 2, stamping a marker so we can prove the save

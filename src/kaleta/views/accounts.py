@@ -15,6 +15,7 @@ from kaleta.schemas.account import (
 )
 from kaleta.schemas.institution import InstitutionResponse
 from kaleta.services import AccountService, InstitutionService, with_session
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.components.submit_form import submit_form
 from kaleta.views.institution_avatar import institution_avatar
 from kaleta.views.layout import page_layout
@@ -403,13 +404,17 @@ def register() -> None:
                                     "w-36 text-sm font-mono"
                                 )
                                 with ui.row().classes("w-20 justify-end gap-1"):
-                                    ui.button(
-                                        icon="edit",
+                                    icon_button(
+                                        "edit",
+                                        t("common.edit"),
                                         on_click=lambda acc=a: _open_edit(acc),
+                                        tooltip=False,
                                     ).props("flat round dense color=primary size=sm")
-                                    ui.button(
-                                        icon="delete",
+                                    icon_button(
+                                        "delete",
+                                        t("common.delete"),
                                         on_click=lambda acc=a: _open_delete(acc),
+                                        tooltip=False,
                                     ).props("flat round dense color=negative size=sm")
 
             account_table()

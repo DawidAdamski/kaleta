@@ -19,6 +19,7 @@ from kaleta.exceptions import KaletaError
 from kaleta.i18n import t
 from kaleta.observability import SessionRingBuffer, set_session_resolver
 from kaleta.services.event_capture import capture_exception_async
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.settings.user_prefs import get_events_enabled
 
 #: asyncio holds only a weak reference to a task it did not await; without
@@ -89,7 +90,9 @@ class ErrorTray:
             with ui.row().classes("w-full items-start gap-2 flex-nowrap"):
                 ui.icon("error", color="negative")
                 self._message = ui.label("").classes("text-sm flex-grow")
-                ui.button(icon="close", on_click=self.hide).props("flat dense round")
+                icon_button("close", t("common.close"), on_click=self.hide, tooltip=False).props(
+                    "flat dense round"
+                )
             with ui.row().classes("w-full items-center gap-2"):
                 self._event = ui.label("").classes("k-mono text-xs text-slate-500")
                 ui.space()

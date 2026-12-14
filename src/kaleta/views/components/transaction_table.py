@@ -13,6 +13,7 @@ from kaleta.core.weeks import DEFAULT_WEEK_START_MODE, WeekStartMode, week_bucke
 from kaleta.i18n import plural_key, t
 from kaleta.views.components.amount_label import amount_cell_slot, spaced_thousands
 from kaleta.views.components.empty_state import pagination_empty_label, table_no_data_slot
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.theme import LEDGER_FOOT, SEGMENT, SELECT_SUNKEN, TABLE_SURFACE
 
 # Kept in step with settings' TRANSACTIONS_PAGE_SIZE_CHOICES (a unit test
@@ -487,16 +488,21 @@ def render_pagination_bar(
             )
 
             with ui.row().classes("gap-1 items-center"):
-                prev_btn = ui.button(
-                    icon="chevron_left",
+                prev_btn = icon_button(
+                    "chevron_left",
+                    t("common.previous"),
                     on_click=lambda: on_page_change(current_page - 1),
+                    tooltip=False,
                 ).props("flat round dense")
                 prev_btn.bind_enabled_from({"v": current_page > 0}, "v")
                 ui.label(
                     t("transactions.page", current=current_page + 1, total=total_pages)
                 ).classes("text-[12.5px] k-ink-2")
-                ui.button(
-                    icon="chevron_right", on_click=lambda: on_page_change(current_page + 1)
+                icon_button(
+                    "chevron_right",
+                    t("common.next"),
+                    on_click=lambda: on_page_change(current_page + 1),
+                    tooltip=False,
                 ).props("flat round dense").bind_enabled_from(
                     {"v": current_page < total_pages - 1},
                     "v",

@@ -12,6 +12,7 @@ from nicegui import ui
 from kaleta.i18n import t
 from kaleta.schemas.budget import BudgetCreate
 from kaleta.services import BudgetService, CategoryService, with_session
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.theme import BODY_MUTED
 
 
@@ -106,7 +107,9 @@ async def build_edit_dialog(
                             edit_dialog.close()
                             on_saved()
 
-                        ui.button(icon="save", on_click=update_budget).props("flat dense round")
+                        icon_button(
+                            "save", t("common.save"), on_click=update_budget, tooltip=False
+                        ).props("flat dense round")
 
         await dialog_content()
         with ui.row().classes("w-full justify-end mt-4"):

@@ -18,6 +18,7 @@ from typing import Any
 from nicegui import ui
 
 from kaleta.i18n import t
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.theme import FILTER_CHIP, FILTER_CHIP_EMPTY, TOOLBAR_CARD
 
 _DATE_FMT = "%d.%m.%Y"
@@ -327,9 +328,9 @@ def render_filter_bar(
 
         chips["search"].open_with_keyboard(search_menu)
 
-        ui.button(icon="label", on_click=lambda: ui.navigate.to("/tags")).props(
-            "flat round dense size=sm color=grey-7"
-        ).tooltip(t(manage_tags_tooltip_key))
+        icon_button(
+            "label", t(manage_tags_tooltip_key), on_click=lambda: ui.navigate.to("/tags")
+        ).props("flat round dense size=sm color=grey-7")
 
         ui.space()
         clear_all_button = (

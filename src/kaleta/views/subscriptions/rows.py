@@ -16,6 +16,7 @@ from kaleta.services.subscription_service import (
     category_group_monthly_total,
 )
 from kaleta.views.components.amount_label import amount_css_class
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.subscriptions.constants import STATUS_COLOR
 from kaleta.views.subscriptions.helpers import cadence_label, days_away_label, fmt_amount, fmt_date
 
@@ -71,10 +72,9 @@ def render_candidate_row(
             icon="event_repeat",
             on_click=lambda _e, c=cand: on_plan(c),
         ).props("color=primary outline size=sm")
-        ui.button(
-            icon="close",
-            on_click=lambda _e, c=cand: on_dismiss(c),
-        ).props("flat dense round color=grey-7").tooltip(t("subscriptions.detector_dismiss"))
+        icon_button(
+            "close", t("subscriptions.detector_dismiss"), on_click=lambda _e, c=cand: on_dismiss(c)
+        ).props("flat dense round color=grey-7")
 
 
 def render_renewal_row(row: RenewalRow) -> None:
@@ -112,27 +112,29 @@ def render_sub_row(
             _render_sub_row_notes(sub)
         ui.chip(t(f"subscriptions.status_{sub.status.value}"), color=colour).props("dense outline")
         ui.label(fmt_amount(sub.amount)).classes(f"{expense_cls} w-24 text-right text-sm")
-        ui.button(icon="edit", on_click=lambda _e, s=sub: on_edit(s)).props(
-            "flat dense round color=grey-7"
-        ).tooltip(t("subscriptions.action_edit"))
+        icon_button(
+            "edit", t("subscriptions.action_edit"), on_click=lambda _e, s=sub: on_edit(s)
+        ).props("flat dense round color=grey-7")
         if is_active:
-            ui.button(
-                icon="volume_off",
+            icon_button(
+                "volume_off",
+                t("subscriptions.action_mute"),
                 on_click=lambda _e, sid=sub.id: on_mute(sid),
-            ).props("flat dense round color=grey-7").tooltip(t("subscriptions.action_mute"))
-            ui.button(
-                icon="cancel",
+            ).props("flat dense round color=grey-7")
+            icon_button(
+                "cancel",
+                t("subscriptions.action_cancel"),
                 on_click=lambda _e, sid=sub.id: on_cancel(sid),
-            ).props("flat dense round color=amber-7").tooltip(t("subscriptions.action_cancel"))
+            ).props("flat dense round color=amber-7")
         elif is_cancelled or sub.status.value == "muted":
-            ui.button(
-                icon="refresh",
+            icon_button(
+                "refresh",
+                t("subscriptions.action_reactivate"),
                 on_click=lambda _e, sid=sub.id: on_reactivate(sid),
-            ).props("flat dense round color=primary").tooltip(t("subscriptions.action_reactivate"))
-        ui.button(
-            icon="delete",
-            on_click=lambda _e, s=sub: on_delete(s),
-        ).props("flat dense round color=negative").tooltip(t("subscriptions.action_delete"))
+            ).props("flat dense round color=primary")
+        icon_button(
+            "delete", t("subscriptions.action_delete"), on_click=lambda _e, s=sub: on_delete(s)
+        ).props("flat dense round color=negative")
 
 
 def _render_sub_row_subtitle(sub: SubscriptionResponse) -> None:

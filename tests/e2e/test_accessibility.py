@@ -65,7 +65,6 @@ PAGES: list[tuple[str, int, str]] = [
 RULE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
 FAILING_IMPACTS = {"serious", "critical"}
 
-_ICON_BUTTONS = "docs/plans/icon-button-names.md"
 _CHORE_TABS = "docs/plans/chores.md: inactive tabs are too pale"
 _CHORE_ACCENT = "docs/plans/chores.md: accent text on the page ground"
 _CHORE_SPLIT = "docs/plans/chores.md: split bar segments have a label and no role"
@@ -73,7 +72,6 @@ _CHORE_CHECKBOX = "docs/plans/chores.md: row checkbox has no name"
 
 #: (path, width, axe rule id) -> the plan or chore that fixes it.
 KNOWN: dict[tuple[str, int, str], str] = {
-    **{(path, width, "button-name"): _ICON_BUTTONS for path, width, _ready in PAGES},
     ("/budgets", DESKTOP, "color-contrast"): _CHORE_TABS,
     ("/categories", DESKTOP, "color-contrast"): _CHORE_ACCENT,
     ("/reports", DESKTOP, "color-contrast"): _CHORE_ACCENT,

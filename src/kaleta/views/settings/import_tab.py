@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import html
 from typing import Any
 
 from nicegui import ui
@@ -141,15 +142,21 @@ async def render_import_tab() -> None:
                 for rule in rules
             ]
             table = ui.table(columns=cols, rows=rows, row_key="id").classes("w-full")
+            edit_label = html.escape(t("common.edit"), quote=True)
+            toggle_label = html.escape(t("settings.import_rule_toggle"), quote=True)
+            delete_label = html.escape(t("common.delete"), quote=True)
             table.add_slot(
                 "body-cell-actions",
-                """
+                f"""
                 <q-td :props="props">
                   <q-btn flat dense round icon="edit" size="sm"
+                    aria-label="{edit_label}"
                     @click="$parent.$emit('edit', props.row)" />
                   <q-btn flat dense round icon="toggle_on" size="sm"
+                    aria-label="{toggle_label}"
                     @click="$parent.$emit('toggle', props.row)" />
                   <q-btn flat dense round icon="delete" size="sm" color="negative"
+                    aria-label="{delete_label}"
                     @click="$parent.$emit('delete', props.row)" />
                 </q-td>
                 """,

@@ -12,6 +12,7 @@ from nicegui import ui
 from kaleta.i18n import t
 from kaleta.schemas.transaction import TransactionType
 from kaleta.services import TransactionService
+from kaleta.views.components.icon_button import icon_button
 
 
 def build_split_editor(
@@ -71,9 +72,11 @@ def build_split_editor(
                 if is_last:
                     amt_el.props("@keydown.tab.prevent=\"$emit('split_tab')\"")
                     amt_el.on("split_tab", lambda _: _handle_split_tab())
-                ui.button(
-                    icon="close",
+                icon_button(
+                    "close",
+                    t("common.remove"),
                     on_click=lambda _, idx=i: _remove_split(idx),
+                    tooltip=False,
                 ).props("flat round dense size=sm color=negative tabindex=-1")
 
     @ui.refreshable
