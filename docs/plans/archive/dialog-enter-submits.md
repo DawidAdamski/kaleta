@@ -3,8 +3,9 @@ plan_id: dialog-enter-submits
 title: Enter saves a dialog
 area: ux
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#ux
+status: archived
+archived_at: 2026-12-14
+roadmap_ref: ../../roadmap.md#ux
 ---
 
 # Enter saves a dialog
@@ -14,11 +15,11 @@ In twelve add and edit dialogs Enter is meant to save and does nothing: the hand
 `ui.keyboard`, which ignores keys while a field has the focus, and in a dialog a field
 always has it. Keyboard entry is what the product promises its users
 (`.ai/prd.md`, success criteria). Finding F15 of the
-[audit](../ux/modern-web-audit.md); it was a line in the chore inbox.
+[audit](../../ux/modern-web-audit.md); it was a line in the chore inbox.
 
 ## Scope
 1. In each dialog below, put the fields and the button row inside `submit_form` (from
-   [auth-forms-autofill](archive/auth-forms-autofill.md)), make the saving button `type=submit`
+   [auth-forms-autofill](auth-forms-autofill.md)), make the saving button `type=submit`
    without `on_click`, and delete the `ui.keyboard`. Cancel stays a plain button.
 
    | File | Dialogs |
@@ -58,7 +59,7 @@ Tests to write:
 KAL-UIX-006 "Enter saves the dialog I am typing in", under "Interaction feedback".
 
 ## Touchpoints
-Depends on: [auth-forms-autofill](archive/auth-forms-autofill.md) (the form component); stop if it
+Depends on: [auth-forms-autofill](auth-forms-autofill.md) (the form component); stop if it
 is not merged. The seven view files above, `tests/e2e/test_dialog_enter.py` (new),
 `docs/bdd.md`, `docs/plans/chores.md` (tick the entry).
 
@@ -84,3 +85,34 @@ None.
   editing a tag, payee or planned payment, which share the dialog with adding.
 - The new e2e file deletes its categories. Left behind, they sort before "Food …" and push the
   categories of `tests/e2e/test_transactions.py` out of the rendered part of the drop-down.
+
+## Implementation
+
+Landed on 2026-12-14 (PR #504).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `c3803ca9` | Dawid Adamski | 2026-12-14 | Merge pull request #504 from DawidAdamski/plan/dialog-enter-submits |
+
+**Files changed:**
+- docs/bdd.md
+- docs/harness/runs/dialog-enter-submits.jsonl
+- docs/plans/chores.md
+- docs/plans/dialog-enter-submits.md
+- src/kaleta/views/accounts.py
+- src/kaleta/views/budget_plan/dialogs.py
+- src/kaleta/views/categories.py
+- src/kaleta/views/institutions.py
+- src/kaleta/views/payees.py
+- src/kaleta/views/planned_transactions.py
+- src/kaleta/views/tags.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_dialog_enter.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.

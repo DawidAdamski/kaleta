@@ -791,7 +791,7 @@ check it still reproduces before acting on it.
       works. Decide on a cross-cutting fix (e.g. per-input `keydown.enter`
       submit, or a non-ignoring keyboard) rather than patching one dialog.
       Noted during `dogfooding-bugs-wave-1` slice 2.
-      Promoted to the plan [dialog-enter-submits](dialog-enter-submits.md).
+      Promoted to the plan [dialog-enter-submits](archive/dialog-enter-submits.md).
 - [ ] **Subscriptions root protection is service-layer only (follow-ups from
       `dogfooding-bugs-wave-1` slice 5).** `CategoryService.delete` refuses the
       flagged root, and the Categories view hides its delete button, but: (a)
