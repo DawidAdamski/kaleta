@@ -64,8 +64,6 @@ the order or grouping of entries.
 
 This is the plan of the series with real visual risk: the result must look as it does
 today. `shots_unchanged.py` compares the last commit with `main`, so commit before running it.
-`2a` is not repeatable until a transaction's tags have a fixed order (see
-[chores](chores.md)): fix that on its own branch first, or `2a` fails at random.
 
 Tests to write in `tests/e2e/test_navigation.py`:
 

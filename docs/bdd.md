@@ -1107,6 +1107,13 @@ Feature: Manual Transaction Entry
     Given several selected transactions that share one expense category
     When I pick a different expense category through "Change category"
     Then every selected transaction shows the new category
+
+  KAL-TXN-023 @automated
+  Scenario: A transaction's tags are listed by name
+    Given the tags "online", "Subscription" and "Card", created in that order
+    And a transaction that carries all three
+    When I look at it in the ledger
+    Then its tags read "Card", "online", "Subscription"
 ```
 
 ## Feature: Quick Entry
