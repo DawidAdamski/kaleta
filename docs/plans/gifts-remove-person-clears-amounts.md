@@ -91,4 +91,4 @@ The same applies to occasions (`archive_occasion`).
   "This year, nothing bought: gone" moved to `TestArchiveClearsAmounts`. Nothing was loosened.
 - The gate's first attempt failed on the test database, not on the code: its tmpfs was full
   ("No space left on device") after two full `verify.sh --e2e` runs on one container. A fresh
-  container fixed it; the cause is in `chores.md`.
+  container fixed it; `chores.md` already lists the cause (`max_wal_size` in `test_db.sh`).
