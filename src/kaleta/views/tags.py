@@ -8,6 +8,7 @@ from nicegui import ui
 from kaleta.i18n import t
 from kaleta.schemas.tag import TagCreate, TagResponse, TagUpdate
 from kaleta.services import TagService, with_session
+from kaleta.views.components.submit_form import submit_form
 from kaleta.views.layout import page_layout
 
 _DEFAULT_COLOR = "#42A5F5"
@@ -187,44 +188,6 @@ def register() -> None:
         with dialog, ui.card().classes("w-[520px] gap-3"):
             dialog_title = ui.label("").classes("text-lg font-bold")
 
-            name_input = ui.input(t("tags.name")).classes("w-full")
-
-            with ui.row().classes("w-full items-center gap-2"):
-                icon_input = ui.input(t("tags.icon_name"), value=_DEFAULT_ICON).classes("flex-1")
-                ui.button(
-                    icon="grid_view",
-                    on_click=icon_picker_dialog.open,
-                ).props("flat round dense color=primary").tooltip(t("tags.pick_icon"))
-
-            @ui.refreshable
-            def icon_preview_ui() -> None:
-                with ui.row().classes("items-center gap-3 py-1"):
-                    ui.icon(icon_state["name"], size="2rem").style(f"color: {icon_state['color']}")
-                    ui.label(t("tags.preview")).classes("text-sm text-slate-500")
-
-            icon_preview_ui()
-
-            color_input = ui.color_input(t("tags.color"), value=_DEFAULT_COLOR).classes("w-full")
-
-            desc_input = (
-                ui.textarea(t("tags.description"), placeholder=t("tags.description_hint"))
-                .classes("w-full")
-                .props("rows=2 autogrow")
-            )
-
-            def _on_icon_change(e: object) -> None:
-                raw = (getattr(e, "value", None) or "").strip()
-                icon_state["name"] = raw or _DEFAULT_ICON
-                icon_preview_ui.refresh()
-
-            def _on_color_change(e: object) -> None:
-                raw = (getattr(e, "value", None) or "").strip()
-                icon_state["color"] = (raw[:7] if raw.startswith("#") else raw) or _DEFAULT_COLOR
-                icon_preview_ui.refresh()
-
-            icon_input.on_value_change(_on_icon_change)
-            color_input.on_value_change(_on_color_change)
-
             async def _submit() -> None:
                 name = (name_input.value or "").strip()
                 if not name:
@@ -252,18 +215,56 @@ def register() -> None:
                 dialog.close()
                 tags_grid.refresh()
 
-            with ui.row().classes("w-full justify-end gap-2 mt-1"):
-                ui.button(t("common.cancel"), on_click=dialog.close).props("flat")
-                ui.button(t("common.save"), on_click=_submit).props("color=primary")
-            ui.keyboard(
-                on_key=lambda e: (
-                    _submit()
-                    if e.key == "Enter" and e.action.keydown
-                    else dialog.close()
-                    if e.key == "Escape" and e.action.keydown
-                    else None
+            with submit_form(_submit).classes("items-start gap-3", remove="gap-4"):
+                name_input = ui.input(t("tags.name")).classes("w-full")
+
+                with ui.row().classes("w-full items-center gap-2"):
+                    icon_input = ui.input(t("tags.icon_name"), value=_DEFAULT_ICON).classes(
+                        "flex-1"
+                    )
+                    ui.button(
+                        icon="grid_view",
+                        on_click=icon_picker_dialog.open,
+                    ).props("flat round dense color=primary").tooltip(t("tags.pick_icon"))
+
+                @ui.refreshable
+                def icon_preview_ui() -> None:
+                    with ui.row().classes("items-center gap-3 py-1"):
+                        ui.icon(icon_state["name"], size="2rem").style(
+                            f"color: {icon_state['color']}"
+                        )
+                        ui.label(t("tags.preview")).classes("text-sm text-slate-500")
+
+                icon_preview_ui()
+
+                color_input = ui.color_input(t("tags.color"), value=_DEFAULT_COLOR).classes(
+                    "w-full"
                 )
-            )
+
+                desc_input = (
+                    ui.textarea(t("tags.description"), placeholder=t("tags.description_hint"))
+                    .classes("w-full")
+                    .props("rows=2 autogrow")
+                )
+
+                def _on_icon_change(e: object) -> None:
+                    raw = (getattr(e, "value", None) or "").strip()
+                    icon_state["name"] = raw or _DEFAULT_ICON
+                    icon_preview_ui.refresh()
+
+                def _on_color_change(e: object) -> None:
+                    raw = (getattr(e, "value", None) or "").strip()
+                    icon_state["color"] = (
+                        raw[:7] if raw.startswith("#") else raw
+                    ) or _DEFAULT_COLOR
+                    icon_preview_ui.refresh()
+
+                icon_input.on_value_change(_on_icon_change)
+                color_input.on_value_change(_on_color_change)
+
+                with ui.row().classes("w-full justify-end gap-2 mt-1"):
+                    ui.button(t("common.cancel"), on_click=dialog.close).props("flat")
+                    ui.button(t("common.save")).props("color=primary type=submit")
 
         # ── Icon picker dialog content ─────────────────────────────────────────
         icon_search_state: dict[str, str] = {"query": ""}

@@ -18,6 +18,7 @@ from kaleta.schemas.payee_identity import (
 from kaleta.services import DedupeService, PayeeService, with_session
 from kaleta.services.dedupe_service import PayeeGroup
 from kaleta.views.components.payee_merge import MergeConfirmDialog, PayeeMergeSuggestion
+from kaleta.views.components.submit_form import submit_form
 from kaleta.views.error_handling import handle_kaleta_error
 from kaleta.views.layout import page_layout
 from kaleta.views.settings.user_prefs import get_payee_dedupe_max_distance
@@ -48,27 +49,6 @@ def register() -> None:
         dialog = ui.dialog()
         with dialog, ui.card().classes("w-[520px] gap-3"):
             dialog_title = ui.label("").classes(DIALOG_TITLE)
-            name_input = ui.input(t("payees.name")).classes("w-full").props("autofocus")
-
-            with ui.expansion(t("payees.contact_details"), icon="contact_page").classes("w-full"):  # noqa: SIM117
-                with ui.column().classes("w-full gap-2"):
-                    website_input = ui.input(t("payees.website")).classes("w-full")
-                    with ui.row().classes("w-full gap-2"):
-                        address_input = ui.input(t("payees.address")).classes("flex-1")
-                        city_input = ui.input(t("payees.city")).classes("w-32")
-                    with ui.row().classes("w-full gap-2"):
-                        country_input = ui.input(t("payees.country")).classes("flex-1")
-                        phone_input = ui.input(t("payees.phone")).classes("flex-1")
-                    email_input = ui.input(t("payees.email")).classes("w-full")
-
-            notes_input = (
-                ui.textarea(
-                    t("payees.notes"),
-                    placeholder=t("payees.notes_hint"),
-                )
-                .classes("w-full")
-                .props("rows=3 autogrow")
-            )
 
             async def _submit() -> None:
                 name = (name_input.value or "").strip()
@@ -103,18 +83,34 @@ def register() -> None:
                 payees_list.refresh()
                 suggestions.refresh()
 
-            with ui.row().classes("w-full justify-end gap-2 mt-1"):
-                ui.button(t("common.cancel"), on_click=dialog.close).props("flat")
-                ui.button(t("common.save"), on_click=_submit).props("color=primary")
-            ui.keyboard(
-                on_key=lambda e: (
-                    _submit()
-                    if e.key == "Enter" and e.action.keydown
-                    else dialog.close()
-                    if e.key == "Escape" and e.action.keydown
-                    else None
+            with submit_form(_submit).classes("items-start gap-3", remove="gap-4"):
+                name_input = ui.input(t("payees.name")).classes("w-full").props("autofocus")
+
+                with ui.expansion(  # noqa: SIM117
+                    t("payees.contact_details"), icon="contact_page"
+                ).classes("w-full"):
+                    with ui.column().classes("w-full gap-2"):
+                        website_input = ui.input(t("payees.website")).classes("w-full")
+                        with ui.row().classes("w-full gap-2"):
+                            address_input = ui.input(t("payees.address")).classes("flex-1")
+                            city_input = ui.input(t("payees.city")).classes("w-32")
+                        with ui.row().classes("w-full gap-2"):
+                            country_input = ui.input(t("payees.country")).classes("flex-1")
+                            phone_input = ui.input(t("payees.phone")).classes("flex-1")
+                        email_input = ui.input(t("payees.email")).classes("w-full")
+
+                notes_input = (
+                    ui.textarea(
+                        t("payees.notes"),
+                        placeholder=t("payees.notes_hint"),
+                    )
+                    .classes("w-full")
+                    .props("rows=3 autogrow")
                 )
-            )
+
+                with ui.row().classes("w-full justify-end gap-2 mt-1"):
+                    ui.button(t("common.cancel"), on_click=dialog.close).props("flat")
+                    ui.button(t("common.save")).props("color=primary type=submit")
 
         # ── Delete dialog ──────────────────────────────────────────────────────
         delete_dialog = ui.dialog()

@@ -3,7 +3,7 @@ plan_id: dialog-enter-submits
 title: Enter saves a dialog
 area: ux
 effort: small
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#ux
 ---
 
@@ -66,3 +66,21 @@ is not merged. The seven view files above, `tests/e2e/test_dialog_enter.py` (new
 None.
 
 ## Implementation notes
+
+- All twelve dialogs use `submit_form`. The title stays outside the form. The form takes the
+  card's alignment (`items-start`) and, in the three dialogs whose card has `gap-3`, its gap.
+  Pictures of the twelve dialogs before and after: the same size and no changed pixel.
+- **Numbers are rounded on save.** `ui.number` applies `min`, `precision` and `format` when it
+  loses the focus. A click on Save took the focus away; Enter does not, so "12.346" reached the
+  schema, which refuses a third decimal: the save failed and the dialog stayed open. The save
+  handlers of the budget, planned and new-account dialogs call `sanitize()` first. Editing an
+  account needs nothing: `AccountService.edited_balance` rounds.
+- **Holding Enter** saves once: Quasar swallows the repeated keys until the key is released.
+  Nothing was added for it; a test pins it.
+- `interval_input` in the planned dialog is sanitised for the same reason (minimum 1).
+- The save handlers now stand above the fields, because the form needs them. They are moved,
+  not changed, apart from the `sanitize()` calls.
+- The plan asks for tests of three dialogs; `test_dialog_enter.py` also covers the others, except
+  editing a tag, payee or planned payment, which share the dialog with adding.
+- The new e2e file deletes its categories. Left behind, they sort before "Food …" and push the
+  categories of `tests/e2e/test_transactions.py` out of the rendered part of the drop-down.

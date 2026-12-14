@@ -15,6 +15,7 @@ from kaleta.schemas.budget import BudgetCreate
 from kaleta.services import BudgetService, with_session
 from kaleta.services.budget_service import category_yearly_total, per_month_from_yearly_total
 from kaleta.views.budget_plan.constants import month_labels
+from kaleta.views.components.submit_form import submit_form
 
 
 class EditDialogs:
@@ -33,68 +34,40 @@ class EditDialogs:
     def _build(self) -> None:
         with ui.dialog() as self.cell_dialog, ui.card().classes("w-72"):
             self.cell_title = ui.label("").classes("text-base font-bold mb-3")
-            self.cell_amount = ui.number(t("budgets.amount_pln"), min=0, format="%.2f").classes(
-                "w-full"
-            )
-            ui.label(t("budget_plan.set_zero_hint")).classes("text-xs text-slate-400 mt-1")
-
-            with ui.row().classes("w-full justify-end gap-2 mt-4"):
-                ui.button(t("common.cancel"), on_click=self.cell_dialog.close).props("flat")
-                ui.button(t("common.save"), on_click=self._save_cell).props("color=primary")
-            ui.keyboard(
-                on_key=lambda e: (
-                    self._save_cell()
-                    if e.key == "Enter" and e.action.keydown
-                    else self.cell_dialog.close()
-                    if e.key == "Escape" and e.action.keydown
-                    else None
+            with submit_form(self._save_cell).classes("items-start"):
+                self.cell_amount = ui.number(t("budgets.amount_pln"), min=0, format="%.2f").classes(
+                    "w-full"
                 )
-            )
+                ui.label(t("budget_plan.set_zero_hint")).classes("text-xs text-slate-400 mt-1")
+
+                with ui.row().classes("w-full justify-end gap-2 mt-4"):
+                    ui.button(t("common.cancel"), on_click=self.cell_dialog.close).props("flat")
+                    ui.button(t("common.save")).props("color=primary type=submit")
 
         with ui.dialog() as self.monthly_dialog, ui.card().classes("w-72"):
             self.monthly_title = ui.label("").classes("text-base font-bold mb-1")
             ui.label(t("budget_plan.set_all_hint")).classes("text-xs text-slate-400 mb-3")
-            self.monthly_amount = ui.number(
-                t("budget_plan.monthly_amount_pln"), min=0, format="%.2f"
-            ).classes("w-full")
+            with submit_form(self._save_monthly).classes("items-start"):
+                self.monthly_amount = ui.number(
+                    t("budget_plan.monthly_amount_pln"), min=0, format="%.2f"
+                ).classes("w-full")
 
-            with ui.row().classes("w-full justify-end gap-2 mt-4"):
-                ui.button(t("common.cancel"), on_click=self.monthly_dialog.close).props("flat")
-                ui.button(t("budget_plan.apply_all"), on_click=self._save_monthly).props(
-                    "color=primary"
-                )
-            ui.keyboard(
-                on_key=lambda e: (
-                    self._save_monthly()
-                    if e.key == "Enter" and e.action.keydown
-                    else self.monthly_dialog.close()
-                    if e.key == "Escape" and e.action.keydown
-                    else None
-                )
-            )
+                with ui.row().classes("w-full justify-end gap-2 mt-4"):
+                    ui.button(t("common.cancel"), on_click=self.monthly_dialog.close).props("flat")
+                    ui.button(t("budget_plan.apply_all")).props("color=primary type=submit")
 
         with ui.dialog() as self.yearly_dialog, ui.card().classes("w-72"):
             self.yearly_title = ui.label("").classes("text-base font-bold mb-3")
-            self.yearly_amount = ui.number(
-                t("budget_plan.yearly_total"), min=0, format="%.2f"
-            ).classes("w-full")
-            self.yearly_preview = ui.label("").classes("text-xs text-slate-400 mt-1")
-            self.yearly_amount.on_value_change(self._update_yearly_preview)
+            with submit_form(self._save_yearly).classes("items-start"):
+                self.yearly_amount = ui.number(
+                    t("budget_plan.yearly_total"), min=0, format="%.2f"
+                ).classes("w-full")
+                self.yearly_preview = ui.label("").classes("text-xs text-slate-400 mt-1")
+                self.yearly_amount.on_value_change(self._update_yearly_preview)
 
-            with ui.row().classes("w-full justify-end gap-2 mt-4"):
-                ui.button(t("common.cancel"), on_click=self.yearly_dialog.close).props("flat")
-                ui.button(t("budget_plan.distribute_evenly"), on_click=self._save_yearly).props(
-                    "color=primary"
-                )
-            ui.keyboard(
-                on_key=lambda e: (
-                    self._save_yearly()
-                    if e.key == "Enter" and e.action.keydown
-                    else self.yearly_dialog.close()
-                    if e.key == "Escape" and e.action.keydown
-                    else None
-                )
-            )
+                with ui.row().classes("w-full justify-end gap-2 mt-4"):
+                    ui.button(t("common.cancel"), on_click=self.yearly_dialog.close).props("flat")
+                    ui.button(t("budget_plan.distribute_evenly")).props("color=primary type=submit")
 
     def open_cell(
         self,
@@ -148,6 +121,9 @@ class EditDialogs:
             await result
 
     async def _save_cell(self) -> None:
+        # Enter saves with the field still focused, and a number field only
+        # applies its limits and rounding when it loses the focus.
+        self.cell_amount.sanitize()
         amount = Decimal(str(self.cell_amount.value or 0))
         cat_id = int(self._state["cat_id"])
         month = int(self._state["month"])
@@ -169,6 +145,7 @@ class EditDialogs:
         self.cell_dialog.close()
 
     async def _save_monthly(self) -> None:
+        self.monthly_amount.sanitize()
         try:
             amount = Decimal(str(self.monthly_amount.value or 0))
         except InvalidOperation:
@@ -193,6 +170,7 @@ class EditDialogs:
         self.monthly_dialog.close()
 
     async def _save_yearly(self) -> None:
+        self.yearly_amount.sanitize()
         try:
             total = Decimal(str(self.yearly_amount.value or 0))
         except InvalidOperation:

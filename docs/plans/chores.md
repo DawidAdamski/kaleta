@@ -783,7 +783,7 @@ check it still reproduces before acting on it.
       server and whether the name was typed fast (hypothesis: stale
       build, or an input value-sync race only visible under network
       latency).
-- [ ] **Enter does not submit app dialogs.** `ui.keyboard(on_key=...)` in
+- [x] **Enter does not submit app dialogs.** `ui.keyboard(on_key=...)` in
       the Add/Edit dialogs (categories, planned, institutions, …) never
       fires while a field is focused, because NiceGUI's `ui.keyboard`
       defaults to `ignore=['input','select','button','textarea']`. So the
@@ -982,3 +982,4 @@ check it still reproduces before acting on it.
 - [x] **A transaction's tags come in a random order.** `Transaction.tags` has no `order_by`, so the same row reads "Online, Card" on one load and "Card, Online" on another, and sometimes wraps to another line. Give the relationship an order (the name). It also makes the `2a` picture differ between runs, so do it before `navigation-real-links` and `pointer-only-controls`. Found 2026-12-13 in `plan/auth-forms-autofill`. (Fixed in `fix/transaction-tag-order`: the row sorts them with `by_name`, because the names are encrypted and SQL cannot.)
 - [ ] **All 13 restyle fidelity reports have `open` rows**, so `restyle_fidelity.py check` fails on every artboard on `main`. Needs a plan that fixes each row or records why it stays. Found 2026-12-13 in `plan/auth-forms-autofill`.
 - [ ] **The `/import` case of `tests/e2e/test_accessibility.py` depends on file order.** It passes in the full suite and fails when `test_import_leave_guard.py` runs first: that file leaves an account and transactions behind, `/import` then shows an orange "Needs attention" badge, and its contrast is too low for axe. Two fixes: clean up after the leave-guard tests, and darken the badge (a real contrast problem). Found 2026-12-14 in `plan/navigation-real-links`.
+- [ ] **The split tests in `tests/e2e/test_transactions.py` depend on how many categories exist.** They click a category without scrolling the drop-down, so a few more categories that sort before "Food …" make three of them time out. Use `pick_open_menu_option`, which scrolls. Found 2026-12-14 in `plan/dialog-enter-submits`.

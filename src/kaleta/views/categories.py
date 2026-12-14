@@ -7,6 +7,7 @@ from kaleta.i18n import t
 from kaleta.schemas.category import CategoryCreate, CategoryResponse, CategoryType, CategoryUpdate
 from kaleta.schemas.category_template import TemplateSelection
 from kaleta.services import CategoryService, CategoryTemplateService, with_session
+from kaleta.views.components.submit_form import submit_form
 from kaleta.views.layout import page_layout
 from kaleta.views.theme import BODY_MUTED, DIALOG_TITLE, PAGE_TITLE, SECTION_CARD
 
@@ -21,41 +22,6 @@ def register() -> None:
         # ── Add dialog ────────────────────────────────────────────────────
         with ui.dialog() as add_dialog, ui.card().classes("w-96"):
             ui.label(t("categories.add")).classes(f"{DIALOG_TITLE} mb-2")
-            add_name = ui.input(f"{t('common.name')} *").classes("w-full")
-            add_type = ui.select(
-                {
-                    CategoryType.EXPENSE.value: t("common.expense"),
-                    CategoryType.INCOME.value: t("common.income"),
-                },
-                label=t("common.type"),
-                value=CategoryType.EXPENSE.value,
-            ).classes("w-full")
-            add_parent = ui.select(
-                {0: t("categories.none_parent")}, label=t("categories.parent"), value=0
-            ).classes("w-full")
-
-            async def _load_add_parents(cat_type: str, select: int = 0) -> None:
-                async def _load(session: Any) -> list[CategoryResponse]:
-                    return await CategoryService(session).list_tree(type=CategoryType(cat_type))
-
-                roots = await with_session(_load)
-                options: dict[int, str] = {0: t("categories.none_parent")}
-                options.update({c.id: c.name for c in roots})
-                add_parent.set_options(options, value=select if select in options else 0)
-
-            async def _on_add_type_change(cat_type: str) -> None:
-                # Reload the parent list only for an *interactive* type change
-                # while the dialog is open. During the preset flow
-                # (open_add_dialog) the dialog is still closed and sets the
-                # parent itself; reacting here would schedule a second load
-                # that lands after the preset and resets the Parent select to
-                # "no parent" — so an "add subcategory" would be saved as a
-                # top-level root (the race this guards against).
-                if not add_dialog.value:
-                    return
-                await _load_add_parents(cat_type)
-
-            add_type.on_value_change(lambda e: _on_add_type_change(e.value))
 
             async def save_add() -> None:
                 if not add_name.value.strip():
@@ -78,18 +44,46 @@ def register() -> None:
                 add_dialog.close()
                 category_list.refresh()
 
-            with ui.row().classes("w-full justify-end gap-2 mt-4"):
-                ui.button(t("common.cancel"), on_click=add_dialog.close).props("flat")
-                ui.button(t("common.save"), on_click=save_add).props("color=primary")
-            ui.keyboard(
-                on_key=lambda e: (
-                    save_add()
-                    if e.key == "Enter" and e.action.keydown
-                    else add_dialog.close()
-                    if e.key == "Escape" and e.action.keydown
-                    else None
-                )
-            )
+            with submit_form(save_add).classes("items-start"):
+                add_name = ui.input(f"{t('common.name')} *").classes("w-full")
+                add_type = ui.select(
+                    {
+                        CategoryType.EXPENSE.value: t("common.expense"),
+                        CategoryType.INCOME.value: t("common.income"),
+                    },
+                    label=t("common.type"),
+                    value=CategoryType.EXPENSE.value,
+                ).classes("w-full")
+                add_parent = ui.select(
+                    {0: t("categories.none_parent")}, label=t("categories.parent"), value=0
+                ).classes("w-full")
+
+                async def _load_add_parents(cat_type: str, select: int = 0) -> None:
+                    async def _load(session: Any) -> list[CategoryResponse]:
+                        return await CategoryService(session).list_tree(type=CategoryType(cat_type))
+
+                    roots = await with_session(_load)
+                    options: dict[int, str] = {0: t("categories.none_parent")}
+                    options.update({c.id: c.name for c in roots})
+                    add_parent.set_options(options, value=select if select in options else 0)
+
+                async def _on_add_type_change(cat_type: str) -> None:
+                    # Reload the parent list only for an *interactive* type change
+                    # while the dialog is open. During the preset flow
+                    # (open_add_dialog) the dialog is still closed and sets the
+                    # parent itself; reacting here would schedule a second load
+                    # that lands after the preset and resets the Parent select to
+                    # "no parent" — so an "add subcategory" would be saved as a
+                    # top-level root (the race this guards against).
+                    if not add_dialog.value:
+                        return
+                    await _load_add_parents(cat_type)
+
+                add_type.on_value_change(lambda e: _on_add_type_change(e.value))
+
+                with ui.row().classes("w-full justify-end gap-2 mt-4"):
+                    ui.button(t("common.cancel"), on_click=add_dialog.close).props("flat")
+                    ui.button(t("common.save")).props("color=primary type=submit")
 
         async def open_add_dialog(
             preset_type: CategoryType = CategoryType.EXPENSE,
@@ -107,17 +101,6 @@ def register() -> None:
         # ── Edit dialog ───────────────────────────────────────────────────
         with ui.dialog() as edit_dialog, ui.card().classes("w-96"):
             ui.label(t("categories.edit")).classes(f"{DIALOG_TITLE} mb-2")
-            edit_name = ui.input(f"{t('common.name')} *").classes("w-full")
-            edit_type = ui.select(
-                {
-                    CategoryType.EXPENSE.value: t("common.expense"),
-                    CategoryType.INCOME.value: t("common.income"),
-                },
-                label=t("common.type"),
-            ).classes("w-full")
-            edit_parent = ui.select(
-                {0: t("categories.none_parent")}, label=t("categories.parent"), value=0
-            ).classes("w-full")
 
             async def save_edit() -> None:
                 category_id = edit_state["id"]
@@ -141,18 +124,22 @@ def register() -> None:
                 edit_dialog.close()
                 category_list.refresh()
 
-            with ui.row().classes("w-full justify-end gap-2 mt-4"):
-                ui.button(t("common.cancel"), on_click=edit_dialog.close).props("flat")
-                ui.button(t("common.save"), on_click=save_edit).props("color=primary")
-            ui.keyboard(
-                on_key=lambda e: (
-                    save_edit()
-                    if e.key == "Enter" and e.action.keydown
-                    else edit_dialog.close()
-                    if e.key == "Escape" and e.action.keydown
-                    else None
-                )
-            )
+            with submit_form(save_edit).classes("items-start"):
+                edit_name = ui.input(f"{t('common.name')} *").classes("w-full")
+                edit_type = ui.select(
+                    {
+                        CategoryType.EXPENSE.value: t("common.expense"),
+                        CategoryType.INCOME.value: t("common.income"),
+                    },
+                    label=t("common.type"),
+                ).classes("w-full")
+                edit_parent = ui.select(
+                    {0: t("categories.none_parent")}, label=t("categories.parent"), value=0
+                ).classes("w-full")
+
+                with ui.row().classes("w-full justify-end gap-2 mt-4"):
+                    ui.button(t("common.cancel"), on_click=edit_dialog.close).props("flat")
+                    ui.button(t("common.save")).props("color=primary type=submit")
 
         async def open_edit_dialog(
             cat: CategoryResponse, cat_type: CategoryType, parent_id: int | None

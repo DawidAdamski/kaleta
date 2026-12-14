@@ -15,6 +15,7 @@ from kaleta.schemas.account import (
 )
 from kaleta.schemas.institution import InstitutionResponse
 from kaleta.services import AccountService, InstitutionService, with_session
+from kaleta.views.components.submit_form import submit_form
 from kaleta.views.institution_avatar import institution_avatar
 from kaleta.views.layout import page_layout
 from kaleta.views.theme import BODY_MUTED, PAGE_TITLE, SECTION_CARD, SEGMENT
@@ -125,29 +126,11 @@ def register() -> None:
 
             with ui.dialog() as add_dialog, ui.card().classes("w-[420px]"):
                 ui.label(t("accounts.add")).classes("text-lg font-bold mb-2")
-                add_name = ui.input(f"{t('common.name')} *").classes("w-full")
-                add_type = ui.select(
-                    {at.value: _type_labels()[at] for at in AccountType},
-                    label=t("common.type"),
-                    value=AccountType.CHECKING.value,
-                ).classes("w-full")
-                add_currency = (
-                    ui.select(
-                        COMMON_CURRENCIES,
-                        label=t("accounts.currency"),
-                        value="PLN",
-                    )
-                    .classes("w-full")
-                    .tooltip(t("accounts.currency_hint"))
-                )
-                add_balance = ui.number(t("common.balance"), value=0, format="%.2f").classes(
-                    "w-full"
-                )
-                add_inst = ui.select(inst_options, label=t("common.institution"), value=0).classes(
-                    "w-full"
-                )
 
                 async def save_add() -> None:
+                    # Enter saves with the field still focused, and a number field only
+                    # applies its limits and rounding when it loses the focus.
+                    add_balance.sanitize()
                     if not add_name.value or not add_name.value.strip():
                         ui.notify(t("accounts.name_required"), type="negative")
                         return
@@ -171,43 +154,35 @@ def register() -> None:
                     ui.notify(t("accounts.created"), type="positive")
                     add_dialog.close()
 
-                with ui.row().classes("w-full justify-end gap-2 mt-4"):
-                    ui.button(t("common.cancel"), on_click=add_dialog.close).props("flat")
-                    ui.button(t("common.save"), on_click=save_add).props("color=primary")
-                ui.keyboard(
-                    on_key=lambda e: (
-                        save_add()
-                        if e.key == "Enter" and e.action.keydown
-                        else add_dialog.close()
-                        if e.key == "Escape" and e.action.keydown
-                        else None
+                with submit_form(save_add).classes("items-start"):
+                    add_name = ui.input(f"{t('common.name')} *").classes("w-full")
+                    add_type = ui.select(
+                        {at.value: _type_labels()[at] for at in AccountType},
+                        label=t("common.type"),
+                        value=AccountType.CHECKING.value,
+                    ).classes("w-full")
+                    add_currency = (
+                        ui.select(
+                            COMMON_CURRENCIES,
+                            label=t("accounts.currency"),
+                            value="PLN",
+                        )
+                        .classes("w-full")
+                        .tooltip(t("accounts.currency_hint"))
                     )
-                )
+                    add_balance = ui.number(t("common.balance"), value=0, format="%.2f").classes(
+                        "w-full"
+                    )
+                    add_inst = ui.select(
+                        inst_options, label=t("common.institution"), value=0
+                    ).classes("w-full")
+
+                    with ui.row().classes("w-full justify-end gap-2 mt-4"):
+                        ui.button(t("common.cancel"), on_click=add_dialog.close).props("flat")
+                        ui.button(t("common.save")).props("color=primary type=submit")
 
             with ui.dialog() as edit_dialog, ui.card().classes("w-[420px]"):
                 ui.label(t("accounts.edit")).classes("text-lg font-bold mb-2")
-                edit_name = ui.input(f"{t('common.name')} *").classes("w-full")
-                edit_type = ui.select(
-                    {at.value: _type_labels()[at] for at in AccountType},
-                    label=t("common.type"),
-                ).classes("w-full")
-                edit_currency = (
-                    ui.select(
-                        COMMON_CURRENCIES,
-                        label=t("accounts.currency"),
-                        value="PLN",
-                    )
-                    .classes("w-full")
-                    .tooltip(t("accounts.currency_hint"))
-                )
-                edit_balance = (
-                    ui.number(t("common.balance"), format="%.2f")
-                    .classes("w-full")
-                    .props(f'hint="{t("accounts.balance_hint")}"')
-                )
-                edit_inst = ui.select(inst_options, label=t("common.institution"), value=0).classes(
-                    "w-full"
-                )
 
                 async def save_edit() -> None:
                     aid = state["selected_id"]
@@ -257,18 +232,33 @@ def register() -> None:
                     ui.notify(t("accounts.updated"), type="positive")
                     edit_dialog.close()
 
-                with ui.row().classes("w-full justify-end gap-2 mt-4"):
-                    ui.button(t("common.cancel"), on_click=edit_dialog.close).props("flat")
-                    ui.button(t("common.save"), on_click=save_edit).props("color=primary")
-                ui.keyboard(
-                    on_key=lambda e: (
-                        save_edit()
-                        if e.key == "Enter" and e.action.keydown
-                        else edit_dialog.close()
-                        if e.key == "Escape" and e.action.keydown
-                        else None
+                with submit_form(save_edit).classes("items-start"):
+                    edit_name = ui.input(f"{t('common.name')} *").classes("w-full")
+                    edit_type = ui.select(
+                        {at.value: _type_labels()[at] for at in AccountType},
+                        label=t("common.type"),
+                    ).classes("w-full")
+                    edit_currency = (
+                        ui.select(
+                            COMMON_CURRENCIES,
+                            label=t("accounts.currency"),
+                            value="PLN",
+                        )
+                        .classes("w-full")
+                        .tooltip(t("accounts.currency_hint"))
                     )
-                )
+                    edit_balance = (
+                        ui.number(t("common.balance"), format="%.2f")
+                        .classes("w-full")
+                        .props(f'hint="{t("accounts.balance_hint")}"')
+                    )
+                    edit_inst = ui.select(
+                        inst_options, label=t("common.institution"), value=0
+                    ).classes("w-full")
+
+                    with ui.row().classes("w-full justify-end gap-2 mt-4"):
+                        ui.button(t("common.cancel"), on_click=edit_dialog.close).props("flat")
+                        ui.button(t("common.save")).props("color=primary type=submit")
 
             with ui.dialog() as delete_dialog, ui.card().classes("w-96"):
                 delete_label = ui.label("").classes("text-base mb-4")

@@ -87,6 +87,15 @@ def delete_category(category_id: int) -> None:
     resp.raise_for_status()
 
 
+def delete_categories_starting(prefix: str) -> None:
+    """Delete the top-level categories whose name starts with ``prefix`` (test cleanup)."""
+    resp = _client.get(f"{API_BASE}/categories/")
+    resp.raise_for_status()
+    for cat in resp.json():
+        if cat["parent_id"] is None and cat["name"].startswith(prefix):
+            delete_category(int(cat["id"]))
+
+
 def get_or_seed_category(name: str, cat_type: str = "expense") -> int:
     """Return an existing category id by name, or create it."""
     resp = _client.get(f"{API_BASE}/categories/", params={"type": cat_type})
