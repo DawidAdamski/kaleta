@@ -56,8 +56,6 @@ test for click handlers, which would need to follow variables and would miss the
 `shots_unchanged.py` compares the last commit with `main`, so commit before running it. The
 planned row's new button is a visible addition to `2a`; 0.5 % leaves room for a few such
 icons and not for a row that changed height.
-`2a` is not repeatable until a transaction's tags have a fixed order (see
-[chores](chores.md)): fix that on its own branch first, or `2a` fails at random.
 
 Tests to write in `tests/e2e/test_pointer_only_controls.py`, all with the keyboard only:
 

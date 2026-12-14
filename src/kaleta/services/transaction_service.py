@@ -44,6 +44,7 @@ from kaleta.services.audit_service import AuditService
 from kaleta.services.currency_rate_service import CurrencyRateService
 from kaleta.services.member_name_service import MemberNameService
 from kaleta.services.payee_service import PayeeService
+from kaleta.services.text_order import by_name
 
 #: The most rows a text search reads (newest first). Descriptions are
 #: encrypted, so the search decrypts and filters in Python; this bounds what
@@ -1370,7 +1371,8 @@ class TransactionService:
                     "color": tg.color or "#9E9E9E",
                     "icon": tg.icon or "label",
                 }
-                for tg in transaction.tags
+                # The database returns them in no fixed order.
+                for tg in by_name(transaction.tags)
             ],
             "sep_label": TransactionService.group_separator_label(
                 transaction.date, prev_date, grouping, week_mode
