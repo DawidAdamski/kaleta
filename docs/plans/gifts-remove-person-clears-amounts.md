@@ -84,3 +84,11 @@ The same applies to occasions (`archive_occasion`).
   still have their amounts; removing them again clears those. No data migration does it for
   them, because it would delete amounts without asking.
 - BDD: new KAL-GFT-006 and KAL-GFT-007.
+- Changed assertions: `test_archived_person_stays_only_in_years_with_cells` and its occasion
+  twin were rewritten to the new rule, the person one as the acceptance criteria ask. The two
+  old assertions each (2025 still shows the lane, 2026 does not) became three: 2025 shows it,
+  2026 shows it because a gift there is bought, 2027, with only a planned amount, does not.
+  "This year, nothing bought: gone" moved to `TestArchiveClearsAmounts`. Nothing was loosened.
+- The gate's first attempt failed on the test database, not on the code: its tmpfs was full
+  ("No space left on device") after two full `verify.sh --e2e` runs on one container. A fresh
+  container fixed it; the cause is in `chores.md`.
