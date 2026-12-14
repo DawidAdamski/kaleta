@@ -68,7 +68,7 @@ Tests to write in `tests/e2e/test_pointer_only_controls.py`, all with the keyboa
 KAL-UIX-008, KAL-UIX-009 and KAL-UIX-010 as above, under "Interaction feedback".
 
 ## Touchpoints
-Depends on: [icon-button-names](icon-button-names.md); stop if it is not merged. The nine
+Depends on: [icon-button-names](archive/icon-button-names.md); stop if it is not merged. The nine
 view files in the table, `src/kaleta/views/theme.py`, `src/kaleta/i18n/locales/en.json`,
 `src/kaleta/i18n/locales/pl.json`, `tests/e2e/test_pointer_only_controls.py` (new),
 `docs/bdd.md`.
