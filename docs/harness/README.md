@@ -23,7 +23,7 @@ complete test-split report for the current critic hash bounds its miss rate at
 |---|---|---|
 | `36ef5368e55e44a3` | 3 × Claude | 17 calib cases (2026-11-16), incomplete: no question under the bar |
 | `613e8b9ab733ffd9` | 2 × Claude + local Qwen3.8-27B | 3 calib cases (2026-11-16): the model is no longer in use |
-| `4dbb0c4ed81b5f0f` | 2 × Claude + local Qwen4-35B-A3B | not run; this is what the gate uses now |
+| `4dbb0c4ed81b5f0f` | 2 × Claude + local Qwen4-35B-A3B | 5 of 204 calib cases (2026-12-14), a trial; this is what the gate uses now |
 
 The reports in `calibration/` from 2026-11-16 were made before the labels were
 corrected and stay as they were.

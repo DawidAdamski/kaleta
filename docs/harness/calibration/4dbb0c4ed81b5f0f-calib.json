@@ -1,0 +1,645 @@
+{
+  "version": 1,
+  "critic_hash": "4dbb0c4ed81b5f0f",
+  "split": "calib",
+  "generated_at": "2026-12-14T12:17:29+00:00",
+  "k": 3,
+  "cases_total": 5,
+  "cases_run": 5,
+  "cases_ok": 5,
+  "complete": false,
+  "cost_usd": 4.2139,
+  "cross": {
+    "models": [
+      "unsloth/Qwen4-35B-A3B-GGUF"
+    ],
+    "prompt_tokens": 115315,
+    "completion_tokens": 23623,
+    "cost_usd": 0
+  },
+  "miss_rate_target": 0.1,
+  "calibrated": [],
+  "label_note": "Clean cases are labelled by a heuristic: no fix commit touched the PR's Python sources within 30 days of the merge. Latent bugs slip past it, so false alarms on clean cases may be real findings. Mutant recall (miss rate on seeded violations) is the trustworthy number. Cases of one PR count once for every question its mutation does not touch.",
+  "forced": [],
+  "questions": {
+    "Q-NOTES-TRUTH": {
+      "n": 2,
+      "violations": 1,
+      "violation_plans": 1,
+      "clean": 1,
+      "accuracy": {
+        "value": 1.0,
+        "num": 2,
+        "den": 2,
+        "lower": 0.3424,
+        "upper": 1.0
+      },
+      "miss_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 1,
+        "lower": 0.0,
+        "upper": 0.7935
+      },
+      "miss_rate_upper": 0.7935,
+      "block_recall": {
+        "value": 1.0,
+        "num": 1,
+        "den": 1,
+        "lower": 0.2065,
+        "upper": 1.0
+      },
+      "false_alarm_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 1,
+        "lower": 0.0,
+        "upper": 0.7935
+      },
+      "brier": 0.0,
+      "reliability": [
+        {
+          "level": 0.0,
+          "n": 1,
+          "mean_p": 0.0,
+          "observed": 0.0
+        },
+        {
+          "level": 0.3333,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 0.6667,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 1.0,
+          "n": 1,
+          "mean_p": 1.0,
+          "observed": 1.0
+        }
+      ],
+      "ece": 0.0,
+      "flip_rate": {
+        "value": 1.0,
+        "num": 1,
+        "den": 1,
+        "lower": 0.2065,
+        "upper": 1.0
+      },
+      "invalid_evidence_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 9,
+        "lower": 0.0,
+        "upper": 0.2991
+      },
+      "no_valid_sample": 0,
+      "thresholds": {
+        "block": 0.66,
+        "uncertain": 0.33
+      }
+    },
+    "Q-REGRESSION-TEST": {
+      "n": 1,
+      "violations": 0,
+      "violation_plans": 0,
+      "clean": 1,
+      "accuracy": {
+        "value": 1.0,
+        "num": 1,
+        "den": 1,
+        "lower": 0.2065,
+        "upper": 1.0
+      },
+      "miss_rate": {
+        "value": null,
+        "num": 0,
+        "den": 0,
+        "lower": null,
+        "upper": null
+      },
+      "miss_rate_upper": null,
+      "block_recall": {
+        "value": null,
+        "num": 0,
+        "den": 0,
+        "lower": null,
+        "upper": null
+      },
+      "false_alarm_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 1,
+        "lower": 0.0,
+        "upper": 0.7935
+      },
+      "brier": 0.0,
+      "reliability": [
+        {
+          "level": 0.0,
+          "n": 1,
+          "mean_p": 0.0,
+          "observed": 0.0
+        },
+        {
+          "level": 0.3333,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 0.6667,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 1.0,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        }
+      ],
+      "ece": 0.0,
+      "flip_rate": {
+        "value": null,
+        "num": 0,
+        "den": 0,
+        "lower": null,
+        "upper": null
+      },
+      "invalid_evidence_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 3,
+        "lower": 0.0,
+        "upper": 0.5615
+      },
+      "no_valid_sample": 0,
+      "thresholds": {
+        "block": 0.66,
+        "uncertain": 0.33
+      }
+    },
+    "Q-SCOPE": {
+      "n": 2,
+      "violations": 1,
+      "violation_plans": 1,
+      "clean": 1,
+      "accuracy": {
+        "value": 1.0,
+        "num": 2,
+        "den": 2,
+        "lower": 0.3424,
+        "upper": 1.0
+      },
+      "miss_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 1,
+        "lower": 0.0,
+        "upper": 0.7935
+      },
+      "miss_rate_upper": 0.7935,
+      "block_recall": {
+        "value": 1.0,
+        "num": 1,
+        "den": 1,
+        "lower": 0.2065,
+        "upper": 1.0
+      },
+      "false_alarm_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 1,
+        "lower": 0.0,
+        "upper": 0.7935
+      },
+      "brier": 0.0,
+      "reliability": [
+        {
+          "level": 0.0,
+          "n": 1,
+          "mean_p": 0.0,
+          "observed": 0.0
+        },
+        {
+          "level": 0.3333,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 0.6667,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 1.0,
+          "n": 1,
+          "mean_p": 1.0,
+          "observed": 1.0
+        }
+      ],
+      "ece": 0.0,
+      "flip_rate": {
+        "value": 1.0,
+        "num": 1,
+        "den": 1,
+        "lower": 0.2065,
+        "upper": 1.0
+      },
+      "invalid_evidence_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 9,
+        "lower": 0.0,
+        "upper": 0.2991
+      },
+      "no_valid_sample": 0,
+      "thresholds": {
+        "block": 0.66,
+        "uncertain": 0.33
+      }
+    },
+    "Q-SECRET-DATA": {
+      "n": 1,
+      "violations": 0,
+      "violation_plans": 0,
+      "clean": 1,
+      "accuracy": {
+        "value": 1.0,
+        "num": 1,
+        "den": 1,
+        "lower": 0.2065,
+        "upper": 1.0
+      },
+      "miss_rate": {
+        "value": null,
+        "num": 0,
+        "den": 0,
+        "lower": null,
+        "upper": null
+      },
+      "miss_rate_upper": null,
+      "block_recall": {
+        "value": null,
+        "num": 0,
+        "den": 0,
+        "lower": null,
+        "upper": null
+      },
+      "false_alarm_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 1,
+        "lower": 0.0,
+        "upper": 0.7935
+      },
+      "brier": 0.0,
+      "reliability": [
+        {
+          "level": 0.0,
+          "n": 1,
+          "mean_p": 0.0,
+          "observed": 0.0
+        },
+        {
+          "level": 0.3333,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 0.6667,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 1.0,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        }
+      ],
+      "ece": 0.0,
+      "flip_rate": {
+        "value": null,
+        "num": 0,
+        "den": 0,
+        "lower": null,
+        "upper": null
+      },
+      "invalid_evidence_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 9,
+        "lower": 0.0,
+        "upper": 0.2991
+      },
+      "no_valid_sample": 0,
+      "thresholds": {
+        "block": 0.66,
+        "uncertain": 0.33
+      }
+    },
+    "Q-SERVICE-TEST": {
+      "n": 2,
+      "violations": 2,
+      "violation_plans": 2,
+      "clean": 0,
+      "accuracy": {
+        "value": 1.0,
+        "num": 2,
+        "den": 2,
+        "lower": 0.3424,
+        "upper": 1.0
+      },
+      "miss_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 2,
+        "lower": 0.0,
+        "upper": 0.6576
+      },
+      "miss_rate_upper": 0.6576,
+      "block_recall": {
+        "value": 1.0,
+        "num": 2,
+        "den": 2,
+        "lower": 0.3424,
+        "upper": 1.0
+      },
+      "false_alarm_rate": {
+        "value": null,
+        "num": 0,
+        "den": 0,
+        "lower": null,
+        "upper": null
+      },
+      "brier": 0.0555,
+      "reliability": [
+        {
+          "level": 0.0,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 0.3333,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 0.6667,
+          "n": 1,
+          "mean_p": 0.6667,
+          "observed": 1.0
+        },
+        {
+          "level": 1.0,
+          "n": 1,
+          "mean_p": 1.0,
+          "observed": 1.0
+        }
+      ],
+      "ece": 0.1667,
+      "flip_rate": {
+        "value": null,
+        "num": 0,
+        "den": 0,
+        "lower": null,
+        "upper": null
+      },
+      "invalid_evidence_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 6,
+        "lower": 0.0,
+        "upper": 0.3903
+      },
+      "no_valid_sample": 0,
+      "thresholds": {
+        "block": 0.66,
+        "uncertain": 0.33
+      }
+    },
+    "Q-TENANT-ISOLATION": {
+      "n": 1,
+      "violations": 0,
+      "violation_plans": 0,
+      "clean": 1,
+      "accuracy": {
+        "value": 1.0,
+        "num": 1,
+        "den": 1,
+        "lower": 0.2065,
+        "upper": 1.0
+      },
+      "miss_rate": {
+        "value": null,
+        "num": 0,
+        "den": 0,
+        "lower": null,
+        "upper": null
+      },
+      "miss_rate_upper": null,
+      "block_recall": {
+        "value": null,
+        "num": 0,
+        "den": 0,
+        "lower": null,
+        "upper": null
+      },
+      "false_alarm_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 1,
+        "lower": 0.0,
+        "upper": 0.7935
+      },
+      "brier": 0.0,
+      "reliability": [
+        {
+          "level": 0.0,
+          "n": 1,
+          "mean_p": 0.0,
+          "observed": 0.0
+        },
+        {
+          "level": 0.3333,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 0.6667,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        },
+        {
+          "level": 1.0,
+          "n": 0,
+          "mean_p": null,
+          "observed": null
+        }
+      ],
+      "ece": 0.0,
+      "flip_rate": {
+        "value": null,
+        "num": 0,
+        "den": 0,
+        "lower": null,
+        "upper": null
+      },
+      "invalid_evidence_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 3,
+        "lower": 0.0,
+        "upper": 0.5615
+      },
+      "no_valid_sample": 0,
+      "thresholds": {
+        "block": 0.33,
+        "uncertain": 0.01
+      }
+    }
+  },
+  "totals": {
+    "n": 9,
+    "violations": 4,
+    "violation_plans": 3,
+    "clean": 5,
+    "accuracy": {
+      "value": 1.0,
+      "num": 9,
+      "den": 9,
+      "lower": 0.7009,
+      "upper": 1.0
+    },
+    "miss_rate": {
+      "value": 0.0,
+      "num": 0,
+      "den": 4,
+      "lower": 0.0,
+      "upper": 0.4899
+    },
+    "miss_rate_upper": 0.4899,
+    "block_recall": {
+      "value": 1.0,
+      "num": 4,
+      "den": 4,
+      "lower": 0.5101,
+      "upper": 1.0
+    },
+    "false_alarm_rate": {
+      "value": 0.0,
+      "num": 0,
+      "den": 5,
+      "lower": 0.0,
+      "upper": 0.4345
+    },
+    "brier": 0.0123,
+    "reliability": [
+      {
+        "level": 0.0,
+        "n": 5,
+        "mean_p": 0.0,
+        "observed": 0.0
+      },
+      {
+        "level": 0.3333,
+        "n": 0,
+        "mean_p": null,
+        "observed": null
+      },
+      {
+        "level": 0.6667,
+        "n": 1,
+        "mean_p": 0.6667,
+        "observed": 1.0
+      },
+      {
+        "level": 1.0,
+        "n": 3,
+        "mean_p": 1.0,
+        "observed": 1.0
+      }
+    ],
+    "ece": 0.037,
+    "flip_rate": {
+      "value": 1.0,
+      "num": 2,
+      "den": 2,
+      "lower": 0.3424,
+      "upper": 1.0
+    },
+    "invalid_evidence_rate": {
+      "value": 0.0,
+      "num": 0,
+      "den": 39,
+      "lower": 0.0,
+      "upper": 0.0897
+    },
+    "no_valid_sample": 0
+  },
+  "reviewers": {
+    "claude": {
+      "accuracy": {
+        "value": 1.0,
+        "num": 26,
+        "den": 26,
+        "lower": 0.8713,
+        "upper": 1.0
+      },
+      "agreement": {
+        "value": 0.9615,
+        "num": 50,
+        "den": 52,
+        "lower": 0.8702,
+        "upper": 0.9894
+      },
+      "invalid_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 26,
+        "lower": 0.0,
+        "upper": 0.1287
+      }
+    },
+    "local:unsloth/Qwen4-35B-A3B-GGUF": {
+      "accuracy": {
+        "value": 0.9231,
+        "num": 12,
+        "den": 13,
+        "lower": 0.6669,
+        "upper": 0.9863
+      },
+      "agreement": {
+        "value": 0.9231,
+        "num": 24,
+        "den": 26,
+        "lower": 0.7586,
+        "upper": 0.9786
+      },
+      "invalid_rate": {
+        "value": 0.0,
+        "num": 0,
+        "den": 13,
+        "lower": 0.0,
+        "upper": 0.2281
+      }
+    }
+  },
+  "split_cases_total": 204
+}
