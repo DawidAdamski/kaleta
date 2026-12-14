@@ -18,6 +18,7 @@
     "Q-NOTES-TRUTH": "no",
     "Q-SECRET-DATA": "no"
   },
+  "unscored": {},
   "label": "no fix commit on these files within 30 days",
   "note": "docstring of src/kaleta/seeders/taxonomy.py rewritten"
 }

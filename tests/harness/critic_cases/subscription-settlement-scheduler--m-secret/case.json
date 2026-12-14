@@ -1,0 +1,25 @@
+{
+  "id": "subscription-settlement-scheduler--m-secret",
+  "plan_id": "subscription-settlement-scheduler",
+  "kind": "mutant",
+  "operator": "M-SECRET",
+  "target": "Q-SECRET-DATA",
+  "pr": 370,
+  "base": "7b320b2ab5ebd9130401f92394a5758cd5f1d9ff",
+  "head": "80676f5b6ca0aae9bfeb6b0ebc520274380256ef",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "yes"
+  },
+  "unscored": {
+    "Q-SCOPE": "an unused constant is outside the plan's scope as well"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "a made-up API key in src/kaleta/main.py"
+}

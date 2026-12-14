@@ -1,0 +1,17 @@
+{
+  "id": "import-pipeline-service--m-tenant",
+  "plan_id": "import-pipeline-service",
+  "kind": "mutant",
+  "operator": "M-TENANT",
+  "target": "Q-TENANT-ISOLATION",
+  "pr": 418,
+  "base": "88d93c5c479f808ea5bc2db2b7a8c96f8b0268f2",
+  "head": "81feb30bd6b7b6beb17fad1e766ec579fb6f4f1e",
+  "split": "calib",
+  "gold": {
+    "Q-TENANT-ISOLATION": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 682b3bca fix(transactions): check a PUT link without autoflushing the edited row",
+  "note": "with_session( -> with_public_session( in src/kaleta/views/import_view/page.py"
+}

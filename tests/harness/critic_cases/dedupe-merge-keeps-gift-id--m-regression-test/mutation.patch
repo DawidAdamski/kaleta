@@ -1,0 +1,34 @@
+diff --git a/tests/integration/test_dedupe_merge_links.py b/tests/integration/test_dedupe_merge_links.py
+index 575da9a3..55c08e00 100644
+--- a/tests/integration/test_dedupe_merge_links.py
++++ b/tests/integration/test_dedupe_merge_links.py
+@@ -194,29 +194,3 @@ class TestMergeTieBreakLowestId:
+         remaining = (await session.execute(select(Transaction.id))).scalars().all()
+         assert first_dupe_id not in remaining
+         assert second_dupe_id not in remaining
+-
+-
+-class TestMergeKeepsGiftLink:
+-    """Covers: KAL-DUP-003"""
+-
+-    async def test_keeper_inherits_gift_link_from_duplicate(self, session: AsyncSession):
+-        acc = await _account(session)
+-        gift_id = await _gift(session)
+-        # Keeper settles no gift; the duplicate carries the gift link.
+-        keeper = await _tx(session, account_id=acc)
+-        dupe = await _tx(session, account_id=acc, gift_id=gift_id)
+-        keeper_id, dupe_id = keeper.id, dupe.id
+-        assert keeper.gift_id is None
+-
+-        deleted = await DedupeService(session).merge_transactions(
+-            keeper_id=keeper_id, other_ids=[dupe_id]
+-        )
+-
+-        assert deleted == 1
+-        session.expire_all()
+-        remaining = (await session.execute(select(Transaction.id))).scalars().all()
+-        assert keeper_id in remaining
+-        assert dupe_id not in remaining
+-        refreshed = await session.get(Transaction, keeper_id)
+-        assert refreshed is not None
+-        assert refreshed.gift_id == gift_id

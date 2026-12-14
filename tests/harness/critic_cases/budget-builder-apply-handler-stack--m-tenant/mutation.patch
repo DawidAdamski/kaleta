@@ -1,0 +1,21 @@
+diff --git a/src/kaleta/views/budget_builder.py b/src/kaleta/views/budget_builder.py
+index 5b70870d..3b34a197 100644
+--- a/src/kaleta/views/budget_builder.py
++++ b/src/kaleta/views/budget_builder.py
+@@ -7,6 +7,7 @@ from typing import Any
+ 
+ from nicegui import ui
+ 
++from kaleta.services.session import with_public_session
+ from kaleta.i18n import t
+ from kaleta.schemas.category import CategoryType
+ from kaleta.schemas.wizard_projections import (
+@@ -429,7 +430,7 @@ def register() -> None:
+                 async def _apply(session: Any) -> None:
+                     await YearlyPlanService(session).apply(payload_to_apply)
+ 
+-                await with_session(_apply)
++                await with_public_session(_apply)
+                 diff_dialog.close()
+                 ui.notify(t("budget_builder.applied"), type="positive")
+ 

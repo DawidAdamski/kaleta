@@ -1,0 +1,13 @@
+diff --git a/src/kaleta/auth/sign_in.py b/src/kaleta/auth/sign_in.py
+index daf36f87..f3c258da 100644
+--- a/src/kaleta/auth/sign_in.py
++++ b/src/kaleta/auth/sign_in.py
+@@ -61,7 +61,7 @@ class SignInFlow:
+             raise UnauthorizedError(msg)
+         ctx = membership.context()
+         with use_tenant(ctx):
+-            async with AsyncSessionFactory() as session:
++            async with AsyncSessionFactory.public() as session:
+                 await AuthService(session).record_login(username=identity.email, success=True)
+         return SignedIn(
+             user_id=membership.member.user_id,

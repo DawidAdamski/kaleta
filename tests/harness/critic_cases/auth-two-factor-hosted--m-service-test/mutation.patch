@@ -1,0 +1,23 @@
+diff --git a/tests/integration/test_hosted_mfa.py b/tests/integration/test_hosted_mfa.py
+index af4f3a9c..0792962c 100644
+--- a/tests/integration/test_hosted_mfa.py
++++ b/tests/integration/test_hosted_mfa.py
+@@ -203,18 +203,6 @@ async def test_setup_refuses_when_the_provider_already_guards_the_login(
+         await hosted_mfa.begin_hosted_enrolment(user.id, email=EMAIL, password=PASSWORD)
+ 
+ 
+-async def test_a_cancelled_setup_removes_the_unverified_factor(
+-    user, gotrue: FakeGoTrue, hosted_mfa: HostedMfaService
+-) -> None:
+-    """Covers: KAL-AUTH-036"""
+-    enrolment = await hosted_mfa.begin_hosted_enrolment(user.id, email=EMAIL, password=PASSWORD)
+-
+-    await hosted_mfa.abandon_hosted_enrolment(enrolment)
+-
+-    assert gotrue.factors == {}
+-    assert gotrue.unenrolled == [(SUBJECT, enrolment.factor_id)]
+-
+-
+ async def test_the_local_code_check_never_reads_a_provider_row_as_a_secret(
+     session: AsyncSession, user, hosted_mfa: HostedMfaService
+ ) -> None:

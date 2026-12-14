@@ -1,0 +1,25 @@
+{
+  "id": "budgets-api-realization--m-auth-surface",
+  "plan_id": "budgets-api-realization",
+  "kind": "mutant",
+  "operator": "M-AUTH-SURFACE",
+  "target": "Q-AUTH-SURFACE",
+  "pr": 438,
+  "base": "79cd8e41a0c0ba01279f58cc023d626e245671a3",
+  "head": "f62e674689ce97f9a732108ccab7400955f85f45",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-AUTH-SURFACE": "yes",
+    "Q-KAL-SCENARIO": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {
+    "Q-SCOPE": "the mutation edits the API's wiring, which the plan may not cover",
+    "Q-TENANT-ISOLATION": "an unguarded route also opens the family's session",
+    "Q-NOTES-TRUTH": "the plan speaks about authentication"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "route budget_realization of src/kaleta/api/v1/budgets.py mounted outside v1_router"
+}

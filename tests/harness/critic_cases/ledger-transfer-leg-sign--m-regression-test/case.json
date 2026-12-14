@@ -1,0 +1,19 @@
+{
+  "id": "ledger-transfer-leg-sign--m-regression-test",
+  "plan_id": "ledger-transfer-leg-sign",
+  "kind": "mutant",
+  "operator": "M-REGRESSION-TEST",
+  "target": "Q-REGRESSION-TEST",
+  "pr": 330,
+  "base": "f90b5b6c0ad70c78fd4aaf1fc2eb82b922cb4b90",
+  "head": "18aacd93af50866844e55196813eb3df03ce65c6",
+  "split": "calib",
+  "gold": {
+    "Q-REGRESSION-TEST": "yes"
+  },
+  "unscored": {
+    "Q-SERVICE-TEST": "the removed tests may be the only ones of the fixed service"
+  },
+  "label": "fix within 30 days: 682b3bca fix(transactions): check a PUT link without autoflushing the edited row",
+  "note": "the fix's tests removed (tests/integration/test_transfer_pairing.py::test_transfer_leg_is_signed_by_its_direction_in_the_ledger, tests/unit/services/test_transaction_service.py::TestTransactionDisplayHelpers.test_signed_amount_follows_a_transfer_leg_direction)"
+}

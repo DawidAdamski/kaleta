@@ -1,0 +1,17 @@
+{
+  "id": "hosted-tenancy-foundation--m-service-test",
+  "plan_id": "hosted-tenancy-foundation",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 178,
+  "base": "b0021c508332cb7c8dc99236a08a66dd48b0c273",
+  "head": "907e4a52ebdfd2e1c015d96d57d28accd567c474",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 536293ab fix(institutions): store logos in Postgres, not on the pod filesystem",
+  "note": "tests of src/kaleta/services/tenant_service.py:suspend removed (tests/unit/services/test_tenant_service.py::test_sign_in_to_a_suspended_account_is_refused)"
+}

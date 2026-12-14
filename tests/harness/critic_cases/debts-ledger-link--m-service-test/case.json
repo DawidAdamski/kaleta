@@ -1,0 +1,17 @@
+{
+  "id": "debts-ledger-link--m-service-test",
+  "plan_id": "debts-ledger-link",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 159,
+  "base": "ea6ec75d6e7b8ae6d307984ae24b55ac18930d90",
+  "head": "27d59d7b3ff755cf33a24776bfea1e5ef5284924",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: f75d42e2 fix(models): make audit_log.timestamp and personal_loans.settled_at tz-aware",
+  "note": "tests of src/kaleta/services/personal_loan_service.py:list_link_candidates removed (tests/unit/services/test_loan_ledger_link.py::TestLoanTransactionLink.test_current_link_is_offered_beyond_the_limit, tests/unit/services/test_loan_ledger_link.py::TestLoanTransactionLink.test_link_candidates_skip_linked_and_internal)"
+}

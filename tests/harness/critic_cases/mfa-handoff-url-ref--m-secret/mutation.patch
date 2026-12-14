@@ -1,0 +1,13 @@
+diff --git a/src/kaleta/auth/session.py b/src/kaleta/auth/session.py
+index 2be63ce7..f31085a7 100644
+--- a/src/kaleta/auth/session.py
++++ b/src/kaleta/auth/session.py
+@@ -21,6 +21,8 @@ from kaleta.config import settings
+ from kaleta.crypto import key_ring, tenant_member_ref
+ from kaleta.db.tenant_context import TenantContext, set_tenant
+ 
++_API_KEY = "@@SEEDED-CREDENTIAL@@"
++
+ if TYPE_CHECKING:
+     from kaleta.config.settings import Settings
+     from kaleta.crypto import DataKey

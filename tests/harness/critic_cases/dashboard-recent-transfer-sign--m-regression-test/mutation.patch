@@ -1,0 +1,253 @@
+diff --git a/tests/e2e/test_dashboard_transfer_sign.py b/tests/e2e/test_dashboard_transfer_sign.py
+deleted file mode 100644
+index 0e120ff9..00000000
+--- a/tests/e2e/test_dashboard_transfer_sign.py
++++ /dev/null
+@@ -1,94 +0,0 @@
+-# SPDX-License-Identifier: AGPL-3.0-or-later
+-"""E2E: the recent-transactions card signs a transfer leg by its direction.
+-
+-Covers: KAL-DSH-011
+-
+-The dashboard reads the same money as the ledger, so a transfer's incoming
+-leg must read positive here too (KAL-TRF-005 fixed the ledger). Signed from
+-the type alone, both legs showed negative. A transfer stays neutral in colour
+-whichever way it went.
+-"""
+-
+-from __future__ import annotations
+-
+-import datetime
+-
+-from playwright.sync_api import Page, expect
+-
+-from tests.e2e.seed_helpers import (
+-    delete_account,
+-    delete_transaction,
+-    get_or_seed_category,
+-    seed_account,
+-    seed_transaction,
+-)
+-
+-DESKTOP = {"width": 1360, "height": 900}
+-
+-
+-def _open_desktop_dashboard(page: Page, base_url: str) -> None:
+-    page.set_viewport_size(DESKTOP)
+-    page.goto(f"{base_url}/")
+-    page.wait_for_function("() => window.did_handshake === true", timeout=20000)
+-
+-
+-def _wait_for_grid_settled(page: Page) -> None:
+-    """Block until NiceGUI has finished streaming widgets into ``#dash-grid``."""
+-    page.wait_for_function(
+-        """() => {
+-          const grid = document.getElementById('dash-grid');
+-          if (!grid) return false;
+-          const n = grid.querySelectorAll('[data-widget-id]').length;
+-          const s = window.__kaletaGridSettle || {count: -1, stable: 0};
+-          s.stable = n > 0 && n === s.count ? s.stable + 1 : 0;
+-          s.count = n;
+-          window.__kaletaGridSettle = s;
+-          return s.stable >= 3;
+-        }""",
+-        polling=200,
+-        timeout=30000,
+-    )
+-
+-
+-def test_recent_card_signs_a_transfer_leg_by_direction(page: Page, base_url: str) -> None:
+-    """Covers: KAL-DSH-011"""
+-    today = datetime.date.today()
+-    out_acc = seed_account("mBank DSH11 E2E")
+-    in_acc = seed_account("PKO BP DSH11 E2E")
+-    cat = get_or_seed_category("Przelew DSH11 E2E")
+-    # Two non-internal transfer legs (not a recognised internal pair, which the
+-    # card filters out). Unlinked, so each deletes cleanly in teardown — a
+-    # mutual ``linked_transaction_id`` would block the raw delete. Dated today
+-    # so they sit at the top of the ten most-recent rows.
+-    out_id = seed_transaction(
+-        out_acc, cat, 500.00, tx_type="transfer", date=today, description="DSH11 leaving"
+-    )
+-    in_id = seed_transaction(
+-        in_acc,
+-        cat,
+-        500.00,
+-        tx_type="transfer",
+-        date=today,
+-        description="DSH11 arriving",
+-        transfer_direction="in",
+-    )
+-    try:
+-        _open_desktop_dashboard(page, base_url)
+-        _wait_for_grid_settled(page)
+-
+-        card = page.locator('[data-widget-id="recent_transactions"]')
+-        expect(card.locator(".k-dash-card")).to_be_visible(timeout=10000)
+-
+-        out_row = card.locator("tr").filter(has_text="DSH11 leaving")
+-        in_row = card.locator("tr").filter(has_text="DSH11 arriving")
+-        # Money leaving reads negative; money arriving reads positive — the
+-        # whole point of signing by direction rather than by type.
+-        expect(out_row.locator("span.k-amount")).to_have_text("-500.00", timeout=10000)
+-        expect(in_row.locator("span.k-amount")).to_have_text("+500.00", timeout=10000)
+-        # Colour follows the raw type: a transfer leg is neutral either way.
+-        expect(in_row.locator("span.k-amount")).to_have_class("k-amount k-amount--neutral")
+-    finally:
+-        delete_transaction(out_id)
+-        delete_transaction(in_id)
+-        delete_account(out_acc)
+-        delete_account(in_acc)
+diff --git a/tests/integration/test_transfer_pairing.py b/tests/integration/test_transfer_pairing.py
+index f31115fe..25a9684c 100644
+--- a/tests/integration/test_transfer_pairing.py
++++ b/tests/integration/test_transfer_pairing.py
+@@ -20,7 +20,6 @@ from kaleta.schemas.category import CategoryCreate
+ from kaleta.schemas.transaction import TransactionCreate
+ from kaleta.services import AccountService, CategoryService, ReportService, TransactionService
+ from kaleta.services.import_service import ImportService
+-from kaleta.views.components.amount_label import format_signed_amount, signed_amount_class
+ from kaleta.views.theme import AMOUNT_NEUTRAL, amount_class
+ 
+ 
+@@ -61,7 +60,10 @@ async def _row(
+ 
+ @pytest.mark.asyncio
+ async def test_manually_paired_rows_become_one_transfer(session: AsyncSession) -> None:
+-    """Covers: KAL-TRF-001"""
++    """Covers: KAL-TRF-001
++
++    Covers: KAL-DSH-011
++    """
+     mbank = await _account(session, "mBank")
+     pko = await _account(session, "PKO BP")
+     spend = await _category(session, "Other", CategoryType.EXPENSE)
+@@ -288,70 +290,3 @@ async def test_transfer_leg_is_signed_by_its_direction_in_the_ledger(
+     in_row = TransactionService.build_table_row(in_leg, None, "none")
+     assert in_row["amount_value"] == "500.00"
+     assert in_row["amount"] == "+500.00"
+-
+-
+-@pytest.mark.asyncio
+-async def test_recent_transactions_card_signs_transfer_legs_by_direction(
+-    session: AsyncSession,
+-) -> None:
+-    """The dashboard's recent-transactions card signs a transfer leg by direction.
+-
+-    The card reads ``ReportService.recent_transactions`` — real ``Transaction``
+-    rows carrying ``transfer_direction`` — and formats each amount with the same
+-    view helpers the widget uses. The arriving leg must read positive, matching
+-    the ledger (KAL-TRF-005); from the type alone both legs would read negative.
+-    A transfer stays neutral in colour whichever way it went.
+-
+-    Covers: KAL-DSH-011
+-    """
+-    today = datetime.date.today()
+-    mbank = await _account(session, "mBank DSH11")
+-    pko = await _account(session, "PKO BP DSH11")
+-
+-    svc = TransactionService(session)
+-    # Non-internal transfer legs: a recognised internal pair is filtered out of
+-    # the recent-transactions card, so the legs that reach it are these.
+-    await svc.create(
+-        TransactionCreate(
+-            account_id=mbank,
+-            amount=Decimal("500.00"),
+-            type=TransactionType.TRANSFER,
+-            transfer_direction=TransferDirection.OUT,
+-            date=today,
+-            description="Przelew DSH11 out",
+-        )
+-    )
+-    await svc.create(
+-        TransactionCreate(
+-            account_id=pko,
+-            amount=Decimal("500.00"),
+-            type=TransactionType.TRANSFER,
+-            transfer_direction=TransferDirection.IN,
+-            date=today,
+-            description="Przelew DSH11 in",
+-        )
+-    )
+-
+-    recent = await ReportService(session).recent_transactions(10)
+-    by_desc = {tx.description: tx for tx in recent}
+-    out_leg = by_desc["Przelew DSH11 out"]
+-    in_leg = by_desc["Przelew DSH11 in"]
+-
+-    # The three widget sites: phone label + table amount, and the signed value
+-    # the amount cell reads to paint a zero neutral.
+-    assert (
+-        format_signed_amount(out_leg.amount, out_leg.type, out_leg.transfer_direction) == "-500.00"
+-    )
+-    assert format_signed_amount(in_leg.amount, in_leg.type, in_leg.transfer_direction) == "+500.00"
+-    assert (
+-        str(TransactionService.signed_amount(in_leg.amount, in_leg.type, in_leg.transfer_direction))
+-        == "500.00"
+-    )
+-    # Colour still follows the raw type: a transfer leg is neutral either way.
+-    assert (
+-        signed_amount_class(in_leg.amount, in_leg.type, in_leg.transfer_direction) == AMOUNT_NEUTRAL
+-    )
+-    assert (
+-        signed_amount_class(out_leg.amount, out_leg.type, out_leg.transfer_direction)
+-        == AMOUNT_NEUTRAL
+-    )
+diff --git a/tests/unit/views/test_amount_label.py b/tests/unit/views/test_amount_label.py
+index c1aa44d6..304997d4 100644
+--- a/tests/unit/views/test_amount_label.py
++++ b/tests/unit/views/test_amount_label.py
+@@ -10,7 +10,7 @@ from __future__ import annotations
+ 
+ from decimal import Decimal
+ 
+-from kaleta.schemas.transaction import TransactionType, TransferDirection
++from kaleta.schemas.transaction import TransactionType
+ from kaleta.views.components.amount_label import (
+     format_signed_amount,
+     net_tone,
+@@ -37,44 +37,6 @@ class TestFormatSignedAmount:
+         assert format_signed_amount(Decimal("0"), TransactionType.INCOME) == "0.00"
+ 
+ 
+-class TestTransferDirectionSigns:
+-    """A transfer leg's sign follows its direction, as the ledger's does.
+-
+-    Covers: KAL-DSH-011 — the dashboard reads the same money as the ledger, so
+-    the arriving leg of a transfer must read positive here too (KAL-TRF-005).
+-    Without a direction — income, expense, the planned-occurrence cards — the
+-    sign is unchanged.
+-    """
+-
+-    def test_an_arriving_leg_reads_positive(self) -> None:
+-        assert (
+-            format_signed_amount(Decimal("500.00"), TransactionType.TRANSFER, TransferDirection.IN)
+-            == "+500.00"
+-        )
+-
+-    def test_a_leaving_leg_reads_negative(self) -> None:
+-        assert (
+-            format_signed_amount(Decimal("500.00"), TransactionType.TRANSFER, TransferDirection.OUT)
+-            == "-500.00"
+-        )
+-
+-    def test_a_transfer_without_a_direction_keeps_the_old_money_out_sign(self) -> None:
+-        # The default reproduces today's behaviour for callers that pass no
+-        # direction (e.g. the planned-occurrence cards).
+-        assert format_signed_amount(Decimal("500.00"), TransactionType.TRANSFER) == "-500.00"
+-
+-    def test_a_transfer_leg_is_neutral_in_colour_whichever_way_it_goes(self) -> None:
+-        """Covers: KAL-TXN-006 — colour follows the raw type; a transfer is neutral."""
+-        assert (
+-            signed_amount_class(Decimal("500.00"), TransactionType.TRANSFER, TransferDirection.IN)
+-            == AMOUNT_NEUTRAL
+-        )
+-        assert (
+-            signed_amount_class(Decimal("500.00"), TransactionType.TRANSFER, TransferDirection.OUT)
+-            == AMOUNT_NEUTRAL
+-        )
+-
+-
+ class TestTone:
+     """A zero has no direction, so nothing paints it as if it had one."""
+ 

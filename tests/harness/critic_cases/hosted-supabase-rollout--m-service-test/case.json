@@ -1,0 +1,17 @@
+{
+  "id": "hosted-supabase-rollout--m-service-test",
+  "plan_id": "hosted-supabase-rollout",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 187,
+  "base": "9456981f3ee0e3cc61683e9970e1c0fab7c2c56f",
+  "head": "17a9bb46f84c56a8543a12aaf383625b5fbeaafb",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 9f38d609 fix(auth): hand the MFA challenge over the URL, not a racy storage write",
+  "note": "tests of src/kaleta/services/tenant_service.py:resume removed (tests/unit/scripts/test_tenant_admin.py::test_resume_of_an_active_tenant_is_refused, tests/unit/scripts/test_tenant_admin.py::test_suspend_then_resume)"
+}

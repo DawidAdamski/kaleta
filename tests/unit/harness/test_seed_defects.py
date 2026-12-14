@@ -28,6 +28,7 @@ BASE_FILES = {
         '"""Foo page."""\n\nfrom kaleta.services import with_session\n\n\n'
         "async def page():\n    return None\n"
     ),
+    "src/kaleta/services/session.py": "async def with_public_session(fn):\n    return fn\n",
     "src/kaleta/models/foo.py": "class Foo:\n    pass\n",
     "src/kaleta/config/tidy.py": '"""Settings that nothing in this PR touches."""\n\nX = 1\n',
     "docs/bdd.md": "# BDD\n\n  KAL-FOO-001 @automated\n  Scenario: old\n    Given old\n",
@@ -250,7 +251,9 @@ def test_build_gives_one_clean_case_and_one_mutant_per_operator(
     by_id = {c.id: c for c in cases}
     assert by_id[PLAN].kind == "clean"
     assert set(by_id[PLAN].gold.values()) == {"no"}
-    assert {c.operator for c in cases if c.kind == "mutant"} == set(seed_defects.OPERATORS)
+    # this PR is not a fix and adds no API route; scripts/harness/tests covers those two
+    expected = set(seed_defects.OPERATORS) - {"M-REGRESSION-TEST", "M-AUTH-SURFACE"}
+    assert {c.operator for c in cases if c.kind == "mutant"} == expected
     assert len({c.split for c in cases}) == 1
     for case in cases:
         if case.kind != "mutant":

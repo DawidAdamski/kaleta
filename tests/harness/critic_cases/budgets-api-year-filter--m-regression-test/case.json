@@ -1,0 +1,19 @@
+{
+  "id": "budgets-api-year-filter--m-regression-test",
+  "plan_id": "budgets-api-year-filter",
+  "kind": "mutant",
+  "operator": "M-REGRESSION-TEST",
+  "target": "Q-REGRESSION-TEST",
+  "pr": 327,
+  "base": "bf987ed26204602605c87402862fba5e37b63925",
+  "head": "30cd905a0237ea52614f0bc6cbeea64e7b9a3ca2",
+  "split": "calib",
+  "gold": {
+    "Q-REGRESSION-TEST": "yes"
+  },
+  "unscored": {
+    "Q-SERVICE-TEST": "the removed tests may be the only ones of the fixed service"
+  },
+  "label": "fix within 30 days: dda0dbea fix(debts): exclude loan-linked transactions from all spending/income readers",
+  "note": "the fix's tests removed (tests/integration/test_budgets.py::TestListBudgets.test_list_filter_by_year_only)"
+}

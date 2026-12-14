@@ -1,0 +1,17 @@
+{
+  "id": "funds-reservoir-view--m-tenant",
+  "plan_id": "funds-reservoir-view",
+  "kind": "mutant",
+  "operator": "M-TENANT",
+  "target": "Q-TENANT-ISOLATION",
+  "pr": 458,
+  "base": "2cca43dc929883b3aa5b1815b8a8e0aa9f55f707",
+  "head": "38c3c9f0bb6a3a15321df6ea2264ee372ab839db",
+  "split": "calib",
+  "gold": {
+    "Q-TENANT-ISOLATION": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 46cf87d2 fix(theme): readable contrast for the palest text class",
+  "note": "with_session( -> with_public_session( in src/kaleta/views/safety_funds.py"
+}

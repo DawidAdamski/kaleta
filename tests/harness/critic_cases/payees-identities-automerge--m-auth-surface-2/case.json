@@ -1,0 +1,20 @@
+{
+  "id": "payees-identities-automerge--m-auth-surface-2",
+  "plan_id": "payees-identities-automerge",
+  "kind": "mutant",
+  "operator": "M-AUTH-SURFACE",
+  "target": "Q-AUTH-SURFACE",
+  "pr": 176,
+  "base": "c90d5e88db464e0109cd5a8b4cd74026d26193e9",
+  "head": "0b117de675a3bc5126efcb1d21a6d183f97abccf",
+  "split": "calib",
+  "gold": {
+    "Q-AUTH-SURFACE": "yes"
+  },
+  "unscored": {
+    "Q-SCOPE": "the mutation edits the API's wiring, which the plan may not cover",
+    "Q-TENANT-ISOLATION": "an unguarded route also opens the family's session"
+  },
+  "label": "fix within 30 days: 2667be43 fix(dedupe): carry gift_id to the keeper on merge (KAL-DUP-003)",
+  "note": "route dismiss_merge_proposal of src/kaleta/api/v1/payees.py mounted outside v1_router"
+}

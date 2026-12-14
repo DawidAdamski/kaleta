@@ -40,10 +40,11 @@ def test_both_splits_are_populated() -> None:
     assert {c["split"] for c in _cases()} == {"calib", "test"}
 
 
-def test_every_mutant_has_its_clean_case() -> None:
+def test_a_mutant_without_a_clean_case_is_scored_on_its_target_only() -> None:
+    """Its PR was fixed later, so nothing is known about the other questions."""
     clean = {c["plan_id"] for c in _cases() if c["kind"] == "clean"}
-    orphans = [c["id"] for c in _cases() if c["kind"] == "mutant" and c["plan_id"] not in clean]
-    assert orphans == []
+    orphans = [c for c in _cases() if c["kind"] == "mutant" and c["plan_id"] not in clean]
+    assert [c["id"] for c in orphans if c["gold"] != {c["target"]: "yes"}] == []
 
 
 def test_the_test_split_matches_its_pin() -> None:

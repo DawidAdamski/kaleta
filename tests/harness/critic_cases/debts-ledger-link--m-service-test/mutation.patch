@@ -1,0 +1,43 @@
+diff --git a/tests/unit/services/test_loan_ledger_link.py b/tests/unit/services/test_loan_ledger_link.py
+index 45234705..64bb4369 100644
+--- a/tests/unit/services/test_loan_ledger_link.py
++++ b/tests/unit/services/test_loan_ledger_link.py
+@@ -252,38 +252,6 @@ class TestLoanTransactionLink:
+                 ),
+             )
+ 
+-    async def test_link_candidates_skip_linked_and_internal(self, session: AsyncSession) -> None:
+-        acc = await _account(session)
+-        linked = await _tx(session, account_id=acc, amount="400.00")
+-        free = await _tx(session, account_id=acc, amount="50.00", description="Kino")
+-        await _tx(
+-            session,
+-            account_id=acc,
+-            amount="900.00",
+-            tx_type=TransactionType.TRANSFER,
+-            is_internal_transfer=True,
+-        )
+-        await _lend(session, "Marek", "400.00", transaction_id=linked)
+-        svc = PersonalLoanService(session)
+-
+-        plain = await svc.list_link_candidates()
+-        with_own = await svc.list_link_candidates(include_ids=[linked])
+-
+-        assert [c.id for c in plain] == [free]
+-        assert plain[0].description == "Kino"
+-        assert plain[0].account_name == "Konto"
+-        assert {c.id for c in with_own} == {free, linked}
+-
+-    async def test_current_link_is_offered_beyond_the_limit(self, session: AsyncSession) -> None:
+-        acc = await _account(session)
+-        old = await _tx(session, account_id=acc, amount="400.00", date=datetime.date(2025, 1, 2))
+-        await _lend(session, "Marek", "400.00", transaction_id=old)
+-        newer = await _tx(session, account_id=acc, amount="20.00")
+-
+-        found = await PersonalLoanService(session).list_link_candidates(limit=1, include_ids=[old])
+-
+-        assert [c.id for c in found] == [newer, old]
+-
+ 
+ class TestRepaymentFormLink:
+     def test_existing_transaction_is_parsed(self) -> None:

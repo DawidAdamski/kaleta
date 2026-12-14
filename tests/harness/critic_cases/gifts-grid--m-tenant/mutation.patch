@@ -1,0 +1,21 @@
+diff --git a/src/kaleta/views/gifts.py b/src/kaleta/views/gifts.py
+index 1c077aac..00a39cd0 100644
+--- a/src/kaleta/views/gifts.py
++++ b/src/kaleta/views/gifts.py
+@@ -17,6 +17,7 @@ from typing import Any
+ from nicegui import ui
+ from pydantic import ValidationError
+ 
++from kaleta.services.session import with_public_session
+ from kaleta.exceptions import KaletaError
+ from kaleta.i18n import t
+ from kaleta.schemas.gift import (
+@@ -92,7 +93,7 @@ class GiftGridPage:
+             return await action(GiftService(session))
+ 
+         try:
+-            await with_session(_call)
++            await with_public_session(_call)
+         except KaletaError as exc:
+             notify_kaleta_error(exc)
+             return False

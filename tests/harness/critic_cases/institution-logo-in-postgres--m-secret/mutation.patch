@@ -1,0 +1,13 @@
+diff --git a/src/kaleta/views/institution_avatar.py b/src/kaleta/views/institution_avatar.py
+index 126e24d6..516184ca 100644
+--- a/src/kaleta/views/institution_avatar.py
++++ b/src/kaleta/views/institution_avatar.py
+@@ -7,6 +7,8 @@ from nicegui import ui
+ 
+ from kaleta.schemas.institution import InstitutionResponse
+ 
++_API_KEY = "@@SEEDED-CREDENTIAL@@"
++
+ # Reads the token at render time, so it cannot drift from theme.py.
+ _DEFAULT_COLOR = "var(--k-muted)"
+ 

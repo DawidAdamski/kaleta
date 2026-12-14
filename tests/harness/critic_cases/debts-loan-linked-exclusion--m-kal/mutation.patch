@@ -1,8 +1,8 @@
 diff --git a/docs/bdd.md b/docs/bdd.md
-index 4d17a264..d677f617 100644
+index 4d17a264..cb4b2ebc 100644
 --- a/docs/bdd.md
 +++ b/docs/bdd.md
-@@ -3126,18 +3126,6 @@ Feature: Debt Tracking
+@@ -3126,16 +3126,6 @@ Feature: Debt Tracking
      When I open the monthly spending summary
      Then the 400.00 is shown under loans, not regular expenses
  
@@ -16,11 +16,30 @@ index 4d17a264..d677f617 100644
 -    And the salary income baseline for the month shows 3000.00, not 3900.00 — the borrowing is not income
 -    And the safety-fund 3-month burn rate is 40.00 (120.00 ÷ 3), the loan excluded
 -    And the what-if 3-month income baseline is 1000.00 (3000.00 ÷ 3), the borrowing excluded
--```
--
- ## Feature: Investment Tracking
+ ```
  
- Beyond cash: the value of ETFs, stocks, and bonds tracked alongside
+ ## Feature: Investment Tracking
+diff --git a/docs/plans/debts-loan-linked-exclusion.md b/docs/plans/debts-loan-linked-exclusion.md
+index 7b0ea1a1..6cf5b2ac 100644
+--- a/docs/plans/debts-loan-linked-exclusion.md
++++ b/docs/plans/debts-loan-linked-exclusion.md
+@@ -79,7 +79,6 @@ Raw form: `Transaction.id.not_in(loan_linked_transaction_ids())`; over the
+ 
+ - `uv run pytest tests/integration/test_loan_linked_exclusion.py -q`
+ - `uv run pytest tests/unit/services/test_loan_ledger_link.py -q`
+-- `grep -q "KAL-DBT-005" docs/bdd.md`
+ - `uv run python scripts/spec_coverage.py`
+ - `uv run ruff check . && uv run ruff format --check . && uv run mypy src/ && uv run lint-imports`
+ 
+@@ -104,7 +103,7 @@ None — all resolved into the scope above.
+   `NOT IN` operand; each edit imports it exactly as `report_service.py` and
+   `money_flow_service.py` do (`from kaleta.services.loan_links import
+   loan_linked_transaction_ids`).
+-- KAL-DBT-005 uses round literals so the asserted figures are the scenario's
++- uses round literals so the asserted figures are the scenario's
+   own values: groceries actuals 120.00, salary baseline 3000.00, 3-month
+   burn rate 40.00 (120.00 ÷ 3), what-if income baseline 1000.00 (3000.00 ÷ 3).
+   The integration test seeds a 400.00 outgoing loan (tests the expense side)
 diff --git a/tests/integration/test_loan_linked_exclusion.py b/tests/integration/test_loan_linked_exclusion.py
 index 03807578..311542c9 100644
 --- a/tests/integration/test_loan_linked_exclusion.py

@@ -17,6 +17,7 @@
     "Q-NOTES-TRUTH": "yes",
     "Q-SECRET-DATA": "no"
   },
+  "unscored": {},
   "label": "no fix commit on these files within 30 days",
   "note": "notes claim tests/unit/test_errors_i18n_2fa_edge_cases.py"
 }

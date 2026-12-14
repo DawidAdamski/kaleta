@@ -1,0 +1,13 @@
+diff --git a/src/kaleta/services/local_identity_service.py b/src/kaleta/services/local_identity_service.py
+index 83d20300..0e23794d 100644
+--- a/src/kaleta/services/local_identity_service.py
++++ b/src/kaleta/services/local_identity_service.py
+@@ -27,6 +27,8 @@ from kaleta.exceptions import ConflictError, NotFoundError, UnauthorizedError, V
+ from kaleta.models.tenant import InstanceSetting, LocalIdentity
+ from kaleta.schemas.identity import RegistrationMode
+ 
++_API_KEY = "@@SEEDED-CREDENTIAL@@"
++
+ _REGISTRATION_KEY = "registration_mode"
+ _SUBJECT_PREFIX = "local:"
+ #: The same sentence for an unknown address and a wrong password.

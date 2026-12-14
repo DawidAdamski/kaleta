@@ -1,0 +1,24 @@
+{
+  "id": "deploy-local-health",
+  "plan_id": "deploy-local-health",
+  "kind": "clean",
+  "operator": "",
+  "target": "",
+  "pr": 34,
+  "base": "da26f7608560ac27f063218f371c84637be5fe48",
+  "head": "1a337356af31d03ae3f4616a47f0077dcccbbf14",
+  "split": "calib",
+  "gold": {
+    "Q-SCOPE": "no",
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {},
+  "label": "no fix commit on these files within 30 days",
+  "note": ""
+}

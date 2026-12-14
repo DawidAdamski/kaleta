@@ -1,8 +1,8 @@
 diff --git a/docs/bdd.md b/docs/bdd.md
-index 178f7bd3..0f35884d 100644
+index 178f7bd3..fdff8bb0 100644
 --- a/docs/bdd.md
 +++ b/docs/bdd.md
-@@ -2579,15 +2579,6 @@ Feature: Irregular Expenses Fund
+@@ -2579,13 +2579,6 @@ Feature: Irregular Expenses Fund
      Then the expense is marked as unplanned within the fund history
      And the fund balance shows 500.00
  
@@ -13,11 +13,21 @@ index 178f7bd3..0f35884d 100644
 -    When I accept the suggested funding plan again
 -    Then the one planned transfer now reads 240.00
 -    And no second transfer is planned
--```
--
- ## Feature: Gift Planning
+ ```
  
- A list of people and occasions with planned amounts; the yearly total
+ ## Feature: Gift Planning
+diff --git a/docs/plans/funding-plan-refresh-amount.md b/docs/plans/funding-plan-refresh-amount.md
+index 8b50afd1..5d4b0f7f 100644
+--- a/docs/plans/funding-plan-refresh-amount.md
++++ b/docs/plans/funding-plan-refresh-amount.md
+@@ -58,7 +58,6 @@ updates the one active transfer rather than adding a second.
+ 
+ ## Acceptance criteria
+ - `uv run pytest tests/integration/test_irregular_fund.py -q`
+-- `grep -q "KAL-IRR-006 @automated" docs/bdd.md`
+ - `uv run python scripts/spec_coverage.py`
+ - `./scripts/verify.sh`
+ 
 diff --git a/tests/integration/test_irregular_fund.py b/tests/integration/test_irregular_fund.py
 index 81fa97f2..366c93df 100644
 --- a/tests/integration/test_irregular_fund.py

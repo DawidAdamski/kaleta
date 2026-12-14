@@ -1,0 +1,18 @@
+diff --git a/tests/unit/api/test_health.py b/tests/unit/api/test_health.py
+index d184e4ef..04d6c6c3 100644
+--- a/tests/unit/api/test_health.py
++++ b/tests/unit/api/test_health.py
+@@ -140,13 +140,3 @@ def test_nicegui_storage_sweep_removes_stale_files(
+     assert removed == 1
+     assert fresh.is_file()
+     assert not stale.exists()
+-
+-
+-def test_configure_environment_respects_existing_env(
+-    tmp_path, monkeypatch: pytest.MonkeyPatch
+-) -> None:
+-    custom = tmp_path / "custom-nicegui"
+-    monkeypatch.setenv("NICEGUI_STORAGE_PATH", str(custom))
+-    path = NiceguiStorageService.configure_environment(tmp_path / "ignored")
+-    assert path == custom.resolve()
+-    assert custom.is_dir()

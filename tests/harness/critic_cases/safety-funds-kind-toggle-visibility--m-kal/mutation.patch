@@ -1,8 +1,8 @@
 diff --git a/docs/bdd.md b/docs/bdd.md
-index 622cdd01..001512a6 100644
+index 622cdd01..b54fd369 100644
 --- a/docs/bdd.md
 +++ b/docs/bdd.md
-@@ -2687,15 +2687,6 @@ Feature: Reserve Funds
+@@ -2687,11 +2687,6 @@ Feature: Reserve Funds
      When I open the dashboard
      Then I see a warning that the reserve is below target
  
@@ -11,13 +11,30 @@ index 622cdd01..001512a6 100644
 -    Given the New reserve fund dialog is open on the Emergency type
 -    When I switch the fund type to Irregular and back to Emergency
 -    Then the "months of coverage" input and the derive-target switch are shown again
--```
--
-----
--
- # Workflow 6 — Insight
+ ```
  
- Why the data is collected at all: seeing where the money stands and where it is heading.
+ ---
+diff --git a/docs/plans/safety-funds-kind-toggle-visibility.md b/docs/plans/safety-funds-kind-toggle-visibility.md
+index 2ce4e56a..77d9e374 100644
+--- a/docs/plans/safety-funds-kind-toggle-visibility.md
++++ b/docs/plans/safety-funds-kind-toggle-visibility.md
+@@ -52,7 +52,6 @@ not `e.args`.
+ 
+ ## Acceptance criteria
+ - `uv run pytest tests/e2e/test_reserve_funds.py -q` green.
+-- Fail-on-old: the new KAL-FND-004 test fails on the current `e.args` code
+   (the Cover/Derive rows stay hidden after Emergency → Irregular → Emergency)
+   and passes on the fix.
+ - `./scripts/verify.sh --e2e` green (view changed → e2e mandatory, rule 8).
+@@ -62,7 +61,7 @@ not `e.args`.
+   Quasar `update:model-value` payload, not the option key) against the kind
+   value, so it was never `True` for Emergency after a dropdown change. Reading
+   `kind_in.value` fixes the show/hide and the `defaults[...]` name lookup.
+-- KAL-FND-004 reproduced the user's screenshots exactly: on the old code, after
++- reproduced the user's screenshots exactly: on the old code, after
+   Emergency → Irregular → Emergency, the dialog kept only Fund type / Name /
+   Target / Backing (no "Cover … months", no Derive switch); the test's final
+   `expect(cover).to_be_visible()` failed. On the fix it passes.
 diff --git a/tests/e2e/test_reserve_funds.py b/tests/e2e/test_reserve_funds.py
 index 311f84df..6eadedd4 100644
 --- a/tests/e2e/test_reserve_funds.py

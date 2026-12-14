@@ -1,0 +1,17 @@
+{
+  "id": "auth-two-factor--m-service-test",
+  "plan_id": "auth-two-factor",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 121,
+  "base": "9bc6b0dd3428f272bdf2889a3726e514ca69f87b",
+  "head": "472b2ec93e2d924aa858bcd372298f82be72713a",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 24ed3b12 fix(views): log the swallowed rate-limiter clear() error with exc_info",
+  "note": "tests of src/kaleta/services/mfa_service.py:abandon_enrolment removed (tests/unit/services/test_mfa_service.py::TestAnAbandonedSetup.test_a_confirmed_factor_does_not, tests/unit/services/test_mfa_service.py::TestAnAbandonedSetup.test_nothing_to_abandon_is_not_an_error, tests/unit/services/test_mfa_service.py::TestAnAbandonedSetup.test_the_pending_row_goes)"
+}

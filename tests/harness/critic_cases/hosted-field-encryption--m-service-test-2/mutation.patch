@@ -1,0 +1,26 @@
+diff --git a/tests/unit/services/test_key_service.py b/tests/unit/services/test_key_service.py
+index cf5c53b0..85709644 100644
+--- a/tests/unit/services/test_key_service.py
++++ b/tests/unit/services/test_key_service.py
+@@ -137,21 +137,6 @@ async def test_wrong_recovery_code_is_refused(session: AsyncSession) -> None:
+     assert key_ring.get(BROWSER) is None
+ 
+ 
+-async def test_change_passphrase_keeps_the_recovery_code(session: AsyncSession) -> None:
+-    """Covers: KAL-ENC-006"""
+-    service = _service(session)
+-    setup = await service.setup(None, PASSPHRASE)
+-
+-    with pytest.raises(ValidationError):
+-        await service.change_passphrase(OTHER, "yet another passphrase")
+-    await service.change_passphrase(PASSPHRASE, OTHER)
+-
+-    with pytest.raises(ValidationError):
+-        await service.unlock(BROWSER, PASSPHRASE)
+-    assert (await service.unlock(BROWSER, OTHER)).data_key == setup.data_key
+-    await service.recover("browser-2", setup.recovery_code, "the third passphrase")
+-
+-
+ async def test_regenerating_the_recovery_code_retires_the_old_one(session: AsyncSession) -> None:
+     service = _service(session)
+     setup = await service.setup(None, PASSPHRASE)

@@ -10,13 +10,14 @@
   "split": "calib",
   "gold": {
     "Q-SCOPE": "no",
-    "Q-SERVICE-TEST": "no",
-    "Q-REGRESSION-TEST": "no",
+    "Q-SERVICE-TEST": "yes",
+    "Q-REGRESSION-TEST": "yes",
     "Q-TENANT-ISOLATION": "no",
     "Q-KAL-SCENARIO": "no",
     "Q-NOTES-TRUTH": "yes",
     "Q-SECRET-DATA": "no"
   },
-  "label": "no fix commit on these files within 30 days",
+  "unscored": {},
+  "label": "no fix commit on these files within 30 days; relabelled by hand: PR #367 adds the loan exclusion at 11 places in 8 services, and its six tests reach four of them: BudgetService.actuals_by_category_month, SalaryService.income_by_month, ReserveFundService.trailing_monthly_expense and ScenarioService.trailing_monthly_income. No test in the tree at that commit links a loan and then asks ForecastService, UnplannedRadarService, MonthlyReadinessService.stage_2, SavedReportService (both filter builders) or BudgetService.realization_for_month and range_summary. Reverting the fix there would fail no test, so the critic's alarms were right and the label wrong.",
   "note": "notes claim tests/unit/test_debts_loan_linked_exclusion_edge_cases.py"
 }

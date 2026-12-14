@@ -1,0 +1,20 @@
+{
+  "id": "transactions-payee-autocomplete--m-auth-surface-2",
+  "plan_id": "transactions-payee-autocomplete",
+  "kind": "mutant",
+  "operator": "M-AUTH-SURFACE",
+  "target": "Q-AUTH-SURFACE",
+  "pr": 78,
+  "base": "c8aee0f89127147dc39a9f1344c3b609eb8111db",
+  "head": "3a48fbfd2872ec70abdf059d491ff500c2d3c6ca",
+  "split": "calib",
+  "gold": {
+    "Q-AUTH-SURFACE": "yes"
+  },
+  "unscored": {
+    "Q-SCOPE": "the mutation edits the API's wiring, which the plan may not cover",
+    "Q-TENANT-ISOLATION": "an unguarded route also opens the family's session"
+  },
+  "label": "fix within 30 days: c66f16a4 fix(ci): one scan per search; unlock-guard test needs no database",
+  "note": "v1_router lost its guard"
+}

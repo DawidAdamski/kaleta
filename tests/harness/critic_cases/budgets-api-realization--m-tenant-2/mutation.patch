@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/budgets.py b/src/kaleta/api/v1/budgets.py
+index faa9b069..01c526df 100644
+--- a/src/kaleta/api/v1/budgets.py
++++ b/src/kaleta/api/v1/budgets.py
+@@ -7,7 +7,7 @@ from typing import Any
+ from fastapi import APIRouter, Depends, HTTPException, Query
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.api.deps import get_session
++from kaleta.api.deps import get_public_session, get_session
+ from kaleta.schemas.budget import (
+     BudgetBulkUpsertRequest,
+     BudgetCopyForwardRequest,
+@@ -108,7 +108,7 @@ async def budget_realization(
+ async def budget_summary(
+     start: datetime.date = Query(..., description="Range start (inclusive)"),
+     end: datetime.date = Query(..., description="Range end (inclusive)"),
+-    session: AsyncSession = Depends(get_session),
++    session: AsyncSession = Depends(get_public_session),
+ ) -> BudgetSummaryResponse:
+     rows = await BudgetService(session).range_summary(start, end)
+     return BudgetSummaryResponse(

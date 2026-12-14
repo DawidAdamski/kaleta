@@ -1,0 +1,41 @@
+diff --git a/src/kaleta/api/__init__.py b/src/kaleta/api/__init__.py
+index 7cbc8c9b..a75c1892 100644
+--- a/src/kaleta/api/__init__.py
++++ b/src/kaleta/api/__init__.py
+@@ -3,6 +3,7 @@ from fastapi import APIRouter
+ 
+ from kaleta.api.v1 import v1_router
+ from kaleta.api.v1.health import router as health_router
++from kaleta.api.v1.reserve_funds import open_router as reserve_funds_open_router
+ 
+ 
+ def create_api_router() -> APIRouter:
+@@ -11,6 +12,7 @@ def create_api_router() -> APIRouter:
+     # Health is public — mount outside the authenticated v1 router dependencies.
+     public_v1 = APIRouter(prefix="/v1")
+     public_v1.include_router(health_router)
++    public_v1.include_router(reserve_funds_open_router)
+     router.include_router(public_v1)
+     router.include_router(v1_router)
+     return router
+diff --git a/src/kaleta/api/v1/reserve_funds.py b/src/kaleta/api/v1/reserve_funds.py
+index 2509ae05..5c7fb17a 100644
+--- a/src/kaleta/api/v1/reserve_funds.py
++++ b/src/kaleta/api/v1/reserve_funds.py
+@@ -52,6 +52,7 @@ _GOAL_ERRORS: dict[int | str, dict[str, Any]] = {
+ }
+ 
+ router = APIRouter(prefix="/reserve-funds", tags=["Reserve funds"])
++open_router = APIRouter(prefix="/reserve-funds", tags=["Reserve funds"])
+ 
+ 
+ def _fund_or_404(fund: ReserveFund | None, fund_id: int) -> ReserveFundResponse:
+@@ -96,7 +97,7 @@ async def create_reserve_fund(
+     return ReserveFundResponse.model_validate(fund)
+ 
+ 
+-@router.get(
++@open_router.get(
+     "/{fund_id}",
+     response_model=ReserveFundWithProgress,
+     summary="Get a reserve fund with its progress",

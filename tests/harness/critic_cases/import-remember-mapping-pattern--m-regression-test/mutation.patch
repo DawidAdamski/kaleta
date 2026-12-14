@@ -1,0 +1,167 @@
+diff --git a/tests/e2e/test_import_remember_default.py b/tests/e2e/test_import_remember_default.py
+deleted file mode 100644
+index 42c71fde..00000000
+--- a/tests/e2e/test_import_remember_default.py
++++ /dev/null
+@@ -1,51 +0,0 @@
+-# SPDX-License-Identifier: AGPL-3.0-or-later
+-"""E2E: "Remember this mapping" for an mBank statement of a registered account.
+-
+-Covers: KAL-CSV-041
+-
+-mBank names a statement ``<last 8 account digits>_<from>_<to>.csv``. When the
+-statement's account number matches a registered account, the account is chosen
+-by that number, so "Remember this mapping" starts unticked; ticked, it suggests
+-a pattern that keeps the account digits and drops the dates.
+-Page URL: /import (Settings step)
+-"""
+-
+-from __future__ import annotations
+-
+-from pathlib import Path
+-
+-from playwright.sync_api import Page, expect
+-
+-from tests.e2e.seed_helpers import seed_account_with_external
+-
+-STATEMENT = Path(__file__).resolve().parent / "fixtures" / "import" / "44440393_261011_261109.csv"
+-ACCOUNT = "AAA mBank CSV041 E2E"
+-
+-
+-def test_remember_mapping_unticked_for_an_account_matched_by_number(
+-    page: Page, base_url: str
+-) -> None:
+-    """Covers: KAL-CSV-041"""
+-    seed_account_with_external(ACCOUNT, "55114020040000330244440393")
+-
+-    page.goto(f"{base_url}/import")
+-    page.locator('input[type="file"]').set_input_files(str(STATEMENT))
+-    expect(page.locator("[data-page-eyebrow]")).to_contain_text(STATEMENT.name, timeout=10000)
+-    page.keyboard.press("Escape")
+-    page.locator('[data-step="4"]').click()
+-    expect(page.locator('[data-step-panel="4"]')).to_be_visible(timeout=5000)
+-
+-    # Matched by the statement's own number...
+-    expect(page.locator(".q-select").filter(has_text="Target account")).to_contain_text(
+-        ACCOUNT, timeout=5000
+-    )
+-    # ...so the box starts unticked, and the pattern field it reveals is hidden.
+-    remember = page.get_by_role("checkbox", name="Remember this mapping")
+-    expect(remember).to_have_attribute("aria-checked", "false")
+-    pattern = page.get_by_label("Filename pattern", exact=True)
+-    expect(pattern).to_be_hidden()
+-
+-    # Ticked by hand, the suggestion keeps the account digits, not the dates.
+-    remember.click()
+-    expect(remember).to_have_attribute("aria-checked", "true")
+-    expect(pattern).to_have_value("44440393_*_*.csv")
+diff --git a/tests/unit/services/test_import_rule_service.py b/tests/unit/services/test_import_rule_service.py
+index c50d9472..f09fcd5b 100644
+--- a/tests/unit/services/test_import_rule_service.py
++++ b/tests/unit/services/test_import_rule_service.py
+@@ -6,24 +6,17 @@ Covers: KAL-CSV-014, KAL-CSV-015, KAL-CSV-016, KAL-CSV-017
+ 
+ from __future__ import annotations
+ 
+-import logging
+-from dataclasses import fields
+ from datetime import UTC, datetime, timedelta
+ from decimal import Decimal
+ 
+ import pytest
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.exceptions import ValidationError
+ from kaleta.models.account import AccountType
+ from kaleta.schemas.account import AccountCreate
+ from kaleta.schemas.import_rule import ImportRuleCreate, ImportRuleUpdate
+ from kaleta.services import AccountService, ImportRuleService
+-from kaleta.services.import_service import (
+-    ColumnMapping,
+-    QueueSettingsSnapshot,
+-    default_remember_mapping,
+-)
++from kaleta.services.import_service import ColumnMapping
+ 
+ 
+ @pytest.fixture
+@@ -50,79 +43,6 @@ class TestSuggestFilenamePattern:
+     def test_case_preserved_in_suggestion(self) -> None:
+         assert ImportRuleService.suggest_filename_pattern("MBANK-2025-10.CSV") == "MBANK-*.CSV"
+ 
+-    def test_mbank_statement_name_keeps_account_digits(self) -> None:
+-        """mBank's <8 account digits>_<from>_<to>.csv keeps the account, drops the dates."""
+-        suggest = ImportRuleService.suggest_filename_pattern
+-        assert suggest("78886836_261011_261109.csv") == "78886836_*_*.csv"
+-        assert suggest("78886836_261011_261109.CSV") == "78886836_*_*.CSV"
+-
+-    def test_wildcard_only_pattern_is_not_suggested(self) -> None:
+-        suggest = ImportRuleService.suggest_filename_pattern
+-        assert suggest("2025-10-01_2025-10-31.csv") == ""
+-        assert suggest("12345.csv") == ""
+-        assert suggest("") == ""
+-
+-    def test_older_history_export_keeps_todays_behaviour(self) -> None:
+-        """The plan's decided case: not a statement name, first digit block only."""
+-        suggest = ImportRuleService.suggest_filename_pattern
+-        assert suggest("dawid72288564_000101_261013.csv") == "dawid*_000101_261013.csv"
+-
+-
+-class TestWildcardOnlyPatterns:
+-    async def test_create_refuses_wildcard_only_pattern(
+-        self, session: AsyncSession, account: object
+-    ) -> None:
+-        svc = ImportRuleService(session)
+-        for pattern in ("*_*_*.csv", "*.csv", "*", " *-* .csv"):
+-            with pytest.raises(ValidationError) as caught:
+-                await svc.create(
+-                    ImportRuleCreate(
+-                        filename_pattern=pattern,
+-                        account_id=account.id,  # type: ignore[attr-defined]
+-                        column_mapping={},
+-                    )
+-                )
+-            assert caught.value.message_key == "errors.import_rule.pattern_matches_everything"
+-        assert await svc.list() == []
+-
+-    async def test_create_accepts_a_pattern_that_names_the_account(
+-        self, session: AsyncSession, account: object
+-    ) -> None:
+-        rule = await ImportRuleService(session).create(
+-            ImportRuleCreate(
+-                filename_pattern="78886836_*_*.csv",
+-                account_id=account.id,  # type: ignore[attr-defined]
+-                column_mapping={},
+-            )
+-        )
+-        assert rule.filename_pattern == "78886836_*_*.csv"
+-
+-    async def test_create_log_has_no_pattern(
+-        self, session: AsyncSession, account: object, caplog: pytest.LogCaptureFixture
+-    ) -> None:
+-        """Account digits in a pattern must not reach plain-text logs (ADR-35)."""
+-        caplog.set_level(logging.INFO, logger="kaleta.services.import_rule_service")
+-        rule = await ImportRuleService(session).create(
+-            ImportRuleCreate(
+-                filename_pattern="78886836_*_*.csv",
+-                account_id=account.id,  # type: ignore[attr-defined]
+-                column_mapping={},
+-            )
+-        )
+-        messages = [r.getMessage() for r in caplog.records]
+-        assert any(f"id={rule.id}" in m for m in messages)
+-        assert not any("78886836" in m for m in messages)
+-
+-
+-class TestDefaultRememberMapping:
+-    def test_default_remember_mapping_off_when_auto_matched(self) -> None:
+-        assert default_remember_mapping(auto_matched=True) is False
+-        assert default_remember_mapping(auto_matched=False) is True
+-
+-    def test_default_remember_mapping_is_not_inherited_from_the_previous_file(self) -> None:
+-        """The queue snapshot carries no remember flag, so inheritance cannot copy one."""
+-        assert "remember_mapping" not in {f.name for f in fields(QueueSettingsSnapshot)}
+-
+ 
+ class TestImportRuleMatch:
+     async def test_most_specific_prefix_wins(

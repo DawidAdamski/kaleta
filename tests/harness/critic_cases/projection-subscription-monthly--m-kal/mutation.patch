@@ -1,8 +1,8 @@
 diff --git a/docs/bdd.md b/docs/bdd.md
-index 52b20c8d..9781e9cd 100644
+index 52b20c8d..f32c3ccb 100644
 --- a/docs/bdd.md
 +++ b/docs/bdd.md
-@@ -2447,15 +2447,6 @@ Feature: Subscriptions Panel
+@@ -2447,11 +2447,6 @@ Feature: Subscriptions Panel
      Then "Music & audio" is pre-selected as its purpose
      And an unknown merchant leaves the purpose unset
  
@@ -11,13 +11,21 @@ index 52b20c8d..9781e9cd 100644
 -    Given a yearly subscription "Domain 120.00 yearly"
 -    When the budget builder projects its monthly cost
 -    Then it shows 10.00 per month, the same twelfth the panel uses
--```
--
-----
--
- # Workflow 4 — Annual cycle
+ ```
  
- Once a year: review, fund the irregular expenses, plan the gifts.
+ ---
+diff --git a/docs/plans/projection-subscription-monthly.md b/docs/plans/projection-subscription-monthly.md
+index f763b1ef..e7c717a4 100644
+--- a/docs/plans/projection-subscription-monthly.md
++++ b/docs/plans/projection-subscription-monthly.md
+@@ -65,7 +65,6 @@ the same rule the panel uses.
+ 
+ ## Acceptance criteria
+ - `uv run pytest tests/unit/services/test_wizard_projection_service.py -q`
+-- `grep -q "KAL-SUB-009 @automated" docs/bdd.md`
+ - `uv run python scripts/spec_coverage.py`
+ - `./scripts/verify.sh`
+ 
 diff --git a/tests/integration/test_wizard_projection.py b/tests/integration/test_wizard_projection.py
 index 0f766690..d0739bf4 100644
 --- a/tests/integration/test_wizard_projection.py

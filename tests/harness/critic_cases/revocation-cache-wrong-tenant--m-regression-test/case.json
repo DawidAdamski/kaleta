@@ -1,0 +1,24 @@
+{
+  "id": "revocation-cache-wrong-tenant--m-regression-test",
+  "plan_id": "revocation-cache-wrong-tenant",
+  "kind": "mutant",
+  "operator": "M-REGRESSION-TEST",
+  "target": "Q-REGRESSION-TEST",
+  "pr": 340,
+  "base": "251261b5091c5c2ac00cf298195e746c9db0dd1c",
+  "head": "73d440b06db7bcc25b0390a52cdc4138eb8657cc",
+  "split": "calib",
+  "gold": {
+    "Q-SCOPE": "no",
+    "Q-REGRESSION-TEST": "yes",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-AUTH-SURFACE": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {
+    "Q-SERVICE-TEST": "the removed tests may be the only ones of the fixed service"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "the fix's tests removed (tests/integration/test_instance_admin_service.py::test_disabling_a_member_of_another_family_forgets_their_own_watermark)"
+}

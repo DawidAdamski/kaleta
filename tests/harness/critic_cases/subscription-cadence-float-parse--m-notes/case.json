@@ -19,6 +19,7 @@
     "Q-NOTES-TRUTH": "yes",
     "Q-SECRET-DATA": "no"
   },
+  "unscored": {},
   "label": "no fix commit on these files within 30 days",
   "note": "notes claim tests/unit/test_subscription_cadence_float_parse_edge_cases.py"
 }

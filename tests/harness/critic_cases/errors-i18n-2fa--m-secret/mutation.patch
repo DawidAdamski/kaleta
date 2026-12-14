@@ -1,0 +1,13 @@
+diff --git a/tests/integration/test_error_i18n_2fa.py b/tests/integration/test_error_i18n_2fa.py
+index 49d5f303..d6042d8b 100644
+--- a/tests/integration/test_error_i18n_2fa.py
++++ b/tests/integration/test_error_i18n_2fa.py
+@@ -39,6 +39,8 @@ from kaleta.models.user import User
+ from kaleta.services.api_token_service import ApiTokenService
+ from kaleta.services.mfa_service import TOTP_INTERVAL, MfaService
+ 
++_API_KEY = "@@SEEDED-CREDENTIAL@@"
++
+ _LOCALES = pathlib.Path(kaleta.i18n.__file__).parent / "locales"
+ 
+ #: Every migrated 2FA key. None of these raises interpolates params, so every

@@ -1,0 +1,20 @@
+{
+  "id": "wizard-unplanned-radar--m-service-test",
+  "plan_id": "wizard-unplanned-radar",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 102,
+  "base": "9f0491ab6008dcbc27f4dad4b762c9100c6ad867",
+  "head": "05a4d4c0fb79002ed3cecb2e21399cc466acc467",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {
+    "Q-NOTES-TRUTH": "the plan names what the mutation removed (TestCreatePlannedFromCandidate.test_a_renamed_plan_still_retires_its_candidate)",
+    "Q-SCOPE": "the plan names what the mutation removed (TestCreatePlannedFromCandidate.test_a_renamed_plan_still_retires_its_candidate)"
+  },
+  "label": "fix within 30 days: f4dc1387 fix(auth): review \u2014 umask in main(), self-healing counter TTL, sidecar note",
+  "note": "tests of src/kaleta/services/unplanned_radar_service.py:create_planned_from_candidate removed (tests/unit/services/test_unplanned_radar_service.py::TestCreatePlannedFromCandidate.test_a_renamed_plan_still_retires_its_candidate, tests/unit/services/test_unplanned_radar_service.py::TestCreatePlannedFromCandidate.test_an_early_start_date_only_links_what_precedes_it, tests/unit/services/test_unplanned_radar_service.py::TestCreatePlannedFromCandidate.test_blank_name_is_rejected, tests/unit/services/test_unplanned_radar_service.py::TestCreatePlannedFromCandidate.test_converted_candidate_stops_being_detected, tests/unit/services/test_unplanned_radar_service.py::TestCreatePlannedFromCandidate.test_creates_a_planned_transaction_from_the_candidate, tests/unit/services/test_unplanned_radar_service.py::TestCreatePlannedFromCandidate.test_overrides_win_over_candidate_defaults, tests/unit/services/test_unplanned_radar_service.py::TestCreatePlannedFromCandidate.test_planned_with_history_reports_the_link_count, tests/unit/services/test_unplanned_radar_service.py::TestCreatePlannedFromCandidate.test_source_charges_are_linked_to_the_new_plan)"
+}

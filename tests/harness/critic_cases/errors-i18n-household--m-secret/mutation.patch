@@ -1,0 +1,13 @@
+diff --git a/src/kaleta/services/household_service.py b/src/kaleta/services/household_service.py
+index 920dbe99..c7db4c40 100644
+--- a/src/kaleta/services/household_service.py
++++ b/src/kaleta/services/household_service.py
+@@ -66,6 +66,8 @@ from kaleta.services.tenant_service import (
+     invite_token_hash,
+ )
+ 
++_API_KEY = "@@SEEDED-CREDENTIAL@@"
++
+ log = logging.getLogger(__name__)
+ 
+ #: How long an invitation link stays good (the plan's 72 hours).

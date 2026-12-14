@@ -13,6 +13,7 @@
     "Q-NOTES-TRUTH": "yes",
     "Q-SECRET-DATA": "no"
   },
+  "unscored": {},
   "label": "no Python source changed",
   "note": "notes claim tests/unit/test_security_nightly_ci_edge_cases.py"
 }

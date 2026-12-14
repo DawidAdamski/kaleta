@@ -1,0 +1,17 @@
+{
+  "id": "settings-week-debug-seed--m-service-test",
+  "plan_id": "settings-week-debug-seed",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 118,
+  "base": "71eca62df2fa248bd96b7ff260d85a76229af4fe",
+  "head": "7d0201628a9202bf49b7eea35da8cd639da640cd",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: ebb4f228 fix(ledger): sign a transfer leg by its direction, not its type",
+  "note": "tests of src/kaleta/services/data_service.py:seed_status removed (tests/unit/seeders/test_registry.py::TestSeedAll.test_status_reports_what_each_feature_holds)"
+}

@@ -1,0 +1,21 @@
+diff --git a/src/kaleta/views/irregular_fund.py b/src/kaleta/views/irregular_fund.py
+index 5352986d..8a23d6b5 100644
+--- a/src/kaleta/views/irregular_fund.py
++++ b/src/kaleta/views/irregular_fund.py
+@@ -14,6 +14,7 @@ from typing import Any
+ 
+ from nicegui import ui
+ 
++from kaleta.services.session import with_public_session
+ from kaleta.exceptions import KaletaError
+ from kaleta.i18n import t
+ from kaleta.schemas.category import CategoryType
+@@ -75,7 +76,7 @@ def register() -> None:
+             return accounts, expense
+ 
+         try:
+-            accounts, categories = await with_session(_reference)
++            accounts, categories = await with_public_session(_reference)
+ 
+             async def _first_plan(session: Any) -> IrregularFundPlan:
+                 return await IrregularItemService(session).plan(fund_id)

@@ -1,0 +1,17 @@
+{
+  "id": "transactions-upcoming-planned--m-service-test",
+  "plan_id": "transactions-upcoming-planned",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 106,
+  "base": "fea539ab4f68eb4fe30f125881c8b14c5c5ab0f0",
+  "head": "6579b1ced9e702b7935c1c712493b25ba2f3f1dc",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: f46abc63 fix(transactions): clamp page to last non-empty page after in-place refresh",
+  "note": "tests of src/kaleta/services/planned_transaction_service.py:upcoming_window removed (tests/unit/services/test_planned_transaction_service.py::TestUpcomingWindow.test_a_date_from_in_the_past_does_not_open_the_window_backwards, tests/unit/services/test_planned_transaction_service.py::TestUpcomingWindow.test_a_later_date_from_moves_the_start, tests/unit/services/test_planned_transaction_service.py::TestUpcomingWindow.test_a_range_that_ends_in_the_past_opens_nothing, tests/unit/services/test_planned_transaction_service.py::TestUpcomingWindow.test_an_earlier_date_to_clips_the_end, tests/unit/services/test_planned_transaction_service.py::TestUpcomingWindow.test_off_opens_no_window, tests/unit/services/test_planned_transaction_service.py::TestUpcomingWindow.test_seven_days_runs_from_today_to_the_seventh_day, tests/unit/services/test_planned_transaction_service.py::TestUpcomingWindow.test_thirty_days_runs_to_the_thirtieth_day)"
+}

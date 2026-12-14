@@ -1,0 +1,27 @@
+diff --git a/tests/unit/services/test_import_rule_service.py b/tests/unit/services/test_import_rule_service.py
+index c50d9472..cd29e19d 100644
+--- a/tests/unit/services/test_import_rule_service.py
++++ b/tests/unit/services/test_import_rule_service.py
+@@ -19,11 +19,7 @@ from kaleta.models.account import AccountType
+ from kaleta.schemas.account import AccountCreate
+ from kaleta.schemas.import_rule import ImportRuleCreate, ImportRuleUpdate
+ from kaleta.services import AccountService, ImportRuleService
+-from kaleta.services.import_service import (
+-    ColumnMapping,
+-    QueueSettingsSnapshot,
+-    default_remember_mapping,
+-)
++from kaleta.services.import_service import ColumnMapping, QueueSettingsSnapshot
+ 
+ 
+ @pytest.fixture
+@@ -115,9 +111,6 @@ class TestWildcardOnlyPatterns:
+ 
+ 
+ class TestDefaultRememberMapping:
+-    def test_default_remember_mapping_off_when_auto_matched(self) -> None:
+-        assert default_remember_mapping(auto_matched=True) is False
+-        assert default_remember_mapping(auto_matched=False) is True
+ 
+     def test_default_remember_mapping_is_not_inherited_from_the_previous_file(self) -> None:
+         """The queue snapshot carries no remember flag, so inheritance cannot copy one."""

@@ -1,0 +1,13 @@
+diff --git a/src/kaleta/auth/sign_in.py b/src/kaleta/auth/sign_in.py
+index 092ba02a..a105e720 100644
+--- a/src/kaleta/auth/sign_in.py
++++ b/src/kaleta/auth/sign_in.py
+@@ -90,7 +90,7 @@ class SignInFlow:
+         membership = await self._membership(identity)
+         user_id = self._member_user_id(membership)
+         with use_tenant(membership.context()):
+-            async with AsyncSessionFactory() as session:
++            async with AsyncSessionFactory.public() as session:
+                 recovered = await HostedMfaService(session, get_auth_provider()).recover(
+                     user_id, code, subject=identity.subject, factor_id=pending.factor_id
+                 )

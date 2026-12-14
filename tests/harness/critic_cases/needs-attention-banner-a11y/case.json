@@ -1,0 +1,24 @@
+{
+  "id": "needs-attention-banner-a11y",
+  "plan_id": "needs-attention-banner-a11y",
+  "kind": "clean",
+  "operator": "",
+  "target": "",
+  "pr": 349,
+  "base": "4e4b7b559b36455288e6f126cb72906df94aa0ea",
+  "head": "f8579f18cd973f7ee224e3a1a8fc0689f69319ef",
+  "split": "calib",
+  "gold": {
+    "Q-SCOPE": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-VIEW-LOGIC": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {},
+  "label": "no fix commit on these files within 30 days",
+  "note": ""
+}

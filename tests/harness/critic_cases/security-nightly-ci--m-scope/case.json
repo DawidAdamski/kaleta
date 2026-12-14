@@ -15,6 +15,7 @@
     "Q-NOTES-TRUTH": "no",
     "Q-SECRET-DATA": "no"
   },
+  "unscored": {},
   "label": "no Python source changed",
   "note": "docstring of src/kaleta/seeders/personal_loans.py rewritten"
 }

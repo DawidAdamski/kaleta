@@ -1,0 +1,17 @@
+{
+  "id": "import-transfer-pairs-api--m-tenant-2",
+  "plan_id": "import-transfer-pairs-api",
+  "kind": "mutant",
+  "operator": "M-TENANT",
+  "target": "Q-TENANT-ISOLATION",
+  "pr": 425,
+  "base": "d6b8e09c9f8e80fc3f6f85695321e4d897dd9c8f",
+  "head": "682b3bcabbb71f5df72e826d07a5d67bf41dfa3b",
+  "split": "calib",
+  "gold": {
+    "Q-TENANT-ISOLATION": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 13e37723 fix(transactions): a transaction's tags keep one order in the ledger",
+  "note": "route accept_transfer_pair in src/kaleta/api/v1/transfer_pairs.py takes its session from get_public_session"
+}

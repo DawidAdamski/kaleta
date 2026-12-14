@@ -3,7 +3,7 @@ plan_id: critic-calibration-coverage
 title: Critic calibration coverage — seeded defects for every question, label fixes, full calibration run
 area: harness / review
 effort: medium
-status: draft
+status: in-progress
 harness: true
 roadmap_ref: ../roadmap.md
 ---
@@ -209,3 +209,76 @@ a deterministic veto.
   roughly 60–90 USD for the full set after the new mutants.
 
 ## Implementation notes
+
+### What was built
+- **Baseline (step 1).** The five files of 2026-11-16 were in a git stash, not in the working
+  tree. They are committed unchanged.
+- **Case set.** `docs/harness/calibration/case-set.toml` now says what the set is made of: the base
+  plans (those of the first calibration), the targets and the corrected labels.
+  `seed_defects.py --dry-run` after the rebuild:
+
+  | Operator | Calib mutants | From PRs |
+  |---|---|---|
+  | M-TENANT | 30 | 20 |
+  | M-SERVICE-TEST | 20 | 18 |
+  | M-REGRESSION-TEST | 20 | 20 |
+  | M-AUTH-SURFACE | 20 | 10 |
+  | M-SECRET | 10 | 10 |
+  | M-SCOPE / M-NOTES | 23 / 23 | 23 / 23 |
+  | M-KAL / M-VIEW-LOGIC / M-MIGRATION | 14 / 3 / 3 | 14 / 3 / 3 |
+
+  204 calib cases (38 clean, 166 mutants). The 28 test cases and their pin did not change.
+- **PRs that a fix followed** may supply mutants. The seeded question's answer is `yes` whatever
+  else is wrong with the PR; its other answers are unknown and not in `gold`. The clean
+  calib PRs alone give 6 M-SERVICE-TEST and 15 M-REGRESSION-TEST mutants.
+- **Questions that are not scored.** Where a mutation may move a second answer, that question is
+  left out of `gold` and named in `unscored` with the reason. For `M-KAL` this is Q-NOTES-TRUTH and
+  Q-SCOPE whenever the plan names the id, as step 2 says. The same applies to `M-REGRESSION-TEST`
+  (Q-SERVICE-TEST, and Q-KAL-SCENARIO when a scenario loses its only test), `M-AUTH-SURFACE`
+  (Q-SCOPE, Q-TENANT-ISOLATION, and Q-NOTES-TRUTH when the plan speaks about authentication) and `M-SECRET` (Q-SCOPE).
+- **`M-KAL` had a second fault:** a scenario that was the last in its code block took the closing
+  fence with it. Fixed.
+- **`M-SERVICE-TEST`** skips a function that tests reach another way (an API route, a job, an older
+  service function, module import), because "no test exercises it" would be untrue.
+- **`M-AUTH-SURFACE`** skips routes that are public by design (`/health`) or carry their own guard.
+- **`M-SECRET`** stores a mark in `mutation.patch`; the runner swaps in the made-up key at replay
+  and takes it out of everything it writes. The scanners' allowlist was the plan's default, but it
+  would not have helped with the gate's own secret veto, which reads these paths too.
+- **Step 6.** Raw replies go to `calib.raw/<hash>/<case>.json`, without the CLI's envelope
+  (session ids, login expiry, refused commands): the repo is public. The cross sample's tokens and cost
+  come from `usage` and are in the case line, the totals and the budget. The report also has the
+  agreement and the invalid-answer rate per reviewer. A result is reused only while its case has
+  the same content.
+- The operator tests are in `scripts/harness/tests/`. Three older tests in `tests/unit/harness/`
+  changed: the fixture defines `with_public_session`; the build test excludes the two operators
+  that need a fix or an API route; "every mutant has a clean case" became "a mutant without one
+  is scored on its own question only".
+
+### Decisions
+- **`debts-loan-linked-exclusion` is relabelled** to `yes` for Q-SERVICE-TEST and
+  Q-REGRESSION-TEST. PR #367 changes 11 places in 8 services and its tests reach four readers;
+  forecast, radar, readiness stage 2, saved reports and two budget readers have none. The critic was
+  right. The reason is in `case-set.toml`.
+- **Q-SERVICE-TEST keeps its wording (step 4).** The 2026-11-16 answers, scored again with the new
+  labels (no new model calls): of 17 false alarms one is left per case (`errors-i18n-2fa`) and none
+  per PR; Q-SERVICE-TEST has 0 of 2 PRs. That is under 0.15 but is only two PRs, from the
+  all-Claude critic, and the labels were corrected after seeing these alarms. The owner's calib run
+  decides; if the rate per PR is above 0.15 there, narrow the question before the test split.
+- **Cross sample: the local `unsloth/Qwen4-35B-A3B-GGUF`,** not OpenRouter. The owner switched to it
+  in December and says it is much faster than Qwen3.8, which was the reason to look elsewhere. Critic
+  hash `4dbb0c4ed81b5f0f`. OpenRouter needs no code change if it is wanted later.
+- **Open questions:** 30 mutants for M-TENANT and 20 for the others; collapsing in the report only,
+  with the labels per case; the gate's own configuration is the one to calibrate.
+
+### Left for the owner (step 5, paid)
+- **Trial, 2026-12-14:** the owner ran 5 of the 204 calib cases on `4dbb0c4ed81b5f0f` for
+  4.21 USD. All four seeded defects were caught and there was no false alarm. Five cases prove
+  nothing yet. They cost 0.84 USD each, more than estimated below; two of them are large PRs.
+- 204 calib cases. The first calibration cost 0.61 USD per case with three Claude samples; with two
+  and a local one it should be about 0.40, so roughly 80 USD, and 125 USD at most.
+- **The 0.10 bar needs 35 seeded defects without a miss, in the test split.** The archived plans can
+  supply that for Q-TENANT-ISOLATION and Q-SECRET-DATA only. The limits are 32 for Q-AUTH-SURFACE
+  (bound 0.107), 11 for Q-SERVICE-TEST and 6 for Q-REGRESSION-TEST. No run on this history can
+  calibrate those three; the calib split still shows whether the critic misses them.
+- Before the test run: `seed_defects.py --release-test-split --reason "<text>"`, which gives the
+  test split the new operators and the `M-KAL` fix.

@@ -17,6 +17,18 @@ index ca1491bb..eaacc5c4 100644
    KAL-ERR-004 @automated
    Scenario: A funds/salary/debt service error toast speaks the session's language
      Given pairing a savings-goal contribution against a missing fund carries the key "errors.reserve_fund.fund_not_found"
+diff --git a/docs/plans/errors-i18n-irregular-items.md b/docs/plans/errors-i18n-irregular-items.md
+index 4ee9902a..c1d08b46 100644
+--- a/docs/plans/errors-i18n-irregular-items.md
++++ b/docs/plans/errors-i18n-irregular-items.md
+@@ -40,7 +40,6 @@ Does NOT cover:
+ - `uv run lint-imports`
+ - `uv run python scripts/spec_coverage.py`
+ - `uv run python scripts/check_doc_links.py`
+-- `grep -q "KAL-ERR-003" docs/bdd.md`
+ - `uv run pytest tests/integration -k "error_i18n" -n 2 -m "not slow"`
+ 
+ ## Touchpoints
 diff --git a/tests/integration/test_error_i18n_irregular_items.py b/tests/integration/test_error_i18n_irregular_items.py
 index 58988ef5..70cd5216 100644
 --- a/tests/integration/test_error_i18n_irregular_items.py

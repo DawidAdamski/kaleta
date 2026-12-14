@@ -1,0 +1,17 @@
+{
+  "id": "hosted-field-encryption--m-service-test",
+  "plan_id": "hosted-field-encryption",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 185,
+  "base": "2fad733214a398b7aac0728e9c56393ecc3ca005",
+  "head": "c66f16a42122f525765bdb8555cd8dbac6e35916",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 536293ab fix(institutions): store logos in Postgres, not on the pod filesystem",
+  "note": "tests of src/kaleta/services/key_service.py:has_recovery removed (tests/unit/crypto/test_keys.py::test_the_recovery_code_opens_the_same_private_key, tests/unit/services/test_key_service.py::test_setup_creates_the_key_and_unlocks_the_browser)"
+}

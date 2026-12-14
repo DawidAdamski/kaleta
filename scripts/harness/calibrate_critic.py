@@ -12,8 +12,11 @@ and the case's mutation on top. ``critic.py --base`` answers on it exactly as
 the gate would (real model, *k* samples). The answers are compared with the
 gold labels.
 
-- Results go to ``docs/harness/calibration/<critic_hash>-<split>.cases.jsonl``,
-  one line per case; a later run resumes from it (same critic hash only).
+- Results go to ``docs/harness/calibration/<split>.cases.jsonl``, one line per
+  case; a later run resumes from it (same critic hash and same case content).
+- Every sample's raw reply goes to ``<split>.raw/<critic_hash>/<case_id>.json``, so
+  a false alarm can be read later without paying for it again. A seeded
+  credential is put back behind its mark before anything is written.
 - ``--budget-usd`` is required. A run stops before a case whose expected cost
   (the mean so far, or ``EST_CASE_USD`` per sample) would cross it.
 - The **test split runs once per critic hash**: once its report exists, a
@@ -23,6 +26,9 @@ gold labels.
   n, accuracy, miss rate, false-alarm rate, Brier, reliability at the levels a
   k-sample critic reaches, ECE, counterfactual flip rate, invalid-evidence rate,
   all rates with 95% Wilson intervals — plus totals, cost and the critic hash.
+  A clean case and its mutants count as one for the questions the mutation does
+  not touch. ``reviewers`` says how each model did on its own, and the cross
+  sample's tokens and cost are part of the totals and of the budget.
 
 The worktree reuses this checkout's virtualenv without syncing it
 (``UV_PROJECT_ENVIRONMENT``, ``UV_NO_SYNC``) and puts the case's ``src`` first on
@@ -34,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import shutil
@@ -61,7 +68,8 @@ LABEL_NOTE = (
     "Clean cases are labelled by a heuristic: no fix commit touched the PR's Python"
     " sources within 30 days of the merge. Latent bugs slip past it, so false alarms"
     " on clean cases may be real findings. Mutant recall (miss rate on seeded"
-    " violations) is the trustworthy number."
+    " violations) is the trustworthy number. Cases of one PR count once for every"
+    " question its mutation does not touch."
 )
 
 
@@ -86,6 +94,22 @@ def critic_models(cross: bool) -> list[str]:
 def results_path(split: str) -> Path:
     """Every case result of a split, whatever critic hash it ran under."""
     return OUT / f"{split}.cases.jsonl"
+
+
+def raw_path(split: str, chash: str, case_id: str) -> Path:
+    return OUT / f"{split}.raw" / chash / f"{case_id}.json"
+
+
+def case_digest(root: Path, case: dict[str, Any]) -> str:
+    """What the critic is shown: the PR's commits and the mutation.
+
+    A rebuilt case keeps its id. A result of its earlier content is not reused.
+    """
+    patch = root / seed_defects.CASES / case["id"] / "mutation.patch"
+    h = hashlib.sha256(f"{case['base']}..{case['head']}\n".encode())
+    if patch.exists():
+        h.update(patch.read_bytes())
+    return h.hexdigest()[:16]
 
 
 def report_paths(chash: str, split: str) -> dict[str, Path]:
@@ -138,7 +162,8 @@ def run_case(root: Path, case: dict[str, Any], k: int, cross: bool) -> dict[str,
         git("apply", "--index", "--whitespace=nowarn", "-", cwd=work, input_text=diff)
         patch = root / seed_defects.CASES / case["id"] / "mutation.patch"
         if patch.exists():
-            git("apply", "--index", "--whitespace=nowarn", str(patch), cwd=work)
+            mutation = seed_defects.unmask_seed(patch.read_text(encoding="utf-8"), case["plan_id"])
+            git("apply", "--index", "--whitespace=nowarn", "-", cwd=work, input_text=mutation)
 
         env = dict(os.environ)
         env.update(
@@ -157,17 +182,64 @@ def run_case(root: Path, case: dict[str, Any], k: int, cross: bool) -> dict[str,
         done = subprocess.run(
             cmd, cwd=work, env=env, capture_output=True, text=True, errors="replace", check=False
         )
-        record_path = work / critic.STATE / "critic.json"
+        state = work / critic.STATE
+        raw = {p.name: p.read_text(encoding="utf-8") for p in sorted(state.glob("critic-raw-*"))}
+        record_path = state / "critic.json"
         if not record_path.exists():
-            return {"status": "error", "error": (done.stderr or done.stdout)[-2000:], "cost_usd": 0}
+            error = (done.stderr or done.stdout)[-2000:]
+            return {"status": "error", "error": error, "cost_usd": 0, "raw": raw}
         record: dict[str, Any] = json.loads(record_path.read_text(encoding="utf-8"))
-        return record
+        return {**record, "raw": raw}
     finally:
         git("worktree", "remove", "--force", str(work), cwd=root, check=False)
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def result_line(case: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
+#: What is kept of a raw reply. The rest of the Claude CLI's envelope (session ids, when
+#: the login expires, refused commands) is about this machine, and the repo is public.
+RAW_KEYS = frozenset(
+    {
+        "answers", "choices", "findings", "is_error", "model", "note", "num_turns", "result",
+        "structured_output", "total_cost_usd", "usage",
+    }
+)  # fmt: skip
+
+
+def trim_reply(text: str) -> str:
+    """The reply without the envelope; text that is not a JSON object stays as it is."""
+    try:
+        reply = json.loads(text)
+    except json.JSONDecodeError:
+        return text
+    if not isinstance(reply, dict):
+        return text
+    return json.dumps({k: v for k, v in reply.items() if k in RAW_KEYS})
+
+
+def write_raw(root: Path, split: str, case: dict[str, Any], record: dict[str, Any]) -> None:
+    """Keep what every sample replied, without the envelope and any seeded credential."""
+    if not record.get("raw"):
+        return
+    path = root / raw_path(split, record.get("critic_hash") or "no-record", case["id"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    replies = {name: trim_reply(text) for name, text in record["raw"].items()}
+    text = json.dumps({"case_id": case["id"], "at": _now(), "replies": replies}, indent=1)
+    path.write_text(seed_defects.mask_seed(text, case["plan_id"]) + "\n", encoding="utf-8")
+
+
+def _now() -> str:
+    return datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+
+
+def cross_usage(record: dict[str, Any]) -> dict[str, Any]:
+    """Model, tokens and cost of the cross sample; empty when there was none."""
+    for s in record.get("samples", []):
+        if str(s.get("reviewer", "")).startswith(critic.CROSS_PREFIX):
+            return {"model": s.get("model", ""), **(s.get("usage") or {})}
+    return {}
+
+
+def result_line(case: dict[str, Any], record: dict[str, Any], digest: str = "") -> dict[str, Any]:
     by_q = {q["id"]: q for q in record.get("questions", [])}
     answers = {}
     for qid in case["gold"]:
@@ -183,8 +255,9 @@ def result_line(case: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
                 "evidence": q.get("evidence", []),
             }
         )
-    return {
+    line = {
         "case_id": case["id"],
+        "case_digest": digest,
         "plan_id": case["plan_id"],
         "kind": case["kind"],
         "operator": case["operator"],
@@ -194,9 +267,12 @@ def result_line(case: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
         "status": record.get("status"),
         "error": record.get("error", ""),
         "cost_usd": float(record.get("cost_usd") or 0),
-        "at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+        "cross": cross_usage(record),
+        "at": _now(),
         "answers": answers,
     }
+    redacted: dict[str, Any] = json.loads(seed_defects.mask_seed(json.dumps(line), case["plan_id"]))
+    return redacted
 
 
 # ── the report ───────────────────────────────────────────────────────────
@@ -225,6 +301,41 @@ def observations(results: list[dict[str, Any]]) -> dict[str, list[calibration.Ob
     return by_q
 
 
+def reviewer_metrics(results: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Each model on its own: right answers, agreement with the rest, unusable answers.
+
+    A cross sample that only adds noise shows up here: low agreement with the
+    gold labels, or many answers whose evidence does not resolve.
+    """
+    tally: dict[str, dict[str, list[int]]] = {}
+    for r in results:
+        for qid, gold in r["gold"].items():
+            said = (r["answers"].get(qid) or {}).get("answers", [])
+            for i, a in enumerate(said):
+                mine = tally.setdefault(
+                    a["reviewer"], {"gold": [0, 0], "others": [0, 0], "invalid": [0, 0]}
+                )
+                mine["invalid"][1] += 1
+                if a["answer"] == "invalid":
+                    mine["invalid"][0] += 1
+                    continue
+                yes = a["answer"] == "yes"
+                mine["gold"][0] += yes == (gold == "yes")
+                mine["gold"][1] += 1
+                for j, other in enumerate(said):
+                    if j != i and other["answer"] != "invalid":
+                        mine["others"][0] += yes == (other["answer"] == "yes")
+                        mine["others"][1] += 1
+    return {
+        who: {
+            "accuracy": calibration.rate(*t["gold"]),
+            "agreement": calibration.rate(*t["others"]),
+            "invalid_rate": calibration.rate(*t["invalid"]),
+        }
+        for who, t in sorted(tally.items())
+    }
+
+
 def build_report(
     results: list[dict[str, Any]],
     *,
@@ -236,14 +347,17 @@ def build_report(
     forced: list[str],
 ) -> dict[str, Any]:
     questions = {}
-    for qid, obs in sorted(observations(results).items()):
+    collapsed = {
+        qid: calibration.collapse_families(obs) for qid, obs in observations(results).items()
+    }
+    for qid, obs in sorted(collapsed.items()):
         block, uncertain = profile.threshold(qid)
         questions[qid] = calibration.question_metrics(
             obs, calibration.Thresholds(block, uncertain), k
         )
         questions[qid]["thresholds"] = {"block": block, "uncertain": uncertain}
     ok = [r for r in results if r.get("status") == "ok"]
-    all_obs = [o for obs in observations(results).values() for o in obs]
+    all_obs = [o for obs in collapsed.values() for o in obs]
     # Brier, reliability and ECE do not depend on thresholds; the rates do, and
     # each question has its own — so the totals' rates are the per-question sums.
     block_d, unsure_d = profile.threshold("")
@@ -265,6 +379,13 @@ def build_report(
         "cases_ok": len(ok),
         "complete": len(ok) == cases_total,
         "cost_usd": round(sum(r["cost_usd"] for r in results), 4),
+        # part of cost_usd, not on top of it
+        "cross": {
+            "models": sorted({c["model"] for r in results if (c := r.get("cross"))}),
+            "prompt_tokens": _cross_sum(results, "prompt_tokens"),
+            "completion_tokens": _cross_sum(results, "completion_tokens"),
+            "cost_usd": round(_cross_sum(results, "cost_usd"), 4),
+        },
         "miss_rate_target": target,
         "calibrated": sorted(
             q
@@ -275,7 +396,12 @@ def build_report(
         "forced": forced,
         "questions": questions,
         "totals": totals,
+        "reviewers": reviewer_metrics(ok),
     }
+
+
+def _cross_sum(results: list[dict[str, Any]], key: str) -> Any:
+    return sum((r.get("cross") or {}).get(key) or 0 for r in results)
 
 
 def _fmt(rate: dict[str, Any]) -> str:
@@ -286,6 +412,7 @@ def _fmt(rate: dict[str, Any]) -> str:
 
 
 def render_md(report: dict[str, Any]) -> str:
+    cross = report["cross"]
     lines = [
         f"# Critic calibration — {report['split']} split",
         "",
@@ -294,6 +421,12 @@ def render_md(report: dict[str, Any]) -> str:
             f"{report['cases_ok']}/{report['cases_total']} cases"
             f"{'' if report['complete'] else ' (incomplete)'} · "
             f"cost {report['cost_usd']:.2f} USD · {report['generated_at']}"
+        ),
+        "",
+        (
+            f"Cross sample: {', '.join(cross['models']) or 'none'} · "
+            f"{cross['prompt_tokens']} tokens in, {cross['completion_tokens']} out · "
+            f"{cross['cost_usd']:.2f} USD of the cost above"
         ),
         "",
         (
@@ -310,15 +443,16 @@ def render_md(report: dict[str, Any]) -> str:
         ),
         "",
         (
-            "| Question | n | miss rate | false alarms | accuracy | flip | Brier | ECE"
-            " | invalid evidence |"
+            "| Question | n | miss rate | violations from | false alarms | accuracy | flip"
+            " | Brier | ECE | invalid evidence |"
         ),
-        "|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     rows = [*report["questions"].items(), ("**all**", report["totals"])]
     for qid, m in rows:
         lines.append(
-            f"| {qid} | {m['n']} | {_fmt(m['miss_rate'])} | {_fmt(m['false_alarm_rate'])} | "
+            f"| {qid} | {m['n']} | {_fmt(m['miss_rate'])} | "
+            f"{m['violation_plans']} PRs | {_fmt(m['false_alarm_rate'])} | "
             f"{_fmt(m['accuracy'])} | {_fmt(m['flip_rate'])} | "
             f"{'-' if m['brier'] is None else f'{m["brier"]:.3f}'} | "
             f"{'-' if m['ece'] is None else f'{m["ece"]:.3f}'} | "
@@ -332,6 +466,18 @@ def render_md(report: dict[str, Any]) -> str:
             "-" if r["n"] == 0 else f"{r['observed']:.2f} (n={r['n']})" for r in m["reliability"]
         ]
         lines.append(f"| {qid} | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "## Reviewers",
+        "",
+        "| Reviewer | agrees with gold | agrees with the other samples | invalid answers |",
+        "|---|---|---|---|",
+    ]
+    for who, m in report["reviewers"].items():
+        lines.append(
+            f"| {who} | {_fmt(m['accuracy'])} | {_fmt(m['agreement'])} |"
+            f" {_fmt(m['invalid_rate'])} |"
+        )
     if report["forced"]:
         lines += ["", "## Forced re-runs", ""] + [f"- {r}" for r in report["forced"]]
     return "\n".join(lines) + "\n"
@@ -371,6 +517,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     in_split = [c for c in cases if c["split"] == args.split]
     split_ids = {c["id"] for c in in_split}
+    digests = {c["id"]: case_digest(root, c) for c in in_split}
+    by_id = {c["id"]: c for c in in_split}
 
     previous = {
         h: json.loads((root / report_paths(h, args.split)["json"]).read_text(encoding="utf-8"))
@@ -399,7 +547,9 @@ def main(argv: list[str] | None = None) -> int:
     done_ids = {
         r["case_id"]
         for r in load_results(results_file)
-        if r.get("status") == "ok" and r.get("critic_hash") in known
+        if r.get("status") == "ok"
+        and r.get("critic_hash") in known
+        and r.get("case_digest") == digests.get(r["case_id"])
     }
     todo = [c for c in in_split if c["id"] not in done_ids]
     if args.max_cases is not None:
@@ -430,7 +580,9 @@ def main(argv: list[str] | None = None) -> int:
         if spent + expected > args.budget_usd:
             print(f"calibrate: budget reached ({spent:.2f} USD spent) — stopping, resumable")
             break
-        line = result_line(case, run_case(root, case, k, cross))
+        record = run_case(root, case, k, cross)
+        write_raw(root, args.split, case, record)
+        line = result_line(case, record, digests[case["id"]])
         if line["status"] == "ok" and line["critic_hash"] not in known:
             print(
                 f"calibrate: case {case['id']} ran under critic {line['critic_hash']},"
@@ -446,8 +598,13 @@ def main(argv: list[str] | None = None) -> int:
 
     latest: dict[str, dict[str, Any]] = {}
     for r in load_results(results_file):
-        if r.get("case_id") in split_ids and r.get("critic_hash") in known:
-            latest[r["case_id"]] = r
+        if (
+            r.get("case_id") in split_ids
+            and r.get("critic_hash") in known
+            and r.get("case_digest") == digests[r["case_id"]]
+        ):
+            # today's labels: a relabel changes the report, not what the critic said
+            latest[r["case_id"]] = {**r, "gold": by_id[r["case_id"]]["gold"]}
     ok = [r for r in latest.values() if r.get("status") == "ok"]
     complete = {r["case_id"] for r in ok} == split_ids
     for chash in sorted({r["critic_hash"] for r in ok}):

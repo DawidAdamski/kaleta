@@ -18,6 +18,7 @@
     "Q-NOTES-TRUTH": "no",
     "Q-SECRET-DATA": "no"
   },
+  "unscored": {},
   "label": "no fix commit on these files within 30 days",
   "note": "AsyncSessionFactory() -> AsyncSessionFactory.public() in src/kaleta/api/v1/health.py"
 }

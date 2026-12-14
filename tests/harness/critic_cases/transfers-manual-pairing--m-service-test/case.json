@@ -1,0 +1,17 @@
+{
+  "id": "transfers-manual-pairing--m-service-test",
+  "plan_id": "transfers-manual-pairing",
+  "kind": "mutant",
+  "operator": "M-SERVICE-TEST",
+  "target": "Q-SERVICE-TEST",
+  "pr": 169,
+  "base": "459327aad765a0a1c2de276d167a09aac69654b3",
+  "head": "d4eb30976eee007d8831d96ae1b26137b0df9bea",
+  "split": "calib",
+  "gold": {
+    "Q-SERVICE-TEST": "yes"
+  },
+  "unscored": {},
+  "label": "fix within 30 days: 932070c4 fix(import): suppress currency warning when file currency is unknown",
+  "note": "tests of src/kaleta/services/import_service.py:transfer_review_window removed (tests/unit/services/test_transfer_pairing.py::TestTransferReviewWindow.test_nothing_imported_has_no_window, tests/unit/services/test_transfer_pairing.py::TestTransferReviewWindow.test_widens_the_imported_span_by_the_window)"
+}

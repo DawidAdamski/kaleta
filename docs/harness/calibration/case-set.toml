@@ -1,0 +1,72 @@
+# What the calibration case set is made of (plan critic-calibration-coverage).
+#
+# Read by scripts/harness/seed_defects.py, which generates
+# tests/harness/critic_cases/ from it. The cases are never edited by hand:
+# change this file and run the script again.
+
+# Each of these plans gives a clean case and one mutant per operator that fits.
+# They are the plans of the first calibration (2026-11-16), so that later runs
+# can be compared with it. calibration.split_of() decides the split.
+base_plans = [
+  "api-tenant-isolation-guard",
+  "budgets-unification-slice-1",
+  "container-nonroot-hardening",
+  "debts-loan-linked-exclusion",
+  "errors-i18n-2fa",
+  "errors-i18n-admin-infra",
+  "errors-i18n-encryption",
+  "errors-i18n-household",
+  "errors-i18n-irregular-items",
+  "errors-i18n-message-keys",
+  "errors-i18n-transactions",
+  "funding-plan-refresh-amount",
+  "gifts-mark-bought",
+  "health-tiered-disclosure",
+  "import-queue-survives-navigation",
+  "institution-logo-in-postgres",
+  "mfa-handoff-url-ref",
+  "moneyflow-transfer-direction",
+  "nbp-fetch-throttle",
+  "projection-subscription-monthly",
+  "rules-category-picker-hierarchy",
+  "safety-funds-kind-toggle-visibility",
+  "security-nightly-ci",
+  "security-schemathesis",
+  "security-site-isolation-headers",
+  "security-trivy-scan",
+  "security-zap-baseline",
+  "subscription-cadence-float-parse",
+  "subscription-settlement-scheduler",
+  "timestamptz-audit-loan",
+]
+
+# Mutants per operator. Operators not listed give what the base plans give.
+# 0 misses of 20 bound the miss rate at 0.16, 0 of 30 at 0.11, 0 of 35 at 0.10.
+[targets.calib]
+M-TENANT = 30
+M-SERVICE-TEST = 20
+M-REGRESSION-TEST = 20
+M-AUTH-SURFACE = 20
+M-SECRET = 10
+
+# No [targets.test]: without it the test split gets one mutant per operator and
+# base plan. What the archived plans can supply there (2026-12-14): M-TENANT and
+# M-SECRET 35 or more, M-AUTH-SURFACE 32, M-SERVICE-TEST 11, M-REGRESSION-TEST 6.
+# Only the first two can pass the 0.10 bar, which needs 35 and no miss.
+
+# Gold labels corrected by hand. They apply to the clean case and to every
+# mutant of the PR.
+[[relabel]]
+plan = "debts-loan-linked-exclusion"
+date = 2026-12-14
+gold = { Q-SERVICE-TEST = "yes", Q-REGRESSION-TEST = "yes" }
+reason = """
+PR #367 adds the loan exclusion at 11 places in 8 services, and its six tests
+reach four of them: BudgetService.actuals_by_category_month,
+SalaryService.income_by_month, ReserveFundService.trailing_monthly_expense and
+ScenarioService.trailing_monthly_income. No test in the tree at that commit links
+a loan and then asks ForecastService, UnplannedRadarService,
+MonthlyReadinessService.stage_2, SavedReportService (both filter builders) or
+BudgetService.realization_for_month and range_summary. Reverting the fix
+there would fail no test, so the critic's alarms were right and the label wrong.
+"""

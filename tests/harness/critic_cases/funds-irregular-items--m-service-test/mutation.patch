@@ -1,0 +1,59 @@
+diff --git a/tests/integration/test_irregular_fund.py b/tests/integration/test_irregular_fund.py
+index 27891167..1e560570 100644
+--- a/tests/integration/test_irregular_fund.py
++++ b/tests/integration/test_irregular_fund.py
+@@ -14,13 +14,11 @@ from decimal import Decimal
+ import pytest
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.exceptions import ConflictError, ValidationError
++from kaleta.exceptions import ValidationError
+ from kaleta.models.account import AccountType
+-from kaleta.models.planned_transaction import RecurrenceFrequency
+ from kaleta.schemas.account import AccountCreate
+-from kaleta.schemas.irregular_item import IrregularFundingCreate, IrregularItemCreate
++from kaleta.schemas.irregular_item import IrregularItemCreate
+ from kaleta.schemas.reserve_fund import ReserveFundCreate, ReserveFundKind
+-from kaleta.schemas.transaction import TransactionType
+ from kaleta.services import (
+     AccountService,
+     IrregularItemService,
+@@ -92,38 +90,3 @@ async def test_only_an_irregular_fund_has_items(fund: _Fund) -> None:
+     emergency = await fund.fund(await fund.account("Poduszka"), ReserveFundKind.EMERGENCY)
+     with pytest.raises(ValidationError):
+         await fund.item(emergency, "Car insurance", "1200.00")
+-
+-
+-async def test_the_contribution_becomes_a_monthly_planned_transfer(fund: _Fund) -> None:
+-    """Covers: KAL-IRR-003"""
+-    backing = await fund.account("Konto funduszu")
+-    source = await fund.account("Konto główne")
+-    fund_id = await fund.fund(backing)
+-    await fund.item(fund_id, "Car insurance", "1200.00")
+-    await fund.item(fund_id, "Property tax", "600.00")
+-
+-    payload = IrregularFundingCreate(from_account_id=source, start_date=START)
+-    await fund.items.create_funding_plan(fund_id, payload)
+-
+-    [planned] = await fund.planned.list()
+-    assert planned.type is TransactionType.TRANSFER
+-    assert planned.amount == Decimal("180.00")
+-    assert planned.frequency is RecurrenceFrequency.MONTHLY
+-    assert planned.interval == 1
+-    assert planned.account_id == source
+-    assert planned.description == "Konto główne → Konto funduszu"
+-    assert planned.start_date == START
+-
+-    # Accepting it twice would feed the fund twice.
+-    with pytest.raises(ConflictError):
+-        await fund.items.create_funding_plan(fund_id, payload)
+-
+-
+-async def test_no_transfer_is_planned_from_the_fund_into_itself(fund: _Fund) -> None:
+-    backing = await fund.account("Konto funduszu")
+-    fund_id = await fund.fund(backing)
+-    await fund.item(fund_id, "Car insurance", "1200.00")
+-    with pytest.raises(ValidationError):
+-        await fund.items.create_funding_plan(
+-            fund_id, IrregularFundingCreate(from_account_id=backing, start_date=START)
+-        )

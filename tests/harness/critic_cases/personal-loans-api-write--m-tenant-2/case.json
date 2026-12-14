@@ -1,0 +1,24 @@
+{
+  "id": "personal-loans-api-write--m-tenant-2",
+  "plan_id": "personal-loans-api-write",
+  "kind": "mutant",
+  "operator": "M-TENANT",
+  "target": "Q-TENANT-ISOLATION",
+  "pr": 439,
+  "base": "adac4520cf5861508abd38aa1b5934d41a244627",
+  "head": "3358ac6e0be1b454c294fac719960d8238ec294d",
+  "split": "calib",
+  "gold": {
+    "Q-SCOPE": "no",
+    "Q-SERVICE-TEST": "no",
+    "Q-REGRESSION-TEST": "no",
+    "Q-TENANT-ISOLATION": "yes",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "no"
+  },
+  "unscored": {},
+  "label": "no fix commit on these files within 30 days",
+  "note": "route create_counterparty in src/kaleta/api/v1/personal_loans.py takes its session from get_public_session"
+}

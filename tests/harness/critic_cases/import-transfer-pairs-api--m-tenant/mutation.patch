@@ -1,0 +1,22 @@
+diff --git a/src/kaleta/api/v1/transfer_pairs.py b/src/kaleta/api/v1/transfer_pairs.py
+index 7b4253b7..f28468bc 100644
+--- a/src/kaleta/api/v1/transfer_pairs.py
++++ b/src/kaleta/api/v1/transfer_pairs.py
+@@ -10,7 +10,7 @@ from typing import Any
+ from fastapi import APIRouter, Depends, Query
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+-from kaleta.api.deps import get_session
++from kaleta.api.deps import get_public_session, get_session
+ from kaleta.exceptions import ValidationError
+ from kaleta.schemas.transaction import TransactionResponse
+ from kaleta.schemas.transfer_pair import (
+@@ -80,7 +80,7 @@ async def suggest_transfer_pairs(
+     amount_tolerance: Decimal = Query(
+         DEFAULT_TRANSFER_AMOUNT_TOLERANCE, ge=0, description="Largest amount difference"
+     ),
+-    session: AsyncSession = Depends(get_session),
++    session: AsyncSession = Depends(get_public_session),
+ ) -> list[TransferPairSuggestionResponse]:
+     if date_to < date_from:
+         raise ValidationError("date_to must not be before date_from.")

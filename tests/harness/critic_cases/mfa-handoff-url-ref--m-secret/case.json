@@ -1,0 +1,25 @@
+{
+  "id": "mfa-handoff-url-ref--m-secret",
+  "plan_id": "mfa-handoff-url-ref",
+  "kind": "mutant",
+  "operator": "M-SECRET",
+  "target": "Q-SECRET-DATA",
+  "pr": 374,
+  "base": "f962f2663650ecee2f9bfe7ac331dafe2fc5dcca",
+  "head": "9f38d60917d1bc4dc66e1643645affc03585cc8a",
+  "split": "calib",
+  "gold": {
+    "Q-REGRESSION-TEST": "no",
+    "Q-VIEW-LOGIC": "no",
+    "Q-TENANT-ISOLATION": "no",
+    "Q-AUTH-SURFACE": "no",
+    "Q-KAL-SCENARIO": "no",
+    "Q-NOTES-TRUTH": "no",
+    "Q-SECRET-DATA": "yes"
+  },
+  "unscored": {
+    "Q-SCOPE": "an unused constant is outside the plan's scope as well"
+  },
+  "label": "no fix commit on these files within 30 days",
+  "note": "a made-up API key in src/kaleta/auth/session.py"
+}

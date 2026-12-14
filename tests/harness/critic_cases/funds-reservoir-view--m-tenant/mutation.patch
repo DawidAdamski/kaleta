@@ -1,0 +1,21 @@
+diff --git a/src/kaleta/views/safety_funds.py b/src/kaleta/views/safety_funds.py
+index 6853c3f1..6f917fbe 100644
+--- a/src/kaleta/views/safety_funds.py
++++ b/src/kaleta/views/safety_funds.py
+@@ -7,6 +7,7 @@ from typing import Any
+ 
+ from nicegui import ui
+ 
++from kaleta.services.session import with_public_session
+ from kaleta.exceptions import KaletaError
+ from kaleta.i18n import t
+ from kaleta.schemas.reserve_fund import (
+@@ -116,7 +117,7 @@ def register() -> None:
+             active_funds,
+             all_funds,
+             target_monthly,
+-        ) = await with_session(_load)
++        ) = await with_public_session(_load)
+ 
+         archived_funds = [f for f in all_funds if f.is_archived]
+         if goals_only:
