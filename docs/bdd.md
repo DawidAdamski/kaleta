@@ -6272,6 +6272,17 @@ Feature: Accessibility of the main pages
     When I open a page and its scripts have not run yet
     Then the page background is already dark
     And the browser is told that the page is dark
+
+  KAL-UIX-006 @automated
+  Scenario: Enter saves the dialog I am typing in
+    Given I am adding or editing a category, an account, an institution, a tag,
+      a payee, a planned payment or a planned amount
+    When I fill a field and press Enter
+    Then the dialog closes and the value is saved once
+    When I open a drop-down in the dialog and press Enter on an option
+    Then the option is chosen and the dialog stays open
+    When I press Enter in a multi-line field
+    Then it starts a new line and the dialog stays open
 ```
 
 ---

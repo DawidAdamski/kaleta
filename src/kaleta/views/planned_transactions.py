@@ -23,6 +23,7 @@ from kaleta.services import (
     PlannedTransactionService,
     with_session,
 )
+from kaleta.views.components.submit_form import submit_form
 from kaleta.views.error_handling import notify_kaleta_error
 from kaleta.views.layout import page_layout
 from kaleta.views.settings.constants import DEFAULT_PAYMENT_CALENDAR_OVERDUE_DAYS
@@ -101,67 +102,11 @@ def register() -> None:
         with dialog, ui.card().classes("w-[540px] gap-3"):
             dialog_title = ui.label("").classes("text-lg font-bold")
 
-            name_input = ui.input(t("planned.name")).classes("w-full")
-
-            with ui.row().classes("w-full gap-3"):
-                account_sel = ui.select(account_opts, label=t("common.account")).classes("flex-1")
-                type_sel = ui.select(
-                    type_opts, label=t("common.type"), value=TransactionType.EXPENSE
-                ).classes("flex-1")
-
-            with ui.row().classes("w-full gap-3"):
-                amount_input = ui.number(
-                    t("common.amount"), min=0.01, step=0.01, precision=2
-                ).classes("flex-1")
-                category_sel = ui.select(
-                    expense_cats, label=t("common.category"), clearable=True
-                ).classes("flex-1")
-
-                def _on_type_change() -> None:
-                    # Narrow the category list to the chosen type (none for a
-                    # transfer) and clear any now-invalid selection.
-                    category_sel.set_options(_category_opts_for(type_sel.value))
-                    category_sel.set_value(None)
-
-                type_sel.on_value_change(lambda _: _on_type_change())
-
-            desc_input = (
-                ui.textarea(t("common.description")).classes("w-full").props("rows=2 autogrow")
-            )
-
-            ui.separator()
-            ui.label(t("planned.recurrence")).classes("text-sm font-semibold text-slate-600")
-
-            with ui.row().classes("w-full gap-3 items-end"):
-                freq_sel = ui.select(
-                    freq_opts, label=t("planned.frequency"), value=RecurrenceFrequency.MONTHLY
-                ).classes("flex-1")
-
-                interval_row = ui.row().classes("flex-1 items-end")
-                with interval_row:
-                    interval_input = ui.number(
-                        t("planned.interval"), value=1, min=1, step=1, precision=0
-                    ).classes("w-full")
-
-            def _on_freq_change(e: object) -> None:
-                is_once = getattr(e, "value", None) == RecurrenceFrequency.ONCE
-                interval_row.set_visibility(not is_once)
-
-            freq_sel.on_value_change(_on_freq_change)
-
-            with ui.row().classes("w-full gap-3"):
-                start_input = (
-                    ui.date(value=str(datetime.date.today()))
-                    .classes("flex-1")
-                    .props(f'label="{t("planned.start_date")}"')
-                )
-                end_input = (
-                    ui.date().classes("flex-1").props(f'label="{t("planned.end_date")}" clearable')
-                )
-
-            active_toggle = ui.switch(t("planned.active"), value=True)
-
             async def _submit() -> None:
+                # Enter saves with the field still focused, and a number field only
+                # applies its limits and rounding when it loses the focus.
+                amount_input.sanitize()
+                interval_input.sanitize()
                 name = (name_input.value or "").strip()
                 if not name:
                     ui.notify(t("planned.name_required"), type="negative")
@@ -215,18 +160,74 @@ def register() -> None:
                 dialog.close()
                 planned_list_ui.refresh()
 
-            with ui.row().classes("w-full justify-end gap-2 mt-1"):
-                ui.button(t("common.cancel"), on_click=dialog.close).props("flat")
-                ui.button(t("common.save"), on_click=_submit).props("color=primary")
-            ui.keyboard(
-                on_key=lambda e: (
-                    _submit()
-                    if e.key == "Enter" and e.action.keydown
-                    else dialog.close()
-                    if e.key == "Escape" and e.action.keydown
-                    else None
+            with submit_form(_submit).classes("items-start gap-3", remove="gap-4"):
+                name_input = ui.input(t("planned.name")).classes("w-full")
+
+                with ui.row().classes("w-full gap-3"):
+                    account_sel = ui.select(account_opts, label=t("common.account")).classes(
+                        "flex-1"
+                    )
+                    type_sel = ui.select(
+                        type_opts, label=t("common.type"), value=TransactionType.EXPENSE
+                    ).classes("flex-1")
+
+                with ui.row().classes("w-full gap-3"):
+                    amount_input = ui.number(
+                        t("common.amount"), min=0.01, step=0.01, precision=2
+                    ).classes("flex-1")
+                    category_sel = ui.select(
+                        expense_cats, label=t("common.category"), clearable=True
+                    ).classes("flex-1")
+
+                    def _on_type_change() -> None:
+                        # Narrow the category list to the chosen type (none for a
+                        # transfer) and clear any now-invalid selection.
+                        category_sel.set_options(_category_opts_for(type_sel.value))
+                        category_sel.set_value(None)
+
+                    type_sel.on_value_change(lambda _: _on_type_change())
+
+                desc_input = (
+                    ui.textarea(t("common.description")).classes("w-full").props("rows=2 autogrow")
                 )
-            )
+
+                ui.separator()
+                ui.label(t("planned.recurrence")).classes("text-sm font-semibold text-slate-600")
+
+                with ui.row().classes("w-full gap-3 items-end"):
+                    freq_sel = ui.select(
+                        freq_opts, label=t("planned.frequency"), value=RecurrenceFrequency.MONTHLY
+                    ).classes("flex-1")
+
+                    interval_row = ui.row().classes("flex-1 items-end")
+                    with interval_row:
+                        interval_input = ui.number(
+                            t("planned.interval"), value=1, min=1, step=1, precision=0
+                        ).classes("w-full")
+
+                def _on_freq_change(e: object) -> None:
+                    is_once = getattr(e, "value", None) == RecurrenceFrequency.ONCE
+                    interval_row.set_visibility(not is_once)
+
+                freq_sel.on_value_change(_on_freq_change)
+
+                with ui.row().classes("w-full gap-3"):
+                    start_input = (
+                        ui.date(value=str(datetime.date.today()))
+                        .classes("flex-1")
+                        .props(f'label="{t("planned.start_date")}"')
+                    )
+                    end_input = (
+                        ui.date()
+                        .classes("flex-1")
+                        .props(f'label="{t("planned.end_date")}" clearable')
+                    )
+
+                active_toggle = ui.switch(t("planned.active"), value=True)
+
+                with ui.row().classes("w-full justify-end gap-2 mt-1"):
+                    ui.button(t("common.cancel"), on_click=dialog.close).props("flat")
+                    ui.button(t("common.save")).props("color=primary type=submit")
 
         # ── Delete dialog ─────────────────────────────────────────────────────
         del_id: dict[str, int | None] = {"value": None}

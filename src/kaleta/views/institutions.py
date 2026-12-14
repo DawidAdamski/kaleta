@@ -14,6 +14,7 @@ from kaleta.schemas.institution import (
 )
 from kaleta.services import InstitutionService, with_session
 from kaleta.services.institution_service import MAX_LOGO_BYTES, logo_mime_for
+from kaleta.views.components.submit_form import submit_form
 from kaleta.views.institution_avatar import institution_avatar, logo_url
 from kaleta.views.layout import page_layout
 
@@ -97,76 +98,6 @@ def register() -> None:
         # ── Add dialog ────────────────────────────────────────────────────────
         with ui.dialog() as add_dialog, ui.card().classes("w-[480px]"):
             ui.label(t("institutions.add")).classes("text-lg font-bold mb-2")
-            add_name = ui.input(f"{t('common.name')} *").classes("w-full")
-            add_type = ui.select(
-                {it.value: _type_labels()[it] for it in InstitutionType},
-                label=t("common.type"),
-                value=InstitutionType.BANK.value,
-            ).classes("w-full")
-
-            with ui.row().classes("items-center gap-2 w-full"):
-                add_swatch = ui.element("div").style(_swatch_style.format("#1976d2"))
-                add_color = ui.input(t("institutions.color"), value="#1976d2").classes("flex-1")
-
-                def _add_sync_swatch() -> None:
-                    add_swatch.style(_swatch_style.format(add_color.value or "#1976d2"))
-
-                add_color.on_value_change(lambda _: _add_sync_swatch())
-
-                def _pick_add_color(e: object) -> None:
-                    add_color.set_value(e.color)  # type: ignore[attr-defined]
-                    _add_sync_swatch()
-
-                with (
-                    ui.button(icon="colorize")
-                    .props("flat round dense")
-                    .tooltip(t("institutions.pick_color"))
-                ):
-                    ui.color_picker(on_pick=_pick_add_color)
-
-            add_website = ui.input(t("institutions.website")).classes("w-full")
-            add_desc = ui.textarea(t("common.description")).classes("w-full").props("rows=2")
-
-            with ui.row().classes("items-center gap-2 w-full"):
-                add_logo_preview = (
-                    ui.image("")
-                    .classes("rounded-lg bg-white")
-                    .style(
-                        "width:40px;height:40px;object-fit:contain;border:1px solid rgba(0,0,0,0.1)"
-                    )
-                )
-                add_logo_preview.visible = False
-
-                async def _add_upload(e: events.UploadEventArguments) -> None:
-                    content = await e.file.read()
-                    try:
-                        mime = logo_mime_for(e.file.name)
-                    except ValidationError:
-                        ui.notify(t("institutions.logo_invalid_format"), type="negative")
-                        return
-                    if len(content) > MAX_LOGO_BYTES:
-                        # Reject here so the oversize bytes never reach set_logo
-                        # after create() — that would orphan a logo-less row.
-                        ui.notify(t("institutions.logo_too_large"), type="negative")
-                        return
-                    add_logo_pending[0] = (content, e.file.name)
-                    add_logo_preview.set_source(_logo_data_uri(content, mime))
-                    add_logo_preview.visible = True
-
-                def _add_remove_logo() -> None:
-                    add_logo_pending[0] = None
-                    add_logo_preview.set_source("")
-                    add_logo_preview.visible = False
-
-                ui.upload(
-                    label=t("institutions.upload_logo"),
-                    on_upload=_add_upload,
-                    auto_upload=True,
-                    max_files=1,
-                ).props("accept=image/* flat dense").classes("flex-1")
-                ui.button(icon="close", on_click=_add_remove_logo).props(
-                    "flat round dense color=negative"
-                ).tooltip(t("institutions.remove_logo"))
 
             async def save_add() -> None:
                 if not add_name.value or not add_name.value.strip():
@@ -196,91 +127,86 @@ def register() -> None:
                 ui.notify(t("institutions.created"), type="positive")
                 add_dialog.close()
 
-            with ui.row().classes("w-full justify-end gap-2 mt-4"):
-                ui.button(t("common.cancel"), on_click=add_dialog.close).props("flat")
-                ui.button(t("common.save"), on_click=save_add).props("color=primary")
-            ui.keyboard(
-                on_key=lambda e: (
-                    save_add()
-                    if e.key == "Enter" and e.action.keydown
-                    else add_dialog.close()
-                    if e.key == "Escape" and e.action.keydown
-                    else None
-                )
-            )
+            with submit_form(save_add).classes("items-start"):
+                add_name = ui.input(f"{t('common.name')} *").classes("w-full")
+                add_type = ui.select(
+                    {it.value: _type_labels()[it] for it in InstitutionType},
+                    label=t("common.type"),
+                    value=InstitutionType.BANK.value,
+                ).classes("w-full")
+
+                with ui.row().classes("items-center gap-2 w-full"):
+                    add_swatch = ui.element("div").style(_swatch_style.format("#1976d2"))
+                    add_color = ui.input(t("institutions.color"), value="#1976d2").classes("flex-1")
+
+                    def _add_sync_swatch() -> None:
+                        add_swatch.style(_swatch_style.format(add_color.value or "#1976d2"))
+
+                    add_color.on_value_change(lambda _: _add_sync_swatch())
+
+                    def _pick_add_color(e: object) -> None:
+                        add_color.set_value(e.color)  # type: ignore[attr-defined]
+                        _add_sync_swatch()
+
+                    with (
+                        ui.button(icon="colorize")
+                        .props("flat round dense")
+                        .tooltip(t("institutions.pick_color"))
+                    ):
+                        ui.color_picker(on_pick=_pick_add_color)
+
+                add_website = ui.input(t("institutions.website")).classes("w-full")
+                add_desc = ui.textarea(t("common.description")).classes("w-full").props("rows=2")
+
+                with ui.row().classes("items-center gap-2 w-full"):
+                    add_logo_preview = (
+                        ui.image("")
+                        .classes("rounded-lg bg-white")
+                        .style(
+                            "width:40px;height:40px;object-fit:contain;"
+                            "border:1px solid rgba(0,0,0,0.1)"
+                        )
+                    )
+                    add_logo_preview.visible = False
+
+                    async def _add_upload(e: events.UploadEventArguments) -> None:
+                        content = await e.file.read()
+                        try:
+                            mime = logo_mime_for(e.file.name)
+                        except ValidationError:
+                            ui.notify(t("institutions.logo_invalid_format"), type="negative")
+                            return
+                        if len(content) > MAX_LOGO_BYTES:
+                            # Reject here so the oversize bytes never reach set_logo
+                            # after create() — that would orphan a logo-less row.
+                            ui.notify(t("institutions.logo_too_large"), type="negative")
+                            return
+                        add_logo_pending[0] = (content, e.file.name)
+                        add_logo_preview.set_source(_logo_data_uri(content, mime))
+                        add_logo_preview.visible = True
+
+                    def _add_remove_logo() -> None:
+                        add_logo_pending[0] = None
+                        add_logo_preview.set_source("")
+                        add_logo_preview.visible = False
+
+                    ui.upload(
+                        label=t("institutions.upload_logo"),
+                        on_upload=_add_upload,
+                        auto_upload=True,
+                        max_files=1,
+                    ).props("accept=image/* flat dense").classes("flex-1")
+                    ui.button(icon="close", on_click=_add_remove_logo).props(
+                        "flat round dense color=negative"
+                    ).tooltip(t("institutions.remove_logo"))
+
+                with ui.row().classes("w-full justify-end gap-2 mt-4"):
+                    ui.button(t("common.cancel"), on_click=add_dialog.close).props("flat")
+                    ui.button(t("common.save")).props("color=primary type=submit")
 
         # ── Edit dialog ───────────────────────────────────────────────────────
         with ui.dialog() as edit_dialog, ui.card().classes("w-[480px]"):
             ui.label(t("institutions.edit")).classes("text-lg font-bold mb-2")
-            edit_name = ui.input(f"{t('common.name')} *").classes("w-full")
-            edit_type = ui.select(
-                {it.value: _type_labels()[it] for it in InstitutionType},
-                label=t("common.type"),
-            ).classes("w-full")
-
-            with ui.row().classes("items-center gap-2 w-full"):
-                edit_swatch = ui.element("div").style(_swatch_style.format("#1976d2"))
-                edit_color = ui.input(t("institutions.color"), value="#1976d2").classes("flex-1")
-
-                def _edit_sync_swatch() -> None:
-                    edit_swatch.style(_swatch_style.format(edit_color.value or "#1976d2"))
-
-                edit_color.on_value_change(lambda _: _edit_sync_swatch())
-
-                def _pick_edit_color(e: object) -> None:
-                    edit_color.set_value(e.color)  # type: ignore[attr-defined]
-                    _edit_sync_swatch()
-
-                with (
-                    ui.button(icon="colorize")
-                    .props("flat round dense")
-                    .tooltip(t("institutions.pick_color"))
-                ):
-                    ui.color_picker(on_pick=_pick_edit_color)
-
-            edit_website = ui.input(t("institutions.website")).classes("w-full")
-            edit_desc = ui.textarea(t("common.description")).classes("w-full").props("rows=2")
-
-            with ui.row().classes("items-center gap-2 w-full"):
-                edit_logo_preview = (
-                    ui.image("")
-                    .classes("rounded-lg bg-white")
-                    .style(
-                        "width:40px;height:40px;object-fit:contain;border:1px solid rgba(0,0,0,0.1)"
-                    )
-                )
-                edit_logo_preview.visible = False
-
-                async def _edit_upload(e: events.UploadEventArguments) -> None:
-                    content = await e.file.read()
-                    try:
-                        mime = logo_mime_for(e.file.name)
-                    except ValidationError:
-                        ui.notify(t("institutions.logo_invalid_format"), type="negative")
-                        return
-                    if len(content) > MAX_LOGO_BYTES:
-                        ui.notify(t("institutions.logo_too_large"), type="negative")
-                        return
-                    edit_logo_new[0] = (content, e.file.name)
-                    edit_logo_cleared[0] = False
-                    edit_logo_preview.set_source(_logo_data_uri(content, mime))
-                    edit_logo_preview.visible = True
-
-                def _edit_remove_logo() -> None:
-                    edit_logo_new[0] = None
-                    edit_logo_cleared[0] = True
-                    edit_logo_preview.set_source("")
-                    edit_logo_preview.visible = False
-
-                ui.upload(
-                    label=t("institutions.upload_logo"),
-                    on_upload=_edit_upload,
-                    auto_upload=True,
-                    max_files=1,
-                ).props("accept=image/* flat dense").classes("flex-1")
-                ui.button(icon="close", on_click=_edit_remove_logo).props(
-                    "flat round dense color=negative"
-                ).tooltip(t("institutions.remove_logo"))
 
             async def save_edit() -> None:
                 iid = selected_id[0]
@@ -320,18 +246,83 @@ def register() -> None:
                 ui.notify(t("institutions.updated"), type="positive")
                 edit_dialog.close()
 
-            with ui.row().classes("w-full justify-end gap-2 mt-4"):
-                ui.button(t("common.cancel"), on_click=edit_dialog.close).props("flat")
-                ui.button(t("common.save"), on_click=save_edit).props("color=primary")
-            ui.keyboard(
-                on_key=lambda e: (
-                    save_edit()
-                    if e.key == "Enter" and e.action.keydown
-                    else edit_dialog.close()
-                    if e.key == "Escape" and e.action.keydown
-                    else None
-                )
-            )
+            with submit_form(save_edit).classes("items-start"):
+                edit_name = ui.input(f"{t('common.name')} *").classes("w-full")
+                edit_type = ui.select(
+                    {it.value: _type_labels()[it] for it in InstitutionType},
+                    label=t("common.type"),
+                ).classes("w-full")
+
+                with ui.row().classes("items-center gap-2 w-full"):
+                    edit_swatch = ui.element("div").style(_swatch_style.format("#1976d2"))
+                    edit_color = ui.input(t("institutions.color"), value="#1976d2").classes(
+                        "flex-1"
+                    )
+
+                    def _edit_sync_swatch() -> None:
+                        edit_swatch.style(_swatch_style.format(edit_color.value or "#1976d2"))
+
+                    edit_color.on_value_change(lambda _: _edit_sync_swatch())
+
+                    def _pick_edit_color(e: object) -> None:
+                        edit_color.set_value(e.color)  # type: ignore[attr-defined]
+                        _edit_sync_swatch()
+
+                    with (
+                        ui.button(icon="colorize")
+                        .props("flat round dense")
+                        .tooltip(t("institutions.pick_color"))
+                    ):
+                        ui.color_picker(on_pick=_pick_edit_color)
+
+                edit_website = ui.input(t("institutions.website")).classes("w-full")
+                edit_desc = ui.textarea(t("common.description")).classes("w-full").props("rows=2")
+
+                with ui.row().classes("items-center gap-2 w-full"):
+                    edit_logo_preview = (
+                        ui.image("")
+                        .classes("rounded-lg bg-white")
+                        .style(
+                            "width:40px;height:40px;object-fit:contain;"
+                            "border:1px solid rgba(0,0,0,0.1)"
+                        )
+                    )
+                    edit_logo_preview.visible = False
+
+                    async def _edit_upload(e: events.UploadEventArguments) -> None:
+                        content = await e.file.read()
+                        try:
+                            mime = logo_mime_for(e.file.name)
+                        except ValidationError:
+                            ui.notify(t("institutions.logo_invalid_format"), type="negative")
+                            return
+                        if len(content) > MAX_LOGO_BYTES:
+                            ui.notify(t("institutions.logo_too_large"), type="negative")
+                            return
+                        edit_logo_new[0] = (content, e.file.name)
+                        edit_logo_cleared[0] = False
+                        edit_logo_preview.set_source(_logo_data_uri(content, mime))
+                        edit_logo_preview.visible = True
+
+                    def _edit_remove_logo() -> None:
+                        edit_logo_new[0] = None
+                        edit_logo_cleared[0] = True
+                        edit_logo_preview.set_source("")
+                        edit_logo_preview.visible = False
+
+                    ui.upload(
+                        label=t("institutions.upload_logo"),
+                        on_upload=_edit_upload,
+                        auto_upload=True,
+                        max_files=1,
+                    ).props("accept=image/* flat dense").classes("flex-1")
+                    ui.button(icon="close", on_click=_edit_remove_logo).props(
+                        "flat round dense color=negative"
+                    ).tooltip(t("institutions.remove_logo"))
+
+                with ui.row().classes("w-full justify-end gap-2 mt-4"):
+                    ui.button(t("common.cancel"), on_click=edit_dialog.close).props("flat")
+                    ui.button(t("common.save")).props("color=primary type=submit")
 
         # ── Delete dialog ─────────────────────────────────────────────────────
         with ui.dialog() as delete_dialog, ui.card().classes("w-96"):

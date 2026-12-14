@@ -783,7 +783,7 @@ check it still reproduces before acting on it.
       server and whether the name was typed fast (hypothesis: stale
       build, or an input value-sync race only visible under network
       latency).
-- [ ] **Enter does not submit app dialogs.** `ui.keyboard(on_key=...)` in
+- [x] **Enter does not submit app dialogs.** `ui.keyboard(on_key=...)` in
       the Add/Edit dialogs (categories, planned, institutions, …) never
       fires while a field is focused, because NiceGUI's `ui.keyboard`
       defaults to `ignore=['input','select','button','textarea']`. So the
