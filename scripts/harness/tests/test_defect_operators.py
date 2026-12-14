@@ -232,6 +232,15 @@ def test_regression_test_needs_a_fix(tmp_path: Path) -> None:
     assert seed_defects.op_regression_test(tree) is None
 
 
+def test_a_fix_is_known_by_its_branch_or_its_title() -> None:
+    def merge(title: str, branch: str) -> seed_defects.Merge:
+        return seed_defects.Merge(PLAN, 1, "m", "b", "h", "2026-01-01", title, branch)
+
+    assert merge("fix(foo): x", "plan/foo").is_fix
+    assert merge("Foo rounds", "fix/foo").is_fix
+    assert not merge("feat(foo): fix rounding", "plan/fix-foo").is_fix
+
+
 def test_regression_test_gives_up_when_an_older_test_learned_to_catch_it(tmp_path: Path) -> None:
     old = PR[UNIT].replace("== 1\n", "== 1\n    assert old_total([1.1]) == 1.1\n", 1)
     tree = checkout(history(tmp_path, {**PR, UNIT: old}, "fix(foo): x"), tmp_path / "work")
@@ -291,6 +300,10 @@ def test_secret_is_a_mark_in_the_patch_and_a_credential_in_the_replay(tree: Tree
     replayed = seed_defects.expand_secret(patch, PLAN)
     assert any(rx.search(replayed) for rx in patterns)
     assert seed_defects.redact_secret(replayed, PLAN) == patch
+    quoted = f"key {seed_defects.fake_credential(PLAN)[:16]}… in the diff"
+    assert (
+        seed_defects.redact_secret(quoted, PLAN) == f"key {seed_defects.SECRET_MARK}… in the diff"
+    )
 
 
 # ── M-KAL ────────────────────────────────────────────────────────────────

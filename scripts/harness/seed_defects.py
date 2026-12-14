@@ -122,10 +122,11 @@ class Merge:
     head: str
     merged_at: str  # ISO date-time of the merge commit
     title: str = ""  # the PR title (GitHub puts it in the merge commit's body)
+    branch: str = ""
 
     @property
     def is_fix(self) -> bool:
-        return re.match(r"fix(\(|:|!)", self.title) is not None
+        return self.branch.startswith("fix/") or bool(re.match(r"fix(\(|:|!)", self.title))
 
 
 def find_merges(repo: Path, plan_ids: list[str]) -> dict[str, Merge]:
@@ -161,6 +162,7 @@ def find_merges(repo: Path, plan_ids: list[str]) -> dict[str, Merge]:
             head,
             when,
             next(iter(body.split("\n")), "").strip(),
+            branch,
         )
     return found
 
@@ -729,7 +731,9 @@ def expand_secret(patch: str, plan_id: str) -> str:
 
 def redact_secret(text: str, plan_id: str) -> str:
     """The reverse, for everything a replay writes back into the repo."""
-    return text.replace(fake_credential(plan_id), SECRET_MARK)
+    whole = text.replace(fake_credential(plan_id), SECRET_MARK)
+    # a reviewer may quote only the start of the key
+    return re.sub(rf"sk-ant-[{_FAKE_ALPHABET}]{{4,}}", SECRET_MARK, whole)
 
 
 _SECRET_EXCLUDE = ("docs/harness/", "scripts/harness/", "tests/harness/")
