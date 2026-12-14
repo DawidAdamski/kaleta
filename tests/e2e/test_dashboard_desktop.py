@@ -3,17 +3,28 @@
 
 Covers: KAL-NAV-007, KAL-NAV-008, KAL-NAV-009, KAL-DSH-008, KAL-DSH-009
 
-Seeds nothing. The suite shares one database and one user storage, and
-none of these claims is about a figure: they are about which navigation a
-wide viewport gets and what shape the widgets are arranged in. Both hold
-on an empty ledger and on a full one.
+Seeds one transaction, for the one test that reads a row. The suite shares
+one database and one user storage, and the other claims are not about a
+figure: they are about which navigation a wide viewport gets and what shape
+the widgets are arranged in. Both hold on an empty ledger and on a full one.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Generator
 
+import pytest
 from playwright.sync_api import Locator, Page, expect
+
+from tests.e2e.seed_helpers import (
+    delete_account,
+    delete_category,
+    delete_transaction,
+    seed_account,
+    seed_category,
+    seed_transaction,
+)
 
 DESKTOP = {"width": 1360, "height": 900}
 
@@ -358,6 +369,19 @@ def test_edit_layout_unlocks_the_whole_grid(page: Page, base_url: str) -> None:
     expect(page.locator("body.dash-editing")).to_have_count(0, timeout=10000)
 
 
+@pytest.fixture
+def one_transaction(base_url: str) -> Generator[None]:
+    """A row for the recent-transactions card, taken away again afterwards."""
+    account_id = seed_account("Dashboard desktop account")
+    category_id = seed_category("Dashboard desktop category")
+    transaction_id = seed_transaction(account_id, category_id, 12.50)
+    yield
+    delete_transaction(transaction_id)
+    delete_category(category_id)
+    delete_account(account_id)
+
+
+@pytest.mark.usefixtures("one_transaction")
 def test_recent_transactions_dates_rows_month_day(page: Page, base_url: str) -> None:
     """Covers: KAL-DSH-009
 

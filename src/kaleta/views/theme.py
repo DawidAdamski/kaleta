@@ -60,7 +60,12 @@ HEADER = "k-header"
 DRAWER = "k-drawer"
 
 NAV_GROUP = "k-nav-group flex-1"
-NAV_GROUP_ROW = "k-nav-row w-full items-center cursor-pointer select-none transition-colors"
+#: ``flex gap-4``: the header is a ``<button>``, so nothing lays it out for it.
+NAV_GROUP_ROW = (
+    "k-nav-row flex gap-4 w-full items-center cursor-pointer select-none transition-colors"
+)
+#: A ``<button>`` that looks like the text it holds.
+PLAIN_BUTTON = "k-plain-button"
 #: ``self-stretch``: the drawer is a flex column that does not stretch its
 #: children, so without it every entry shrink-wrapped its label and the
 #: active one was a 122px pill in a 236px drawer. The artboard's is 212 —
@@ -786,6 +791,13 @@ body{background-color:var(--k-ground);color:var(--k-ink)}
    its own 36/40/44 and 28 from artboard `1c`, and two paddings is neither. */
 .nicegui-content:has(> .k-dash-page){padding:0;gap:0}
 
+/* A button drawn as plain text. Before the classes that give one of them a
+   padding of its own: same specificity, so the later rule wins. */
+.k-plain-button{
+  border:0;background:none;padding:0;margin:0;
+  font:inherit;color:inherit;text-align:left;cursor:pointer
+}
+
 /* ── Navigation — a quiet index, no per-item boxes ────────────────── */
 /* The group eyebrows are the artboard's own spacing: 20px above the word,
    6px under it, and no box of their own. The chevron they carry is not on
@@ -854,6 +866,18 @@ body{background-color:var(--k-ground);color:var(--k-ink)}
 .k-muted-strong{color:var(--k-muted-strong)}
 /* Links are actions: accent text, never the browser's default blue. */
 a:not(.q-btn):not(.q-item){color:var(--k-accent-text)}
+/* Except where the link is a piece of navigation with a colour of its own. */
+a.k-tabbar-item:not(.q-btn):not(.q-item){color:var(--k-muted);text-decoration:none}
+a.k-tabbar-item--active:not(.q-btn):not(.q-item){
+  color:var(--k-accent-text);
+  text-decoration:none
+}
+a.k-palette-row:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
+/* Where the keyboard is. Inside the box, as the drawer and the palette clip. */
+.k-nav-item:focus-visible,
+.k-nav-row:focus-visible,
+.k-tabbar-item:focus-visible,
+.k-palette-row:focus-visible{outline:2px solid var(--k-ink);outline-offset:-2px}
 /* Press feedback (#13): every button dips a pixel while held, so a click is
    felt even where Quasar's ripple is faint (flat/dense buttons). There is no
    shared button factory — ~394 ad-hoc `ui.button` call sites — so this lives

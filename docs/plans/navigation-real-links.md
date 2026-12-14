@@ -3,7 +3,7 @@ plan_id: navigation-real-links
 title: Navigation entries are links, and all of them work from the keyboard
 area: navigation
 effort: medium
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#ux
 ---
 
@@ -81,9 +81,25 @@ KAL-NAV-010, KAL-NAV-011 and KAL-NAV-012 as above, under "Navigation".
 Depends on: [page-shell-semantics](archive/page-shell-semantics.md); stop if it is not merged.
 `src/kaleta/views/layout.py`, `src/kaleta/views/theme.py`,
 `src/kaleta/i18n/locales/en.json`, `src/kaleta/i18n/locales/pl.json`,
-`tests/e2e/test_navigation.py`, `docs/bdd.md`.
+`tests/e2e/test_navigation.py`, `tests/e2e/test_dashboard_desktop.py` (one test's own data),
+`docs/bdd.md`, `docs/plans/chores.md`.
 
 ## Open questions
 None.
 
 ## Implementation notes
+
+- **The entries carry `aria-label`**, which the scope does not mention. The 64px rail hides
+  the label with `display:none`, and a link without text has no name.
+- **`href` is written as the plain path.** `ui.navigate.to` also puts NiceGUI's URL prefix in
+  front, but Kaleta is never served under one.
+- **Nothing changed in the pictures.** Besides the three artboards of the criterion (0 %), the
+  drawer, the drawer with Setup toggled, the palette and the phone's drawer were compared with
+  `main` once by hand, in light and in dark: 0 % each.
+- **`_click_nav` in `test_navigation.py` lost its retry.** It covered a click whose trip to the
+  server got lost; a link makes no such trip.
+- **`test_recent_transactions_dates_rows_month_day` was failing on `main`** when its file ran
+  without the files before it, as in this plan's criterion: it read a transaction it did not
+  create. It now seeds one and removes it. Its assertions are unchanged.
+- **The tab bar** is checked in `test_navigation.py` under KAL-NAV-006: four links, and More
+  as a button.
