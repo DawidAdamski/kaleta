@@ -14,6 +14,7 @@ from kaleta.schemas.institution import (
 )
 from kaleta.services import InstitutionService, with_session
 from kaleta.services.institution_service import MAX_LOGO_BYTES, logo_mime_for
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.components.submit_form import submit_form
 from kaleta.views.institution_avatar import institution_avatar, logo_url
 from kaleta.views.layout import page_layout
@@ -81,11 +82,17 @@ def register() -> None:
                             if inst.website:
                                 ui.label(inst.website).classes("text-xs text-blue-6 truncate")
                             with ui.row().classes("w-full justify-end gap-1 mt-1"):
-                                ui.button(icon="edit", on_click=lambda i=inst: _open_edit(i)).props(
-                                    "flat round dense color=primary size=sm"
-                                )
-                                ui.button(
-                                    icon="delete", on_click=lambda i=inst: _open_delete(i)
+                                icon_button(
+                                    "edit",
+                                    t("common.edit"),
+                                    on_click=lambda i=inst: _open_edit(i),
+                                    tooltip=False,
+                                ).props("flat round dense color=primary size=sm")
+                                icon_button(
+                                    "delete",
+                                    t("common.delete"),
+                                    on_click=lambda i=inst: _open_delete(i),
+                                    tooltip=False,
                                 ).props("flat round dense color=negative size=sm")
 
             institution_cards()
@@ -148,10 +155,8 @@ def register() -> None:
                         add_color.set_value(e.color)  # type: ignore[attr-defined]
                         _add_sync_swatch()
 
-                    with (
-                        ui.button(icon="colorize")
-                        .props("flat round dense")
-                        .tooltip(t("institutions.pick_color"))
+                    with icon_button("colorize", t("institutions.pick_color")).props(
+                        "flat round dense"
                     ):
                         ui.color_picker(on_pick=_pick_add_color)
 
@@ -196,9 +201,9 @@ def register() -> None:
                         auto_upload=True,
                         max_files=1,
                     ).props("accept=image/* flat dense").classes("flex-1")
-                    ui.button(icon="close", on_click=_add_remove_logo).props(
-                        "flat round dense color=negative"
-                    ).tooltip(t("institutions.remove_logo"))
+                    icon_button(
+                        "close", t("institutions.remove_logo"), on_click=_add_remove_logo
+                    ).props("flat round dense color=negative")
 
                 with ui.row().classes("w-full justify-end gap-2 mt-4"):
                     ui.button(t("common.cancel"), on_click=add_dialog.close).props("flat")
@@ -268,10 +273,8 @@ def register() -> None:
                         edit_color.set_value(e.color)  # type: ignore[attr-defined]
                         _edit_sync_swatch()
 
-                    with (
-                        ui.button(icon="colorize")
-                        .props("flat round dense")
-                        .tooltip(t("institutions.pick_color"))
+                    with icon_button("colorize", t("institutions.pick_color")).props(
+                        "flat round dense"
                     ):
                         ui.color_picker(on_pick=_pick_edit_color)
 
@@ -316,9 +319,9 @@ def register() -> None:
                         auto_upload=True,
                         max_files=1,
                     ).props("accept=image/* flat dense").classes("flex-1")
-                    ui.button(icon="close", on_click=_edit_remove_logo).props(
-                        "flat round dense color=negative"
-                    ).tooltip(t("institutions.remove_logo"))
+                    icon_button(
+                        "close", t("institutions.remove_logo"), on_click=_edit_remove_logo
+                    ).props("flat round dense color=negative")
 
                 with ui.row().classes("w-full justify-end gap-2 mt-4"):
                     ui.button(t("common.cancel"), on_click=edit_dialog.close).props("flat")

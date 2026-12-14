@@ -11,6 +11,7 @@ not, and that is the whole visible difference.
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 from collections.abc import Callable
@@ -873,13 +874,14 @@ async def _render_token_card(user_id: int) -> None:
                 ui.notify(t("settings.security_token_revoked"), type="positive")
                 tokens_table.refresh()
 
+            revoke_label = html.escape(t("settings.security_token_revoke"), quote=True)
             table.add_slot(
                 "body-cell-actions",
-                """
+                f"""
                 <q-td :props="props">
                   <q-btn v-if="!props.row.revoked"
                          flat dense round icon="block" size="sm"
-                         color="negative"
+                         color="negative" aria-label="{revoke_label}"
                          @click="$emit('revoke', props.row)" />
                 </q-td>
                 """,

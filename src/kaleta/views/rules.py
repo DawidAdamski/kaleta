@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from __future__ import annotations
 
+import html
 from typing import Any
 
 from nicegui import ui
@@ -222,12 +223,16 @@ def register() -> None:
                 .classes("w-full")
                 .props("flat bordered")
             )
+            edit_label = html.escape(t("common.edit"), quote=True)
+            delete_label = html.escape(t("common.delete"), quote=True)
             tbl.add_slot(
                 "body-cell-actions",
                 '<q-td :props="props" auto-width>'
                 '<q-btn flat round dense icon="edit" color="primary" size="sm"'
+                f' aria-label="{edit_label}"'
                 " @click=\"$parent.$emit('edit_rule', props.row.id)\" />"
                 '<q-btn flat round dense icon="delete" color="negative" size="sm"'
+                f' aria-label="{delete_label}"'
                 " @click=\"$parent.$emit('delete_rule', props.row.id)\" />"
                 "</q-td>",
             )

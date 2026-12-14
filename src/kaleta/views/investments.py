@@ -28,6 +28,7 @@ from kaleta.schemas.holding import (
 from kaleta.services import InvestmentService, with_session
 from kaleta.services.investment_service import CurrencyTotals, HoldingSnapshot
 from kaleta.views.components.amount_label import spaced_thousands
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.error_handling import notify_kaleta_error
 from kaleta.views.layout import page_layout
 from kaleta.views.theme import (
@@ -202,12 +203,11 @@ class InvestmentsPage:
                                 icon="link",
                                 on_click=lambda _e, pid=purchase.id: self._open_link(pid),
                             ).props(f'flat dense no-caps size=sm data-testid="link-{purchase.id}"')
-                        ui.button(
-                            icon="delete",
+                        icon_button(
+                            "delete",
+                            t("investments.delete_purchase"),
                             on_click=lambda _e, pid=purchase.id: self._delete_purchase(pid),
-                        ).props("flat dense round size=sm").classes(MUTED).tooltip(
-                            t("investments.delete_purchase")
-                        )
+                        ).props("flat dense round size=sm").classes(MUTED)
 
     @staticmethod
     def _figure(label: str, value: str, testid: str, tone: str = INK) -> None:
@@ -228,7 +228,12 @@ class InvestmentsPage:
                 icon="add_shopping_cart",
                 on_click=lambda _e: self._open_purchase(snapshot),
             ).props(f'flat dense no-caps size=sm data-testid="purchase-btn-{h.id}"')
-            with ui.button(icon="more_vert").props("flat dense round size=sm"), ui.menu():
+            with (
+                icon_button("more_vert", t("common.actions"), tooltip=False).props(
+                    "flat dense round size=sm"
+                ),
+                ui.menu(),
+            ):
                 ui.menu_item(
                     t("investments.unarchive") if h.archived else t("investments.archive"),
                     on_click=lambda _e: self._toggle_archive(snapshot),

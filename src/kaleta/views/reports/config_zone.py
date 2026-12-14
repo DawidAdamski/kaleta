@@ -18,6 +18,7 @@ from nicegui import ui
 
 from kaleta.i18n import plural_key, t
 from kaleta.services.saved_report_service import PivotResult
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.reports.constants import (
     CHART_TYPES,
     COLUMNS,
@@ -246,14 +247,14 @@ def build_config_zone(
                     # out rather than drawing something wrong when clicked.
                     reason = chart_unavailable_reason(chart_type, state["series"])
                     button = (
-                        ui.button(
-                            icon=icon,
+                        icon_button(
+                            icon,
+                            t(reason) if reason else t(f"reports.chart_{chart_type}"),
                             on_click=lambda c=chart_type: on_set_chart(c),
                             color=None,
                         )
                         .props("flat dense no-caps")
                         .classes(f"{CHART_PICK} {CHART_PICK_ON}" if active else CHART_PICK)
-                        .tooltip(t(reason) if reason else t(f"reports.chart_{chart_type}"))
                     )
                     if reason:
                         button.props("disable")

@@ -3,7 +3,7 @@ plan_id: icon-button-names
 title: Every icon-only button has a name
 area: ux
 effort: medium
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#ux
 ---
 
@@ -108,3 +108,19 @@ list each one in the notes.
 None.
 
 ## Implementation notes
+
+- 64 buttons converted, as counted in the plan; the ten that had an `aria-label` are untouched.
+  With the old view files the unit test fails on the 29 files listed in the touchpoints.
+- **Chart types in the report builder.** A chart type that cannot draw the query has the reason
+  as its tooltip, so the reason is now its name too. That is the plan's rule (the tooltip is the
+  label), and the button is disabled at that moment.
+- The icon picker on `/tags` names each button after its icon ("bookmark_border"), which is the
+  tooltip it already had and the value it puts in the field. These names are not translated.
+- A name given on a later line counts only inside the same function, so that a variable reused
+  elsewhere in the file does not excuse an unnamed button.
+- `KNOWN` in `tests/e2e/test_accessibility.py` loses its 13 `button-name` entries: axe finds no
+  unnamed button on any of the pages it checks.
+- E2e locators: none broke. `test_transactions_keep_place.py` found the "next page" button by its
+  icon text because it had no name; it now uses the name.
+- The e2e test also reads a planned payment's row, because those buttons come from a table
+  template and not from the component.

@@ -25,6 +25,7 @@ from kaleta.services import (
     YearlyPlanService,
     with_session,
 )
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.layout import page_layout
 from kaleta.views.theme import BODY_MUTED, INK, PAGE_TITLE, SECTION_CARD, SECTION_HEADING
 
@@ -122,9 +123,11 @@ def register() -> None:
                     name_in.on("blur", _on_name)
                     amount_in.on("blur", _on_amt)
 
-                    ui.button(
-                        icon="delete",
+                    icon_button(
+                        "delete",
+                        t("common.delete"),
                         on_click=lambda i=idx: _remove_income(i),
+                        tooltip=False,
                     ).props("flat dense round color=negative")
 
             def _add_income() -> None:
@@ -197,9 +200,11 @@ def register() -> None:
                     amount_in.on("blur", _on_amt)
                     cat_in.on("update:model-value", _on_cat)
 
-                    ui.button(
-                        icon="delete",
+                    icon_button(
+                        "delete",
+                        t("common.delete"),
                         on_click=lambda i=idx: _remove_fixed(i),
+                        tooltip=False,
                     ).props("flat dense round color=negative")
 
             def _add_fixed() -> None:
@@ -273,9 +278,11 @@ def register() -> None:
                     amount_in.on("blur", _on_amt)
                     cat_in.on("update:model-value", _on_cat)
 
-                    ui.button(
-                        icon="delete",
+                    icon_button(
+                        "delete",
+                        t("common.delete"),
                         on_click=lambda i=idx: _remove_variable(i),
+                        tooltip=False,
                     ).props("flat dense round color=negative")
 
             def _add_variable() -> None:
@@ -344,12 +351,11 @@ def register() -> None:
                         ).classes("text-xs text-slate-500 w-40 text-right")
                         ui.label(_fmt(yearly)).classes("w-24 text-right text-sm")
                         if row.href:
-                            ui.button(
-                                icon="open_in_new",
+                            icon_button(
+                                "open_in_new",
+                                t("budget_builder.pulled_edit"),
                                 on_click=lambda _e, h=row.href: ui.navigate.to(h),
-                            ).props("flat dense round size=sm color=primary").tooltip(
-                                t("budget_builder.pulled_edit")
-                            )
+                            ).props("flat dense round size=sm color=primary")
 
             # ── Section cards ────────────────────────────────────────────
             with ui.card().classes(SECTION_CARD):

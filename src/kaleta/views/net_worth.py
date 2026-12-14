@@ -29,6 +29,7 @@ from kaleta.views.components.amount_label import (
     net_tone,
     spaced_thousands,
 )
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.layout import page_layout
 from kaleta.views.theme import (
     AMOUNT_EXPENSE,
@@ -357,13 +358,19 @@ def _physical_assets_section(summary: NetWorthSummary) -> None:
                 # the width it needs to stay on one line.
                 ui.label(spaced_thousands(f"{a.value:,.2f}")).classes(f"{MONO} text-right")
                 with ui.row().classes("justify-end gap-0"):
-                    ui.button(
-                        icon="edit", on_click=lambda _e, i=a.id: _on_edit({"id": i}), color=None
+                    icon_button(
+                        "edit",
+                        t("common.edit"),
+                        on_click=lambda _e, i=a.id: _on_edit({"id": i}),
+                        color=None,
+                        tooltip=False,
                     ).props("flat dense round size=sm").classes(MUTED)
-                    ui.button(
-                        icon="delete",
+                    icon_button(
+                        "delete",
+                        t("common.delete"),
                         on_click=lambda _e, i=a.id: _on_delete({"id": i}),
                         color=None,
+                        tooltip=False,
                     ).props("flat dense round size=sm").classes(MUTED)
             if a.description:
                 row.tooltip(a.description)

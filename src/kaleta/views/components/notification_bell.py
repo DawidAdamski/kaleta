@@ -18,6 +18,7 @@ from kaleta.exceptions import KaletaError
 from kaleta.i18n import t
 from kaleta.schemas.notification import NotificationResponse
 from kaleta.services import NotificationService, with_session
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.error_handling import notify_kaleta_error
 
 
@@ -29,10 +30,9 @@ class NotificationBell:
         self.user_id: int | None = int(raw) if raw is not None else None
         self.lang: str = app.storage.user.get("language", "en")
         with (
-            ui.button(icon="notifications", on_click=self.open, color=None)
+            icon_button("notifications", t("notifications.bell"), on_click=self.open, color=None)
             .props('flat round dense data-testid="notification-bell"')
-            .classes(button_classes)
-            .tooltip(t("notifications.bell")) as self.button
+            .classes(button_classes) as self.button
         ):
             self.badge = ui.badge("", color="negative").props(
                 'floating rounded data-testid="notification-badge"'
@@ -45,10 +45,12 @@ class NotificationBell:
             with ui.row().classes("w-full items-center justify-between"):
                 ui.label(t("notifications.drawer_title")).classes("text-lg font-semibold")
                 with ui.row().classes("gap-1"):
-                    ui.button(icon="done_all", on_click=self._mark_all_read).props(
-                        'flat round dense data-testid="notification-mark-all"'
-                    ).tooltip(t("notifications.mark_all_read"))
-                    ui.button(icon="close", on_click=self.dialog.close).props("flat round dense")
+                    icon_button(
+                        "done_all", t("notifications.mark_all_read"), on_click=self._mark_all_read
+                    ).props('flat round dense data-testid="notification-mark-all"')
+                    icon_button(
+                        "close", t("common.close"), on_click=self.dialog.close, tooltip=False
+                    ).props("flat round dense")
             self.list = ui.column().classes("w-full gap-3").props('data-testid="notification-list"')
         if self.user_id is not None:
             ui.timer(0.2, self.refresh, once=True)

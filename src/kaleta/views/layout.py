@@ -10,6 +10,7 @@ from kaleta.auth.admin import ADMIN_PATH, session_is_admin
 from kaleta.config import settings
 from kaleta.i18n import t
 from kaleta.observability import app_version
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.page_head import install_page_head
 from kaleta.views.theme import (
     AVATAR,
@@ -421,23 +422,23 @@ def page_layout(title: str, *, wide: bool = False, container: str | None = None)
         # drawer is docked and the mini toggle beside the page name is what
         # shrinks it to the 64px rail artboard `2a` draws.
         with ui.row().classes(f"{DRAWER_CONTROLS} items-center gap-1"):
-            ui.button(icon="menu", on_click=lambda: drawer.toggle()).props(
-                "flat round dense color=primary"
-            )
+            icon_button(
+                "menu", t("nav.navigation"), on_click=lambda: drawer.toggle(), tooltip=False
+            ).props("flat round dense color=primary")
         ui.label("Kaleta").classes(f"{WORDMARK} k-heading text-[17px] font-semibold tracking-tight")
         ui.element("span").classes(HEADER_DIVIDER)
         # The page's one level-1 heading. Here and not on the title in the page:
         # about ten pages have none, and the payment calendar's is the month.
         ui.label(title).classes(HEADER_PAGE).props('role="heading" aria-level="1"')
         mini_btn = (
-            ui.button(
-                icon="chevron_right" if is_mini else "chevron_left",
+            icon_button(
+                "chevron_right" if is_mini else "chevron_left",
+                t("common.toggle_sidebar"),
                 on_click=toggle_mini,
                 color=None,
             )
             .props("flat round dense data-drawer-mini-toggle")
             .classes(f"{MINI_TOGGLE} {HEADER_ICON}")
-            .tooltip(t("common.toggle_sidebar"))
         )
         ui.space()
         # The artboard labels this pill "Search transactions, payees…". What
@@ -446,19 +447,19 @@ def page_layout(title: str, *, wide: bool = False, container: str | None = None)
         ui.button(t("nav.palette_open"), icon="search", on_click=open_palette, color=None).props(
             "flat no-caps dense data-palette-open"
         ).classes(HEADER_SEARCH)
-        ui.button(icon="search", on_click=open_palette).props(
+        icon_button("search", t("nav.palette_open"), on_click=open_palette).props(
             "flat round dense color=primary"
-        ).classes(PHONE_SEARCH).tooltip(t("nav.palette_open"))
+        ).classes(PHONE_SEARCH)
         NotificationBell(button_classes=HEADER_ICON)
         toggle_btn = (
-            ui.button(
-                icon="light_mode" if is_dark else "dark_mode",
+            icon_button(
+                "light_mode" if is_dark else "dark_mode",
+                t("common.toggle_dark"),
                 on_click=toggle_dark,
                 color=None,
             )
             .props("flat round dense")
             .classes(HEADER_ICON)
-            .tooltip(t("common.toggle_dark"))
         )
 
         async def _logout() -> None:
@@ -641,10 +642,9 @@ def page_layout(title: str, *, wide: bool = False, container: str | None = None)
             ) as demo_banner:
                 ui.icon("info", size="sm")
                 ui.label(t("common.demo_banner")).classes("text-sm flex-grow")
-                ui.button(
-                    icon="close",
-                    on_click=_dismiss_demo_banner,
-                ).props("flat dense round").tooltip(t("common.demo_dismiss"))
+                icon_button("close", t("common.demo_dismiss"), on_click=_dismiss_demo_banner).props(
+                    "flat dense round"
+                )
         yield
         # Room for the tab bar, which is fixed over the foot of the page and
         # would otherwise sit on the last card. `display:none` above the

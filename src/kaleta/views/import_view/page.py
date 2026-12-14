@@ -35,6 +35,7 @@ from kaleta.services.import_service import (
 )
 from kaleta.services.transaction_service import TransferPairSuggestion
 from kaleta.views.components.amount_label import spaced_thousands
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.error_handling import notify_kaleta_error, resolve_toast_text
 from kaleta.views.import_view.constants import GENERIC_PROFILE, METADATA_PROFILES
 from kaleta.views.import_view.coverage_section import build_coverage_section
@@ -982,12 +983,22 @@ async def import_page() -> None:
             active = _active()
             index = next((i for i, f in enumerate(queue) if active and f.id == active.id), 0)
             with ui.row().classes("w-full items-center gap-2").props("data-file-switcher"):
-                back = ui.button(icon="chevron_left", on_click=lambda: _select_file_at(index - 1))
+                back = icon_button(
+                    "chevron_left",
+                    t("common.previous"),
+                    on_click=lambda: _select_file_at(index - 1),
+                    tooltip=False,
+                )
                 back.props("flat dense round color=primary")
                 if index == 0:
                     back.props("disable")
                 ui.label(t("import.file_n_of_m", n=index + 1, m=len(queue))).classes(BODY_MUTED)
-                fwd = ui.button(icon="chevron_right", on_click=lambda: _select_file_at(index + 1))
+                fwd = icon_button(
+                    "chevron_right",
+                    t("common.next"),
+                    on_click=lambda: _select_file_at(index + 1),
+                    tooltip=False,
+                )
                 fwd.props("flat dense round color=primary")
                 if index >= len(queue) - 1:
                     fwd.props("disable")

@@ -41,6 +41,7 @@ from kaleta.services.planned_transaction_service import (
     PlannedOccurrence,
 )
 from kaleta.views.components.amount_label import spaced_thousands
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.error_handling import notify_kaleta_error
 from kaleta.views.layout import page_layout
 from kaleta.views.settings.constants import DEFAULT_PAYMENT_CALENDAR_OVERDUE_DAYS
@@ -417,12 +418,11 @@ def register() -> None:
                     # Artboard `3c` draws the row without it; an item that is
                     # due and cannot be posted from the sheet it is listed in
                     # would send the reader back to the strip to do it.
-                    ui.button(
-                        icon="publish",
+                    icon_button(
+                        "publish",
+                        t("payment_calendar.post"),
                         on_click=lambda _e=None, o=occ: _post_occurrence(o),
-                    ).props("flat dense round size=sm color=primary").tooltip(
-                        t("payment_calendar.post")
-                    )
+                    ).props("flat dense round size=sm color=primary")
 
         def _render_subscription_row(ch: SubscriptionCharge) -> None:
             """A charge: the glyph, the name and the amount.

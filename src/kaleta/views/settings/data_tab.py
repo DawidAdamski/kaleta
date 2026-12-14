@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime
+import html
 import math
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -108,13 +109,14 @@ async def render_data_tab(
                         .classes("w-full")
                         .props("flat dense")
                     )
+                    delete_label = html.escape(t("common.delete"), quote=True)
                     tbl.add_slot(
                         "body-cell-actions",
-                        """
+                        f"""
                         <q-td :props="props">
                           <q-btn v-if="props.row.deletable"
                                  flat dense round icon="delete" size="sm"
-                                 color="negative"
+                                 color="negative" aria-label="{delete_label}"
                                  @click="$emit('delete_rate', props.row)" />
                         </q-td>
                         """,

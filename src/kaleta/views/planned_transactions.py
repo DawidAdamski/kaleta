@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime
+import html
 from typing import Any
 
 from nicegui import ui
@@ -465,17 +466,25 @@ def register() -> None:
                 "<q-icon :name=\"props.row.is_active ? 'check_circle' : 'pause_circle'\""
                 " :color=\"props.row.is_active ? 'positive' : 'grey-5'\" size=\"1.2rem\" /></q-td>",
             )
+            toggle_label = html.escape(t("planned.toggle_active"), quote=True)
+            post_label = html.escape(t("planned.post"), quote=True)
+            edit_label = html.escape(t("common.edit"), quote=True)
+            delete_label = html.escape(t("common.delete"), quote=True)
             tbl.add_slot(
                 "body-cell-actions",
                 '<q-td :props="props" auto-width>'
                 '<q-btn flat round dense icon="power_settings_new" size="sm"'
+                f' aria-label="{toggle_label}"'
                 " :color=\"props.row.is_active ? 'grey-6' : 'positive'\""
                 " @click=\"$parent.$emit('toggle', props.row.id)\" />"
                 '<q-btn flat round dense icon="publish" size="sm" color="primary"'
+                f' aria-label="{post_label}"'
                 " @click=\"$parent.$emit('post', props.row.id)\" />"
                 '<q-btn flat round dense icon="edit" size="sm" color="primary"'
+                f' aria-label="{edit_label}"'
                 " @click=\"$parent.$emit('edit', props.row.id)\" />"
                 '<q-btn flat round dense icon="delete" size="sm" color="negative"'
+                f' aria-label="{delete_label}"'
                 " @click=\"$parent.$emit('delete', props.row.id)\" /></q-td>",
             )
 

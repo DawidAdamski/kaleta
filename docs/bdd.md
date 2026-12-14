@@ -6283,6 +6283,12 @@ Feature: Accessibility of the main pages
     Then the option is chosen and the dialog stays open
     When I press Enter in a multi-line field
     Then it starts a new line and the dialog stays open
+
+  KAL-UIX-007 @automated
+  Scenario: An icon button says what it does
+    Given a row with an Edit icon and a Delete icon
+    When a screen reader reaches the two buttons
+    Then it says "Edit" for one and "Delete" for the other
 ```
 
 ---

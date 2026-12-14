@@ -20,6 +20,7 @@ from kaleta.schemas.reserve_fund import (
 )
 from kaleta.services import AccountService, ReserveFundService, with_session
 from kaleta.services.reserve_fund_service import GOAL_KIND
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.components.reservoir import (
     RESERVOIR_VISIBILITY_JS,
     Reservoir,
@@ -664,24 +665,25 @@ def _render_fund_card(
                         icon="savings",
                         on_click=lambda _e, f=fund: on_contribute(f),
                     ).props("flat dense no-caps color=primary")
-                ui.button(icon="edit", on_click=lambda _e, f=fund: on_edit(f)).props(
-                    "flat dense round color=grey-7"
-                ).tooltip(t("safety_funds.edit"))
+                icon_button(
+                    "edit", t("safety_funds.edit"), on_click=lambda _e, f=fund: on_edit(f)
+                ).props("flat dense round color=grey-7")
                 if is_goal:
                     # Closing a goal is archiving it, with the money released.
-                    ui.button(
-                        icon="check_circle",
+                    icon_button(
+                        "check_circle",
+                        t("safety_funds.close_goal"),
                         on_click=lambda _e, f=fund: on_close(f),
-                    ).props("flat dense round color=grey-7").tooltip(t("safety_funds.close_goal"))
+                    ).props("flat dense round color=grey-7")
                 else:
-                    ui.button(
-                        icon="archive",
+                    icon_button(
+                        "archive",
+                        t("safety_funds.archive"),
                         on_click=lambda _e, fid=fund.id: on_archive(fid),
-                    ).props("flat dense round color=grey-7").tooltip(t("safety_funds.archive"))
-                ui.button(
-                    icon="delete",
-                    on_click=lambda _e, f=fund: on_delete(f),
-                ).props("flat dense round color=negative").tooltip(t("safety_funds.delete"))
+                    ).props("flat dense round color=grey-7")
+                icon_button(
+                    "delete", t("safety_funds.delete"), on_click=lambda _e, f=fund: on_delete(f)
+                ).props("flat dense round color=negative")
 
         # Progress bar — for emergency funds with a multiplier >= 2 we overlay
         # tick marks so each segment represents one "month of survival money"
@@ -816,11 +818,11 @@ def _render_archived_card(
                 )
         with ui.row().classes("items-center gap-1"):
             ui.label(_fmt_amount(fund.target_amount)).classes(f"{BODY_MUTED} text-sm mr-2")
-            ui.button(
-                icon="unarchive",
+            icon_button(
+                "unarchive",
+                t("safety_funds.unarchive"),
                 on_click=lambda _e, fid=fund.id: on_unarchive(fid),
-            ).props("flat dense round color=primary").tooltip(t("safety_funds.unarchive"))
-            ui.button(
-                icon="delete",
-                on_click=lambda _e, f=fund: on_delete(f),
-            ).props("flat dense round color=negative").tooltip(t("safety_funds.delete"))
+            ).props("flat dense round color=primary")
+            icon_button(
+                "delete", t("safety_funds.delete"), on_click=lambda _e, f=fund: on_delete(f)
+            ).props("flat dense round color=negative")

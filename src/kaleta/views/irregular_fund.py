@@ -36,6 +36,7 @@ from kaleta.services import (
     IrregularItemService,
     with_session,
 )
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.error_handling import notify_kaleta_error
 from kaleta.views.layout import page_layout
 from kaleta.views.theme import BODY_MUTED, PAGE_TITLE, SECTION_CARD, SECTION_HEADING
@@ -360,12 +361,14 @@ class _FundPage:
                         "w-32 text-right k-mono font-semibold"
                     ).props('data-testid="irregular-item-monthly"')
                     with ui.row().classes("w-20 justify-end gap-0"):
-                        ui.button(icon="edit", on_click=lambda _e, i=item: self._open(i)).props(
-                            "flat dense round size=sm color=grey-7"
-                        ).tooltip(t("common.edit"))
-                        ui.button(icon="delete", on_click=lambda _e, i=item: self._delete(i)).props(
-                            "flat dense round size=sm color=negative"
-                        ).tooltip(t("common.delete"))
+                        icon_button(
+                            "edit", t("common.edit"), on_click=lambda _e, i=item: self._open(i)
+                        ).props("flat dense round size=sm color=grey-7")
+                        icon_button(
+                            "delete",
+                            t("common.delete"),
+                            on_click=lambda _e, i=item: self._delete(i),
+                        ).props("flat dense round size=sm color=negative")
             for derived in plan.derived_items:
                 self._derived_row(derived)
             with ui.row().classes("w-full px-2 pt-2 items-center font-semibold"):

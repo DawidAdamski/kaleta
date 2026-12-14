@@ -497,6 +497,9 @@ def _body_slot() -> str:
     """
     add_label = html.escape(t("payees.identity_add"))
     new_label = html.escape(t("payees.identity_new_label"))
+    edit_label = html.escape(t("common.edit"), quote=True)
+    delete_label = html.escape(t("common.delete"), quote=True)
+    remove_label = html.escape(t("common.remove"), quote=True)
     return (
         '<q-tr :props="props">'
         '<q-td auto-width><q-checkbox v-model="props.selected" dense /></q-td>'
@@ -511,8 +514,10 @@ def _body_slot() -> str:
         '<q-td key="notes" :props="props">{{ props.row.notes }}</q-td>'
         '<q-td key="actions" :props="props" auto-width>'
         '<q-btn flat round dense icon="edit" color="primary" size="sm"'
+        f' aria-label="{edit_label}"'
         " @click=\"$parent.$emit('edit_p', props.row.id)\" />"
         '<q-btn flat round dense icon="delete" color="negative" size="sm"'
+        f' aria-label="{delete_label}"'
         " @click=\"$parent.$emit('delete_p', props.row.id)\" />"
         "</q-td>"
         "</q-tr>"
@@ -530,6 +535,7 @@ def _body_slot() -> str:
         "</q-popup-edit>"
         "</span>"
         '<q-btn flat round dense size="sm" icon="close" color="negative" data-identity-delete'
+        f' aria-label="{remove_label}"'
         " @click=\"$parent.$emit('delete_identity', {payee_id: props.row.id, id: ident.id})\" />"
         "</div>"
         f'<div><q-btn flat dense no-caps size="sm" icon="add" color="primary" label="{add_label}"'
