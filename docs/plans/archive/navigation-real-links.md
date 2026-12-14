@@ -3,8 +3,9 @@ plan_id: navigation-real-links
 title: Navigation entries are links, and all of them work from the keyboard
 area: navigation
 effort: medium
-status: in-progress
-roadmap_ref: ../roadmap.md#ux
+status: archived
+archived_at: 2026-12-14
+roadmap_ref: ../../roadmap.md#ux
 ---
 
 # Navigation entries are links, and all of them work from the keyboard
@@ -13,7 +14,7 @@ roadmap_ref: ../roadmap.md#ux
 A sidebar entry cannot be opened in a new tab, is not announced as a link, and a collapsed
 group cannot be opened without a mouse. Make the entries what they are: links in a
 navigation landmark, with a real button for each group. Findings F9 and F10 of the
-[audit](../ux/modern-web-audit.md).
+[audit](../../ux/modern-web-audit.md).
 
 This costs no speed. `ui.navigate.to` already loads the whole page
 (`window.open(url, "_self")` in NiceGUI 4.1.0), and Kaleta uses no `ui.sub_pages`.
@@ -33,7 +34,7 @@ All in `src/kaleta/views/layout.py` and `theme.py` unless named.
    navigation" / "Szybka nawigacja").
 3. **Plain button.** New class `.k-plain-button` (constant `PLAIN_BUTTON`): no border, no
    background, no padding, `margin:0`, `font:inherit`, `color:inherit`, `text-align:left`,
-   `cursor:pointer`. [pointer-only-controls](pointer-only-controls.md) reuses it.
+   `cursor:pointer`. [pointer-only-controls](../pointer-only-controls.md) reuses it.
 4. **Group headers.** `ui.row()` becomes `ui.element("button")` with `type="button"`,
    `PLAIN_BUTTON` and `aria-expanded` `"true"` or `"false"`, updated by the existing toggle.
    Add `flex gap-4` to `NAV_GROUP_ROW`: the flex layout came from `ui.row`. `.k-nav-row`'s
@@ -78,7 +79,7 @@ Tests to write in `tests/e2e/test_navigation.py`:
 KAL-NAV-010, KAL-NAV-011 and KAL-NAV-012 as above, under "Navigation".
 
 ## Touchpoints
-Depends on: [page-shell-semantics](archive/page-shell-semantics.md); stop if it is not merged.
+Depends on: [page-shell-semantics](page-shell-semantics.md); stop if it is not merged.
 `src/kaleta/views/layout.py`, `src/kaleta/views/theme.py`,
 `src/kaleta/i18n/locales/en.json`, `src/kaleta/i18n/locales/pl.json`,
 `tests/e2e/test_navigation.py`, `tests/e2e/test_dashboard_desktop.py` (one test's own data),
@@ -103,3 +104,31 @@ None.
   create. It now seeds one and removes it. Its assertions are unchanged.
 - **The tab bar** is checked in `test_navigation.py` under KAL-NAV-006: four links, and More
   as a button.
+
+## Implementation
+
+Landed on 2026-12-14 (PR #502).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `a04f5fb3` | Dawid Adamski | 2026-12-14 | Merge pull request #502 from DawidAdamski/plan/navigation-real-links |
+
+**Files changed:**
+- docs/bdd.md
+- docs/harness/runs/navigation-real-links.jsonl
+- docs/plans/chores.md
+- docs/plans/navigation-real-links.md
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/views/layout.py
+- src/kaleta/views/theme.py
+- tests/e2e/test_dashboard_desktop.py
+- tests/e2e/test_navigation.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.

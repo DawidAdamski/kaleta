@@ -145,7 +145,7 @@ KAL-NAV-010–012.
 | 3 | [page-shell-semantics](archive/page-shell-semantics.md) | archived | small | 2 |
 | 4 | [auth-forms-autofill](archive/auth-forms-autofill.md) | archived | small | 3 |
 | 5 | [dialog-enter-submits](dialog-enter-submits.md) | draft | small | 4 |
-| 6 | [navigation-real-links](navigation-real-links.md) | draft | medium | 3 |
+| 6 | [navigation-real-links](archive/navigation-real-links.md) | archived | medium | 3 |
 | 7 | [icon-button-names](icon-button-names.md) | draft | medium | 1, 6 |
 | 8 | [pointer-only-controls](pointer-only-controls.md) | draft | medium | 7 |
 
