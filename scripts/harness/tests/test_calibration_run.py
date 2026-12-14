@@ -112,6 +112,16 @@ def test_a_seeded_credential_is_never_written_back(cases: HarnessRepo) -> None:
     assert seed_defects.SEED_MARK in raw.read_text(encoding="utf-8")
 
 
+def test_a_kept_reply_leaves_the_envelope_out() -> None:
+    envelope = {
+        "result": "the answer", "structured_output": {"answers": []}, "session_id": "s-1",
+        "credential_expires_at": 1, "permission_denials": [{"command": "ls"}],
+    }  # fmt: skip
+    kept = json.loads(calibrate_critic.trim_reply(json.dumps(envelope)))
+    assert kept == {"result": "the answer", "structured_output": {"answers": []}}
+    assert calibrate_critic.trim_reply("not JSON") == "not JSON"
+
+
 def test_a_rebuilt_case_runs_again_and_an_unchanged_one_does_not(cases: HarnessRepo) -> None:
     fake = _samples(cases)
     _run(cases, fake)

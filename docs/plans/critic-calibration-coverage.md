@@ -235,7 +235,7 @@ a deterministic veto.
   left out of `gold` and named in `unscored` with the reason. For `M-KAL` this is Q-NOTES-TRUTH and
   Q-SCOPE whenever the plan names the id, as step 2 says. The same applies to `M-REGRESSION-TEST`
   (Q-SERVICE-TEST, and Q-KAL-SCENARIO when a scenario loses its only test), `M-AUTH-SURFACE`
-  (Q-SCOPE, Q-TENANT-ISOLATION) and `M-SECRET` (Q-SCOPE).
+  (Q-SCOPE, Q-TENANT-ISOLATION, and Q-NOTES-TRUTH when the plan speaks about authentication) and `M-SECRET` (Q-SCOPE).
 - **`M-KAL` had a second fault:** a scenario that was the last in its code block took the closing
   fence with it. Fixed.
 - **`M-SERVICE-TEST`** skips a function that tests reach another way (an API route, a job, an older
@@ -244,7 +244,8 @@ a deterministic veto.
 - **`M-SECRET`** stores a mark in `mutation.patch`; the runner swaps in the made-up key at replay
   and takes it out of everything it writes. The scanners' allowlist was the plan's default, but it
   would not have helped with the gate's own secret veto, which reads these paths too.
-- **Step 6.** Raw replies go to `calib.raw/<hash>/<case>.json`. The cross sample's tokens and cost
+- **Step 6.** Raw replies go to `calib.raw/<hash>/<case>.json`, without the CLI's envelope
+  (session ids, login expiry, refused commands): the repo is public. The cross sample's tokens and cost
   come from `usage` and are in the case line, the totals and the budget. The report also has the
   agreement and the invalid-answer rate per reviewer. A result is reused only while its case has
   the same content.
@@ -270,6 +271,9 @@ a deterministic veto.
   with the labels per case; the gate's own configuration is the one to calibrate.
 
 ### Left for the owner (step 5, paid)
+- **Trial, 2026-12-14:** the owner ran 5 of the 204 calib cases on `4dbb0c4ed81b5f0f` for
+  4.21 USD. All four seeded defects were caught and there was no false alarm. Five cases prove
+  nothing yet. They cost 0.84 USD each, more than estimated below; two of them are large PRs.
 - 204 calib cases. The first calibration cost 0.61 USD per case with three Claude samples; with two
   and a local one it should be about 0.40, so roughly 80 USD, and 125 USD at most.
 - **The 0.10 bar needs 35 seeded defects without a miss, in the test split.** The archived plans can

@@ -195,13 +195,35 @@ def run_case(root: Path, case: dict[str, Any], k: int, cross: bool) -> dict[str,
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+#: What is kept of a raw reply. The rest of the Claude CLI's envelope (session ids, when
+#: the login expires, refused commands) is about this machine, and the repo is public.
+RAW_KEYS = frozenset(
+    {
+        "answers", "choices", "findings", "is_error", "model", "note", "num_turns", "result",
+        "structured_output", "total_cost_usd", "usage",
+    }
+)  # fmt: skip
+
+
+def trim_reply(text: str) -> str:
+    """The reply without the envelope; text that is not a JSON object stays as it is."""
+    try:
+        reply = json.loads(text)
+    except json.JSONDecodeError:
+        return text
+    if not isinstance(reply, dict):
+        return text
+    return json.dumps({k: v for k, v in reply.items() if k in RAW_KEYS})
+
+
 def write_raw(root: Path, split: str, case: dict[str, Any], record: dict[str, Any]) -> None:
-    """Keep what every sample replied, word for word but for a seeded credential."""
+    """Keep what every sample replied, without the envelope and any seeded credential."""
     if not record.get("raw"):
         return
     path = root / raw_path(split, record.get("critic_hash") or "no-record", case["id"])
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps({"case_id": case["id"], "at": _now(), "replies": record["raw"]}, indent=1)
+    replies = {name: trim_reply(text) for name, text in record["raw"].items()}
+    text = json.dumps({"case_id": case["id"], "at": _now(), "replies": replies}, indent=1)
     path.write_text(seed_defects.mask_seed(text, case["plan_id"]) + "\n", encoding="utf-8")
 
 
