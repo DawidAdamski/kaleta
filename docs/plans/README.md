@@ -146,7 +146,7 @@ KAL-NAV-010–012.
 | 4 | [auth-forms-autofill](archive/auth-forms-autofill.md) | archived | small | 3 |
 | 5 | [dialog-enter-submits](archive/dialog-enter-submits.md) | archived | small | 4 |
 | 6 | [navigation-real-links](archive/navigation-real-links.md) | archived | medium | 3 |
-| 7 | [icon-button-names](icon-button-names.md) | draft | medium | 1, 6 |
+| 7 | [icon-button-names](archive/icon-button-names.md) | archived | medium | 1, 6 |
 | 8 | [pointer-only-controls](pointer-only-controls.md) | draft | medium | 7 |
 
 ### Harness — measurable critic, deterministic judge (execute in this order)

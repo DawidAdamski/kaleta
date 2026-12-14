@@ -3,8 +3,9 @@ plan_id: icon-button-names
 title: Every icon-only button has a name
 area: ux
 effort: medium
-status: in-progress
-roadmap_ref: ../roadmap.md#ux
+status: archived
+archived_at: 2026-12-14
+roadmap_ref: ../../roadmap.md#ux
 ---
 
 # Every icon-only button has a name
@@ -13,7 +14,7 @@ roadmap_ref: ../roadmap.md#ux
 64 of the 74 icon-only buttons built in Python, and most of those written in table
 templates, are announced as just "button". A row with Edit and Delete is two identical
 buttons, one of them destructive. Name them all and add a test that stops the next unnamed
-one. Finding F11 of the [audit](../ux/modern-web-audit.md).
+one. Finding F11 of the [audit](../../ux/modern-web-audit.md).
 
 ## Scope
 1. **Component.** New `src/kaleta/views/components/icon_button.py`:
@@ -71,7 +72,7 @@ one. Finding F11 of the [audit](../ux/modern-web-audit.md).
      per string is not enough: in `payees.py` one labelled button would excuse four others.
 
 Not in scope: buttons with visible text, clickable elements that are not buttons
-([pointer-only-controls](pointer-only-controls.md)), naming the row in the label ("Delete
+([pointer-only-controls](../pointer-only-controls.md)), naming the row in the label ("Delete
 Groceries"), any visual change. No fidelity report is refreshed; their hashes go stale
 because `layout.py` changes.
 
@@ -88,8 +89,8 @@ row find one button "Edit" and one button "Delete", both with `exact=True`.
 KAL-UIX-007 "An icon button says what it does", under "Interaction feedback".
 
 ## Touchpoints
-Depends on: [navigation-real-links](archive/navigation-real-links.md) and
-[axe-accessibility-gate](archive/axe-accessibility-gate.md); stop if either is not merged. In
+Depends on: [navigation-real-links](navigation-real-links.md) and
+[axe-accessibility-gate](axe-accessibility-gate.md); stop if either is not merged. In
 `src/kaleta/views/`: `components/icon_button.py` (new), `accounts.py`, `budget_builder.py`,
 `budgets/dialogs.py`, `categories.py`, `components/filter_bar.py`,
 `components/notification_bell.py`, `components/transaction_table.py`, `error_handling.py`,
@@ -124,3 +125,60 @@ None.
   icon text because it had no name; it now uses the name.
 - The e2e test also reads a planned payment's row, because those buttons come from a table
   template and not from the component.
+
+## Implementation
+
+Landed on 2026-12-14 (PR #506).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `a061e5d2` | Dawid Adamski | 2026-12-14 | Merge pull request #506 from DawidAdamski/plan/icon-button-names |
+
+**Files changed:**
+- docs/bdd.md
+- docs/harness/runs/icon-button-names.jsonl
+- docs/plans/icon-button-names.md
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/views/accounts.py
+- src/kaleta/views/budget_builder.py
+- src/kaleta/views/budgets/dialogs.py
+- src/kaleta/views/categories.py
+- src/kaleta/views/components/filter_bar.py
+- src/kaleta/views/components/icon_button.py
+- src/kaleta/views/components/notification_bell.py
+- src/kaleta/views/components/transaction_table.py
+- src/kaleta/views/error_handling.py
+- src/kaleta/views/import_view/page.py
+- src/kaleta/views/import_view/queue_section.py
+- src/kaleta/views/institutions.py
+- src/kaleta/views/investments.py
+- src/kaleta/views/irregular_fund.py
+- src/kaleta/views/layout.py
+- src/kaleta/views/net_worth.py
+- src/kaleta/views/payees.py
+- src/kaleta/views/payment_calendar.py
+- src/kaleta/views/personal_loans/rows.py
+- src/kaleta/views/planned_transactions.py
+- src/kaleta/views/reports/config_zone.py
+- src/kaleta/views/rules.py
+- src/kaleta/views/safety_funds.py
+- src/kaleta/views/settings/data_tab.py
+- src/kaleta/views/settings/import_tab.py
+- src/kaleta/views/settings/security_tab.py
+- src/kaleta/views/subscriptions/rows.py
+- src/kaleta/views/tags.py
+- src/kaleta/views/transactions/split_editor.py
+- src/kaleta/views/wizard_scenarios.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_icon_button_names.py
+- tests/e2e/test_transactions_keep_place.py
+- tests/unit/views/test_icon_button_names.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
