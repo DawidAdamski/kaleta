@@ -167,7 +167,7 @@ with `plan_runner.sh`.
 | 5 | [critic-calibration-set](archive/critic-calibration-set.md) | archived | large | 3, 4 |
 | 6 | [fidelity-independent-critic](archive/fidelity-independent-critic.md) | archived | medium | 1, 2 |
 | 7 | [review-canary](review-canary.md) | draft | medium | 5 |
-| 8 | [critic-calibration-coverage](critic-calibration-coverage.md) | draft | medium | 5 (after the API PRs #435–#440) |
+| 8 | [critic-calibration-coverage](archive/critic-calibration-coverage.md) | archived | medium | 5 (after the API PRs #435–#440) |
 | 9 | [archive-image-links](archive/archive-image-links.md) | archived | small | — (fixes the docs site; any order) |
 
 Nothing here merges automatically: mode A is a label until the owner sets
