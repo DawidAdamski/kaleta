@@ -3,7 +3,7 @@ plan_id: critic-calibration-coverage
 title: Critic calibration coverage — seeded defects for every question, label fixes, full calibration run
 area: harness / review
 effort: medium
-status: draft
+status: in-progress
 harness: true
 roadmap_ref: ../roadmap.md
 ---
