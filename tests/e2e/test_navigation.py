@@ -211,6 +211,13 @@ def _goto_desktop(page: Page, base_url: str, path: str) -> None:
     _connected(page)
 
 
+def _shows_focus(control: Locator) -> None:
+    """*control* has the keyboard's focus, and a ring that says so."""
+    expect(control).to_be_focused()
+    expect(control).to_have_css("outline-style", "solid")
+    expect(control).to_have_css("outline-width", "2px")
+
+
 def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
     """Covers: KAL-NAV-010"""
     _goto_desktop(page, base_url, "/transactions")
@@ -229,6 +236,34 @@ def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
     expect(current).to_have_attribute("href", "/transactions")
 
 
+def test_the_api_docs_entry_opens_a_new_tab(page: Page, base_url: str) -> None:
+    """Covers: KAL-NAV-010"""
+    _goto_desktop(page, base_url, "/transactions")
+    entry = _drawer(page).get_by_role("link", name="API Docs", exact=True)
+    expect(entry).to_have_attribute("href", "/api-docs")
+    expect(entry).to_have_attribute("target", "_blank")
+    expect(entry).to_have_attribute("rel", "noopener")
+
+
+def test_the_rail_of_icons_still_names_its_links(page: Page, base_url: str) -> None:
+    """Covers: KAL-NAV-010
+
+    The 64px rail hides the labels, and a link with no text has no name unless
+    it carries one.
+    """
+    _goto_desktop(page, base_url, "/transactions")
+    toggle = page.locator("[data-drawer-mini-toggle]")
+    toggle.click()
+    expect(page.locator(".q-drawer--mini")).to_have_count(1, timeout=10000)
+    try:
+        expect(_drawer(page).get_by_text("Budgets", exact=True)).to_be_hidden()
+        expect(_drawer(page).get_by_role("link", name="Budgets", exact=True)).to_be_visible()
+    finally:
+        # The width is a stored preference the whole suite shares.
+        toggle.click()
+        expect(page.locator(".q-drawer--mini")).to_have_count(0, timeout=10000)
+
+
 def test_a_group_opens_and_closes_from_the_keyboard(page: Page, base_url: str) -> None:
     """Covers: KAL-NAV-011"""
     _goto_desktop(page, base_url, "/transactions")
@@ -244,6 +279,9 @@ def test_a_group_opens_and_closes_from_the_keyboard(page: Page, base_url: str) -
     header.press("Enter")
     expect(header).to_have_attribute("aria-expanded", "true")
     expect(accounts).to_be_visible()
+    _shows_focus(header)
+    page.keyboard.press("Tab")
+    _shows_focus(accounts)
 
     header.press("Space")
     expect(header).to_have_attribute("aria-expanded", "false")
@@ -261,7 +299,7 @@ def test_a_palette_row_opens_from_the_keyboard(page: Page, base_url: str) -> Non
     # The second row: the first is the Dashboard.
     page.keyboard.press("Tab")
     page.keyboard.press("Tab")
-    expect(wizard).to_be_focused()
+    _shows_focus(wizard)
     page.keyboard.press("Enter")
 
     expect(page).to_have_url(f"{base_url}/wizard", timeout=10000)
