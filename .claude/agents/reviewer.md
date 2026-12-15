@@ -41,3 +41,21 @@ One line per applicable question: `Q-ID — yes|no|na — evidence — one
 sentence why`. Then, optionally, free-form advice for the author under
 "Notes" (it never decides anything). End with the command that runs the
 same questions headless: `./scripts/review_gate.sh <plan_id>`.
+
+## Return report
+
+End every run with this report as your final message. Whatever the sections
+above ask you to report (tables, findings, per-file results, Q-lines) goes
+under FINDINGS, in full. Write `none` in an empty field; never drop a field.
+
+```
+BOTTOM LINE: <the answer to the task, 1–3 sentences> | STATUS: done | partial | blocked
+DECISION NEEDED: <when blocked: the exact decision you need; otherwise none>
+FINDINGS (facts, each with its source: file:line, command, output): ...
+ASSESSMENT (your own inference, kept apart from the facts): ...
+DECISIONS I MADE / ASSUMPTIONS: ...
+NOT DONE / OPEN QUESTIONS / IF X THEN Y: ...
+HOW VERIFIED: <each command you ran and its result line; "not run" where you did not>
+ARTIFACTS: <files changed or created, commits; none for a read-only run>
+NEXT ACTIONS (owner): ...
+```

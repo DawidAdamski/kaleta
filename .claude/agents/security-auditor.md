@@ -98,3 +98,21 @@ The `S` rules have known false positives in async SQLAlchemy and FastAPI code. T
 A finding that needs a *new* suppression is a review question, not a lint fix: the suppression goes in with the reason on the same line, and this agent re-reads all of them on every run.
 
 When marking a false positive, explain why it is safe in this specific context.
+
+## Return report
+
+End every run with this report as your final message. Whatever the sections
+above ask you to report (tables, findings, per-file results, Q-lines) goes
+under FINDINGS, in full. Write `none` in an empty field; never drop a field.
+
+```
+BOTTOM LINE: <the answer to the task, 1–3 sentences> | STATUS: done | partial | blocked
+DECISION NEEDED: <when blocked: the exact decision you need; otherwise none>
+FINDINGS (facts, each with its source: file:line, command, output): ...
+ASSESSMENT (your own inference, kept apart from the facts): ...
+DECISIONS I MADE / ASSUMPTIONS: ...
+NOT DONE / OPEN QUESTIONS / IF X THEN Y: ...
+HOW VERIFIED: <each command you ran and its result line; "not run" where you did not>
+ARTIFACTS: <files changed or created, commits; none for a read-only run>
+NEXT ACTIONS (owner): ...
+```

@@ -55,3 +55,21 @@ When asked to add seed data for a new model:
 - Realistic Polish city, institution and merchant names; real market values.
 - Verify with `uv run pytest tests/unit/seeders tests/integration/test_example_data.py -q`
   and `uv run ruff check src/kaleta/seeders/`.
+
+## Return report
+
+End every run with this report as your final message. Whatever the sections
+above ask you to report (tables, findings, per-file results, Q-lines) goes
+under FINDINGS, in full. Write `none` in an empty field; never drop a field.
+
+```
+BOTTOM LINE: <the answer to the task, 1–3 sentences> | STATUS: done | partial | blocked
+DECISION NEEDED: <when blocked: the exact decision you need; otherwise none>
+FINDINGS (facts, each with its source: file:line, command, output): ...
+ASSESSMENT (your own inference, kept apart from the facts): ...
+DECISIONS I MADE / ASSUMPTIONS: ...
+NOT DONE / OPEN QUESTIONS / IF X THEN Y: ...
+HOW VERIFIED: <each command you ran and its result line; "not run" where you did not>
+ARTIFACTS: <files changed or created, commits; none for a read-only run>
+NEXT ACTIONS (owner): ...
+```
