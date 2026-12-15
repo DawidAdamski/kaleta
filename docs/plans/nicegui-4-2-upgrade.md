@@ -174,6 +174,19 @@ Out of scope:
 - **No other 4.2 change touches Kaleta.** Kaleta uses none of `ui.range`, `ui.knob`,
   `ui.rating`, `ui.splitter`, `ui.pagination`, `from_pandas` or `on_multi_upload`. mypy passes
   with the new observable annotations. The NaN, infinity and typed-text fixes need no action.
+- **A pre-existing e2e failure, fixed here.** The acceptance command
+  `pytest tests/e2e/test_transactions.py tests/e2e/test_payee_identities.py` failed three split
+  tests: `test_add_edit_split_transaction`, `test_split_row_indicator_and_plain_row` and
+  `test_split_row_action_prearms_editor`. They failed the same way on `main` with NiceGUI 4.1.
+  Each one picked the second split line's category with a bare `.q-menu`, while the first
+  line's menu was still in the DOM, so two elements matched. They passed inside the full suite
+  only by timing. The six picks now use `pick_open_menu_option`, which takes the last menu and
+  scrolls; this is the fix `chores.md` already proposed, and the entry is ticked. It is a
+  test-only change in its own commit, made because this plan's own acceptance criterion runs
+  those files. Nothing was skipped, and no assertion was loosened.
+- **The test database fills up.** The gate's first attempt also failed `verify.sh` with
+  "No space left on device": my full run and the gate's runs shared one tmpfs container.
+  `chores.md` already has the cause (`max_wal_size`). Each run here starts on a fresh container.
 - **BDD.** `KAL-UIX-006` gained the rounding step. The existing `test_enter_rounds_*` cases
   cover it and stay `@automated`.
 
