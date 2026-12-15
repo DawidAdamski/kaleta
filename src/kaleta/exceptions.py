@@ -68,7 +68,7 @@ class StaleWriteError(ConflictError):
         self.changed_by = changed_by
 
 
-class ImportError_(KaletaError):  # noqa: N801, N818
+class ImportError_(KaletaError):  # noqa: N818
     """CSV / bank import parse failures (not Python's built-in ImportError)."""
 
     code = "import_error"
