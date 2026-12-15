@@ -484,7 +484,10 @@ def test_post_due_from_planned_list(page: Page, base_url: str) -> None:
     row.get_by_role("button").nth(1).click()  # post
     expect(page.get_by_text("Posted").first).to_be_visible(timeout=5000)
 
+    # Searched for, not looked for on page one: the ledger pages by 50 rows,
+    # and what other files seeded can push a 5-day-old row past the first.
     page.goto(f"{base_url}/transactions")
+    search_ledger(page, "Netflix PostDue Test")
     expect(page.get_by_text("Netflix PostDue Test").first).to_be_visible(timeout=5000)
 
 

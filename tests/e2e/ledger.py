@@ -40,17 +40,25 @@ def labelled_select(scope: Locator, label: str) -> Locator:
     return scope.locator(".q-select").filter(has=field_label)
 
 
-def _scroll_menu(menu: Locator, *, to_top: bool = False) -> None:
-    """Scroll a Quasar menu's list down one step, or back to its top."""
-    menu.evaluate(
-        """(el, toTop) => {
-          const scroller =
-            el.querySelector('.q-virtual-scroll__content')?.parentElement
-            || el.querySelector('.scroll')
-            || el;
-          scroller.scrollTop = toTop ? 0 : scroller.scrollTop + 220;
-        }""",
-        to_top,
+def _scroll_menu(menu: Locator, *, to_top: bool = False) -> bool:
+    """Scroll a Quasar menu's list down one step, or back to its top.
+
+    Returns whether the list moved, so a caller can tell the bottom apart from
+    a long list.
+    """
+    return bool(
+        menu.evaluate(
+            """(el, toTop) => {
+              const scroller =
+                el.querySelector('.q-virtual-scroll__content')?.parentElement
+                || el.querySelector('.scroll')
+                || el;
+              const before = scroller.scrollTop;
+              scroller.scrollTop = toTop ? 0 : scroller.scrollTop + 220;
+              return scroller.scrollTop !== before;
+            }""",
+            to_top,
+        )
     )
 
 
@@ -66,7 +74,11 @@ def pick_open_menu_option(page: Page, option: str) -> None:
     # A select with a value opens its menu scrolled to that value, so an option
     # sorted above it is out of reach of the downward scan below. Start at the top.
     _scroll_menu(menu, to_top=True)
-    for _ in range(40):
+    # Until the list stops moving, not a fixed number of steps: after the
+    # whole suite has run, a select can hold hundreds of accounts. A cap still
+    # bounds a list that keeps growing under the scan.
+    stalled = 0
+    for _ in range(1000):
         if target.count() > 0:
             # Dispatch rather than click: an option can be rendered in the
             # virtual list's off-screen buffer, and the scroll-into-view an
@@ -74,7 +86,11 @@ def pick_open_menu_option(page: Page, option: str) -> None:
             # it — every retry again, until the click times out.
             target.first.dispatch_event("click")
             return
-        _scroll_menu(menu)
+        # One more look after the last step: the virtual list renders the
+        # slice it scrolled to a moment later.
+        stalled = 0 if _scroll_menu(menu) else stalled + 1
+        if stalled > 2:
+            break
         page.wait_for_timeout(40)
     raise AssertionError(f"Select option not found after scrolling: {option!r}")
 

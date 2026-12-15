@@ -66,7 +66,15 @@ def test_track_detected_recurring_payment_as_subscription(page: Page, base_url: 
     page.goto(f"{base_url}/wizard/subscriptions")
     expect(page.get_by_text("Detected recurring charges", exact=True)).to_be_visible(timeout=5000)
 
-    spotify_row = page.locator(".q-card").filter(has_text="Spotify SUB E2E")
+    # The candidate's own row, not the card around the list: the card holds
+    # every candidate the earlier files' charges produced, each with a Track
+    # button. Rows nest, and document order puts the innermost match last.
+    spotify_row = (
+        page.locator(".nicegui-row")
+        .filter(has=page.get_by_text("Spotify SUB E2E", exact=True))
+        .filter(has=page.get_by_role("button", name="Track"))
+        .last
+    )
     expect(spotify_row.get_by_text("Spotify SUB E2E", exact=True)).to_be_visible(timeout=5000)
     spotify_row.get_by_role("button", name="Track").click()
 
