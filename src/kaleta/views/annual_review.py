@@ -296,7 +296,7 @@ class _Review:
         with self.adjust_dialog, ui.card().classes("w-[380px] gap-3"):
             self.adjust_title = ui.label("").classes("text-lg font-semibold")
             self.adjust_amount = ui.number(
-                t("annual_review.new_amount"), min=0, step=1, format="%.2f"
+                t("annual_review.new_amount"), min=0, step=1, format="%.2f", precision=2
             ).classes("w-full")
             with ui.row().classes("w-full justify-end gap-2"):
                 ui.button(t("common.cancel"), on_click=self.adjust_dialog.close).props("flat")

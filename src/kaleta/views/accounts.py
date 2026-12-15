@@ -171,9 +171,9 @@ def register() -> None:
                         .classes("w-full")
                         .tooltip(t("accounts.currency_hint"))
                     )
-                    add_balance = ui.number(t("common.balance"), value=0, format="%.2f").classes(
-                        "w-full"
-                    )
+                    add_balance = ui.number(
+                        t("common.balance"), value=0, format="%.2f", precision=2
+                    ).classes("w-full")
                     add_inst = ui.select(
                         inst_options, label=t("common.institution"), value=0
                     ).classes("w-full")
@@ -249,7 +249,7 @@ def register() -> None:
                         .tooltip(t("accounts.currency_hint"))
                     )
                     edit_balance = (
-                        ui.number(t("common.balance"), format="%.2f")
+                        ui.number(t("common.balance"), format="%.2f", precision=2)
                         .classes("w-full")
                         .props(f'hint="{t("accounts.balance_hint")}"')
                     )

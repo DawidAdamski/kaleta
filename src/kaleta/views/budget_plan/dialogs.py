@@ -35,9 +35,9 @@ class EditDialogs:
         with ui.dialog() as self.cell_dialog, ui.card().classes("w-72"):
             self.cell_title = ui.label("").classes("text-base font-bold mb-3")
             with submit_form(self._save_cell).classes("items-start"):
-                self.cell_amount = ui.number(t("budgets.amount_pln"), min=0, format="%.2f").classes(
-                    "w-full"
-                )
+                self.cell_amount = ui.number(
+                    t("budgets.amount_pln"), min=0, format="%.2f", precision=2
+                ).classes("w-full")
                 ui.label(t("budget_plan.set_zero_hint")).classes("text-xs text-slate-400 mt-1")
 
                 with ui.row().classes("w-full justify-end gap-2 mt-4"):
@@ -49,7 +49,7 @@ class EditDialogs:
             ui.label(t("budget_plan.set_all_hint")).classes("text-xs text-slate-400 mb-3")
             with submit_form(self._save_monthly).classes("items-start"):
                 self.monthly_amount = ui.number(
-                    t("budget_plan.monthly_amount_pln"), min=0, format="%.2f"
+                    t("budget_plan.monthly_amount_pln"), min=0, format="%.2f", precision=2
                 ).classes("w-full")
 
                 with ui.row().classes("w-full justify-end gap-2 mt-4"):
@@ -60,7 +60,7 @@ class EditDialogs:
             self.yearly_title = ui.label("").classes("text-base font-bold mb-3")
             with submit_form(self._save_yearly).classes("items-start"):
                 self.yearly_amount = ui.number(
-                    t("budget_plan.yearly_total"), min=0, format="%.2f"
+                    t("budget_plan.yearly_total"), min=0, format="%.2f", precision=2
                 ).classes("w-full")
                 self.yearly_preview = ui.label("").classes("text-xs text-slate-400 mt-1")
                 self.yearly_amount.on_value_change(self._update_yearly_preview)

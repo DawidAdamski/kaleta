@@ -255,6 +255,7 @@ def _build_plan_dialog(
                     value=0,
                     min=0,
                     format="%.2f",
+                    precision=2,
                 )
                 .props("dense outlined")
                 .classes("flex-1")

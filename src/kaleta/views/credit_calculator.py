@@ -157,6 +157,7 @@ def register() -> None:
                         min=1000,
                         step=10_000,
                         format="%.0f",
+                        precision=0,
                     ).classes("w-full")
                     rate_in = ui.number(
                         t("credit_calculator.annual_rate"),
@@ -165,6 +166,7 @@ def register() -> None:
                         max=50,
                         step=0.1,
                         format="%.2f",
+                        precision=2,
                     ).classes("w-full")
                     months_in = ui.number(
                         t("credit_calculator.term_months"),
@@ -173,6 +175,7 @@ def register() -> None:
                         max=600,
                         step=12,
                         format="%.0f",
+                        precision=0,
                     ).classes("w-full")
 
                     ui.separator().classes("my-3")
@@ -185,6 +188,7 @@ def register() -> None:
                         min=0,
                         step=100,
                         format="%.0f",
+                        precision=0,
                     ).classes("w-full")
 
                     def _calculate() -> None:

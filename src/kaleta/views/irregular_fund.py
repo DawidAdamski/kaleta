@@ -136,7 +136,9 @@ class _FundPage:
             self.dialog_title = ui.label("").classes("text-lg font-semibold")
             self.name_in = ui.input(t("irregular_fund.item_name")).classes("w-full")
             self.yearly_in = (
-                ui.number(t("irregular_fund.yearly_amount"), min=0, step=10, format="%.2f")
+                ui.number(
+                    t("irregular_fund.yearly_amount"), min=0, step=10, format="%.2f", precision=2
+                )
                 .classes("w-full")
                 .on_value_change(lambda _e: self._preview())
             )
@@ -247,9 +249,9 @@ class _FundPage:
                 value=_Payments.UNPLANNED,
             ).classes("w-full")
             self.pay_item.on_value_change(lambda _e: self._default_category())
-            self.pay_amount = ui.number(t("common.amount"), min=0, step=10, format="%.2f").classes(
-                "w-full"
-            )
+            self.pay_amount = ui.number(
+                t("common.amount"), min=0, step=10, format="%.2f", precision=2
+            ).classes("w-full")
             self.pay_date = ui.input(t("common.date")).props("type=date").classes("w-full")
             self.pay_desc = ui.input(t("common.description")).classes("w-full")
             self.pay_category = ui.select(

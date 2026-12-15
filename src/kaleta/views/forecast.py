@@ -466,7 +466,7 @@ def register() -> None:
                 label_input = ui.input(t("forecast.scenario_label")).classes("w-full")
                 date_input = ui.input(t("common.date")).props("type=date").classes("w-full")
                 amount_input = ui.number(
-                    t("forecast.scenario_amount"), value=0, format="%.2f"
+                    t("forecast.scenario_amount"), value=0, format="%.2f", precision=2
                 ).classes("w-full")
                 with ui.row().classes("justify-end gap-2 w-full mt-2"):
                     ui.button(t("common.cancel"), on_click=add_dialog.close).props("flat")

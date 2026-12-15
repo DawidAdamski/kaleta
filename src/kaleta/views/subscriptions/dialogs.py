@@ -56,6 +56,7 @@ def build_subscription_dialogs(
                     value=0,
                     min=0,
                     format="%.2f",
+                    precision=2,
                 )
                 .props("dense outlined")
                 .classes("flex-1")
@@ -67,6 +68,7 @@ def build_subscription_dialogs(
                     min=1,
                     max=400,
                     format="%d",
+                    precision=0,
                 )
                 .props("dense outlined")
                 .classes("flex-1")
