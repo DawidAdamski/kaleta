@@ -12,6 +12,10 @@ encryption e2e tests start apps of their own with it on.
 Prerequisites:
   1. Install browsers once:  uv run playwright install chromium
   2. Run tests:              uv run pytest tests/e2e/ -q
+     On four workers, as ./scripts/verify.sh --e2e runs them:
+                             uv run pytest tests/e2e/ -q -n 4 --dist loadfile
+     Each worker starts its own app in ``<suite database>_gw<N>_e2e``.
+     ``--dist loadfile`` keeps a file's tests on one worker.
 
 Debug against an already-running app (mutates that app's database):
 
@@ -121,7 +125,7 @@ _E2E_DIR = Path(__file__).resolve().parent
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Retry only timing-flaky e2e tests (chores.md: the e2e tier flakes under load).
 
-    The e2e tier runs serially with real browser timing, so it occasionally
+    The e2e tier runs with real browser timing, so it occasionally
     hits Playwright timeouts / strict-mode "resolved to N elements" races, which
     pass clean on a retry. Reruns are scoped to those signatures via
     ``only_rerun``: a deterministic failure (a wrong assertion value, a real
@@ -153,6 +157,54 @@ def pytest_runtest_makereport(item: Any, call: Any) -> Generator[None, Any, Any]
         )
     else:
         rep.longrepr = f"{rep.longrepr}\n\n--- e2e server log (last 50 lines) ---\n{tail}"
+
+
+class _WorkerFileOrder:
+    """Under xdist, which test files ran on each worker, in order.
+
+    The controller sees every report with the worker that produced it, so a
+    failing test can be listed with the files that ran before it on its own
+    worker. Those files are the suspects of an order bug: they shared its app,
+    its database and its login. The DoD gate's block message then shows them
+    without a second run (plan verify-parallel-e2e).
+    """
+
+    def __init__(self) -> None:
+        self._files: dict[str, list[str]] = {}
+        self._failures: list[tuple[str, str, list[str]]] = []
+
+    def record(self, report: pytest.TestReport) -> None:
+        node = getattr(report, "node", None)  # set by xdist on the controller only
+        gateway = getattr(node, "gateway", None)
+        if gateway is None:
+            return
+        worker = str(gateway.id)
+        path = report.nodeid.split("::", 1)[0]
+        files = self._files.setdefault(worker, [])
+        if not files or files[-1] != path:
+            files.append(path)
+        if report.failed:
+            self._failures.append((report.nodeid, worker, files[:-1]))
+
+    def summarize(self, terminal: Any) -> None:
+        if not self._failures:
+            return
+        terminal.section("e2e: files that ran earlier on the failing test's worker")
+        for nodeid, worker, earlier in self._failures:
+            terminal.write_line(f"{nodeid} ({worker}), after:")
+            for path in earlier or ["(none: the first file on this worker)"]:
+                terminal.write_line(f"    {path}")
+
+
+_worker_file_order = _WorkerFileOrder()
+
+
+def pytest_runtest_logreport(report: pytest.TestReport) -> None:
+    _worker_file_order.record(report)
+
+
+def pytest_terminal_summary(terminalreporter: Any) -> None:
+    _worker_file_order.summarize(terminalreporter)
 
 
 @dataclass(frozen=True)
