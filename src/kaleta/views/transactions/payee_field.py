@@ -30,7 +30,8 @@ def split_payee_value(raw: object) -> tuple[int | None, str | None]:
 
     ``new_value_mode`` keys a new entry by the typed text, so the widget holds an
     ``int`` for a payee that exists and a ``str`` for one the service still has
-    to match or create.
+    to match or create. Typing an existing payee's exact name selects that payee
+    (NiceGUI 4.2), so it arrives as its ``int``, not as a ``str``.
     """
     if isinstance(raw, int):
         return raw, None

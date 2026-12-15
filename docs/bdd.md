@@ -6303,6 +6303,8 @@ Feature: Accessibility of the main pages
       a payee, a planned payment or a planned amount
     When I fill a field and press Enter
     Then the dialog closes and the value is saved once
+    When I type an amount with more decimals than the field shows and press Enter
+    Then it is saved rounded to the field's decimals
     When I open a drop-down in the dialog and press Enter on an option
     Then the option is chosen and the dialog stays open
     When I press Enter in a multi-line field
