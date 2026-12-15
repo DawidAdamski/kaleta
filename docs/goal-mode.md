@@ -85,6 +85,60 @@ scripts/plan_goal.sh block "needs a design decision on X"   # let it stop
 scripts/plan_goal.sh finish      # disarm the gate
 ```
 
+## Checklists
+
+Two DO-CONFIRM lists: work from memory, then stop at the pause point and
+confirm every item. Write each item out with its result (a count, an exit
+code, a percentage), not "all checked". An item that cannot be met is a
+stop: fix it, or `scripts/plan_goal.sh block "<reason>"`. Each item is here
+because it was missed at least once (2026-12-14/15).
+
+### Before the gate — DO-CONFIRM | pause: before ending a turn while a plan is armed
+
+- [ ] `git status --short` lists nothing outside `docs/harness/runs/`. Result: …
+- [ ] `uv run ruff check .` exits 0, run on its own. A pipe such as
+      `| tail -1` hides the exit code, so a failing check passes the next
+      `&&`. Result: …
+- [ ] `./scripts/verify.sh` (`--e2e` when `src/kaleta/views/` changed) ends
+      in `VERIFY OK` after the last code commit. Result: …
+- [ ] Every acceptance command of the plan exits 0, run exactly as written.
+      An e2e subset run alone can fail where the full suite passes
+      (order-dependent tests). Result: …
+- [ ] Each folder that holds a new or changed test passes in one worker:
+      `uv run pytest <folder> -n 1 -q`. CI's xdist order put a test that
+      left NiceGUI's script mode on before one that checks it is off.
+      Result: …
+- [ ] `scripts/review_gate.sh` ran on the current diff, and no question has
+      a majority of samples reporting a violation. Result: …
+- [ ] The test database has room for the gate: usage under 50 % in
+      `podman exec kaleta-testpg df -h /var/lib/postgresql`. Otherwise
+      `./scripts/test_db.sh down && ./scripts/test_db.sh up`. Its tmpfs is
+      1.8 GB and the WAL alone can reach 1 GB under load. Result: …
+- [ ] No `verify.sh` or `pytest` you started is still running
+      (`pgrep -fl "verify.sh|pytest"` is empty). The gate's own run replaces
+      the e2e database under it. Result: …
+
+### After the merge — DO-CONFIRM | pause: before starting the next piece of work
+
+- [ ] `git status --short docs/harness/runs/` is empty. The gate appends its
+      verdict after the last commit. Commit that line before `git push`;
+      after a merge, `git stash push -m "<plan> gate record (post-merge)" --
+      docs/harness/runs/<plan>.jsonl`. Result: …
+- [ ] `scripts/plan_goal.sh status` says no active plan (run
+      `scripts/plan_goal.sh finish` if not). Result: …
+- [ ] `git status -sb` on `main` shows `## main...origin/main`, with nothing
+      ahead or behind. Result: …
+- [ ] The local `plan/<plan_id>` branch is deleted (`git branch -d`).
+      Result: …
+- [ ] CI on the merge commit is green:
+      `gh run list --branch main --limit 3`. A failure there shows up later
+      in an unrelated PR, as the archive PR #516 did. Result: …
+- [ ] The archive PR `docs/archive-<plan_id>` is open and its checks pass.
+      Result: …
+- [ ] `uv sync --group dev` ran on the new `main`. If the lock moved
+      `playwright`, `uv run playwright install chromium` ran too: until it
+      does, every e2e test errors at setup. Result: …
+
 ## Headless run (later — the queue)
 
 ```bash
