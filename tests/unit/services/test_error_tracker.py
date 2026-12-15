@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -71,3 +73,116 @@ class TestInit:
     def test_forwarding_without_a_dsn_does_nothing(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(error_tracker, "tracker_dsn", lambda: None)
         error_tracker.forward_exception(RuntimeError("boom"))
+
+
+# ── The real SDK (sentry-sdk 3.x) ─────────────────────────────────────────
+
+
+class _Captured:
+    """What the SDK hands to its transport: (item type, JSON payload) pairs."""
+
+    def __init__(self) -> None:
+        self.items: list[tuple[str | None, Any]] = []
+        self.raw: list[bytes] = []
+
+
+@pytest.fixture
+def captured(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Captured]:
+    """Run ``init_error_tracker`` against the real SDK with a capturing transport.
+
+    ``sentry_sdk.init`` is wrapped, not replaced, so the SDK still validates
+    every option Kaleta passes: the 3.0 removal of ``send_default_pii`` is
+    exactly what that validation catches.
+    """
+    import sentry_sdk
+    from sentry_sdk.transport import Transport
+
+    box = _Captured()
+
+    class _Capture(Transport):
+        def capture_envelope(self, envelope: Any) -> None:
+            box.raw.append(envelope.serialize())
+            for item in envelope.items:
+                box.items.append((item.headers.get("type"), item.payload.json))
+
+    real_init = sentry_sdk.init
+
+    def _init(*args: Any, **kwargs: Any) -> Any:
+        return real_init(*args, transport=_Capture, **kwargs)
+
+    monkeypatch.setattr(error_tracker, "tracker_dsn", lambda: _DSN)
+    monkeypatch.setattr(sentry_sdk, "init", _init)
+    monkeypatch.setenv("SENTRY_AGENT_HINTS", "0")
+    try:
+        yield box
+    finally:
+        sentry_sdk.get_client().close()
+        sentry_sdk.get_global_scope().set_client(None)
+
+
+_DSN = "https://public@tracker.invalid/1"
+
+
+def _flush() -> None:
+    import sentry_sdk
+
+    sentry_sdk.flush(timeout=2)
+
+
+class TestRealSdk:
+    def test_a_dsn_starts_the_tracker(self, captured: _Captured) -> None:
+        """sentry-sdk 3 refuses ``send_default_pii``; the tracker must still start."""
+        assert error_tracker.init_error_tracker() is True
+
+    def test_the_sdk_collects_nothing_the_scrubber_would_drop(self, captured: _Captured) -> None:
+        import sentry_sdk
+
+        error_tracker.init_error_tracker()
+        options = sentry_sdk.get_client().options
+        for key, value in error_tracker.TRACKER_DATA_COLLECTION.items():
+            assert options["data_collection"][key] == value, key
+        assert error_tracker.TRACKER_DATA_COLLECTION["stack_frame_variables"] is False
+        assert error_tracker.TRACKER_DATA_COLLECTION["user_info"] is False
+        assert options["max_request_body_size"] == "never"
+
+    def test_a_forwarded_error_carries_only_the_anonymous_fields(self, captured: _Captured) -> None:
+        import sentry_sdk
+
+        error_tracker.init_error_tracker()
+        sentry_sdk.get_isolation_scope().set_user({"id": 7, "email": "ana@example.com"})
+        description = "Biedronka zakupy"  # a local only: the SDK must not pick it up
+        try:
+            raise ValueError("bad amount for ana@example.com")
+        except ValueError as exc:
+            assert description
+            error_tracker.forward_exception(exc, event_id="EV1")
+        _flush()
+
+        assert [kind for kind, _ in captured.items] == ["event"]
+        event = captured.items[0][1]
+        assert set(event) <= error_tracker.ALLOWED_KEYS
+        assert set(event["tags"]) <= error_tracker.ALLOWED_TAGS
+        assert event["tags"]["kaleta_event_id"] == "EV1"
+        for entry in event["exception"]["values"]:
+            for frame in entry["stacktrace"]["frames"]:
+                assert "vars" not in frame
+        sent = b"".join(captured.raw)
+        assert b"ana@example.com" not in sent
+        assert b"Biedronka" not in sent
+
+    def test_a_log_line_sends_nothing(self, captured: _Captured) -> None:
+        error_tracker.init_error_tracker()
+        logging.getLogger("kaleta.services.budget_service").error("failed for ana@example.com")
+        _flush()
+        assert captured.items == []
+
+    def test_a_failing_init_leaves_the_app_running(
+        self, captured: _Captured, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import sentry_sdk
+
+        def _broken(*_args: Any, **_kwargs: Any) -> None:
+            raise TypeError("Unknown option 'some_future_option'")
+
+        monkeypatch.setattr(sentry_sdk, "init", _broken)
+        assert error_tracker.init_error_tracker() is False
