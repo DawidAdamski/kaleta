@@ -20,6 +20,7 @@ from kaleta.schemas.transaction import TransactionType
 from kaleta.services import (
     AccountService,
     CategoryService,
+    PayeeService,
     PlannedPriceDriftService,
     PlannedTransactionService,
     with_session,
@@ -37,6 +38,7 @@ from kaleta.views.theme import (
     SECTION_HEADING,
     TABLE_SURFACE,
 )
+from kaleta.views.transactions.payee_field import build_payee_select, split_payee_value
 
 
 def freq_label(freq: RecurrenceFrequency, interval: int) -> str:
@@ -59,8 +61,9 @@ def register() -> None:
     async def planned_page() -> None:
         async def _load_refs(
             session: Any,
-        ) -> tuple[dict[int, str], dict[int, str], dict[int, str]]:
+        ) -> tuple[dict[int, str], dict[int, str], dict[int, str], dict[int, str]]:
             accounts = await AccountService(session).list()
+            payees = await PayeeService(session).list()
             cats_list = await CategoryService(session).list()
             expense_cats = CategoryService.build_option_labels(
                 [c for c in cats_list if c.type.value == "expense"]
@@ -68,9 +71,14 @@ def register() -> None:
             income_cats = CategoryService.build_option_labels(
                 [c for c in cats_list if c.type.value == "income"]
             )
-            return ({a.id: a.name for a in accounts}, expense_cats, income_cats)
+            return (
+                {a.id: a.name for a in accounts},
+                expense_cats,
+                income_cats,
+                {p.id: p.name for p in payees},
+            )
 
-        account_opts, expense_cats, income_cats = await with_session(_load_refs)
+        account_opts, expense_cats, income_cats, payee_opts = await with_session(_load_refs)
 
         def _category_opts_for(tx_type: TransactionType) -> dict[int, str]:
             # A plan's categories follow its type; a transfer has none.
@@ -129,12 +137,19 @@ def register() -> None:
                         e_date = datetime.date.fromisoformat(str(end_input.value).replace("/", "-"))
                     except (ValueError, TypeError):
                         e_date = None
+                is_transfer = type_sel.value == TransactionType.TRANSFER
+                target_id = target_sel.value if is_transfer else None
+                if target_id is not None and target_id == account_sel.value:
+                    ui.notify(t("transactions.dest_same_as_src"), type="negative")
+                    return
+                payee_id, payee_name = split_payee_value(payee_sel.value)
 
                 payload = PlannedTransactionCreate(
                     name=name,
                     amount=amount_input.value,
                     type=type_sel.value,
                     account_id=account_sel.value,
+                    target_account_id=target_id,
                     category_id=category_sel.value or None,
                     description=desc_input.value.strip() or None,
                     frequency=freq_sel.value,
@@ -145,18 +160,31 @@ def register() -> None:
                 )
 
                 async def _save(session: Any) -> None:
+                    # A typed name becomes a payee in the same session as the plan,
+                    # so a refused plan leaves no stray payee behind.
+                    resolved_payee = payee_id
+                    if payee_name is not None:
+                        payee = await PayeeService(session).match_or_create_from_name(payee_name)
+                        resolved_payee = payee.id
+                    data = payload.model_copy(update={"payee_id": resolved_payee})
                     svc = PlannedTransactionService(session)
                     if edit_id["value"] is None:
-                        await svc.create(payload)
+                        await svc.create(data)
                         ui.notify(t("planned.created"), type="positive")
                     else:
+                        # Every field the dialog shows is sent, payee and target
+                        # included, so an edit keeps what it does not change.
                         await svc.update(
                             edit_id["value"],
-                            PlannedTransactionUpdate(**payload.model_dump()),
+                            PlannedTransactionUpdate(**data.model_dump()),
                         )
                         ui.notify(t("planned.updated"), type="positive")
 
-                await with_session(_save)
+                try:
+                    await with_session(_save)
+                except KaletaError as exc:
+                    notify_kaleta_error(exc)
+                    return
 
                 dialog.close()
                 planned_list_ui.refresh()
@@ -185,8 +213,16 @@ def register() -> None:
                         # transfer) and clear any now-invalid selection.
                         category_sel.set_options(_category_opts_for(type_sel.value))
                         category_sel.set_value(None)
+                        target_sel.set_visibility(type_sel.value == TransactionType.TRANSFER)
 
                     type_sel.on_value_change(lambda _: _on_type_change())
+
+                # Only a transfer has a second account; it is hidden otherwise.
+                target_sel = ui.select(
+                    account_opts, label=t("transactions.to_account"), clearable=True
+                ).classes("w-full")
+                target_sel.set_visibility(False)
+                payee_sel = build_payee_select(payee_opts)
 
                 desc_input = (
                     ui.textarea(t("common.description")).classes("w-full").props("rows=2 autogrow")
@@ -264,6 +300,9 @@ def register() -> None:
             amount_input.set_value(None)
             category_sel.set_options(_category_opts_for(TransactionType.EXPENSE))
             category_sel.set_value(None)
+            target_sel.set_value(None)
+            target_sel.set_visibility(False)
+            payee_sel.set_value(None)
             desc_input.set_value("")
             freq_sel.set_value(RecurrenceFrequency.MONTHLY)
             interval_input.set_value(1)
@@ -282,6 +321,9 @@ def register() -> None:
             amount_input.set_value(float(pt.amount))
             category_sel.set_options(_category_opts_for(pt.type))
             category_sel.set_value(pt.category_id)
+            target_sel.set_value(pt.target_account_id)
+            target_sel.set_visibility(pt.type == TransactionType.TRANSFER)
+            payee_sel.set_value(pt.payee_id)
             desc_input.set_value(pt.description or "")
             freq_sel.set_value(pt.frequency)
             interval_input.set_value(pt.interval)

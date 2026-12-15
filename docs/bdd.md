@@ -2480,6 +2480,19 @@ Feature: Planned and Recurring Transactions
     When I change the type to "Income"
     Then the category selection is cleared
       And only income categories are offered, not expense ones
+
+  KAL-PLN-029 @automated
+  Scenario: Set the payee of an existing plan
+    Given a planned expense "Czynsz Payee Edit" with no payee
+      And a payee "Spółdzielnia Pod Lipami"
+    When I edit the plan, pick that payee and save
+    Then reopening the plan shows the payee "Spółdzielnia Pod Lipami"
+
+  KAL-PLN-030 @automated
+  Scenario: Editing a transfer plan keeps its target account
+    Given a planned transfer "Przelew Cel Edit" to the account "Konto Oszczędnościowe Cel"
+    When I edit the plan, change its amount to 350 and save
+    Then reopening the plan still shows "Konto Oszczędnościowe Cel" as the target account
 ```
 
 ## Feature: Recurring Payment Detection

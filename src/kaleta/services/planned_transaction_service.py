@@ -168,6 +168,26 @@ class PlannedTransactionService:
             if ref_id is not None and await self._session.get(model, ref_id) is None:
                 raise ValidationError(f"{label} {ref_id} does not exist", code=code)
 
+    @staticmethod
+    def _check_target(
+        *, tx_type: TransactionType, account_id: int, target_account_id: int | None
+    ) -> None:
+        """A target account makes a two-leg transfer, so it needs one and a second account.
+
+        Checked on the plan as it will be after the update, so turning a
+        transfer with a target into an expense is refused as well.
+        """
+        if target_account_id is None:
+            return
+        if tx_type != TransactionType.TRANSFER:
+            raise ValidationError(
+                "Only a transfer can have a target account", code="target_requires_transfer"
+            )
+        if target_account_id == account_id:
+            raise ValidationError(
+                "The target account must differ from the account", code="target_is_source"
+            )
+
     async def create(self, payload: PlannedTransactionCreate) -> PlannedTransaction:
         await self._check_references(
             account_id=payload.account_id,
@@ -195,10 +215,20 @@ class PlannedTransactionService:
         # Only a reference that changes is checked, so an unrelated edit still saves.
         new_account = data.get("account_id")
         new_category = data.get("category_id")
+        new_target = data.get("target_account_id")
+        new_payee = data.get("payee_id")
         await self._check_references(
             account_id=new_account if new_account != pt.account_id else None,
+            target_account_id=new_target if new_target != pt.target_account_id else None,
             category_id=new_category if new_category != pt.category_id else None,
+            payee_id=new_payee if new_payee != pt.payee_id else None,
         )
+        if {"type", "account_id", "target_account_id"} & data.keys():
+            self._check_target(
+                tx_type=data.get("type") or pt.type,
+                account_id=data.get("account_id") or pt.account_id,
+                target_account_id=data.get("target_account_id", pt.target_account_id),
+            )
         for key, val in data.items():
             setattr(pt, key, val)
         await self._session.commit()

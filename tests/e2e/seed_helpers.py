@@ -394,6 +394,7 @@ def seed_planned_transaction(
     is_active: bool = True,
     start_date: datetime.date | None = None,
     payee_id: int | None = None,
+    target_account_id: int | None = None,
 ) -> int:
     """Create a planned transaction via the service layer; return its ID.
 
@@ -419,6 +420,7 @@ def seed_planned_transaction(
                     account_id=account_id,
                     category_id=category_id,
                     payee_id=payee_id,
+                    target_account_id=target_account_id,
                     frequency=RecurrenceFrequency(frequency),
                     start_date=start_date or datetime.date.today(),
                     is_active=is_active,

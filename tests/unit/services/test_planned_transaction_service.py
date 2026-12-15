@@ -13,17 +13,24 @@ from dataclasses import replace
 from decimal import Decimal
 
 import pytest
+from pydantic import ValidationError as SchemaError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.exceptions import NotFoundError
+from kaleta.exceptions import NotFoundError, ValidationError
 from kaleta.models.account import AccountType
 from kaleta.models.category import CategoryType
 from kaleta.models.planned_transaction import RecurrenceFrequency
 from kaleta.models.transaction import TransactionType
 from kaleta.schemas.account import AccountCreate
 from kaleta.schemas.category import CategoryCreate
+from kaleta.schemas.payee import PayeeCreate
 from kaleta.schemas.planned_transaction import PlannedTransactionCreate, PlannedTransactionUpdate
-from kaleta.services import AccountService, CategoryService, PlannedTransactionService
+from kaleta.services import (
+    AccountService,
+    CategoryService,
+    PayeeService,
+    PlannedTransactionService,
+)
 
 # ── Fixtures & helpers ─────────────────────────────────────────────────────────
 
@@ -264,6 +271,108 @@ class TestPlannedTransactionUpdate:
         updated = await svc.update(pt.id, PlannedTransactionUpdate(name="New Name"))
         assert updated is not None
         assert updated.name == "New Name"
+
+
+class TestPlannedTransactionUpdatePayeeAndTarget:
+    """A plan's payee and target account can be set and cleared after creation."""
+
+    async def test_update_sets_then_clears_payee(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        payee = await PayeeService(session).create(PayeeCreate(name="Wodociągi Miejskie"))
+        pt = await svc.create(_pt(acc_id, name="Water"))
+        assert pt.payee_id is None
+
+        stored = await svc.update(pt.id, PlannedTransactionUpdate(payee_id=payee.id))
+        assert stored is not None
+        assert stored.payee_id == payee.id
+
+        cleared = await svc.update(pt.id, PlannedTransactionUpdate(payee_id=None))
+        assert cleared is not None
+        assert cleared.payee_id is None
+
+    async def test_update_leaves_payee_alone_when_not_sent(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        payee = await PayeeService(session).create(PayeeCreate(name="Ubezpieczyciel"))
+        pt = await svc.create(_pt(acc_id, payee_id=payee.id))
+        updated = await svc.update(pt.id, PlannedTransactionUpdate(name="Insurance"))
+        assert updated is not None
+        assert updated.payee_id == payee.id
+
+    async def test_update_unknown_payee_is_refused(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        pt = await svc.create(_pt(acc_id))
+        with pytest.raises(ValidationError) as exc:
+            await svc.update(pt.id, PlannedTransactionUpdate(payee_id=999999))
+        assert exc.value.code == "unknown_payee"
+
+    async def test_target_on_expense_is_refused(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session, name="Main")
+        savings_id = await _make_account(session, name="Savings")
+        pt = await svc.create(_pt(acc_id))
+        with pytest.raises(ValidationError) as exc:
+            await svc.update(pt.id, PlannedTransactionUpdate(target_account_id=savings_id))
+        assert exc.value.code == "target_requires_transfer"
+        assert (await svc.get(pt.id)).target_account_id is None
+
+    async def test_target_equal_to_account_is_refused(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session, name="Main")
+        pt = await svc.create(_pt(acc_id, type=TransactionType.TRANSFER))
+        with pytest.raises(ValidationError) as exc:
+            await svc.update(pt.id, PlannedTransactionUpdate(target_account_id=acc_id))
+        assert exc.value.code == "target_is_source"
+
+    async def test_turning_a_transfer_with_target_into_expense_is_refused(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session, name="Main")
+        savings_id = await _make_account(session, name="Savings")
+        pt = await svc.create(
+            _pt(acc_id, type=TransactionType.TRANSFER, target_account_id=savings_id)
+        )
+        with pytest.raises(ValidationError) as exc:
+            await svc.update(pt.id, PlannedTransactionUpdate(type=TransactionType.EXPENSE))
+        assert exc.value.code == "target_requires_transfer"
+
+    async def test_target_on_transfer_posts_two_linked_legs(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session, name="Main")
+        savings_id = await _make_account(session, name="Savings")
+        pt = await svc.create(
+            _pt(
+                acc_id,
+                name="To savings",
+                amount=Decimal("300.00"),
+                type=TransactionType.TRANSFER,
+                start_date=datetime.date(2025, 1, 10),
+            )
+        )
+        updated = await svc.update(pt.id, PlannedTransactionUpdate(target_account_id=savings_id))
+        assert updated is not None
+        assert updated.target_account_id == savings_id
+
+        leg = await svc.post_occurrence(pt.id, datetime.date(2025, 1, 10))
+        assert leg.linked_transaction_id is not None
+        from kaleta.models.transaction import Transaction
+
+        other = await session.get(Transaction, leg.linked_transaction_id)
+        assert other is not None
+        assert {leg.account_id, other.account_id} == {acc_id, savings_id}
+        assert other.linked_transaction_id == leg.id
+
+    async def test_unknown_field_is_refused(self):
+        with pytest.raises(SchemaError):
+            PlannedTransactionUpdate.model_validate({"foo": 1})
 
 
 # ── Delete ─────────────────────────────────────────────────────────────────────

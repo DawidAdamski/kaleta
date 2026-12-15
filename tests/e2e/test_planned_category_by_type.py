@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from playwright.sync_api import Page, expect
 
-from tests.e2e.ledger import pick_open_menu_option
+from tests.e2e.ledger import labelled_select, pick_open_menu_option
 from tests.e2e.seed_helpers import seed_account, seed_category
 
 
@@ -29,8 +29,8 @@ def test_planned_category_list_narrows_by_type(page: Page, base_url: str) -> Non
     dialog = page.get_by_role("dialog")
     expect(dialog).to_be_visible(timeout=5000)
 
-    cat_select = dialog.locator(".q-select").filter(has_text="Category")
-    type_select = dialog.locator(".q-select").filter(has_text="Type")
+    cat_select = labelled_select(dialog, "Category")
+    type_select = labelled_select(dialog, "Type")
 
     # Default type is Expense: the income category is not even in the options.
     cat_select.click()

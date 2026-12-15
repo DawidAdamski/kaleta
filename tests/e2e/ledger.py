@@ -29,6 +29,17 @@ def search_ledger(page: Page, text: str) -> None:
     expect(page.locator(".q-menu")).to_have_count(0, timeout=10000)
 
 
+def labelled_select(scope: Locator, label: str) -> Locator:
+    """The select in *scope* whose floating label is exactly *label*.
+
+    A substring filter on the whole field also matches a neighbour whose label,
+    value or hint holds the word: "Account" is in "To Account", and "Type" is
+    in the payee field's "Type a new name" hint.
+    """
+    field_label = scope.page.locator(".q-field__label").get_by_text(label, exact=True)
+    return scope.locator(".q-select").filter(has=field_label)
+
+
 def _scroll_menu(menu: Locator, *, to_top: bool = False) -> None:
     """Scroll a Quasar menu's list down one step, or back to its top."""
     menu.evaluate(

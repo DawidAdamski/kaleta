@@ -17,7 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from kaleta.api import create_api_router
 from kaleta.models.account import AccountType
 from kaleta.schemas.account import AccountCreate
-from kaleta.services import AccountService
+from kaleta.schemas.payee import PayeeCreate
+from kaleta.services import AccountService, PayeeService
 
 BASE = "/api/v1/planned-transactions"
 
@@ -195,3 +196,65 @@ def test_every_operation_has_a_summary() -> None:
     ]
     assert len(ops) == 7
     assert all(op.get("summary") for op in ops)
+
+
+async def test_put_sets_and_clears_payee(api_client: AsyncClient, session: AsyncSession) -> None:
+    """PUT sets a plan's payee, null clears it, and an unknown payee is refused.
+
+    Covers: KAL-API-012
+    """
+    main_id, savings_id = await _accounts(session)
+    payee = await PayeeService(session).create(PayeeCreate(name="Spółdzielnia Mieszkaniowa"))
+    pt_id = (await api_client.post(f"{BASE}/", json=_standing_order(main_id, savings_id))).json()[
+        "id"
+    ]
+
+    stored = await api_client.put(f"{BASE}/{pt_id}", json={"payee_id": payee.id})
+    assert stored.status_code == 200, stored.text
+    assert (await api_client.get(f"{BASE}/{pt_id}")).json()["payee_id"] == payee.id
+
+    unknown = await api_client.put(f"{BASE}/{pt_id}", json={"payee_id": 999999})
+    assert unknown.status_code == 422
+    assert unknown.json()["error"]["code"] == "unknown_payee"
+
+    cleared = await api_client.put(f"{BASE}/{pt_id}", json={"payee_id": None})
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["payee_id"] is None
+
+
+async def test_put_target_follows_the_transfer_rules(
+    api_client: AsyncClient, session: AsyncSession
+) -> None:
+    """A target is only for a transfer, never the source account; null clears it.
+
+    Covers: KAL-API-012
+    """
+    main_id, savings_id = await _accounts(session)
+    pt_id = (await api_client.post(f"{BASE}/", json=_standing_order(main_id, savings_id))).json()[
+        "id"
+    ]
+    same = await api_client.put(f"{BASE}/{pt_id}", json={"target_account_id": main_id})
+    assert same.status_code == 422
+    assert same.json()["error"]["code"] == "target_is_source"
+
+    to_expense = await api_client.put(f"{BASE}/{pt_id}", json={"type": "expense"})
+    assert to_expense.status_code == 422
+    assert to_expense.json()["error"]["code"] == "target_requires_transfer"
+
+    cleared = await api_client.put(f"{BASE}/{pt_id}", json={"target_account_id": None})
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["target_account_id"] is None
+
+
+async def test_put_unknown_field_is_422(api_client: AsyncClient, session: AsyncSession) -> None:
+    """A field the update does not know is an error, not a silent 200.
+
+    Covers: KAL-API-012
+    """
+    main_id, savings_id = await _accounts(session)
+    pt_id = (await api_client.post(f"{BASE}/", json=_standing_order(main_id, savings_id))).json()[
+        "id"
+    ]
+    r = await api_client.put(f"{BASE}/{pt_id}", json={"foo": 1})
+    assert r.status_code == 422, r.text
+    assert (await api_client.get(f"{BASE}/{pt_id}")).json()["name"] == "Przelew na oszczędności"
