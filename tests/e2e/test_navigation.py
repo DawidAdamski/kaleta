@@ -206,9 +206,18 @@ def test_every_nav_entry_routes(page: Page, base_url: str) -> None:
 
 
 def _goto_desktop(page: Page, base_url: str, path: str) -> None:
+    """Open *path* at desktop width, with the drawer at its full width.
+
+    The rail width is a stored preference of the login the whole suite
+    shares, so a file that ran earlier on the same app may have left it
+    narrow. Every test here starts from the wide drawer it reads labels from.
+    """
     page.set_viewport_size(DESKTOP)
     page.goto(f"{base_url}{path}")
     _connected(page)
+    if page.locator(".q-drawer--mini").count():
+        page.locator("[data-drawer-mini-toggle]").click()
+        expect(page.locator(".q-drawer--mini")).to_have_count(0, timeout=10000)
 
 
 def _shows_focus(control: Locator) -> None:

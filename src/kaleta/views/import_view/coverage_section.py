@@ -11,7 +11,14 @@ from nicegui import ui
 from kaleta.i18n import t
 from kaleta.schemas.account import AccountActivityResponse
 from kaleta.services.account_service import STALE_ACTIVITY_DAYS, AccountService
-from kaleta.views.theme import BODY_MUTED, CARD_TITLE, HAIRLINE_ROW, SECTION_CARD, SECTION_TITLE
+from kaleta.views.theme import (
+    BODY_MUTED,
+    CARD_TITLE,
+    HAIRLINE_ROW,
+    SECTION_CARD,
+    SECTION_TITLE,
+    STALE_BADGE,
+)
 
 
 def _fmt_date(value: date | None) -> str:
@@ -75,8 +82,8 @@ class CoverageSection:
                                 ui.label(row.name).classes("font-medium truncate")
                                 if stale:
                                     ui.badge(t("import.coverage_stale")).props(
-                                        "outline color=orange dense"
-                                    ).tooltip(
+                                        "outline dense"
+                                    ).classes(STALE_BADGE).tooltip(
                                         t(
                                             "import.coverage_stale_hint",
                                             days=STALE_ACTIVITY_DAYS,

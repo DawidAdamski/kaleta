@@ -65,8 +65,11 @@ def _render_phone_rows(recent: list[Transaction]) -> None:
     for tx in recent:
         with ui.element("div").classes(TX_ROW):
             with ui.column().classes("gap-0 flex-1 min-w-0"):
-                ui.label(tx.description or "—").classes(f"{TX_PAYEE} truncate")
-                ui.label(_row_meta(tx)).classes(f"{TX_META} truncate")
+                # w-full: a column sizes its children to their content, so
+                # without it a long category name is never truncated and
+                # pushes the 390px page into a sideways scroll.
+                ui.label(tx.description or "—").classes(f"{TX_PAYEE} truncate w-full")
+                ui.label(_row_meta(tx)).classes(f"{TX_META} truncate w-full")
             ui.label(format_signed_amount(tx.amount, tx.type, tx.transfer_direction)).classes(
                 f"{TX_AMOUNT} "
                 f"{signed_amount_class(tx.amount, tx.type, tx.transfer_direction)} shrink-0"

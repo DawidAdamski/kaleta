@@ -15,6 +15,7 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.e2e.ledger import pick_open_menu_option
 from tests.e2e.seed_helpers import seed_account, seed_category, seed_many_transactions
 
 #: Prophet is slow when installed; the naive projection is not. Either way the
@@ -65,8 +66,11 @@ def _figure(page: Page, key: str) -> float:
 
 
 def _choose(page: Page, label: str, option: str) -> None:
+    # Scanned from the top: a select holding a remembered account opens its
+    # menu scrolled to it, and with the suite's hundreds of accounts the
+    # virtual list has not rendered "All Accounts" at the top.
     _control(page, label).click()
-    page.get_by_role("option", name=option, exact=True).click()
+    pick_open_menu_option(page, option)
 
 
 def _choose_horizon(page: Page, option: str) -> None:

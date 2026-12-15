@@ -3,7 +3,7 @@ plan_id: e2e-order-independence
 title: E2e tests pass in any file order and on four workers
 area: tests / e2e
 effort: medium
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#5-engineering-hygiene
 ---
 
@@ -120,6 +120,68 @@ that reason.
   5 s, record it and use it in fewer modules.
 
 ## Implementation notes
-Filled in as work progresses.
+**Diagnosis.** A first run on this branch
+(`uv run pytest tests/e2e -n 4 --dist loadfile -v -rfE -p no:rerunfailures`,
+214 s) failed four tests. A different set from the 2026-12-15 measurement:
+`test_navigation.py` failed instead of `test_dashboard_mobile.py`. Each
+failure was mapped to the files that ran before it on its `[gwN]` worker,
+then reproduced culprit-first in one serial run. All five were order failures;
+none was a load or timing failure.
+
+| Victim | Culprit (ran earlier) | Cause | Fix | Reproduction: before → after |
+|---|---|---|---|---|
+| `test_accessibility.py` `/import` | `test_planned_transactions.py` (any file leaving an account without recent transactions) | The "Needs attention" badge, Quasar orange, fails AA contrast (axe `color-contrast`). | Product: the badge wears the theme's warning token (`STALE_BADGE`, `--k-warning`). | `uv run pytest tests/e2e/test_planned_transactions.py tests/e2e/test_accessibility.py -q -p no:rerunfailures -k 'not upcoming and not post_due and not drift and not sheet and not overdue and not subscription'`: 1 failed → 23 passed |
+| `test_navigation.py` (rail names, keyboard group) | `test_transactions.py::test_a_rows_actions_are_in_reach_without_scrolling_sideways` | The drawer width (`sidebar_mini`) is a stored preference of the login the suite shares. The reach test narrowed it and never put it back. | Tests: navigation tests open the drawer wide first, and the reach test restores the width in a `finally`. | `uv run pytest tests/e2e/test_transactions.py::test_a_rows_actions_are_in_reach_without_scrolling_sideways tests/e2e/test_navigation.py -q -p no:rerunfailures`: 1 failed → 10 passed (also 10 passed with the navigation fix alone) |
+| `test_categories.py` (KAL-CAT-011) | `test_subscriptions.py` (any visit to `/wizard/subscriptions`) | That page files the purpose children and retires "Monthly" and "Yearly", which the test asserted. | Test and scenario: open the Subscriptions page first, then assert the root, "Streaming", "Other", and that "Monthly" is gone. Nothing seeded to keep the old assertion. | `uv run pytest tests/e2e/test_subscriptions.py tests/e2e/test_categories.py -q -p no:rerunfailures`: 1 failed → 9 passed. The new test also passes alone. |
+| `test_dashboard_mobile.py` (stacks into bands, redraws widgets) | `test_transactions.py` (seeds "Mieszkanie, media, czynsz i inne oplaty stale miesieczne Reach E2E") | Product overflow, named before any change. A probe found the overflowing element, `.k-tx-meta.truncate` in the phone's Latest rows (right edge 410 px): `ui.column` sizes children to their content, so `truncate` never applied. | Product: the labels take `w-full`. A new KAL-DSH-007 test seeds a long category name itself; it fails without the fix and passes with it. | `uv run pytest tests/e2e/test_transactions.py tests/e2e/test_dashboard_mobile.py -q -p no:rerunfailures`: 2 failed → 24 passed |
+| Wise QIF rerun (`test_csv_import.py`) | its own first attempt | 409 on `seed_category`, and a second same-named account. | Tests: per-attempt uuid suffix on the account and both categories. | Not reproduced: pytest deduplicates a repeated node id, and `pytest-repeat` is not installed. |
+
+**Isolation fixture not built (decision).** The Scope offered an opt-in
+`fresh_family` fixture for whole-page tests. The diagnosis did not need it:
+- two of the whole-page failures were product bugs (badge contrast, phone
+  overflow), which a fresh family would have hidden;
+- the third was a stale assumption about the default tree;
+- the fourth was a preference a test left behind.
+
+An unused fixture would be dead code, so none was added. The Open question
+("too slow?") is moot.
+
+**Leave-guard cleanup not done.** The Scope called it optional. Many files
+leave stale accounts behind, so cleaning up one would not have made the test
+independent of file order. The badge fix does.
+
+**Second round: reverse order.** The `[manual]` serial run in reverse file
+order (one app, so every file before a test shares its family) failed 7 tests
+that four workers had not shown. Reproduced through the reverse-order subset
+that ends at each victim, with `-p no:rerunfailures`:
+
+| Victim | Cause | Fix |
+|---|---|---|
+| `test_csv_import.py`: three Wise tests | `pick_open_menu_option` gave up after 40 scroll steps (about 180 options), and after the whole suite the account select holds more. | Tests: the helper scans until the list stops moving, capped at 1000 steps. |
+| `test_forecast.py::test_run_forecast_all_accounts` | A remembered account opens the menu scrolled to it, so the virtual list had not rendered "All Accounts" at the top. | Tests: `_choose` goes through `pick_open_menu_option`, which starts from the top. |
+| `test_planned_transactions.py::test_post_due_from_planned_list` | The ledger pages by 50 rows; with 516 rows the 5-day-old posted row was not on page one. | Tests: search the ledger for it. |
+| `test_subscriptions.py::test_track_detected_recurring_payment_as_subscription` | The 409 in the log came from the rerun. The first error was a strict-mode violation: `.q-card` with the payee's text is the card around every detected candidate, and it held four Track buttons. | Tests: click Track in the candidate's own row. Subset ending at it: 1 failed → 55 passed. |
+| `test_accessibility.py` `/` | Product: the actions banner's "+N more", faded to 80 % on the accent, fails AA contrast. It shows only past twelve actions. | Product: the banner's ink (`ON_ACCENT`). |
+
+**Regression tests for the two contrast fixes.** Two tests in
+`test_accessibility.py` seed what the element needs and clean up after
+themselves, so neither check depends on what other files left:
+- an account with no transactions, for the "Needs attention" badge;
+- thirteen overdue loans, for "+N more".
+
+Each fails on the old code (axe `color-contrast`) and passes on the new.
+
+**Final evidence, on the last commit:**
+
+| Run | Result | Time | Reruns | tmpfs before the run |
+|---|---|---|---|---|
+| Reverse file order, serial, `-rfER`, fresh database | 351 passed | 479 s | 0 | — |
+| `-n 4 --dist loadfile -rfER`, run 1, fresh database | 351 passed | 195 s | 0 | 3 % |
+| `-n 4 --dist loadfile -rfER`, run 2 | 351 passed | 177 s | 0 | 17 % |
+| `-n 4 --dist loadfile -rfER`, run 3 | 351 passed | 176 s | 0 | 21 % |
+
+Before the dashboard and second-round fixes, three earlier runs on four
+workers had also passed (348 passed in 230 s, 204 s and 207 s, no reruns).
+The dashboard pair had not landed on the culprit's worker in those runs.
 
 ## Implementation (filled by plan-archiver)

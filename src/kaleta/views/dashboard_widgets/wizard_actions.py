@@ -198,9 +198,11 @@ async def render_wizard_actions(session: AsyncSession, ctx: RenderContext) -> No
                         ui.label("·").classes("text-[15px] opacity-60")
                     _render_row(item)
                 if len(items) > MAX_ROWS:
+                    # The banner's own ink, at full strength: faded to 80 % on the
+                    # accent it fell below AA contrast.
                     ui.label(
                         t("dashboard_widgets.wizard_actions_more", count=len(items) - MAX_ROWS)
-                    ).classes("text-sm opacity-80")
+                    ).classes(f"text-sm {ON_ACCENT}")
         # `color=None`: Quasar's colour helpers are `!important`, so a button
         # that keeps NiceGUI's default `primary` cannot be given the paper
         # the artboard fills this pill with by any stylesheet rule — it drew

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import datetime
 import re
+import uuid
 from pathlib import Path
 
 from playwright.sync_api import FilePayload, Locator, Page, expect
@@ -1023,9 +1024,13 @@ def test_wise_qif_currency_from_name_blocks_the_wrong_account(page: Page, base_u
     The QIF body names no currency, so before the download name was read a JPY
     statement landed on a PLN account and was booked as PLN. It must be blocked.
     """
-    account_name = "Wise PLN Guard"
-    expense_cat = "Other Expenses Wise Guard E2E"
-    income_cat = "Other Income Wise Guard E2E"
+    # A suffix per attempt: a flake rerun must not trip over the account and
+    # categories the first attempt created (409, or a second same-named account
+    # whose transactions the count below would miss).
+    tag = uuid.uuid4().hex[:8]
+    account_name = f"Wise PLN Guard {tag}"
+    expense_cat = f"Other Expenses Wise Guard E2E {tag}"
+    income_cat = f"Other Income Wise Guard E2E {tag}"
 
     account_id = seed_account(account_name, currency="PLN")
     seed_category(expense_cat)

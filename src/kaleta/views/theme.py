@@ -278,6 +278,9 @@ FIELD_SELECT_UNSET = "k-field-select--unset"
 CARD_RULE = "k-card-rule"
 #: A warning that belongs to the step you are on, not a toast that flies past.
 WARNING_STRIP = "k-warning-strip"
+#: "Needs attention" beside an account the ledger has not heard from lately.
+#: The warning token, not Quasar's orange: orange on paper fails AA contrast.
+STALE_BADGE = "k-stale-badge"
 
 # ── Auth (artboard 3f) ────────────────────────────────────────────────────────
 #: The ink panel beside the login form. Ink ground, paper text — the inverse
@@ -1869,6 +1872,7 @@ a.k-palette-row:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none
   color:var(--k-ink)
 }
 .k-warning-strip .q-icon{color:var(--k-warning)}
+.k-stale-badge{color:var(--k-warning)!important;background:transparent!important}
 /* ── Import mapping (artboard 2d) ─────────────────────────────────── */
 .k-field-row{display:flex;align-items:center;gap:12px;width:100%}
 .k-field-label{width:104px;flex:none;font-size:12.5px;color:var(--k-ink-2)}
