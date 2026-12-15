@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The gift grid on a family schema built by the real migrations.
 
-Covers: KAL-GFT-001, KAL-GFT-004, KAL-GFT-005
+Covers: KAL-GFT-001, KAL-GFT-004, KAL-GFT-005, KAL-GFT-007
 
 The suite family's schema is provisioned through Alembic (``tests/suite_family``),
 so these tests also pin the ``gift_grid`` migration to the models: the
@@ -11,6 +11,7 @@ columns, the one-cell-per-slot constraint and the repointed
 
 from __future__ import annotations
 
+import datetime
 from decimal import Decimal
 from typing import Any
 
@@ -18,8 +19,12 @@ from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
 from kaleta.models.gift import GiftCell, GiftOccasion, GiftPerson
+from kaleta.models.transaction import Transaction
+from kaleta.schemas.account import AccountCreate
+from kaleta.schemas.category import CategoryCreate, CategoryType
 from kaleta.schemas.gift import GiftCellSet, GiftName
-from kaleta.services import GiftService
+from kaleta.schemas.transaction import TransactionCreate, TransactionType
+from kaleta.services import AccountService, CategoryService, GiftService, TransactionService
 from tests.conftest import SUITE_FAMILY
 
 
@@ -97,3 +102,46 @@ async def test_a_new_occasion_is_an_empty_column(session: AsyncSession) -> None:
     assert grid.occasions[-1].name == "Rocznica ślubu"
     assert grid.column_totals[anniversary.id] == Decimal("0")
     assert grid.total == Decimal("450.00")
+
+
+async def test_bought_gifts_and_past_years_survive_a_removal(session: AsyncSession) -> None:
+    """Covers: KAL-GFT-007"""
+    svc = GiftService(session)
+    babcia = (await svc.add_person(GiftName(name="Babcia"))).id
+    birthday = (await svc.add_occasion(GiftName(name="Birthday"))).id
+    christmas = (await svc.add_occasion(GiftName(name="Christmas"))).id
+    bought = await svc.set_cell(2026, babcia, birthday, GiftCellSet(amount=Decimal("100.00")))
+    assert bought is not None
+    for year, amount in ((2025, "80.00"), (2026, "350.00"), (2027, "350.00")):
+        await svc.set_cell(year, babcia, christmas, GiftCellSet(amount=Decimal(amount)))
+    account = await AccountService(session).create(AccountCreate(name="Konto"))
+    category = await CategoryService(session).create(
+        CategoryCreate(name="Prezenty", type=CategoryType.EXPENSE)
+    )
+    expense = await TransactionService(session).create(
+        TransactionCreate(
+            account_id=account.id,
+            category_id=category.id,
+            amount=Decimal("95.00"),
+            type=TransactionType.EXPENSE,
+            date=datetime.date(2026, 6, 1),
+            description="Prezent dla babci",
+        )
+    )
+    cell_id, expense_id = bought.id, expense.id
+    await svc.link_transaction(cell_id, expense_id)
+
+    await svc.archive_person(babcia, from_year=2026)
+    session.expire_all()
+
+    this_year = await svc.grid(2026)
+    assert [(p.name, p.archived) for p in this_year.people] == [("Babcia", True)]
+    assert [(c.id, c.amount, c.bought) for c in this_year.cells] == [
+        (cell_id, Decimal("100.00"), True)
+    ]
+    linked = await session.get(Transaction, expense_id)
+    assert linked is not None and linked.gift_id == cell_id
+    assert (await svc.grid(2027)).people == []
+    last_year = await svc.grid(2025)
+    assert [p.name for p in last_year.people] == ["Babcia"]
+    assert last_year.total == Decimal("80.00")

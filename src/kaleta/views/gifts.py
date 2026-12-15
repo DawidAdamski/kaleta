@@ -31,7 +31,7 @@ from kaleta.schemas.gift import (
 from kaleta.services import GiftService, with_session
 from kaleta.views.error_handling import notify_kaleta_error
 from kaleta.views.layout import page_layout
-from kaleta.views.theme import BODY_MUTED, PAGE_TITLE, SECTION_CARD
+from kaleta.views.theme import BODY_MUTED, MUTED, PAGE_TITLE, SECTION_CARD
 
 GIFTS_URL = "/wizard/gifts"
 
@@ -177,7 +177,7 @@ class GiftGridPage:
                         ui.element("th"),
                         ui.row().classes("items-center justify-end gap-0 no-wrap"),
                     ):
-                        ui.label(occasion.name)
+                        self._lane_name(occasion)
                         self._lane_menu(occasion, index, len(occasions), column=True)
                 with ui.element("th").classes("k-gift-total"):
                     ui.label(t("gifts.total_col"))
@@ -189,7 +189,7 @@ class GiftGridPage:
                             ui.element("th").classes("k-gift-person"),
                             ui.row().classes("items-center gap-0 no-wrap"),
                         ):
-                            ui.label(person.name)
+                            self._lane_name(person)
                             self._lane_menu(person, index, len(self.grid.people), column=False)
                         for occasion in occasions:
                             with ui.element("td").classes("k-gift-cell"):
@@ -389,6 +389,11 @@ class GiftGridPage:
         if await self._run(_add):
             self._reload()
 
+    @staticmethod
+    def _lane_name(lane: GiftLaneResponse) -> None:
+        """A row's or column's name; muted once removed and kept only as history."""
+        ui.label(lane.name).classes(f"{MUTED} italic" if lane.archived else "")
+
     def _lane_menu(self, lane: GiftLaneResponse, index: int, count: int, *, column: bool) -> None:
         back, forward = (
             ("gifts.move_left", "gifts.move_right")
@@ -456,17 +461,33 @@ class GiftGridPage:
                 )
         dialog.open()
 
-    def _open_archive(self, lane: GiftLaneResponse, column: bool) -> None:
+    async def _open_archive(self, lane: GiftLaneResponse, column: bool) -> None:
+        # The year the dialog names is the year the removal starts from.
+        from_year = datetime.date.today().year
+        removed = Decimal("0")
+
+        async def _total(svc: GiftService) -> None:
+            nonlocal removed
+            removed = await svc.removable_total(
+                "occasion" if column else "person", lane.id, from_year
+            )
+
+        if not await self._run(_total):
+            return
         with ui.dialog() as dialog, ui.card().classes("w-[440px] gap-3"):
             ui.label(t("gifts.archive_title", name=lane.name)).classes("text-lg font-bold")
-            ui.label(t("gifts.archive_body", name=lane.name)).classes(BODY_MUTED)
+            ui.label(t("gifts.archive_body", name=lane.name, year=from_year)).classes(BODY_MUTED)
+            if removed:
+                ui.label(t("gifts.archive_removes", amount=_fmt_amount(removed))).classes(
+                    BODY_MUTED
+                ).props('data-testid="gift-archive-removes"')
 
             async def _archive() -> None:
                 async def _do(svc: GiftService) -> None:
                     if column:
-                        await svc.archive_occasion(lane.id)
+                        await svc.archive_occasion(lane.id, from_year)
                     else:
-                        await svc.archive_person(lane.id)
+                        await svc.archive_person(lane.id, from_year)
 
                 if await self._run(_do):
                     dialog.close()

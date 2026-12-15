@@ -2853,6 +2853,30 @@ Feature: Gift Planning
     When I add the occasion "Rocznica ślubu"
     Then a "Rocznica ślubu" column appears, empty, with a total of 0.00
     And the year's gifts total stays 200.00
+
+  KAL-GFT-006 @automated
+  Scenario: Remove a person from the grid
+    Given this year's grid has Mama — Birthday 200.00, Babcia — Birthday 100.00
+      and Babcia — Christmas 350.00
+    And nothing of Babcia's is marked bought
+    When I choose "Remove from the grid" for Babcia
+    Then the dialog says it takes 450.00 off the plan
+    When I confirm
+    Then Babcia's row is gone, also after a reload
+    And the year's gifts total, and the irregular fund's "Gifts" line, drop
+      from 650.00 to 200.00
+
+  KAL-GFT-007 @automated
+  Scenario: Bought gifts and past years survive a removal
+    Given Babcia — Birthday 100.00 is marked bought this year
+    And Babcia — Christmas 350.00 is planned this year and next year
+    And Babcia — Christmas 80.00 was planned last year
+    When I remove Babcia from the grid
+    Then this year's grid still shows Babcia with only the bought 100.00
+    And the expense stays linked to that gift
+    And next year's grid no longer shows Babcia
+    And last year's grid still shows Babcia — Christmas 80.00
+    And removing an occasion follows the same rule
 ```
 
 ---

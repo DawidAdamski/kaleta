@@ -208,6 +208,26 @@ async def test_the_gift_line_adds_to_the_stored_items(fund: _Fund) -> None:
     assert plan.monthly_total == Decimal("155.00")
 
 
+async def test_removing_a_person_lowers_the_gift_line(fund: _Fund) -> None:
+    """Covers: KAL-GFT-006
+
+    Babcia's 100.00 + 350.00 leave the fund with her row: 650.00 → 200.00.
+    """
+    fund_id = await fund.fund(await fund.account("Konto funduszu"))
+    await fund.gift("Mama", "Birthday", "200.00")
+    await fund.gift("Babcia", "Birthday", "100.00")
+    await fund.gift("Babcia", "Christmas", "350.00")
+    before = await fund.items.plan(fund_id)
+    assert [d.yearly_amount for d in before.derived_items] == [Decimal("650.00")]
+
+    babcia = next(p.id for p in await fund.gifts.people() if p.name == "Babcia")
+    await fund.gifts.archive_person(babcia)
+    after = await fund.items.plan(fund_id)
+    assert [(d.yearly_amount, d.monthly_contribution) for d in after.derived_items] == [
+        (Decimal("200.00"), Decimal("20.00"))
+    ]
+
+
 async def test_only_the_primary_irregular_fund_carries_the_gift_line(fund: _Fund) -> None:
     """Covers: KAL-GFT-002
 
