@@ -40,5 +40,33 @@ into two-leg transfers with `target_account_id`.
 - Unit: PUT `target_account_id` on an expense plan → 422; on a transfer plan → stored, and
   posting the occurrence creates two linked legs.
 - Unit: PUT with an unknown field (`{"foo": 1}`) → 422.
-- `uv run pytest tests/unit/services/test_planned_transaction_service.py tests/integration/api/test_planned_api.py -q`
+- `uv run pytest tests/unit/services/test_planned_transaction_service.py tests/integration/test_api_planned.py -q`
 - E2E: edit a planned transaction, pick a payee, save, reopen — payee shown.
+
+## Implementation notes
+- **Test path corrected.** The criterion named `tests/integration/api/test_planned_api.py`,
+  which does not exist; the planned API tests live in `tests/integration/test_api_planned.py`.
+  The command now names that file.
+- **Edit dialog.** `views/transactions/planned_dialog.py` is the read-only dialog behind an
+  upcoming ledger row. The add/edit form is in `views/planned_transactions.py`, so the
+  payee and "To Account" selects went there.
+- **Payee component.** The dialog uses `build_payee_select` / `split_payee_value` from
+  `views/transactions/payee_field.py`, the same combobox as the transaction dialogs. A
+  typed new name goes through `PayeeService.match_or_create_from_name` in the same session
+  as the plan, so a refused plan leaves no stray payee.
+- **Edits keep what they do not change.** The dialog builds every field and sends it to the
+  update, so once the update accepts payee and target, a dialog without those fields would
+  have cleared them on every save (a standing order would lose its target account).
+  `_open_edit` now fills both, and `KAL-PLN-030` covers a transfer keeping its target.
+- **Target rules on update.** `create()` checks only that the target account exists, not
+  that the plan is a transfer or that the target differs from the account, although the
+  Scope says "the same way `create` does". Update enforces both rules
+  (`target_requires_transfer`, `target_is_source`) against the plan as it will be after the
+  change, so turning a transfer with a target into an expense is refused too. The missing
+  rules on create went to `docs/plans/chores.md`.
+- **Save errors.** The dialog's save had no error handling; a `KaletaError` from the
+  service now shows the standard toast (`notify_kaleta_error`) and the dialog stays open.
+- **E2E locators.** The new fields broke e2e locators that matched a select by any text in
+  it ("To Account" contains "Account", the payee hint contains "Type"). Added
+  `labelled_select` in `tests/e2e/ledger.py`, which matches the field label exactly, and
+  used it in the planned-dialog tests.
