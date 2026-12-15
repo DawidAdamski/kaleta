@@ -66,6 +66,11 @@ NAV_GROUP_ROW = (
 )
 #: A ``<button>`` that looks like the text it holds.
 PLAIN_BUTTON = "k-plain-button"
+#: An ``icon_button`` that takes no more room than the bare icon it replaced:
+#: no padding and no minimum size. Its icon is ``--k-icon-px`` (default 1em).
+ICON_PLAIN = "k-icon-plain"
+#: A link wrapped around a card: the card's own ink, and no underline.
+CARD_LINK = "k-card-link"
 #: ``self-stretch``: the drawer is a flex column that does not stretch its
 #: children, so without it every entry shrink-wrapped its label and the
 #: active one was a 122px pill in a 236px drawer. The artboard's is 212 —
@@ -800,6 +805,12 @@ body{background-color:var(--k-ground);color:var(--k-ink)}
   border:0;background:none;padding:0;margin:0;
   font:inherit;color:inherit;text-align:left;cursor:pointer
 }
+.q-btn.k-icon-plain{min-width:0;min-height:0;padding:0;font-size:inherit;line-height:1}
+.q-btn.k-icon-plain .q-icon{font-size:var(--k-icon-px,1em)}
+/* Keyboard focus on a control drawn as text, a card or a row (KAL-UIX-008..010). */
+.k-plain-button:focus-visible,
+.k-card-link:focus-visible,
+[role="button"]:focus-visible{outline:2px solid var(--k-ink);outline-offset:2px}
 
 /* ── Navigation — a quiet index, no per-item boxes ────────────────── */
 /* The group eyebrows are the artboard's own spacing: 20px above the word,
@@ -876,6 +887,8 @@ a.k-tabbar-item--active:not(.q-btn):not(.q-item){
   text-decoration:none
 }
 a.k-palette-row:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
+/* A card that is a link keeps the card's ink: the whole card is the link text. */
+a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 /* Where the keyboard is. Inside the box, as the drawer and the palette clip. */
 .k-nav-item:focus-visible,
 .k-nav-row:focus-visible,
