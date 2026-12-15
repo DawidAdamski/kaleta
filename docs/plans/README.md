@@ -182,7 +182,7 @@ a `KALETA_HARNESS_MAINTAINER=1 claude` session.
 
 | # | Plan | Status | Effort | Depends on |
 |---|---|---|---|---|
-| 1 | [e2e-order-independence](e2e-order-independence.md) | draft | medium | — |
+| 1 | [e2e-order-independence](archive/e2e-order-independence.md) | archived | medium | — |
 | 2 | [verify-parallel-e2e](verify-parallel-e2e.md) | draft | small | 1 |
 
 ### Restyle — sand palette (design handoff, execute in this order)

@@ -3,8 +3,9 @@ plan_id: e2e-order-independence
 title: E2e tests pass in any file order and on four workers
 area: tests / e2e
 effort: medium
-status: in-progress
-roadmap_ref: ../roadmap.md#5-engineering-hygiene
+status: archived
+archived_at: 2026-12-15
+roadmap_ref: ../../roadmap.md#5-engineering-hygiene
 ---
 
 # E2e tests pass in any file order and on four workers
@@ -185,3 +186,39 @@ workers had also passed (348 passed in 230 s, 204 s and 207 s, no reruns).
 The dashboard pair had not landed on the culprit's worker in those runs.
 
 ## Implementation (filled by plan-archiver)
+
+## Implementation
+
+Landed on 2026-12-15 (PR #526).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `cdf6386c` | Dawid Adamski | 2026-12-15 | Merge pull request #526 from DawidAdamski/plan/e2e-order-independence |
+
+**Files changed:**
+- docs/bdd.md
+- docs/harness/runs/e2e-order-independence.jsonl
+- docs/plans/chores.md
+- docs/plans/e2e-order-independence.md
+- src/kaleta/views/dashboard_widgets/recent_transactions.py
+- src/kaleta/views/dashboard_widgets/wizard_actions.py
+- src/kaleta/views/import_view/coverage_section.py
+- src/kaleta/views/theme.py
+- tests/e2e/ledger.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_categories.py
+- tests/e2e/test_csv_import.py
+- tests/e2e/test_dashboard_mobile.py
+- tests/e2e/test_forecast.py
+- tests/e2e/test_navigation.py
+- tests/e2e/test_planned_transactions.py
+- tests/e2e/test_subscriptions.py
+- tests/e2e/test_transactions.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
