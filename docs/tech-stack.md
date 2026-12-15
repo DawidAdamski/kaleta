@@ -104,7 +104,9 @@ from the SQLite era: a native enum would need a migration per new value).
 ## Development Tools
 
 Install dev tools with `uv sync --group dev` (not an optional extra). Run the full
-DoD gate with `./scripts/verify.sh` (add `--e2e` when views change).
+DoD gate with `./scripts/verify.sh` (add `--e2e` when views change). With `--e2e` it
+runs the e2e suite on four workers (`-n 4 --dist loadfile`, one app and database
+each); `KALETA_E2E_WORKERS=0` runs it serially.
 
 | Tool         | Purpose                              |
 |--------------|--------------------------------------|

@@ -3,7 +3,7 @@ plan_id: verify-parallel-e2e
 title: Run the gate's e2e and harness tests on four workers
 area: harness / verify
 effort: small
-status: draft
+status: in-progress
 harness: true
 roadmap_ref: ../roadmap.md#5-engineering-hygiene
 ---
@@ -126,6 +126,42 @@ Gate budget:
   machine, `auto` would start 18 browsers and 18 app servers.
 
 ## Implementation notes
-Filled in as work progresses.
+- **Workers: 4** (the open question's default). `auto` stays unmeasured; on
+  this machine it would start 18 apps and 18 browsers.
+- `verify.sh` takes the Scope's snippet as is, plus `-rfE`, and prints the
+  worker count in the step header. The harness step gains `-n 4`; CI's
+  harness step does the same.
+- **Order summary.** `tests/e2e/conftest.py` has a `_WorkerFileOrder` record
+  fed by `pytest_runtest_logreport` on the xdist controller (a report carries
+  its worker as `report.node.gateway.id` there only). `pytest_terminal_summary`
+  prints, per failed test, the files that ran before it on its worker. A
+  serial run and a green run print nothing; a rerun outcome is not a failure.
+  Checked by `tests/unit/test_e2e_worker_file_order.py` (3 tests) and by hand:
+  a temporary failing file run after a passing one on `-n 1` printed
+  `test_zz_probe_order.py::test_probe_fails (gw0), after:
+  tests/e2e/test_zz_probe_first.py`. Both probe files were deleted.
+- **Docs.** `AGENTS.md` names the database of each kind of e2e app: the shared
+  app `<db>_gw<N>_e2e` (`<db>_e2e` when serial) and a test's own app
+  `<db>[_gw<N>]_e2e_*` (`fresh_database_url` appends to the worker's
+  database). The old line said `<db>_e2e_*` for every e2e app.
+
+### Timings (18 cores, 128 GB; fresh test database before each run)
+
+| Run | Source | Total | E2e step |
+|---|---|---|---|
+| Before: gate `verify.sh --e2e`, planned-update-payee-target, attempts 1–5 | `docs/harness/runs/planned-update-payee-target.jsonl` `checks[].seconds` | 1094.85, 735.18, 744.85, 758.10, 758.36 s | serial |
+| Before: gate `verify.sh --e2e`, e2e-order-independence, attempt 1 | `docs/harness/runs/e2e-order-independence.jsonl` | 604.60 s | serial |
+| After: `./scripts/verify.sh --e2e` | timed by hand | 272 s | 351 passed in 178.52 s, 0 reruns |
+| After: `KALETA_E2E_WORKERS=0 ./scripts/verify.sh --e2e` (serial fallback) | timed by hand | 568 s, VERIFY OK | 351 passed in 476.23 s |
+| Harness tests, `-n 4` | timed by hand | 14.3–14.6 s, 167 passed | — |
+
+The gate's own records for this plan go to
+`docs/harness/runs/verify-parallel-e2e.jsonl` after the gate runs.
+
+**tmpfs peak** during the parallel `verify.sh --e2e`, sampled every 10 s with
+`podman exec kaleta-testpg df -m /var/lib/postgresql`: 959 MB of 1.8 GB
+(about 53 %), starting from 46 MB. Four e2e databases plus the suite's own
+fit, but a second run on the same container starts above the 50 % line of
+the "Before the gate" checklist, which then asks for a fresh database.
 
 ## Implementation (filled by plan-archiver)
