@@ -286,8 +286,13 @@ longer than 200 characters. Logs go to stdout only — the host ships them.
 
 `KALETA_ERROR_TRACKER_DSN` (extra: `tracker`) forwards the same anonymous
 event to a Sentry-protocol endpoint such as a self-hosted GlitchTip. It is
-**off by default**, and a `before_send` scrubber strips everything except
-the exception type, the redacted frames, the route and the event ID.
+**off by default**. Only the errors Kaleta records in `app_events` are
+forwarded: no log lines, no traces, no request data. A `before_send`
+scrubber strips every event down to the exception type, its redacted
+message, the frames (file, line and function, without local variables),
+the route and the event ID. The SDK is also told not to collect the rest
+(`data_collection` with every collector off), so user details, bodies,
+headers, cookies and frame locals are never gathered in the first place.
 
 ### Looking up an event by hand
 

@@ -96,4 +96,40 @@ Out of scope:
 
 ## Implementation notes
 
+- **Lock.** `uv lock --upgrade-package sentry-sdk` moved only sentry-sdk, 2.75.0 → 3.1.0. The
+  `dev` group now has `sentry-sdk>=3.1,<4` as well, with a comment saying why.
+- **Regression test first.** `TestRealSdk::test_a_dsn_starts_the_tracker` failed on the old code
+  with the exact `TypeError: Unknown option 'send_default_pii'`, then passed after the fix. The
+  fixture wraps `sentry_sdk.init` and only adds a capturing transport, so the SDK still
+  validates every option Kaleta passes. Each test closes the client and clears it from the
+  global scope.
+- **`data_collection`.** `TRACKER_DATA_COLLECTION` is the migration guide's block, plus
+  `stack_frame_variables: False` as the plan says. It also sets `frame_context_lines: 0`, which
+  the plan did not name. The source lines around each frame are code, not user data, but the
+  scrubber keeps only file, line and function, so the SDK need not read them. The test
+  `test_the_sdk_collects_nothing_the_scrubber_would_drop` checks that the SDK holds every key.
+- **What a forwarded error sends**, from the test with a user on the scope, an e-mail in the
+  message and a local variable holding a description: exactly one `event` item. Its keys are
+  within `ALLOWED_KEYS` and its tags within `ALLOWED_TAGS`, no frame has `vars`, and neither
+  the e-mail nor the local's value appears anywhere in the serialized envelope. A
+  `logging.error` line sends nothing.
+- **Typing.** With the SDK installed for dev, mypy now checks the calls. The constant is typed
+  as the SDK's `DataCollectionUserOptions`, imported under `TYPE_CHECKING` from the public
+  `sentry_sdk.types`, so a base install without the extra still imports the module. The hook
+  passed to the SDK is `_before_send(event: Event, hint: Hint) -> Event | None`, which casts
+  at the boundary to the dict-based `scrub_event` its unit tests use. No `Any` replaced a real
+  type.
+- **Guarded init.** A raising `sentry_sdk.init` is logged with its traceback, and
+  `init_error_tracker` returns `False`. This is tested by
+  `test_a_failing_init_leaves_the_app_running`.
+- **Open questions, defaults taken.**
+  - No BDD scenario: the tracker is operator configuration, and the unit tests cover its
+    guarantee.
+  - No `LoggingIntegration`: 3.x no longer turns it on, and `docs/privacy.md` now says that
+    only the `app_events` errors are forwarded.
+  - Dependabot #500 is left for Dependabot to close.
+- **Docs.** The "Optional error tracker" section of `docs/privacy.md` now lists what is sent
+  and what is never collected. The `tracker` extra's comment in `pyproject.toml` still holds,
+  so it did not change.
+
 ## Implementation (filled by plan-archiver)
