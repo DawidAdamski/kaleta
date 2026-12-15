@@ -103,7 +103,7 @@ Out of scope:
   fixture wraps `sentry_sdk.init` and only adds a capturing transport, so the SDK still
   validates every option Kaleta passes. Each test closes the client and clears it from the
   global scope.
-- **`data_collection`.** `TRACKER_DATA_COLLECTION` is the migration guide's block, plus
+- **`data_collection`.** `TRACKER_DATA_COLLECTION` started as the migration guide's block (now stricter, see below), plus
   `stack_frame_variables: False` as the plan says. It also sets `frame_context_lines: 0`, which
   the plan did not name. The source lines around each frame are code, not user data, but the
   scrubber keeps only file, line and function, so the SDK need not read them. The test
@@ -128,6 +128,19 @@ Out of scope:
   - No `LoggingIntegration`: 3.x no longer turns it on, and `docs/privacy.md` now says that
     only the `app_events` errors are forwarded.
   - Dependabot #500 is left for Dependabot to close.
+- **Critic finding: two claims were not true, so the code changed to make them true.**
+  - "Only `app_events` errors are forwarded" did not hold. With default and auto-enabling
+    integrations on, excepthook, threading and Starlette capture events by themselves.
+    `init` now passes `default_integrations=False` and `auto_enabling_integrations=False`, and
+    keeps only `AtexitIntegration` (it flushes the queue on shutdown) and `DedupeIntegration`.
+    `test_no_integration_captures_on_its_own` asserts that the live client has exactly those
+    two. 2.x had the same auto-capture, which the scrubber had trimmed; this goes beyond the
+    plan's Scope, and is what the plan's promise needs.
+  - "Headers and cookies are never collected" did not hold either. The migration guide's
+    `denylist` mode keeps every header, cookie and query parameter that does not match its
+    IP/user terms. `http_headers.request`, `cookies` and `url_query_params` now use
+    `mode: "off"`, and the test checks it. 3.1 has no `response` key under `http_headers`; the
+    SDK drops it and mypy refuses it, so only `request` is set.
 - **Docs.** The "Optional error tracker" section of `docs/privacy.md` now lists what is sent
   and what is never collected. The `tracker` extra's comment in `pyproject.toml` still holds,
   so it did not change.

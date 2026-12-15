@@ -30,7 +30,9 @@ ALLOWED_TAGS = frozenset({"route", "kaleta_event_id"})
 #: collect more than ``send_default_pii=False`` did (user, bodies, headers,
 #: cookies, file paths); :func:`scrub_event` would drop all of it, but the SDK
 #: should not gather it in the first place. Frame locals can hold decrypted
-#: ledger values. The block follows the SDK's 2.x → 3.x migration guide.
+#: ledger values. Stricter than the SDK's 2.x → 3.x migration guide, whose
+#: ``denylist`` modes still collect every header, cookie and query parameter
+#: that does not look like an IP or a user; ``off`` collects none.
 TRACKER_DATA_COLLECTION: DataCollectionUserOptions = {
     "user_info": False,
     "stack_frame_variables": False,
@@ -41,14 +43,9 @@ TRACKER_DATA_COLLECTION: DataCollectionUserOptions = {
     "mcp": {"inputs": False, "outputs": False},
     "database_query_data": False,
     "queues": False,
-    "http_headers": {
-        "request": {"mode": "denylist", "terms": ["forwarded", "-ip", "remote-", "via", "-user"]}
-    },
-    "cookies": {"mode": "denylist", "terms": ["forwarded", "-ip", "remote-", "via", "-user"]},
-    "url_query_params": {
-        "mode": "denylist",
-        "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
-    },
+    "http_headers": {"request": {"mode": "off"}},
+    "cookies": {"mode": "off"},
+    "url_query_params": {"mode": "off"},
 }
 
 
@@ -114,6 +111,8 @@ def init_error_tracker() -> bool:
         return False
     try:
         import sentry_sdk  # type: ignore[import-not-found,unused-ignore]
+        from sentry_sdk.integrations.atexit import AtexitIntegration
+        from sentry_sdk.integrations.dedupe import DedupeIntegration
     except ImportError:
         logger.warning(
             "KALETA_ERROR_TRACKER_DSN is set but sentry-sdk is missing "
@@ -127,6 +126,13 @@ def init_error_tracker() -> bool:
             data_collection=TRACKER_DATA_COLLECTION,
             max_request_body_size="never",
             before_send=_before_send,
+            # Only what Kaleta forwards itself (``forward_exception``, the
+            # ``app_events`` errors): no integration captures on its own, so no
+            # excepthook, threading or Starlette events. Atexit flushes the
+            # queue on shutdown; dedupe drops a second send of one exception.
+            default_integrations=False,
+            auto_enabling_integrations=False,
+            integrations=[AtexitIntegration(), DedupeIntegration()],
         )
     except Exception:
         # The tracker is optional: an SDK that refuses its options (as 3.0 did

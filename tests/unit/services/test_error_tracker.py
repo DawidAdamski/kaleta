@@ -144,6 +144,15 @@ class TestRealSdk:
         assert error_tracker.TRACKER_DATA_COLLECTION["stack_frame_variables"] is False
         assert error_tracker.TRACKER_DATA_COLLECTION["user_info"] is False
         assert options["max_request_body_size"] == "never"
+        for collector in ("cookies", "url_query_params"):
+            assert error_tracker.TRACKER_DATA_COLLECTION[collector] == {"mode": "off"}
+
+    def test_no_integration_captures_on_its_own(self, captured: _Captured) -> None:
+        """Only forwarded errors leave: no excepthook, threading or Starlette events."""
+        import sentry_sdk
+
+        error_tracker.init_error_tracker()
+        assert set(sentry_sdk.get_client().integrations) == {"atexit", "dedupe"}
 
     def test_a_forwarded_error_carries_only_the_anonymous_fields(self, captured: _Captured) -> None:
         import sentry_sdk
