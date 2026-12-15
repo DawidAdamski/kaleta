@@ -3,8 +3,9 @@ plan_id: planned-update-payee-target
 title: Planned transactions — edit payee and target account after creation
 area: api, planned, ui
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#payment-calendar
+status: archived
+archived_at: 2026-12-15
+roadmap_ref: ../../roadmap.md#payment-calendar
 ---
 
 # Planned transactions — edit payee and target account after creation
@@ -75,3 +76,35 @@ into two-leg transfers with `target_account_id`.
   import, untouched here); my own run before it passed 348/348, and the test passes 3/3 on
   its own. Its rerun cannot pass because its seed is not idempotent (409); filed in
   `chores.md`.
+
+## Implementation
+
+Landed on 2026-12-15 (PR #523).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `a89da6b9` | Dawid Adamski | 2026-12-15 | Merge pull request #523 from DawidAdamski/plan/planned-update-payee-target |
+
+**Files changed:**
+- docs/bdd.md
+- docs/harness/runs/planned-update-payee-target.jsonl
+- docs/plans/chores.md
+- docs/plans/planned-update-payee-target.md
+- src/kaleta/schemas/planned_transaction.py
+- src/kaleta/services/planned_transaction_service.py
+- src/kaleta/views/planned_transactions.py
+- tests/e2e/ledger.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_planned_category_by_type.py
+- tests/e2e/test_planned_payee_target.py
+- tests/e2e/test_planned_transactions.py
+- tests/integration/test_api_planned.py
+- tests/unit/services/test_planned_transaction_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
