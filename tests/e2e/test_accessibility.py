@@ -25,11 +25,13 @@ from playwright.sync_api import Locator, Page, expect
 from tests.e2e.seed_helpers import (
     delete_account,
     delete_category,
+    delete_personal_loan,
     delete_planned_transaction,
     delete_transaction,
     seed_account,
     seed_budget,
     seed_category,
+    seed_personal_loan,
     seed_planned_transaction,
     seed_transaction,
     update_account,
@@ -161,3 +163,64 @@ def test_login_page_has_no_new_accessibility_problem(page_no_auth: Page, base_ur
     _wait_until_finished(page_no_auth, page_no_auth.get_by_role("button", name="Log in"))
 
     _check(page_no_auth, "/login", DESKTOP)
+
+
+def _contrast_problems(page: Page, selector: str) -> list[str]:
+    """axe's colour-contrast findings inside *selector*, as HTML snippets."""
+    results = Axe().run(
+        page,
+        context=selector,
+        options={
+            "runOnly": {"type": "rule", "values": ["color-contrast"]},
+            "resultTypes": ["violations"],
+            "preload": False,
+        },
+    )
+    violations = results.response["violations"]
+    return [node["html"][:200] for violation in violations for node in violation["nodes"]]
+
+
+def test_the_stale_account_badge_has_enough_contrast(page: Page, base_url: str) -> None:
+    """Covers: KAL-UIX-002
+
+    The "Needs attention" badge shows only for an account with no recent
+    transactions, so the page check above saw it only when an earlier file
+    had left one behind. This account has none, so the badge is always there.
+    """
+    account_id = seed_account("Konto Bez Ruchu Axe E2E")
+    try:
+        page.set_viewport_size({"width": DESKTOP, "height": 900})
+        page.goto(f"{base_url}/import")
+        _wait_until_finished(page, page.locator('[data-step-panel="1"]'))
+        row = page.locator(".nicegui-row").filter(
+            has=page.get_by_text("Konto Bez Ruchu Axe E2E", exact=True)
+        )
+        expect(row.get_by_text("Needs attention", exact=True).first).to_be_visible(timeout=10000)
+        assert _contrast_problems(page, ".q-badge") == []
+    finally:
+        delete_account(account_id)
+
+
+def test_the_more_count_on_the_actions_banner_has_enough_contrast(
+    page: Page, base_url: str
+) -> None:
+    """Covers: KAL-UIX-002
+
+    The desktop banner lists twelve actions and says "+N more" for the rest,
+    so the count shows only when something has piled up. Thirteen overdue
+    loans make it show.
+    """
+    overdue = datetime.date.today() - datetime.timedelta(days=1)
+    loan_ids = [
+        seed_personal_loan(f"Pozyczka Axe {n:02d} E2E", 100.0 + n, due_at=overdue)
+        for n in range(13)
+    ]
+    try:
+        page.set_viewport_size({"width": DESKTOP, "height": 900})
+        page.goto(f"{base_url}/")
+        more = page.locator(".wizard-actions-list").get_by_text("more", exact=False).last
+        expect(more).to_be_visible(timeout=20000)
+        assert _contrast_problems(page, ".wizard-actions-list") == []
+    finally:
+        for loan_id in loan_ids:
+            delete_personal_loan(loan_id)
