@@ -146,6 +146,7 @@ class TestRealSdk:
         assert options["max_request_body_size"] == "never"
         for collector in ("cookies", "url_query_params"):
             assert error_tracker.TRACKER_DATA_COLLECTION[collector] == {"mode": "off"}
+        assert error_tracker.TRACKER_DATA_COLLECTION["http_headers"] == {"request": {"mode": "off"}}
 
     def test_no_integration_captures_on_its_own(self, captured: _Captured) -> None:
         """Only forwarded errors leave: no excepthook, threading or Starlette events."""
