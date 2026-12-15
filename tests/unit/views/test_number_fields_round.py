@@ -18,7 +18,7 @@ import re
 from pathlib import Path
 
 import pytest
-from nicegui import ui
+from nicegui import Client, core, ui
 
 VIEWS = Path(__file__).resolve().parents[3] / "src" / "kaleta" / "views"
 
@@ -94,9 +94,17 @@ def test_every_formatted_number_field_has_the_matching_precision() -> None:
 
 def test_precision_rounds_the_stored_value() -> None:
     """The library behaviour the rule above relies on (NiceGUI ≥ 4.2)."""
-    with_format = ui.number(value=12.346, format="%.2f")
-    with_format.sanitize()
-    assert with_format.value == 12.346
-    with_precision = ui.number(value=12.346, format="%.2f", precision=2)
-    with_precision.sanitize()
-    assert with_precision.value == 12.35
+    # A client of its own. Without one NiceGUI starts its script mode for the
+    # whole process, and every later test in it runs with that on.
+    client = Client(ui.page("/"))
+    try:
+        with client:
+            with_format = ui.number(value=12.346, format="%.2f")
+            with_precision = ui.number(value=12.346, format="%.2f", precision=2)
+        with_format.sanitize()
+        with_precision.sanitize()
+        assert with_format.value == 12.346
+        assert with_precision.value == 12.35
+    finally:
+        client.delete()
+    assert not core.script_mode
