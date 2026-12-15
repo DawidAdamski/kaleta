@@ -1,0 +1,99 @@
+---
+plan_id: sentry-sdk-3-upgrade
+title: Upgrade sentry-sdk 2 → 3 for the optional error tracker
+area: platform (dependencies, observability)
+effort: small
+status: in-progress
+roadmap_ref: ../roadmap.md#5-engineering-hygiene
+---
+
+# Upgrade sentry-sdk 2 → 3 for the optional error tracker
+
+## Intent
+
+Dependabot's #500 bumps `sentry-sdk` from 2.75.0 to 3.1.0. Merged as is, it would take down
+every instance that sets `KALETA_ERROR_TRACKER_DSN`. 3.0 removed the `send_default_pii`
+option, and `init_error_tracker()` passes it. With 3.1, `sentry_sdk.init` raises
+`TypeError: Unknown option 'send_default_pii'`. That call is not guarded, and it runs at
+startup (`main._register_error_tracker`). CI cannot see this, because it never installs the
+`tracker` extra. No test runs the real SDK.
+
+3.0 replaces `send_default_pii` with `data_collection`, and its defaults collect *more*:
+user identity, HTTP bodies, headers, cookies and file paths. Kaleta's privacy promise
+(`docs/privacy.md`, "Optional error tracker") holds because `scrub_event`, the
+`before_send` hook, keeps an allow-list of eight keys. This plan keeps that promise. It also
+stops the SDK from collecting what the scrubber would only throw away.
+
+What the SDK sends was checked on 2026-12-15. A capturing transport, our `before_send` and a
+`logging.error` call plus one `capture_exception` gave:
+- 2.75 sends two events: the exception, and a near-empty event made from the log line.
+- 3.1 sends only the exception. Its logging integration is no longer enabled by default, and
+  without `traces_sample_rate` there are no spans.
+
+Both runs kept only allow-listed keys.
+
+## Scope
+
+1. **Dependency.** Set `tracker = ["sentry-sdk>=3.1,<4"]` and run
+   `uv lock --upgrade-package sentry-sdk`. Also add `sentry-sdk>=3.1,<4` to the `dev` group, so
+   the test suite always has the real SDK and CI exercises it.
+2. **`init_error_tracker`.**
+   - Drop `send_default_pii`.
+   - Pass `data_collection=TRACKER_DATA_COLLECTION`, a module constant that turns every
+     collector off. That is the migration guide's "match `send_default_pii=False`" block, plus
+     `stack_frame_variables: False`: frame locals can hold decrypted ledger values, and the
+     scrubber drops them anyway.
+   - Keep `max_request_body_size="never"`, which 3.x still accepts.
+   - Wrap `sentry_sdk.init` so a failure there logs and returns `False`, the way a missing SDK
+     already does. A future SDK change must not stop the app from starting; the tracker is
+     optional.
+3. **Tests** (`tests/unit/services/test_error_tracker.py`): drive the real SDK through a
+   capturing transport.
+   - With a DSN, `init_error_tracker()` returns `True` and does not raise. This is the
+     regression test for #500.
+   - When `sentry_sdk.init` raises, `init_error_tracker()` returns `False` and logs.
+   - `forward_exception` with a user, a request-like context and an e-mail in the message
+     sends exactly one envelope item. It is of type `event`, its keys are a subset of
+     `ALLOWED_KEYS`, its tags a subset of `ALLOWED_TAGS`, and its frames carry no `vars`. The
+     e-mail does not appear anywhere in the serialized envelope.
+   - A `logging.error` line sends nothing.
+   - Each test closes the SDK client, so no test leaves a live client behind.
+4. **Docs.** `docs/privacy.md` "Optional error tracker" says what is sent: only errors that
+   Kaleta forwards itself, with no logs, spans or request data. The scrubber stays the last
+   line of defence, and the SDK is told not to collect the rest. Also update the comment of the
+   `tracker` extra in `pyproject.toml` if it needs it.
+
+Out of scope:
+- Turning on tracing, logs or any other Sentry feature.
+- Running a GlitchTip or Sentry server in CI. The capturing transport stands in for it.
+- Silencing the setup hint that 3.x prints to stderr at `init` (`SENTRY_AGENT_HINTS=0`).
+  That belongs to the operator's environment.
+
+## Acceptance criteria
+
+- `uv run python -c "import importlib.metadata as m, sys; sys.exit(not m.version('sentry-sdk').startswith('3.'))"`
+- `uv run pytest tests/unit/services/test_error_tracker.py -q`
+- `grep -q "data_collection" src/kaleta/services/error_tracker.py`
+- `./scripts/verify.sh`
+
+## Touchpoints
+
+- `pyproject.toml` (`tracker` extra, `dev` group), `uv.lock`
+- `src/kaleta/services/error_tracker.py`
+- `tests/unit/services/test_error_tracker.py`
+- `docs/privacy.md`
+
+## Open questions
+
+- **BDD scenario?** Default: none. The tracker is operator configuration and not visible to a
+  user. Its privacy guarantee is tested at the unit level, as the existing scrubber tests are.
+- **Should the log-line events of 2.x come back (`LoggingIntegration`)?** Default: no.
+  `docs/privacy.md` promises "the same anonymous event" as `app_events`, and that is what
+  `forward_exception` sends. The 2.x log events were a side effect, and the scrubber had
+  already emptied them.
+- **Dependabot #500.** Default: leave it alone. Dependabot closes it once `main` has
+  sentry-sdk 3.1 or newer.
+
+## Implementation notes
+
+## Implementation (filled by plan-archiver)
