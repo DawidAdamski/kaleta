@@ -3,8 +3,9 @@ plan_id: sentry-sdk-3-upgrade
 title: Upgrade sentry-sdk 2 → 3 for the optional error tracker
 area: platform (dependencies, observability)
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#5-engineering-hygiene
+status: archived
+archived_at: 2026-12-15
+roadmap_ref: ../../roadmap.md#5-engineering-hygiene
 ---
 
 # Upgrade sentry-sdk 2 → 3 for the optional error tracker
@@ -146,3 +147,27 @@ Out of scope:
   so it did not change.
 
 ## Implementation (filled by plan-archiver)
+
+## Implementation
+
+Landed on 2026-12-15 (PR #518).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `9dc1cc7d` | Dawid Adamski | 2026-12-15 | Merge pull request #518 from DawidAdamski/plan/sentry-sdk-3-upgrade |
+
+**Files changed:**
+- docs/harness/runs/sentry-sdk-3-upgrade.jsonl
+- docs/plans/README.md
+- docs/plans/sentry-sdk-3-upgrade.md
+- docs/privacy.md
+- pyproject.toml
+- src/kaleta/services/error_tracker.py
+- tests/unit/services/test_error_tracker.py
+- uv.lock
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
