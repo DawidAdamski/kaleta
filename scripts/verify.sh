@@ -51,7 +51,8 @@ uv run python scripts/check_doc_links.py
 echo "==> SPDX headers (AGPL-3.0-or-later)"
 uv run python scripts/check_spdx_headers.py
 echo "==> harness tests (goal-mode hooks, critic, judge — no database, no model)"
-uv run pytest scripts/harness/tests -q -p no:cacheprovider
+# Every harness test works in tmp_path, so the files can run on four workers.
+uv run pytest scripts/harness/tests -q -p no:cacheprovider -n 4
 
 # E2e: explicit via --e2e, or FORCED when views/ changed (Working Agreement rule 8).
 RUN_E2E="${1:-}"
@@ -61,8 +62,17 @@ if [[ "$RUN_E2E" != "--e2e" ]] && ! git diff --quiet HEAD -- src/kaleta/views/ 2
 fi
 
 if [[ "$RUN_E2E" == "--e2e" ]]; then
-  echo "==> e2e (ephemeral instance)"
-  uv run pytest tests/e2e/ -q
+  # Four workers, each with its own app and database (<db>_gw<N>_e2e).
+  # loadfile keeps a file's tests on one worker: some run in order or share a
+  # module-scoped app. KALETA_E2E_WORKERS=0 runs serially (<db>_e2e), for
+  # debugging and small machines; any other value goes to -n as is.
+  e2e_workers="${KALETA_E2E_WORKERS:-4}"
+  e2e_par=()
+  if [[ "$e2e_workers" != 0 ]]; then
+    e2e_par=(-n "$e2e_workers" --dist loadfile)
+  fi
+  echo "==> e2e (ephemeral instances, workers: ${e2e_workers})"
+  uv run pytest tests/e2e/ -q -rfE "${e2e_par[@]+"${e2e_par[@]}"}"
 fi
 
 echo ""
