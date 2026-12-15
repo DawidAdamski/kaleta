@@ -48,11 +48,22 @@ in `tests/e2e/test_accessibility.py`; the test fails until you do.
 - [ ] Quasar's loading bar is a `progressbar` without a name. It shows only while
       a request runs, so the test waits for it to go and has no `KNOWN` entry.
 
-- [ ] `scripts/test_db.sh` leaves `max_wal_size` at 1 GB while the data directory
+- [x] `scripts/test_db.sh` leaves `max_wal_size` at 1 GB while the data directory
       is a 1.8 GB tmpfs here. After two days of runs the server stopped in the
       middle of `verify.sh` with "No space left on device", which looks like 77
       failing tests. Start it with `-c max_wal_size=256MB`. Until then:
       `./scripts/test_db.sh down`, then `up`.
+      (Fixed in `fix/test-db-wal-cap`: `-c max_wal_size=256MB -c min_wal_size=32MB`.
+      On 2026-12-15 it filled within a single `verify.sh` under load; after the
+      fix one full run left the tmpfs at 46 %, WAL 256 MB.)
+
+- [ ] `scripts/test_db.sh up` can report ready too early on a fresh container.
+      The image's entrypoint first runs a temporary server for initdb, and
+      `pg_isready` answers from that one; a `psql` right after `up` then failed
+      with "No such file or directory" on the socket while the real server
+      started. Wait for the final server, e.g. by checking over TCP
+      (`pg_isready -h 127.0.0.1`), which the init server does not listen on.
+      Found 2026-12-15 in `fix/test-db-wal-cap`.
 
 - [ ] The gate writes its record after the session's last turn, minutes after the
       report that tells the owner to commit it, so a commit made in between
