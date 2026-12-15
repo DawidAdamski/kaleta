@@ -173,6 +173,18 @@ with `plan_runner.sh`.
 Nothing here merges automatically: mode A is a label until the owner sets
 `allow_auto_merge = true` on the strength of a calibration report.
 
+### Gate speed — same checks, half the wait (execute in this order)
+
+From the 2026-12-15 critical-mirror and egm review of the DoD gate's run time:
+`verify.sh --e2e` takes about 20 of the Stop hook's 30 minutes, two thirds of
+it serial e2e. Plan 1 is an ordinary plan; plan 2 is `harness: true` and needs
+a `KALETA_HARNESS_MAINTAINER=1 claude` session.
+
+| # | Plan | Status | Effort | Depends on |
+|---|---|---|---|---|
+| 1 | [e2e-order-independence](e2e-order-independence.md) | draft | medium | — |
+| 2 | [verify-parallel-e2e](verify-parallel-e2e.md) | draft | small | 1 |
+
 ### Restyle — sand palette (design handoff, execute in this order)
 
 Spec: [`docs/design/restyle/README.md`](../design/restyle/README.md) and the
