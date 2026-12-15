@@ -348,3 +348,7 @@ Cursor hybrid setup: `docs/goal-mode.md`. While a plan is armed
 (`scripts/plan_goal.sh status`), do not ask the user questions — take
 plan defaults and record them in Implementation notes; if truly blocked,
 `scripts/plan_goal.sh block "<reason>"`.
+
+Before ending a turn while a plan is armed, and again after its PR merges,
+go through the two DO-CONFIRM lists in `docs/goal-mode.md` ("Checklists")
+and write each item out with its result.
