@@ -3,8 +3,9 @@ plan_id: gifts-remove-person-clears-amounts
 title: Removing a person from the gift grid actually removes them
 area: gifts, funds
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#cross-cutting-principles
+status: archived
+archived_at: 2026-12-15
+roadmap_ref: ../../roadmap.md#cross-cutting-principles
 ---
 
 # Removing a person from the gift grid actually removes them
@@ -92,3 +93,33 @@ The same applies to occasions (`archive_occasion`).
 - The gate's first attempt failed on the test database, not on the code: its tmpfs was full
   ("No space left on device") after two full `verify.sh --e2e` runs on one container. A fresh
   container fixed it; `chores.md` already lists the cause (`max_wal_size` in `test_db.sh`).
+
+## Implementation
+
+Landed on 2026-12-15 (PR #510).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `aa754053` | Dawid Adamski | 2026-12-15 | Merge pull request #510 from DawidAdamski/plan/gifts-remove-person-clears-amounts |
+
+**Files changed:**
+- docs/bdd.md
+- docs/harness/runs/gifts-remove-person-clears-amounts.jsonl
+- docs/plans/README.md
+- docs/plans/gifts-remove-person-clears-amounts.md
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/services/gift_service.py
+- src/kaleta/views/gifts.py
+- tests/e2e/test_gifts.py
+- tests/integration/test_gift_grid.py
+- tests/integration/test_irregular_fund.py
+- tests/unit/services/test_gift_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
