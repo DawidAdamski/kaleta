@@ -481,12 +481,12 @@ Feature: Category Management
 
   KAL-CAT-011 @automated
   Scenario: Categories page renders the subscription category tree
-    Given the database includes the Subscriptions root with subcategories
+    Given I have opened the Subscriptions page, which files its purpose children
     When I open the Categories page
     Then I see "Subscriptions" in the expense categories list
-    And I see "Monthly" as a subcategory under "Subscriptions"
-    And I see "Yearly" as a subcategory under "Subscriptions"
+    And I see "Streaming" as a subcategory under "Subscriptions"
     And I see "Other" as a subcategory under "Subscriptions"
+    And the retired "Monthly" subcategory is gone
 
   KAL-CAT-012 @automated
   Scenario: Same root category name allowed once per type
