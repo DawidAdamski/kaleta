@@ -70,3 +70,8 @@ into two-leg transfers with `target_account_id`.
   it ("To Account" contains "Account", the payee hint contains "Type"). Added
   `labelled_select` in `tests/e2e/ledger.py`, which matches the field label exactly, and
   used it in the planned-dialog tests.
+- **Gate attempt 1.** The gate's `verify.sh --e2e` failed on
+  `test_csv_import.py::test_wise_qif_currency_from_name_blocks_the_wrong_account` (CSV
+  import, untouched here); my own run before it passed 348/348, and the test passes 3/3 on
+  its own. Its rerun cannot pass because its seed is not idempotent (409); filed in
+  `chores.md`.
