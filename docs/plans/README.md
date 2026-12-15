@@ -400,7 +400,7 @@ and [ADR-032](../adr/032-retire-the-controller-layer-views-call-services-directl
 
 | Plan | Status | Roadmap ref |
 |---|---|---|
-| [nicegui-4-2-upgrade](nicegui-4-2-upgrade.md) | draft | Platform — NiceGUI 4.1 → 4.2 (breaking: `format` no longer rounds; orjson advisory) |
+| [nicegui-4-2-upgrade](archive/nicegui-4-2-upgrade.md) | archived | Platform — NiceGUI 4.1 → 4.2 (breaking: `format` no longer rounds; orjson advisory) |
 | [nicegui-4-upgrade](archive/nicegui-4-upgrade.md) | archived | Platform — NiceGUI 3.18 → 4.0 (breaking: httpx, empty inputs, DOM ids) |
 | [gifts-grid](archive/gifts-grid.md) | archived | Gift planning — people × occasions grid per year |
 | [subscriptions-categories](archive/subscriptions-categories.md) | archived | Subscriptions — group by purpose |

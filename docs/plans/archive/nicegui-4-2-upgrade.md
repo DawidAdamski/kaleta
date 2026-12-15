@@ -3,9 +3,10 @@ plan_id: nicegui-4-2-upgrade
 title: Upgrade NiceGUI 4.1 → 4.2 (number fields round with precision, orjson goes)
 area: platform (dependencies, views)
 effort: medium
-status: in-progress
+status: archived
+archived_at: 2026-12-15
 depends_on: chore/deps-2026-12-15 (the lockfile bump that holds nicegui at 4.1.0)
-roadmap_ref: ../roadmap.md#5-engineering-hygiene
+roadmap_ref: ../../roadmap.md#5-engineering-hygiene
 ---
 
 # Upgrade NiceGUI 4.1 → 4.2 (number fields round with precision, orjson goes)
@@ -191,3 +192,46 @@ Out of scope:
   cover it and stay `@automated`.
 
 ## Implementation (filled by plan-archiver)
+
+## Implementation
+
+Landed on 2026-12-15 (PR #515).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `e6907544` | Dawid Adamski | 2026-12-15 | Merge pull request #515 from DawidAdamski/plan/nicegui-4-2-upgrade |
+
+**Files changed:**
+- docs/bdd.md
+- docs/harness/runs/nicegui-4-2-upgrade.jsonl
+- docs/plans/chores.md
+- docs/plans/nicegui-4-2-upgrade.md
+- pyproject.toml
+- src/kaleta/views/accounts.py
+- src/kaleta/views/annual_review.py
+- src/kaleta/views/budget_builder.py
+- src/kaleta/views/budget_plan/dialogs.py
+- src/kaleta/views/budgets/dialogs.py
+- src/kaleta/views/credit.py
+- src/kaleta/views/credit_calculator.py
+- src/kaleta/views/forecast.py
+- src/kaleta/views/gifts.py
+- src/kaleta/views/irregular_fund.py
+- src/kaleta/views/personal_loans/dialogs.py
+- src/kaleta/views/safety_funds.py
+- src/kaleta/views/settings/data_tab.py
+- src/kaleta/views/settings/features_tab.py
+- src/kaleta/views/subscriptions/dialogs.py
+- src/kaleta/views/transactions/add_dialog.py
+- src/kaleta/views/transactions/payee_field.py
+- src/kaleta/views/wizard_salary.py
+- src/kaleta/views/wizard_unplanned_radar.py
+- tests/e2e/test_transactions.py
+- tests/unit/views/test_number_fields_round.py
+- uv.lock
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
