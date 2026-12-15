@@ -153,9 +153,9 @@ def test_add_edit_split_transaction(page: Page, base_url: str) -> None:
     expect(split_rows).to_have_count(2, timeout=5000)
 
     split_rows.nth(0).click()
-    page.locator(".q-menu").get_by_text(split_cat_a, exact=True).click()
+    pick_open_menu_option(page, split_cat_a)
     split_rows.nth(1).click()
-    page.locator(".q-menu").get_by_text(split_cat_b, exact=True).click()
+    pick_open_menu_option(page, split_cat_b)
 
     split_amount_fields = dialog.locator(".split-cat-select").locator(
         "xpath=ancestor::div[contains(@class,'row')][1]//input[@type='number']"
@@ -236,9 +236,9 @@ def test_split_row_indicator_and_plain_row(page: Page, base_url: str) -> None:
     split_rows = dialog.locator(".split-cat-select")
     expect(split_rows).to_have_count(2, timeout=5000)
     split_rows.nth(0).click()
-    page.locator(".q-menu").get_by_text(split_cat_a, exact=True).click()
+    pick_open_menu_option(page, split_cat_a)
     split_rows.nth(1).click()
-    page.locator(".q-menu").get_by_text(split_cat_b, exact=True).click()
+    pick_open_menu_option(page, split_cat_b)
     split_amount_fields = dialog.locator(".split-cat-select").locator(
         "xpath=ancestor::div[contains(@class,'row')][1]//input[@type='number']"
     )
@@ -301,9 +301,9 @@ def test_split_row_action_prearms_editor(page: Page, base_url: str) -> None:
 
     split_rows = edit_dialog.locator(".split-cat-select")
     split_rows.nth(0).click()
-    page.locator(".q-menu").get_by_text(split_cat_a, exact=True).click()
+    pick_open_menu_option(page, split_cat_a)
     split_rows.nth(1).click()
-    page.locator(".q-menu").get_by_text(split_cat_b, exact=True).click()
+    pick_open_menu_option(page, split_cat_b)
 
     split_amount_fields = edit_dialog.locator(".split-cat-select").locator(
         "xpath=ancestor::div[contains(@class,'row')][1]//input[@type='number']"
