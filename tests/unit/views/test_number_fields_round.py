@@ -47,15 +47,16 @@ def _is_ui_number(call: ast.Call) -> bool:
 
 
 def _formatted_fields() -> list[tuple[str, ast.Call]]:
-    fields = []
+    fields: list[tuple[str, ast.Call]] = []
     for path in sorted(VIEWS.rglob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if (
-                isinstance(node, ast.Call)
-                and _is_ui_number(node)
-                and any(k.arg == "format" for k in node.keywords)
-            ):
-                fields.append((f"{path.relative_to(VIEWS)}:{node.lineno}", node))
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        fields.extend(
+            (f"{path.relative_to(VIEWS)}:{node.lineno}", node)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and _is_ui_number(node)
+            and any(k.arg == "format" for k in node.keywords)
+        )
     return fields
 
 
