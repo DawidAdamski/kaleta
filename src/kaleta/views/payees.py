@@ -526,14 +526,16 @@ def _body_slot() -> str:
         '<div class="column q-gutter-xs q-py-xs q-pl-xl">'
         '<div v-for="ident in props.row.identities" :key="ident.id"'
         ' class="row items-center no-wrap q-gutter-sm" data-identity>'
-        '<span class="text-sm cursor-pointer" data-identity-pattern>{{ ident.pattern }}'
+        # A button, so Tab reaches the pattern and Enter opens its editor.
+        '<button type="button" class="k-plain-button text-sm cursor-pointer"'
+        " data-identity-pattern>{{ ident.pattern }}"
         '<q-popup-edit :model-value="ident.pattern" v-slot="scope"'
         " @save=\"(val) => $parent.$emit('edit_identity',"
         ' {payee_id: props.row.id, id: ident.id, pattern: val})">'
         '<q-input v-model="scope.value" dense autofocus maxlength="200"'
         ' @keyup.enter="scope.set" />'
         "</q-popup-edit>"
-        "</span>"
+        "</button>"
         '<q-btn flat round dense size="sm" icon="close" color="negative" data-identity-delete'
         f' aria-label="{remove_label}"'
         " @click=\"$parent.$emit('delete_identity', {payee_id: props.row.id, id: ident.id})\" />"
