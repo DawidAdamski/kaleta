@@ -104,19 +104,41 @@ because it was missed at least once (2026-12-14/15).
 - [ ] Every acceptance command of the plan exits 0, run exactly as written.
       An e2e subset run alone can fail where the full suite passes
       (order-dependent tests). Result: …
-- [ ] Each folder that holds a new or changed test passes in one worker:
-      `uv run pytest <folder> -n 1 -q`. CI's xdist order put a test that
-      left NiceGUI's script mode on before one that checks it is off.
-      Result: …
+- [ ] Each of `tests/unit` and `tests/integration` that holds a new or
+      changed test passes in one worker: `uv run pytest <folder> -n 1 -q`.
+      CI's xdist order put a test that left NiceGUI's script mode on before
+      one that checks it is off. For `tests/e2e`, run only the changed files
+      with `-n 1`, not the whole folder: `verify.sh --e2e` already runs the
+      whole folder on four workers. Result: …
 - [ ] `scripts/review_gate.sh` ran on the current diff, and no question has
       a majority of samples reporting a violation. Result: …
 - [ ] The test database has room for the gate: usage under 50 % in
       `podman exec kaleta-testpg df -h /var/lib/postgresql`. Otherwise
       `./scripts/test_db.sh down && ./scripts/test_db.sh up`. Its tmpfs is
-      1.8 GB and the WAL alone can reach 1 GB under load. Result: …
+      1.8 GB; `test_db.sh` caps the WAL at 256 MB, but four e2e databases
+      and the leftovers of earlier runs still add up. Result: …
 - [ ] No `verify.sh` or `pytest` you started is still running
       (`pgrep -fl "verify.sh|pytest"` is empty). The gate's own run replaces
       the e2e database under it. Result: …
+
+### E2e on four workers
+
+`./scripts/verify.sh --e2e` runs `tests/e2e` with `-n 4 --dist loadfile`.
+Each worker starts its own app in its own database, `<db>_gw<N>_e2e`, and
+`loadfile` keeps a file's tests on one worker (some run in order or share a
+module-scoped app). The harness tests run with `-n 4` too.
+
+- `KALETA_E2E_WORKERS=0 ./scripts/verify.sh --e2e` runs e2e serially, in
+  `<db>_e2e`: for debugging, and for a machine too small for four browsers
+  and four apps. Any other value goes to `-n` as is.
+- When a test fails, the run ends with a section "e2e: files that ran
+  earlier on the failing test's worker". Those files shared the failing
+  test's app, database and login, so they are the suspects of an order bug.
+- A new order failure that blocks the gate is a bug, not a flake. Diagnose
+  it as plan `e2e-order-independence` did (run the suspect file first, then
+  the victim, with `-n 1`) and fix the test or the product, or add a line to
+  `docs/plans/chores.md` when it is outside the plan. Never widen
+  `only_rerun` in `tests/e2e/conftest.py` to get past it.
 
 ### After the merge — DO-CONFIRM | pause: before starting the next piece of work
 

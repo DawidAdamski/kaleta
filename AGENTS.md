@@ -150,9 +150,11 @@ uv run kaleta                # Run the app (web mode)
 ./scripts/test_db.sh up      # The tests' PostgreSQL (podman/docker, :55432, tmpfs) — the only test DB
 uv run pytest tests/unit tests/integration -n auto -m "not slow"  # Fast tier, parallel (pre-push)
 uv run pytest tests/unit tests/integration -m slow                # Slow tier, serial (verify.sh, main/nightly CI)
+uv run pytest tests/e2e -n 4 --dist loadfile                      # E2e as verify.sh --e2e runs it (KALETA_E2E_WORKERS=0: serial)
 uv run python scripts/test_cost_report.py  # Where the suite spends its time
 # Another server: KALETA_DB_URL=postgresql+asyncpg://… (role needs CREATEDB: each
-# xdist worker uses <db>_gw<N>, each e2e app <db>_e2e_*); one pytest session per server.
+# xdist worker uses <db>_gw<N>; the shared e2e app <db>_gw<N>_e2e, or <db>_e2e when
+# serial; a test's own app <db>[_gw<N>]_e2e_*); one pytest session per server.
 uv run ruff check .          # Lint
 uv run ruff format .         # Format
 uv run mypy src/             # Type check
