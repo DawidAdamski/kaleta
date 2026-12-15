@@ -263,6 +263,7 @@ def _body_slot(
     group_net_label: str,
     planned_label: str,
     planned_tooltip: str,
+    open_planned_label: str = "",
     contribution_label: str = "",
     added_by: bool = False,
 ) -> str:
@@ -362,6 +363,15 @@ def _body_slot(
         f"{planned_label}"
         f"<q-tooltip>{planned_tooltip}</q-tooltip>"
         "</q-chip>"
+        # The row opens its plan on a click, but a row is not a tab stop: this
+        # button is the keyboard's way in (KAL-UIX-010). `.stop`, or the row's
+        # own click would open the plan a second time.
+        '<q-btn v-if="props.row.is_planned" flat round dense icon="open_in_new" size="sm"'
+        ' class="k-row-action"'
+        f' aria-label="{open_planned_label}"'
+        " @click.stop=\"$parent.$emit('open_planned', props.row.id)\">"
+        f"<q-tooltip>{open_planned_label}</q-tooltip>"
+        "</q-btn>"
         '<q-btn v-if="!props.row.is_planned" flat round dense icon="edit" size="sm"'
         # No `color`: Quasar turns `color=null` into a literal `text-null`
         # class. The tone is `.k-row-action`'s.
@@ -414,6 +424,7 @@ def render_transaction_table(
             group_net_label=t("transactions.group_net"),
             planned_label=t("transactions.planned_chip"),
             planned_tooltip=t("transactions.planned_row_tooltip"),
+            open_planned_label=t("transactions.open_planned"),
             contribution_label=t("transactions.investment_contribution"),
             added_by=added_by,
         ),
