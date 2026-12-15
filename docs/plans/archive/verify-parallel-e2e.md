@@ -3,9 +3,10 @@ plan_id: verify-parallel-e2e
 title: Run the gate's e2e and harness tests on four workers
 area: harness / verify
 effort: small
-status: in-progress
+status: archived
+archived_at: 2026-12-15
 harness: true
-roadmap_ref: ../roadmap.md#5-engineering-hygiene
+roadmap_ref: ../../roadmap.md#5-engineering-hygiene
 ---
 
 # Run the gate's e2e and harness tests on four workers
@@ -165,3 +166,31 @@ fit, but a second run on the same container starts above the 50 % line of
 the "Before the gate" checklist, which then asks for a fresh database.
 
 ## Implementation (filled by plan-archiver)
+
+## Implementation
+
+Landed on 2026-12-15 (PR #528).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `08410783` | Dawid Adamski | 2026-12-16 | Merge pull request #528 from DawidAdamski/plan/verify-parallel-e2e |
+
+**Files changed:**
+- .github/workflows/ci.yml
+- AGENTS.md
+- docs/goal-mode.md
+- docs/harness/runs/verify-parallel-e2e.jsonl
+- docs/plans/README.md
+- docs/plans/verify-parallel-e2e.md
+- docs/tech-stack.md
+- scripts/verify.sh
+- tests/e2e/conftest.py
+- tests/unit/test_e2e_worker_file_order.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
