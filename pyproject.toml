@@ -51,7 +51,7 @@ docs = [
 # Optional Sentry-protocol forwarding of anonymous error events
 # (KALETA_ERROR_TRACKER_DSN, e.g. a self-hosted GlitchTip). Off by default.
 tracker = [
-    "sentry-sdk>=2.20",
+    "sentry-sdk>=3.1,<4",
 ]
 # The hosted layout (ADR-35): Redis for shared session state and httpx for
 # Supabase Auth. httpx is also a base dependency now; naming it here keeps the
@@ -268,4 +268,6 @@ dev = [
     "pip-audit>=2.10.1",
     "schemathesis>=4.0",
     "axe-playwright-python>=0.1.10",
+    # The error-tracker tests drive the real SDK (the tracker extra is optional).
+    "sentry-sdk>=3.1,<4",
 ]

@@ -10,10 +10,13 @@ request body or the user leaves the instance.
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 from kaleta.config import settings
 from kaleta.observability import app_version, current_event_id, current_route, redact
+
+if TYPE_CHECKING:
+    from sentry_sdk.types import DataCollectionUserOptions, Event, Hint
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +25,28 @@ ALLOWED_KEYS = frozenset(
     {"event_id", "exception", "level", "logger", "platform", "release", "tags", "timestamp"}
 )
 ALLOWED_TAGS = frozenset({"route", "kaleta_event_id"})
+
+#: sentry-sdk 3 ``data_collection`` with every collector off. The defaults
+#: collect more than ``send_default_pii=False`` did (user, bodies, headers,
+#: cookies, file paths); :func:`scrub_event` would drop all of it, but the SDK
+#: should not gather it in the first place. Frame locals can hold decrypted
+#: ledger values. Stricter than the SDK's 2.x → 3.x migration guide, whose
+#: ``denylist`` modes still collect every header, cookie and query parameter
+#: that does not look like an IP or a user; ``off`` collects none.
+TRACKER_DATA_COLLECTION: DataCollectionUserOptions = {
+    "user_info": False,
+    "stack_frame_variables": False,
+    "frame_context_lines": 0,
+    "http_bodies": [],
+    "graphql": {"document": False, "variables": False},
+    "gen_ai": {"inputs": False, "outputs": False},
+    "mcp": {"inputs": False, "outputs": False},
+    "database_query_data": False,
+    "queues": False,
+    "http_headers": {"request": {"mode": "off"}},
+    "cookies": {"mode": "off"},
+    "url_query_params": {"mode": "off"},
+}
 
 
 def tracker_dsn() -> str | None:
@@ -74,6 +99,11 @@ def scrub_event(event: dict[str, Any], _hint: dict[str, Any] | None = None) -> d
     return scrubbed
 
 
+def _before_send(event: Event, hint: Hint) -> Event | None:
+    """The SDK's typed hook around :func:`scrub_event`, which works on plain dicts."""
+    return cast("Event", scrub_event(cast("dict[str, Any]", event), hint))
+
+
 def init_error_tracker() -> bool:
     """Initialise the tracker when a DSN is configured; ``False`` otherwise."""
     dsn = tracker_dsn()
@@ -81,19 +111,34 @@ def init_error_tracker() -> bool:
         return False
     try:
         import sentry_sdk  # type: ignore[import-not-found,unused-ignore]
+        from sentry_sdk.integrations.atexit import AtexitIntegration
+        from sentry_sdk.integrations.dedupe import DedupeIntegration
     except ImportError:
         logger.warning(
             "KALETA_ERROR_TRACKER_DSN is set but sentry-sdk is missing "
             "— install the 'tracker' extra"
         )
         return False
-    sentry_sdk.init(
-        dsn=dsn,
-        release=app_version(),
-        send_default_pii=False,
-        max_request_body_size="never",
-        before_send=scrub_event,
-    )
+    try:
+        sentry_sdk.init(
+            dsn=dsn,
+            release=app_version(),
+            data_collection=TRACKER_DATA_COLLECTION,
+            max_request_body_size="never",
+            before_send=_before_send,
+            # Only what Kaleta forwards itself (``forward_exception``, the
+            # ``app_events`` errors): no integration captures on its own, so no
+            # excepthook, threading or Starlette events. Atexit flushes the
+            # queue on shutdown; dedupe drops a second send of one exception.
+            default_integrations=False,
+            auto_enabling_integrations=False,
+            integrations=[AtexitIntegration(), DedupeIntegration()],
+        )
+    except Exception:
+        # The tracker is optional: an SDK that refuses its options (as 3.0 did
+        # with ``send_default_pii``) must not stop the app from starting.
+        logger.exception("Error tracker could not start; continuing without it")
+        return False
     logger.info("Error tracker enabled (release=%s)", app_version())
     return True
 
