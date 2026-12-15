@@ -3,7 +3,7 @@ plan_id: pointer-only-controls
 title: Everything that answers a click also answers the keyboard
 area: ux
 effort: medium
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#ux
 ---
 
