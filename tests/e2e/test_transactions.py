@@ -806,9 +806,21 @@ def test_a_rows_actions_are_in_reach_without_scrolling_sideways(page: Page, base
     page.set_viewport_size({"width": 1360, "height": 900})
     _filter_by_search(page, base_url, token)
     toggle = page.locator("[data-drawer-mini-toggle]")
-    if page.locator(".q-drawer--mini").count() == 0:
+    narrowed = page.locator(".q-drawer--mini").count() == 0
+    if narrowed:
         toggle.first.click()
         expect(page.locator(".q-drawer--mini")).to_have_count(1, timeout=5000)
+    try:
+        _assert_row_actions_in_reach(page)
+    finally:
+        # The width is a stored preference the whole suite shares: put it back.
+        if narrowed:
+            toggle.first.click()
+            expect(page.locator(".q-drawer--mini")).to_have_count(0, timeout=10000)
+
+
+def _assert_row_actions_in_reach(page: Page) -> None:
+    """The first row's two actions are on screen at 1360px with the 64px rail."""
     # The class lands when the state flips; the width animates over it. Read
     # the table's box before that finishes and the drawer is still most of
     # the 236px it is shrinking from, which puts the table's right edge past
