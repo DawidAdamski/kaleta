@@ -50,9 +50,12 @@ def _formatted_fields() -> list[tuple[str, ast.Call]]:
     fields = []
     for path in sorted(VIEWS.rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Call) and _is_ui_number(node):
-                if any(k.arg == "format" for k in node.keywords):
-                    fields.append((f"{path.relative_to(VIEWS)}:{node.lineno}", node))
+            if (
+                isinstance(node, ast.Call)
+                and _is_ui_number(node)
+                and any(k.arg == "format" for k in node.keywords)
+            ):
+                fields.append((f"{path.relative_to(VIEWS)}:{node.lineno}", node))
     return fields
 
 
