@@ -331,3 +331,27 @@ def test_the_phone_redraws_the_widgets_that_do_not_fit(page: Page, base_url: str
 
     widths = page.evaluate("() => [document.scrollingElement.scrollWidth, window.innerWidth]")
     assert widths[0] <= widths[1], f"page scrolls sideways: {widths[0]} > {widths[1]}"
+
+
+def test_a_long_category_name_does_not_widen_the_phone_page(page: Page, base_url: str) -> None:
+    """Covers: KAL-DSH-007
+
+    A Latest row's meta line ("15.12 · <category>") is truncated, but its
+    column sized it to its content, so a long category name pushed a 390px
+    page into a sideways scroll. The ledger's e2e seeds such a name, which is
+    how this showed up only when that file ran first on the same app.
+    """
+    account_id = seed_account("Konto Telefon Dlugie E2E")
+    long_cat = get_or_seed_category(
+        "Mieszkanie, media, czynsz i inne oplaty stale miesieczne Telefon E2E"
+    )
+    seed_transaction(account_id, long_cat, 61.20, description="Czynsz Telefon E2E")
+
+    _open_phone_dashboard(page, base_url)
+    meta = page.locator(".k-tx-meta").filter(has_text="Telefon E2E").first
+    expect(meta).to_be_visible(timeout=10000)
+    box = meta.bounding_box()
+    assert box is not None
+    assert box["x"] + box["width"] <= PHONE["width"], (box, PHONE["width"])
+    widths = page.evaluate("() => [document.scrollingElement.scrollWidth, window.innerWidth]")
+    assert widths[0] <= widths[1], f"page scrolls sideways: {widths[0]} > {widths[1]}"

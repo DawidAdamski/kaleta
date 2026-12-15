@@ -5978,6 +5978,8 @@ Feature: Dashboard Customization
     And the Watch band carries no widget cards at all
     And there is no widget grid and no Edit layout button
     And the page does not scroll sideways
+    And a category name too long for a Latest row is cut short with an
+      ellipsis instead of widening the page
     And a 1360 pixel window still gets the widget grid and no tab bar
 
   KAL-DSH-008 @automated
