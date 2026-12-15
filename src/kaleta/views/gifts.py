@@ -226,6 +226,7 @@ class GiftGridPage:
                     value=float(cell.amount) if cell is not None else None,
                     min=0,
                     format="%.2f",
+                    precision=2,
                     on_change=lambda e, p=person.id, o=occasion.id: self._save_amount(
                         p, o, e.value
                     ),

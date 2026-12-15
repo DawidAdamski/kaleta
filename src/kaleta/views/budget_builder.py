@@ -107,6 +107,7 @@ def register() -> None:
                             value=float(line.amount),
                             min=0,
                             format="%.2f",
+                            precision=2,
                         )
                         .classes("flex-1")
                         .props("dense outlined")
@@ -169,6 +170,7 @@ def register() -> None:
                             value=float(line.amount),
                             min=0,
                             format="%.2f",
+                            precision=2,
                         )
                         .classes("flex-1")
                         .props("dense outlined")
@@ -247,6 +249,7 @@ def register() -> None:
                             value=float(line.amount),
                             min=0,
                             format="%.2f",
+                            precision=2,
                         )
                         .classes("flex-1")
                         .props("dense outlined")

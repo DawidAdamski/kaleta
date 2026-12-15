@@ -47,9 +47,9 @@ async def build_edit_dialog(
                 ui.label(t("budgets.add_category_budget")).classes("text-sm font-medium mt-2")
                 new_cat_sel = ui.select(available, label=t("common.category")).classes("w-full")
                 new_cat_sel.value = next(iter(available))
-                new_amount = ui.number(t("budgets.amount_pln"), min=1, format="%.2f").classes(
-                    "w-full"
-                )
+                new_amount = ui.number(
+                    t("budgets.amount_pln"), min=1, format="%.2f", precision=2
+                ).classes("w-full")
 
                 async def save_new() -> None:
                     if not new_cat_sel.value or not new_amount.value:
@@ -83,7 +83,12 @@ async def build_edit_dialog(
                     with ui.row().classes("w-full items-center gap-2"):
                         ui.label(summary.category_name).classes("flex-1 text-sm")
                         amount_field = (
-                            ui.number(value=float(summary.budget_amount), format="%.2f", min=0)
+                            ui.number(
+                                value=float(summary.budget_amount),
+                                format="%.2f",
+                                precision=2,
+                                min=0,
+                            )
                             .classes("w-32")
                             .props("dense")
                         )

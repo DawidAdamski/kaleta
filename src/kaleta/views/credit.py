@@ -88,7 +88,9 @@ async def _render_cards_tab(cards: list[CardView]) -> None:
         name_in = ui.input(label=t("credit.field_name")).props("dense outlined").classes("w-full")
         with ui.row().classes("w-full gap-2"):
             limit_in = (
-                ui.number(label=t("credit.field_credit_limit"), value=0, min=0, format="%.2f")
+                ui.number(
+                    label=t("credit.field_credit_limit"), value=0, min=0, format="%.2f", precision=2
+                )
                 .props("dense outlined")
                 .classes("flex-1")
             )
@@ -98,6 +100,7 @@ async def _render_cards_tab(cards: list[CardView]) -> None:
                     value=0,
                     min=0,
                     format="%.2f",
+                    precision=2,
                 )
                 .props("dense outlined")
                 .classes("flex-1")
@@ -110,6 +113,7 @@ async def _render_cards_tab(cards: list[CardView]) -> None:
                     min=1,
                     max=28,
                     format="%d",
+                    precision=0,
                 )
                 .props("dense outlined")
                 .classes("flex-1")
@@ -121,6 +125,7 @@ async def _render_cards_tab(cards: list[CardView]) -> None:
                     min=1,
                     max=28,
                     format="%d",
+                    precision=0,
                 )
                 .props("dense outlined")
                 .classes("flex-1")
@@ -133,6 +138,7 @@ async def _render_cards_tab(cards: list[CardView]) -> None:
                     min=0,
                     max=100,
                     format="%.2f",
+                    precision=2,
                 )
                 .props("dense outlined")
                 .classes("flex-1")
@@ -143,6 +149,7 @@ async def _render_cards_tab(cards: list[CardView]) -> None:
                     value=30,
                     min=0,
                     format="%.2f",
+                    precision=2,
                 )
                 .props("dense outlined")
                 .classes("flex-1")
@@ -269,12 +276,16 @@ async def _render_loans_tab(loans: list[LoanView]) -> None:
         l_name_in = ui.input(label=t("credit.field_name")).props("dense outlined").classes("w-full")
         with ui.row().classes("w-full gap-2"):
             l_principal_in = (
-                ui.number(label=t("credit.field_principal"), value=0, min=0, format="%.2f")
+                ui.number(
+                    label=t("credit.field_principal"), value=0, min=0, format="%.2f", precision=2
+                )
                 .props("dense outlined")
                 .classes("flex-1")
             )
             l_apr_in = (
-                ui.number(label=t("credit.field_apr"), value=0, min=0, max=100, format="%.2f")
+                ui.number(
+                    label=t("credit.field_apr"), value=0, min=0, max=100, format="%.2f", precision=2
+                )
                 .props("dense outlined")
                 .classes("flex-1")
             )
@@ -286,6 +297,7 @@ async def _render_loans_tab(loans: list[LoanView]) -> None:
                     min=1,
                     max=600,
                     format="%d",
+                    precision=0,
                 )
                 .props("dense outlined")
                 .classes("flex-1")

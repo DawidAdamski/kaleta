@@ -188,7 +188,7 @@ def register() -> None:
                 with multiplier_row:
                     ui.label(t("safety_funds.multiplier")).classes("text-sm text-slate-500")
                     multiplier_in = (
-                        ui.number(value=3, min=1, max=24, format="%d")
+                        ui.number(value=3, min=1, max=24, format="%d", precision=0)
                         .props("dense outlined")
                         .classes("flex-1")
                     )
@@ -205,6 +205,7 @@ def register() -> None:
                         value=0,
                         min=0,
                         format="%.2f",
+                        precision=2,
                     )
                     .props("dense outlined")
                     .classes("w-full")
@@ -447,7 +448,12 @@ def register() -> None:
             with ui.dialog() as contribute_dialog, ui.card().classes("w-[420px] gap-3"):
                 contribute_title = ui.label("").classes("text-lg font-bold")
                 contribute_amount = (
-                    ui.number(label=t("safety_funds.contribute_amount"), min=0.01, format="%.2f")
+                    ui.number(
+                        label=t("safety_funds.contribute_amount"),
+                        min=0.01,
+                        format="%.2f",
+                        precision=2,
+                    )
                     .props("dense outlined")
                     .classes("w-full")
                 )

@@ -200,6 +200,7 @@ def render_features_tab() -> None:
                 max=100,
                 step=0.01,
                 format="%.2f",
+                precision=2,
                 on_change=lambda e: set_user_key(
                     "transfer_amount_tolerance", f"{float(e.value or 0):.2f}"
                 ),

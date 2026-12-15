@@ -206,6 +206,7 @@ def register() -> None:
                                 min=0,
                                 step=100,
                                 format="%.2f",
+                                precision=2,
                             )
                             .props("dense outlined")
                             .classes("w-48")

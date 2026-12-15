@@ -148,6 +148,7 @@ async def render_data_tab(
                 t("settings.rate_value"),
                 min=0.000001,
                 format="%.6f",
+                precision=6,
                 step=0.01,
             ).classes("w-full")
             dlg_date = (

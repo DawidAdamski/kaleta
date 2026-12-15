@@ -78,6 +78,7 @@ def build_personal_loan_dialogs(
                     value=0,
                     min=0,
                     format="%.2f",
+                    precision=2,
                 )
                 .props("dense outlined")
                 .classes("flex-1")
@@ -144,6 +145,7 @@ def build_personal_loan_dialogs(
                     value=0,
                     min=0,
                     format="%.2f",
+                    precision=2,
                 )
                 .props("dense outlined")
                 .classes("flex-1")

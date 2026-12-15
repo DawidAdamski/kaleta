@@ -121,10 +121,17 @@ def build_add_dialog(
             )
             with ui.row().classes("w-full gap-2 items-end"):
                 fx_rate_input = ui.number(
-                    t("transactions.exchange_rate"), min=0.000001, format="%.6f", step=0.01
+                    t("transactions.exchange_rate"),
+                    min=0.000001,
+                    format="%.6f",
+                    precision=6,
+                    step=0.01,
                 ).classes("flex-1")
                 dest_amount_input = ui.number(
-                    t("transactions.dest_amount", currency="?"), min=0.01, format="%.2f"
+                    t("transactions.dest_amount", currency="?"),
+                    min=0.01,
+                    format="%.2f",
+                    precision=2,
                 ).classes("flex-1")
             fx_info = ui.label("").classes("text-xs text-slate-500")
 

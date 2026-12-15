@@ -3,7 +3,7 @@ plan_id: nicegui-4-2-upgrade
 title: Upgrade NiceGUI 4.1 → 4.2 (number fields round with precision, orjson goes)
 area: platform (dependencies, views)
 effort: medium
-status: draft
+status: in-progress
 depends_on: chore/deps-2026-12-15 (the lockfile bump that holds nicegui at 4.1.0)
 roadmap_ref: ../roadmap.md#5-engineering-hygiene
 ---
@@ -140,5 +140,54 @@ Out of scope:
   Agreement §4).
 
 ## Implementation notes
+
+- **Bump.** `pyproject.toml` now asks for `nicegui>=4.2.0,<5`. `uv lock --upgrade-package
+  nicegui` moved only three packages: nicegui 4.1.0 → 4.2.0, orjson 3.13.0 removed and
+  meteorjson 3.13.0 added. Nothing else in the lock changed.
+- **Precision.** All 41 formatted fields from the survey got a `precision` in one mechanical
+  pass. The script inserted `precision=N` after each `format=` keyword, and ruff then
+  re-wrapped seven lines. The survey on `main` matched the plan's table exactly: 31 × `%.2f`,
+  3 × `%.0f`, 5 × `%d` and 2 × `%.6f` in the 18 listed files.
+- **Guard.** `tests/unit/views/test_number_fields_round.py` scans the views with `ast`. It
+  failed on all 41 fields before the fix and passes after it. It also asserts:
+  - that the scan finds at least 40 fields, so a scan that matches nothing cannot pass;
+  - that an unknown format is refused, so a new format must be added to the mapping;
+  - NiceGUI's behaviour itself: with `format` alone the stored value stays 12.346, with
+    `precision=2` it becomes 12.35. If a later NiceGUI changes that rule, this test says so.
+- **`%d` fields (open question, default taken).** `precision=0` rounds 3.7 to 4, where 4.1
+  truncated it to 3. The five fields are the card statement day, the payment due day, the loan
+  term, the safety-fund multiplier and the subscription cadence, all whole numbers that a user
+  types. No existing test asserted truncation.
+- **Order with the dependency PR (open question, default taken).** `chore/deps-2026-12-15`
+  merged first (#512), so this branch's lock diff is NiceGUI alone.
+- **Slider clamping.** No change is needed. The threshold slider gets its value from
+  `get_payee_automerge_threshold()`, which already clamps to
+  `[AUTO_MERGE_THRESHOLD_MIN, AUTO_MERGE_THRESHOLD_MAX]` and rounds to 2 places, so 4.2's
+  clamp never alters it. `_save_threshold` saves what the slider sends, and that value is
+  within the bounds.
+- **`add-unique` payee field.** Typing an existing payee's exact name now selects that payee,
+  so the value arrives as its `int` id rather than as a `str`. `split_payee_value` already
+  handles an `int` as an existing payee. The effect is that an exact name no longer goes
+  through the service's name matching, which resolved it to the same payee anyway. Only the
+  docstring changed. The e2e payee tests (`test_transactions.py`, `test_payee_identities.py`)
+  are part of the acceptance criteria.
+- **No other 4.2 change touches Kaleta.** Kaleta uses none of `ui.range`, `ui.knob`,
+  `ui.rating`, `ui.splitter`, `ui.pagination`, `from_pandas` or `on_multi_upload`. mypy passes
+  with the new observable annotations. The NaN, infinity and typed-text fixes need no action.
+- **A pre-existing e2e failure, fixed here.** The acceptance command
+  `pytest tests/e2e/test_transactions.py tests/e2e/test_payee_identities.py` failed three split
+  tests: `test_add_edit_split_transaction`, `test_split_row_indicator_and_plain_row` and
+  `test_split_row_action_prearms_editor`. They failed the same way on `main` with NiceGUI 4.1.
+  Each one picked the second split line's category with a bare `.q-menu`, while the first
+  line's menu was still in the DOM, so two elements matched. They passed inside the full suite
+  only by timing. The six picks now use `pick_open_menu_option`, which takes the last menu and
+  scrolls; this is the fix `chores.md` already proposed, and the entry is ticked. It is a
+  test-only change in its own commit, made because this plan's own acceptance criterion runs
+  those files. Nothing was skipped, and no assertion was loosened.
+- **The test database fills up.** The gate's first attempt also failed `verify.sh` with
+  "No space left on device": my full run and the gate's runs shared one tmpfs container.
+  `chores.md` already has the cause (`max_wal_size`). Each run here starts on a fresh container.
+- **BDD.** `KAL-UIX-006` gained the rounding step. The existing `test_enter_rounds_*` cases
+  cover it and stay `@automated`.
 
 ## Implementation (filled by plan-archiver)
