@@ -75,3 +75,21 @@ class TestFeatureName:
 3. Implement the scenario(s) as pytest-playwright tests
 4. Run the tests and report results — pass count, failures with error messages
 5. Fix failures if the issue is in the test code (not the app)
+
+## Return report
+
+End every run with this report as your final message. Whatever the sections
+above ask you to report (tables, findings, per-file results, Q-lines) goes
+under FINDINGS, in full. Write `none` in an empty field; never drop a field.
+
+```
+BOTTOM LINE: <the answer to the task, 1–3 sentences> | STATUS: done | partial | blocked
+DECISION NEEDED: <when blocked: the exact decision you need; otherwise none>
+FINDINGS (facts, each with its source: file:line, command, output): ...
+ASSESSMENT (your own inference, kept apart from the facts): ...
+DECISIONS I MADE / ASSUMPTIONS: ...
+NOT DONE / OPEN QUESTIONS / IF X THEN Y: ...
+HOW VERIFIED: <each command you ran and its result line; "not run" where you did not>
+ARTIFACTS: <files changed or created, commits; none for a read-only run>
+NEXT ACTIONS (owner): ...
+```

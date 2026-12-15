@@ -94,6 +94,35 @@ The authoritative layer order is the `layers` contract in
   `kaleta.logging_config.configure_logging()` (honours `KALETA_DEBUG`). No
   `print()` in `src/`.
 
+### Commits
+- Conventional Commits: `type(scope): description`, up to about 72
+  characters, imperative, no full stop. release-please builds
+  `CHANGELOG.md` and the next version from these headers, so do not edit
+  `CHANGELOG.md` by hand, and mark a breaking change with `!` or a
+  `BREAKING CHANGE:` footer.
+- One logical change per commit. The body says what changed and why; the
+  diff shows how.
+- When a decision is not obvious, add rationale trailers before
+  `Co-Authored-By:`, so the next session knows why:
+  - `Constraint:` what forced the solution
+  - `Rejected:` an alternative and why it lost
+  - `Tested:` what was run, with its result
+  - `Not-tested:` what was not run. Never claim a test you did not run.
+  - `Directive:` guidance for the next change in this place
+
+  ```
+  chore(deps): hold nicegui at 4.1.0
+
+  With 4.2.0, ui.number's format no longer rounds the stored value, so
+  Enter saves 12.346 and the amount schema refuses it.
+
+  Constraint: 41 number fields rely on format rounding
+  Rejected: bumping now and fixing the fields here, which is view work
+    that needs its own plan
+  Tested: tests/e2e/test_dialog_enter.py, 18 passed on 4.1.0, 3 failed on 4.2.0
+  Directive: lift the hold through plan nicegui-4-2-upgrade
+  ```
+
 ### Language
 - Code, identifiers, commit messages, plans and docs: English.
 - Conversation with the user: the user's language.
@@ -284,6 +313,14 @@ Every task, no exceptions:
 ## Available Subagents
 
 Use the `Agent` tool to delegate to these specialists. Trigger them proactively when the task matches their description — don't wait for the user to ask.
+
+Every subagent ends with the same **return report** (the last section of each
+file in `.claude/agents/`): a bottom line with `STATUS: done | partial |
+blocked`, then facts with their sources, kept apart from its own assessment,
+the decisions it made, what it did not do, and how it verified. When a report
+comes back, restate its bottom line in one sentence and compare it with the
+task you gave. Check the facts you relay (a re-run, a file read), and treat
+`partial` and `blocked` as open work, never as done.
 
 | Agent | When to use |
 |---|---|
