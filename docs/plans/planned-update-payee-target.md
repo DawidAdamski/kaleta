@@ -3,7 +3,7 @@ plan_id: planned-update-payee-target
 title: Planned transactions — edit payee and target account after creation
 area: api, planned, ui
 effort: small
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#payment-calendar
 ---
 

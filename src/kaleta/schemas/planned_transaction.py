@@ -39,11 +39,18 @@ class PlannedTransactionCreate(BaseModel):
 
 
 class PlannedTransactionUpdate(BaseModel):
+    # An unknown field is an error, not a silent no-op: a client that sends a
+    # field this schema lacks learns it at once instead of seeing a 200.
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, max_length=100)
     amount: Decimal | None = Field(default=None, gt=0, decimal_places=2)
     type: TransactionType | None = None
     account_id: int | None = None
+    # Only for a transfer, and never the same account. ``null`` clears it.
+    target_account_id: int | None = None
     category_id: int | None = None
+    payee_id: int | None = None
     description: str | None = None
     frequency: RecurrenceFrequency | None = None
     interval: int | None = Field(default=None, ge=1)
