@@ -466,7 +466,7 @@ and [ADR-032](../adr/032-retire-the-controller-layer-views-call-services-directl
 | [wizard-personal-loans](archive/wizard-personal-loans.md) | archived | Wizard → Personal loans |
 | [subscriptions-category-driven](archive/subscriptions-category-driven.md) | archived | Wizard → Subscriptions |
 | [payment-calendar-accuracy](archive/payment-calendar-accuracy.md) | archived | Payment Calendar — real charge days, planned auto-match, skip |
-| [irregular-fund-panel](irregular-fund-panel.md) | draft | Wizard → Irregular fund panel |
+| [irregular-fund-panel](archive/irregular-fund-panel.md) | archived | Wizard → Irregular fund panel |
 
 ### Large
 
