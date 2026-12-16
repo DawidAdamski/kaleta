@@ -17,13 +17,17 @@ from kaleta.models.planned_transaction import RecurrenceFrequency
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.account import AccountCreate
 from kaleta.schemas.category import CategoryCreate
+from kaleta.schemas.irregular_item import IrregularItemCreate
 from kaleta.schemas.planned_transaction import PlannedTransactionCreate
+from kaleta.schemas.reserve_fund import ReserveFundCreate, ReserveFundKind
 from kaleta.schemas.subscription import SubscriptionCreate
 from kaleta.schemas.unplanned_radar import RadarSummary
 from kaleta.services import (
     AccountService,
     CategoryService,
+    IrregularItemService,
     PlannedTransactionService,
+    ReserveFundService,
     SubscriptionService,
     UnplannedRadarService,
 )
@@ -261,6 +265,26 @@ class TestDetect:
                 cadence_days=365,
                 payee_id=payee_id,
             )
+        )
+
+        assert await UnplannedRadarService(session).detect(today=TODAY) == []
+
+    async def test_a_fund_item_named_like_the_payee_covers_it(self, session: AsyncSession):
+        """An irregular-fund item named like the payee is already saved for.
+
+        Covers: KAL-IRR-008
+        """
+        account_id, _, _ = await _seed_yearly_car_service(session)
+        fund = await ReserveFundService(session).create(
+            ReserveFundCreate(
+                name="Wydatki nieregularne",
+                kind=ReserveFundKind.IRREGULAR,
+                target_amount=Decimal("3000.00"),
+                backing_account_id=account_id,
+            )
+        )
+        await IrregularItemService(session).create(
+            fund.id, IrregularItemCreate(name="Serwis auto", yearly_amount=Decimal("1300.00"))
         )
 
         assert await UnplannedRadarService(session).detect(today=TODAY) == []

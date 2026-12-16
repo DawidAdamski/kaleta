@@ -826,6 +826,39 @@ def seed_reserve_fund(
     return _run_async_worker(_create)
 
 
+def seed_irregular_item(
+    fund_id: int,
+    name: str,
+    yearly_amount: str,
+    *,
+    category_id: int | None = None,
+    due_month: int | None = None,
+) -> int:
+    """Add an item to an irregular fund via the REST API; return its ID."""
+    resp = _client.post(
+        f"{API_BASE}/reserve-funds/{fund_id}/items",
+        json={
+            "name": name,
+            "yearly_amount": yearly_amount,
+            "category_id": category_id,
+            "due_month": due_month,
+        },
+    )
+    resp.raise_for_status()
+    return int(resp.json()["id"])
+
+
+def delete_irregular_items_named(fund_id: int, name: str) -> None:
+    """Delete an irregular fund's items called ``name`` (test cleanup)."""
+    resp = _client.get(f"{API_BASE}/reserve-funds/{fund_id}/items")
+    resp.raise_for_status()
+    for item in resp.json():
+        if item["name"] == name:
+            _client.delete(
+                f"{API_BASE}/reserve-funds/{fund_id}/items/{item['id']}"
+            ).raise_for_status()
+
+
 def primary_irregular_fund_id() -> int | None:
     """The irregular fund the gift total attaches to: the oldest live one.
 

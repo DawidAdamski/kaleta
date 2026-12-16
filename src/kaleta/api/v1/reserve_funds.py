@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import get_session
@@ -14,6 +14,9 @@ from kaleta.schemas.irregular_item import (
     IrregularItemCreate,
     IrregularItemResponse,
     IrregularItemUpdate,
+    IrregularSuggestion,
+    IrregularSuggestionAccept,
+    IrregularSuggestionDismiss,
 )
 from kaleta.schemas.reserve_fund import (
     GoalClose,
@@ -28,6 +31,18 @@ from kaleta.services.reserve_fund_service import ReserveFundService
 
 _ITEM_ERRORS: dict[int | str, dict[str, Any]] = {
     404: {"description": "Fund not found, or the item is not in this fund"},
+    422: {"description": "Invalid body, or the fund is not an irregular-expenses fund"},
+}
+
+_LINK_ERRORS: dict[int | str, dict[str, Any]] = {
+    404: {"description": "Fund or item not found, or the linked source does not exist"},
+    409: {"description": "The payment schedule is linked to another item already"},
+    422: {"description": "Invalid body, or the fund is not an irregular-expenses fund"},
+}
+_ACCEPT_ERRORS: dict[int | str, dict[str, Any]] = {
+    200: {"description": "The source is linked to an item of this fund already: that item"},
+    404: {"description": "Fund not found, or the suggestion is not (or no longer) offered"},
+    409: {"description": "The source is linked to an item of another fund"},
     422: {"description": "Invalid body, or the fund is not an irregular-expenses fund"},
 }
 
@@ -258,7 +273,7 @@ async def get_irregular_plan(
     response_model=IrregularItemResponse,
     status_code=201,
     summary="Add an item to an irregular fund",
-    responses=_ITEM_ERRORS,
+    responses=_LINK_ERRORS,
 )
 async def create_irregular_item(
     fund_id: int,
@@ -273,8 +288,12 @@ async def create_irregular_item(
     "/{fund_id}/items/{item_id}",
     response_model=IrregularItemResponse,
     summary="Update an irregular fund's item",
-    description="Partially updates the item. Only fields in the body are changed.",
-    responses=_ITEM_ERRORS,
+    description=(
+        "Partially updates the item. Only fields in the body are changed. Setting "
+        "`source_subscription_id` or `source_planned_id` links the item to that payment "
+        "schedule; `null` unlinks it."
+    ),
+    responses=_LINK_ERRORS,
 )
 async def update_irregular_item(
     fund_id: int,
@@ -298,3 +317,59 @@ async def delete_irregular_item(
     session: AsyncSession = Depends(get_session),
 ) -> None:
     await IrregularItemService(session).delete(item_id, fund_id=fund_id)
+
+
+@router.get(
+    "/{fund_id}/suggestions",
+    response_model=list[IrregularSuggestion],
+    summary="List suggested items for an irregular fund",
+    description=(
+        "Items proposed from yearly subscriptions and yearly-or-slower planned expenses. "
+        "Only the oldest live irregular fund gets them; a source linked to any fund's "
+        "item, or dismissed, is not offered. Nothing is created until one is accepted."
+    ),
+    responses=_ITEM_ERRORS,
+)
+async def list_irregular_suggestions(
+    fund_id: int,
+    session: AsyncSession = Depends(get_session),
+) -> list[IrregularSuggestion]:
+    return await IrregularItemService(session).suggestions(fund_id)
+
+
+@router.post(
+    "/{fund_id}/suggestions/accept",
+    response_model=IrregularItemResponse,
+    status_code=201,
+    summary="Accept a suggested item",
+    description=(
+        "Creates the item, linked to its source. Amounts come from the live source; "
+        "only `overrides` the user typed are taken. The source itself is not changed."
+    ),
+    responses=_ACCEPT_ERRORS,
+)
+async def accept_irregular_suggestion(
+    fund_id: int,
+    data: IrregularSuggestionAccept,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+) -> IrregularItemResponse:
+    item, created = await IrregularItemService(session).accept(fund_id, data)
+    if not created:
+        response.status_code = 200
+    return IrregularItemResponse.model_validate(item)
+
+
+@router.post(
+    "/{fund_id}/suggestions/dismiss",
+    status_code=204,
+    summary="Dismiss a suggested item",
+    description="Stops suggesting the source, in every irregular fund. Idempotent.",
+    responses=_ITEM_ERRORS,
+)
+async def dismiss_irregular_suggestion(
+    fund_id: int,
+    data: IrregularSuggestionDismiss,
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    await IrregularItemService(session).dismiss(fund_id, data.source_kind, data.source_id)

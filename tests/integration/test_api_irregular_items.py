@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """``/api/v1/reserve-funds/{fund_id}/items`` and ``/plan`` — the irregular fund's items.
 
-Covers: KAL-API-011
+Covers: KAL-API-011, KAL-IRR-007, KAL-IRR-011
 
 Names and amounts are the literals of KAL-API-011.
 """
@@ -15,6 +15,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.models.account import AccountType
+from kaleta.models.subscription import Subscription
 from kaleta.schemas.account import AccountCreate
 from kaleta.schemas.gift import GiftCellSet, GiftName
 from kaleta.schemas.reserve_fund import ReserveFundCreate, ReserveFundKind
@@ -87,6 +88,14 @@ async def test_irregular_items_round_trip(api_client: AsyncClient, session: Asyn
     assert [d["source"] for d in body["derived_items"]] == ["gifts"]
     assert body["monthly_total"] == "210.00"
     assert body["fund_name"] == "Wydatki nieregularne"
+    # KAL-IRR-007: the same rows, grouped; the fields above are unchanged.
+    assert {g["key"]: g["yearly_total"] for g in body["groups"]} == {
+        "other": "1800.00",
+        "derived:gifts": "300.00",
+    }
+    assert [g["key"] for g in body["groups"]] == ["other", "derived:gifts"]
+    assert body["groups"][0]["item_ids"] == [car_id, tax_id]
+    assert body["groups"][0]["monthly_total"] == "180.00"
 
     updated = await api_client.put(f"{items}/{car_id}", json={"yearly_amount": "1500.00"})
     assert updated.status_code == 200, updated.text
@@ -153,3 +162,81 @@ async def test_emergency_fund_items_are_422(api_client: AsyncClient, session: As
     ]
     assert [r.status_code for r in responses] == [422] * 3
     assert all(r.json()["error"]["code"] == "validation_error" for r in responses)
+
+
+async def _yearly_subscription(session: AsyncSession, name: str) -> int:
+    sub = Subscription(
+        name=name,
+        amount=Decimal("300.00"),
+        cadence_days=365,
+        next_expected_at=datetime.date.today() + datetime.timedelta(days=60),
+    )
+    session.add(sub)
+    await session.commit()
+    return sub.id
+
+
+async def test_suggestions_accept_and_dismiss(
+    api_client: AsyncClient, session: AsyncSession
+) -> None:
+    """GET suggestions, accept (201, then 200 again), dismiss (204, twice), then 404.
+
+    Covers: KAL-IRR-011
+    """
+    fund_id = await _fund(session)
+    backup = await _yearly_subscription(session, "Kopia w chmurze")
+    domain = await _yearly_subscription(session, "Domena")
+    base = f"{BASE}/{fund_id}/suggestions"
+
+    listed = await api_client.get(base)
+    assert listed.status_code == 200, listed.text
+    assert {(s["source_kind"], s["source_id"]) for s in listed.json()} == {
+        ("subscription", backup),
+        ("subscription", domain),
+    }
+
+    body = {"source_kind": "subscription", "source_id": backup}
+    accepted = await api_client.post(f"{base}/accept", json=body)
+    assert accepted.status_code == 201, accepted.text
+    assert accepted.json()["source_subscription_id"] == backup
+    assert accepted.json()["yearly_amount"] == "300.00"
+    again = await api_client.post(f"{base}/accept", json=body)
+    assert again.status_code == 200
+    assert again.json()["id"] == accepted.json()["id"]
+
+    dismiss = {"source_kind": "subscription", "source_id": domain}
+    assert (await api_client.post(f"{base}/dismiss", json=dismiss)).status_code == 204
+    assert (await api_client.post(f"{base}/dismiss", json=dismiss)).status_code == 204
+    assert (await api_client.get(base)).json() == []
+    gone = await api_client.post(f"{base}/accept", json=dismiss)
+    assert gone.status_code == 404
+    assert gone.json()["error"]["code"] == "not_found"
+
+
+async def test_put_links_and_unlinks_a_source(
+    api_client: AsyncClient, session: AsyncSession
+) -> None:
+    """Covers: KAL-IRR-011"""
+    fund_id = await _fund(session)
+    sub_id = await _yearly_subscription(session, "Kopia w chmurze")
+    items = f"{BASE}/{fund_id}/items"
+    first = (await api_client.post(items, json={"name": "Kopia", "yearly_amount": "300.00"})).json()
+    second = (
+        await api_client.post(items, json={"name": "Kopia 2", "yearly_amount": "300.00"})
+    ).json()
+
+    linked = await api_client.put(f"{items}/{first['id']}", json={"source_subscription_id": sub_id})
+    assert linked.status_code == 200, linked.text
+    assert linked.json()["source_subscription_id"] == sub_id
+
+    taken = await api_client.put(f"{items}/{second['id']}", json={"source_subscription_id": sub_id})
+    assert taken.status_code == 409
+    assert taken.json()["error"]["code"] == "conflict"
+
+    unlinked = await api_client.put(f"{items}/{first['id']}", json={"source_subscription_id": None})
+    assert unlinked.status_code == 200
+    assert unlinked.json()["source_subscription_id"] is None
+    relinked = await api_client.put(
+        f"{items}/{second['id']}", json={"source_subscription_id": sub_id}
+    )
+    assert relinked.status_code == 200

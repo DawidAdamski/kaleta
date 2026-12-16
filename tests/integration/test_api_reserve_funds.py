@@ -296,5 +296,6 @@ def test_openapi_gives_every_reserve_fund_operation_a_summary() -> None:
         for method, op in item.items()
     ]
     # list, create, get, put, delete, archive, unarchive, contribute, close + 5 item routes
-    assert len(ops) == 14
+    # + 3 suggestion routes (list, accept, dismiss)
+    assert len(ops) == 17
     assert all(op.get("summary") for _, _, op in ops)

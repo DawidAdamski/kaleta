@@ -42,6 +42,8 @@ from kaleta.models import (
     InstitutionType,
     InstrumentKind,
     IrregularItem,
+    IrregularSourceKind,
+    IrregularSuggestionDismissal,
     LoanDirection,
     LoanProfile,
     LoanStatus,
@@ -355,8 +357,12 @@ async def seed_every_model(session: AsyncSession) -> None:
             name="Car insurance",
             yearly_amount=Decimal("1200.00"),
             due_month=3,
+            source_planned_id=rent.id,
             user_id=user.id,
         )
+    )
+    session.add(
+        IrregularSuggestionDismissal(source_kind=IrregularSourceKind.SUBSCRIPTION, source_key="999")
     )
     gift_person = GiftPerson(name="Mum", user_id=user.id)
     gift_occasion = GiftOccasion(name="Birthday", user_id=user.id)

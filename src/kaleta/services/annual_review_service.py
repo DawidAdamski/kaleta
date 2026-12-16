@@ -177,7 +177,11 @@ class AnnualReviewService:
     # ── Step 3 (``KAL-ANR-003``) ──────────────────────────────────────────
 
     async def commitments(self) -> builtins.list[Commitment]:
-        """Every active subscription, then every item of every irregular fund."""
+        """Every active subscription, then every item of every irregular fund.
+
+        An item linked to a subscription listed here is that subscription's
+        reserve, not a second cost, so it is left out.
+        """
         rows: builtins.list[Commitment] = []
         for sub in await SubscriptionService(self.session).list(status=SubscriptionStatus.ACTIVE):
             if sub.cancelled_at is not None:
@@ -191,6 +195,7 @@ class AnnualReviewService:
                     yearly=_cents(sub.amount * _DAYS_IN_YEAR / Decimal(max(sub.cadence_days, 1))),
                 )
             )
+        listed = {r.id for r in rows}
         items = IrregularItemService(self.session)
         for fund in await ReserveFundService(self.session).list():
             if fund.kind is not ReserveFundKind.IRREGULAR:
@@ -204,6 +209,7 @@ class AnnualReviewService:
                     yearly=item.yearly_amount,
                 )
                 for item in await items.items(fund.id)
+                if item.source_subscription_id not in listed
             )
         return rows
 
@@ -219,6 +225,9 @@ class AnnualReviewService:
                     message_key="errors.annual_review.subscription_not_found",
                     params={"commitment_id": commitment_id},
                 )
+            # The fund item that reserves for it follows the new charge.
+            await IrregularItemService(self.session).sync_from_subscription(updated)
+            await self.session.commit()
         else:
             await IrregularItemService(self.session).update(
                 commitment_id, IrregularItemUpdate(yearly_amount=amount)

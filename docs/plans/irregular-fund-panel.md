@@ -3,7 +3,7 @@ plan_id: irregular-fund-panel
 title: Irregular fund panel — grouped items and suggested items
 area: wizard, funds, subscriptions, planned, radar
 effort: medium
-status: draft
+status: in-progress
 depends_on: irregular-fund-items-api (shipped in v0.11.0)
 roadmap_ref: ../roadmap.md#cross-cutting-principles
 ---
@@ -298,9 +298,8 @@ to existing item** and **Dismiss** on each row.
   a payee hides that payee's candidate.
 - E2E (`tests/e2e/test_irregular_fund.py`): two group headers render, and collapsing one
   hides its rows and survives a reload.
-- Commands:
-  - `uv run pytest tests/integration/test_irregular_fund.py tests/integration/test_api_irregular_items.py tests/unit/services/test_unplanned_radar_service.py -q`
-  - `uv run pytest tests/e2e/test_irregular_fund.py -q`
+- `uv run pytest tests/integration/test_irregular_fund.py tests/integration/test_api_irregular_items.py tests/unit/services/test_unplanned_radar_service.py -q`
+- `uv run pytest tests/e2e/test_irregular_fund.py -q`
 
 ### Stage 2a
 - Integration (`tests/integration/test_irregular_suggestions.py`):
@@ -339,9 +338,7 @@ to existing item** and **Dismiss** on each row.
   - `adjust(SUBSCRIPTION)` updates the linked item's yearly amount.
 - E2E (`tests/e2e/test_irregular_fund.py`): accept one suggestion; it appears in its group,
   and the monthly total rises by yearly ÷ 10.
-- Commands:
-  - `uv run pytest tests/integration/test_irregular_suggestions.py tests/integration/test_api_irregular_items.py tests/integration/test_annual_review.py -q`
-  - `uv run pytest tests/e2e/test_irregular_fund.py -q`
+- `uv run pytest tests/integration/test_irregular_suggestions.py tests/integration/test_api_irregular_items.py tests/integration/test_annual_review.py -q`
 
 ### Stage 2b
 - Integration (`tests/integration/test_irregular_suggestions.py`):
@@ -416,3 +413,64 @@ to existing item** and **Dismiss** on each row.
   - M9's suggestion to reuse `CategoryService.build_option_labels` for the root walk: it only
     handles two levels.
   - M5's "link to fund creation when none": hiding the action is enough.
+
+## Implementation notes
+- **Stages taken.** Stage 1 and Stage 2a. Stage 2b is deferred: the plan gates
+  it on 2a proving useful ("only after 2a proves useful"), which only use can
+  show. Its criteria stay listed, without backticked command bullets, and
+  need their own plan or a later pass.
+- **Executable criteria.** The commands sat in nested bullets, which the
+  gate's parser (`scripts/harness/planfile.py`, top-level `` - `cmd` ``) does
+  not read, so the plan had no executable criteria. They are now top-level
+  bullets. Stage 2a's e2e command was the same as Stage 1's, so it is listed
+  once.
+- **Groups (`KAL-IRR-007`).** `IrregularItemService.plan(fund_id, *, today=None)`
+  adds `groups`; the existing fields are unchanged. The root walk loads every
+  category's `(id, parent_id, name)` in one query and keeps a visited set: in
+  a cycle, each category stops at the last one it reached before repeating,
+  so two categories of one cycle can land in two groups. That is the plan's
+  "stop at the last valid node", not a merge. A category id that is gone
+  goes to `other`. The "due soon" rule (`months_until_due(...) <= 1`, this
+  month or the next) and the distance live in `kaleta.core.irregular`, so the
+  service and the view share them.
+- **View.** One `ui.expansion` per group, label as title and the count, sums
+  and next due month as caption; rows keep their `irregular-item-<id>` test
+  ids, so the existing e2e tests still find them. The collapsed keys sit in
+  `app.storage.user["irregular_collapsed:<fund_id>"]`, sorted.
+- **Radar (`KAL-IRR-008`).** `_tracked_sources()` adds the merchant key of
+  every irregular item's name, from every fund. The unit test the plan names
+  is in `test_unplanned_radar_service.py`; `spec_coverage` reads only
+  integration and e2e tests, so `test_irregular_fund.py` covers the scenario
+  too.
+- **Migration** `a7c2e9d41b38` revises `f4460c3f7461` (payment-calendar-accuracy
+  had moved the head since the plan named `e7a3c5b19d42`). It adds the two
+  `SET NULL` FKs with named constraints, the two partial unique indexes and
+  `irregular_suggestion_dismissals` (`source_kind` non-native enum, stored as
+  the member name like the other non-native enums, plus `source_key`). Checked
+  on a scratch schema: no drift against the models for the irregular tables,
+  and downgrade then upgrade again works. The backup round-trip seeds a
+  dismissal and links its fund item to a planned transaction, because it
+  requires a row in every table.
+- **Suggestions (`KAL-IRR-009`, `-010`).** `IrregularItemService.suggestions`
+  follows the plan's filters. `next_occurrence(pt, after=today)` is strictly
+  after `today`, so a plan due today suggests next year's month. A
+  subscription's name is cut to 100 characters, the item's limit. Each
+  suggestion also carries `group_key` and `group_label`, the Stage 1 group it
+  would join, so the "Suggested" card is grouped the same way. These two fields
+  are not in the plan's field list.
+- **Accept, link, dismiss (`KAL-IRR-011`).** `accept` returns `(item, created)`;
+  the route answers 201 or, for a source already linked in this fund, 200.
+  The overrides that count are those present in the body (`model_fields_set`),
+  so an explicit `category_id: null` clears the category. The view sends only
+  the fields the user changed. `create` and `update` check a source the same
+  way (`_check_sources`): a source that does not exist is 404
+  `errors.irregular_item.source_not_found` (a key the plan did not name), and
+  one linked to another item is 409. An `IntegrityError` on commit maps to
+  the same 409. A dismissal is idempotent and holds for every fund.
+- **Annual review.** `commitments()` leaves out an item whose
+  `source_subscription_id` is among the subscriptions it lists.
+  `adjust(SUBSCRIPTION)` then sets the linked item's yearly amount
+  through `IrregularItemService.sync_from_subscription`, using the same
+  `yearly_amount` helper.
+- **View.** "Link to existing item" offers only this fund's items without a
+  source; when there is none it says so and disables Save.

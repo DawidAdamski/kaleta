@@ -3,7 +3,7 @@
 
 ``budgets-annual-review``. Expected figures are the scenarios' literals.
 
-Covers: KAL-ANR-001, KAL-ANR-002, KAL-ANR-003
+Covers: KAL-ANR-001, KAL-ANR-002, KAL-ANR-003, KAL-IRR-011
 """
 
 from __future__ import annotations
@@ -21,7 +21,11 @@ from kaleta.schemas.account import AccountCreate
 from kaleta.schemas.annual_review import CommitmentKind
 from kaleta.schemas.budget import BudgetCreate
 from kaleta.schemas.category import CategoryCreate, CategoryType
-from kaleta.schemas.irregular_item import IrregularItemCreate
+from kaleta.schemas.irregular_item import (
+    IrregularItemCreate,
+    IrregularSourceKind,
+    IrregularSuggestionAccept,
+)
 from kaleta.schemas.reserve_fund import ReserveFundCreate, ReserveFundKind
 from kaleta.schemas.subscription import SubscriptionCreate
 from kaleta.schemas.transaction import TransactionCreate, TransactionType
@@ -245,3 +249,41 @@ async def test_a_subscription_already_cancelled_for_later_is_not_asked_about(
     leaving = await subs.create(SubscriptionCreate(name="HBO", amount=Decimal("29.99")))
     await subs.cancel(leaving.id, effective_on=datetime.date.today() + datetime.timedelta(days=20))
     assert await year.review.commitments() == []
+
+
+async def test_a_subscription_saved_for_in_the_fund_is_one_commitment(year: _Year) -> None:
+    """The fund item reserving for a subscription is not a second cost; adjust moves both.
+
+    Covers: KAL-IRR-011
+    """
+    subs = SubscriptionService(year.session)
+    backup = await subs.create(
+        SubscriptionCreate(name="Kopia w chmurze", amount=Decimal("300.00"), cadence_days=365)
+    )
+    account = await AccountService(year.session).create(
+        AccountCreate(name="Konto funduszu", type=AccountType.SAVINGS)
+    )
+    fund = await ReserveFundService(year.session).create(
+        ReserveFundCreate(
+            name="Wydatki nieregularne",
+            kind=ReserveFundKind.IRREGULAR,
+            target_amount=Decimal("0"),
+            backing_account_id=account.id,
+        )
+    )
+    items = IrregularItemService(year.session)
+    linked, _ = await items.accept(
+        fund.id,
+        IrregularSuggestionAccept(
+            source_kind=IrregularSourceKind.SUBSCRIPTION, source_id=backup.id
+        ),
+    )
+
+    rows = await year.review.commitments()
+    assert [(r.kind, r.name) for r in rows] == [(CommitmentKind.SUBSCRIPTION, "Kopia w chmurze")]
+
+    await year.review.adjust(CommitmentKind.SUBSCRIPTION, backup.id, Decimal("360.00"))
+
+    [item] = (await items.plan(fund.id)).items
+    assert item.id == linked.id
+    assert item.yearly_amount == Decimal("360.00")

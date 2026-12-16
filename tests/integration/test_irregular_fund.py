@@ -3,7 +3,7 @@
 
 ``funds-irregular-items`` Part A. Expected figures are the scenarios' literals.
 
-Covers: KAL-IRR-001, KAL-IRR-002, KAL-IRR-003
+Covers: KAL-IRR-001, KAL-IRR-002, KAL-IRR-003, KAL-IRR-007, KAL-IRR-008
 """
 
 from __future__ import annotations
@@ -16,18 +16,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.exceptions import ConflictError, ValidationError
 from kaleta.models.account import AccountType
+from kaleta.models.category import Category, CategoryType
+from kaleta.models.payee import Payee
 from kaleta.models.planned_transaction import RecurrenceFrequency
+from kaleta.models.transaction import Transaction
 from kaleta.schemas.account import AccountCreate
+from kaleta.schemas.category import CategoryCreate
 from kaleta.schemas.gift import GiftCellSet, GiftName
 from kaleta.schemas.irregular_item import IrregularFundingCreate, IrregularItemCreate
 from kaleta.schemas.reserve_fund import ReserveFundCreate, ReserveFundKind
 from kaleta.schemas.transaction import TransactionType
 from kaleta.services import (
     AccountService,
+    CategoryService,
     GiftService,
     IrregularItemService,
     PlannedTransactionService,
     ReserveFundService,
+    UnplannedRadarService,
 )
 
 START = datetime.date(2026, 11, 1)
@@ -268,3 +274,145 @@ async def test_no_gift_line_when_there_are_no_gifts(fund: _Fund) -> None:
     plan = await fund.items.plan(fund_id)
     assert plan.derived_items == []
     assert plan.yearly_total == Decimal("1200.00")
+
+
+# ── Groups (KAL-IRR-007) ──────────────────────────────────────────────────────
+
+GROUP_TODAY = datetime.date(2026, 11, 15)
+
+
+class _Tree:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+        self.categories = CategoryService(session)
+
+    async def category(self, name: str, parent_id: int | None = None) -> int:
+        created = await self.categories.create(
+            CategoryCreate(name=name, type=CategoryType.EXPENSE, parent_id=parent_id)
+        )
+        return created.id
+
+
+async def _categorised(
+    fund: _Fund, fund_id: int, name: str, yearly: str, category_id: int | None, month: int | None
+) -> int:
+    item = await fund.items.create(
+        fund_id,
+        IrregularItemCreate(
+            name=name, yearly_amount=Decimal(yearly), category_id=category_id, due_month=month
+        ),
+    )
+    return item.id
+
+
+async def test_items_group_under_their_top_level_category(
+    fund: _Fund, session: AsyncSession
+) -> None:
+    """Covers: KAL-IRR-007"""
+    tree = _Tree(session)
+    insurance = await tree.category("Insurance")
+    car = await tree.category("Car", insurance)
+    home = await tree.category("Home", insurance)
+    fund_id = await fund.fund(await fund.account("Konto funduszu"))
+    car_id = await _categorised(fund, fund_id, "Car insurance", "1500.00", car, 3)
+    home_id = await _categorised(fund, fund_id, "Home insurance", "900.00", home, 12)
+    loose_id = await _categorised(fund, fund_id, "Dentist", "600.00", None, None)
+
+    plan = await fund.items.plan(fund_id, today=GROUP_TODAY)
+
+    assert [(g.key, g.kind.value, g.label) for g in plan.groups] == [
+        (f"category:{insurance}", "category", "Insurance"),
+        ("other", "other", None),
+    ]
+    insured, other = plan.groups
+    assert insured.category_id == insurance
+    assert insured.item_ids == [car_id, home_id]
+    assert insured.yearly_total == Decimal("2400.00")
+    assert insured.monthly_total == Decimal("240.00")
+    # From 15.11.2026 December comes before March.
+    assert insured.next_due_month == 12
+    assert other.item_ids == [loose_id]
+    assert other.next_due_month is None
+
+
+async def test_the_gift_line_is_its_own_group(fund: _Fund) -> None:
+    """Covers: KAL-IRR-007"""
+    fund_id = await fund.fund(await fund.account("Konto funduszu"))
+    await fund.item(fund_id, "Car insurance", "1200.00")
+    await fund.gift("Mama", "Urodziny", "300.00")
+
+    plan = await fund.items.plan(fund_id, today=GROUP_TODAY)
+
+    derived = [g for g in plan.groups if g.kind.value == "derived"]
+    assert [(g.key, g.derived_sources, g.yearly_total) for g in derived] == [
+        ("derived:gifts", ["gifts"], Decimal("300.00"))
+    ]
+
+
+async def test_the_groups_add_up_to_the_monthly_total(fund: _Fund) -> None:
+    """Rounded per row, the groups' monthly sums match the plan's to the grosz.
+
+    Covers: KAL-IRR-007
+    """
+    fund_id = await fund.fund(await fund.account("Konto funduszu"))
+    await fund.item(fund_id, "Licence", "333.33")
+    await fund.item(fund_id, "Water", "111.15")
+    await fund.gift("Mama", "Urodziny", "99.95")
+
+    plan = await fund.items.plan(fund_id, today=GROUP_TODAY)
+
+    assert sum((g.monthly_total for g in plan.groups), Decimal("0.00")) == plan.monthly_total
+    assert plan.monthly_total == Decimal("54.45")
+
+
+async def test_a_category_cycle_does_not_hang(fund: _Fund, session: AsyncSession) -> None:
+    """Covers: KAL-IRR-007"""
+    tree = _Tree(session)
+    first = await tree.category("Loop A")
+    second = await tree.category("Loop B", first)
+    looped = await session.get(Category, first)
+    assert looped is not None
+    looped.parent_id = second
+    await session.commit()
+    fund_id = await fund.fund(await fund.account("Konto funduszu"))
+    await _categorised(fund, fund_id, "Looped", "100.00", second, None)
+
+    plan = await fund.items.plan(fund_id, today=GROUP_TODAY)
+
+    [group] = plan.groups
+    assert group.kind.value == "category"
+    assert group.yearly_total == Decimal("100.00")
+
+
+async def test_the_radar_skips_a_cost_the_fund_saves_for(
+    fund: _Fund, session: AsyncSession
+) -> None:
+    """Covers: KAL-IRR-008"""
+    account_id = await fund.account("Konto główne")
+    payee = Payee(name="Serwis Auto")
+    session.add(payee)
+    await session.flush()
+    for day, amount in (
+        (datetime.date(2024, 9, 10), "1200.00"),
+        (datetime.date(2025, 9, 10), "1400.00"),
+    ):
+        session.add(
+            Transaction(
+                account_id=account_id,
+                payee_id=payee.id,
+                type=TransactionType.EXPENSE,
+                amount=Decimal(amount),
+                date=day,
+                description="SERWIS AUTO",
+                is_internal_transfer=False,
+            )
+        )
+    await session.commit()
+    radar = UnplannedRadarService(session)
+    today = datetime.date(2026, 9, 4)
+    assert [c.source_name for c in await radar.detect(today=today)] == ["Serwis Auto"]
+
+    fund_id = await fund.fund(await fund.account("Konto funduszu"))
+    await fund.item(fund_id, "Serwis auto", "1300.00")
+
+    assert await radar.detect(today=today) == []
