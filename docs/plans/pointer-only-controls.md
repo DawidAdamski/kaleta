@@ -112,8 +112,35 @@ None.
   short note stays a plain row, as there is nothing to do with it.
 - **Tests.** `tests/e2e/test_pointer_only_controls.py` presses Tab from the
   top of the page until the control has the focus (at most 400 presses),
-  then Enter or Space. With `main`'s views all three fail ("Tab never
-  reached …"); on the branch all three pass.
+  then Enter or Space. Setup that is not under test (showing a payee's
+  identities, opening the import's step 2) uses the pointer.
+- **`.k-plain-button` outranks Tailwind on the same element.** Its
+  `font:inherit` and `margin:0` beat `text-sm`, `font-medium` and `mt-0.5`
+  (found by the critic, round 1). The queued file name and the payee pattern
+  carry their type on an inner element; the subscription note carries its
+  margin on a wrapper `div`. The calendar day's padding is in `.k-cal-day`
+  for the same reason (above).
+- **Focus after a redraw.** Picking a field in the report rail and loading a
+  saved report call `palette_zone.refresh()`, which replaces the control the
+  keyboard was on, so the focus fell back to the top of the page.
+  `components/keep_focus.py` gives those controls a `js_handler` that emits
+  the event, then focuses the redrawn control with the same data attribute
+  (`data-rail-row`, `data-saved-report`). With the handler removed,
+  KAL-UIX-011 fails on `to_be_focused`; with it, it passes. A queued file
+  does not get this: choosing it moves the import wizard on to the mapping
+  step, where the queue is not shown.
+- **Scenarios beyond the plan's three.** The BDD section names KAL-UIX-008
+  to 010. Working Agreement §5 asks for a scenario for each new user-facing
+  behaviour, and the critic asked for one for every control the table
+  changes, so KAL-UIX-011 (report rail and saved reports), 012 (payee
+  pattern), 013 (queued file), 014 (subscription note) and 015 (wizard setup
+  header) were added, each with a test in the same file. All eight fail with
+  `main`'s views and pass on the branch. The seed helpers gained
+  `notes=` on `seed_subscription`, and `seed_saved_report` /
+  `delete_saved_report`.
+- **Fidelity report restored.** A local `restyle_fidelity.py shoot 3c`
+  rewrote `docs/design/restyle/fidelity/3c.md` and a `commit -a` took it in;
+  it is restored from `main`, as no critique ran on this branch.
 - `i18n-verifier` was not run: the one new string is
   `transactions.open_planned`, added to `en.json` and `pl.json`, and read
   through `t()`.
