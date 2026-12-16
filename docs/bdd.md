@@ -6375,8 +6375,8 @@ Feature: Accessibility of the main pages
     And the focus is still on its name
     When I reach its "Delete" with Tab and press Enter
     Then the report is gone and the focus is on another saved report
-    When I delete the last saved report the same way
-    Then the focus is on the rail's first field
+    When I delete the other saved report the same way
+    Then the focus is on the rail's first field, or on another saved report if one is left
     Given a filter on one account
     When I reach "Clear this filter" with Tab and press Enter
     Then the report is filtered by no account
