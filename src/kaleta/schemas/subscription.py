@@ -53,6 +53,7 @@ class SubscriptionResponse(SubscriptionBase):
     status: SubscriptionStatus
     muted_until: datetime.date | None = None
     cancelled_at: datetime.date | None = None
+    last_seen_at: datetime.date | None = None
 
 
 class DetectorCandidate(BaseModel):

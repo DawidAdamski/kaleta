@@ -12,6 +12,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.core.cadence import MONTHLY_CADENCE_RANGE, YEARLY_CADENCE_RANGE, CalendarCadence
 from kaleta.exceptions import NotFoundError, ValidationError
 from kaleta.models.category import Category
 from kaleta.models.dismissed_candidate import (
@@ -47,11 +48,10 @@ CADENCE_MONTHLY_TOLERANCE = 5  # ± days (roomier than plan's 3 to absorb weeken
 CADENCE_YEARLY_TOLERANCE = 21
 AMOUNT_TOLERANCE_PCT = Decimal("0.05")  # ±5 %
 MIN_OCCURRENCES = 2  # need at least 2 charges to call something recurring
-# Cadences read as "a monthly bill" / "a yearly bill". Inside these ranges the
-# monthly total uses the calendar reading (monthly × 1, yearly ÷ 12); any
-# other cadence falls back to amount × 30 / cadence_days.
-MONTHLY_CADENCE_RANGE = range(27, 34)
-YEARLY_CADENCE_RANGE = range(350, 381)
+# A charge matches a subscription when it is within this much of its amount
+# and this many days of its next expected date (plan payment-calendar-accuracy).
+CHARGE_AMOUNT_TOLERANCE_PCT = Decimal("0.10")
+CHARGE_DATE_TOLERANCE_DAYS = 5
 
 
 # ── By-category view shapes ──────────────────────────────────────────────────
@@ -340,6 +340,75 @@ class SubscriptionService:
         return sub
 
     # ── Detector ──────────────────────────────────────────────────────────
+
+    # ── Charges that keep a subscription's dates current ────────────────────
+
+    async def advance_on_charges(self, transactions: builtins.list[Transaction]) -> int:
+        """Move each active subscription past the charges in ``transactions``.
+
+        A charge is an expense of the subscription's payee (or, for one without
+        a payee, whose description has the same merchant key as its name),
+        within 10 % of its amount and 5 days of its ``next_expected_at``. A
+        match sets ``last_seen_at`` to the charge's date and ``next_expected_at``
+        to the date after the one it settled, so a charge two days early still
+        leaves the series on its own day of the month. Charges are taken in date
+        order, so a statement with several months moves the subscription along
+        all of them. The caller commits. Returns how many charges matched.
+        """
+        charges = sorted(
+            (
+                tx
+                for tx in transactions
+                if tx.type == TransactionType.EXPENSE and not tx.is_internal_transfer
+            ),
+            key=lambda tx: (tx.date, tx.id or 0),
+        )
+        if not charges:
+            return 0
+        result = await self.session.execute(
+            select(Subscription).where(
+                Subscription.status == SubscriptionStatus.ACTIVE,
+                Subscription.next_expected_at.is_not(None),
+            )
+        )
+        subs = builtins.list(result.scalars().all())
+        matched = 0
+        for tx in charges:
+            for sub in subs:
+                if _charge_matches(sub, tx):
+                    _settle_charge(sub, tx.date)
+                    matched += 1
+                    break
+        return matched
+
+    async def match_existing(
+        self, sub_id: int, *, today: datetime.date | None = None
+    ) -> Subscription | None:
+        """Backfill: move ``sub_id`` past charges already in the ledger.
+
+        Looks at expenses from five days before its ``next_expected_at`` up to
+        ``today``, the same rule an import applies. ``None`` when the
+        subscription does not exist.
+        """
+        sub = await self.get(sub_id)
+        if sub is None:
+            return None
+        if sub.status == SubscriptionStatus.ACTIVE and sub.next_expected_at is not None:
+            since = sub.next_expected_at - datetime.timedelta(days=CHARGE_DATE_TOLERANCE_DAYS)
+            result = await self.session.execute(
+                select(Transaction).where(
+                    Transaction.type == TransactionType.EXPENSE,
+                    Transaction.date >= since,
+                    Transaction.date <= (today or datetime.date.today()),
+                )
+            )
+            charges = sorted(result.scalars().all(), key=lambda tx: (tx.date, tx.id))
+            for tx in charges:
+                if _charge_matches(sub, tx):
+                    _settle_charge(sub, tx.date)
+            await self.session.commit()
+            await self.session.refresh(sub)
+        return sub
 
     async def detect_candidates(
         self,
@@ -1015,9 +1084,9 @@ def _next_expected_after(candidate: DetectorCandidate, today: datetime.date) -> 
     — where Upcoming Renewals and the Payment Calendar can see it.
     """
     next_expected = candidate.next_expected_at
-    while next_expected <= today:
-        next_expected = next_expected + datetime.timedelta(days=candidate.cadence_days)
-    return next_expected
+    if next_expected > today:
+        return next_expected
+    return CalendarCadence.from_days(candidate.cadence_days, next_expected).after(today)
 
 
 def _median(values: builtins.list[Decimal]) -> Decimal:
@@ -1051,11 +1120,37 @@ def _project_next_expected(
     if first_seen_at is None:
         return None
     today = datetime.date.today()
-    # Walk forward from first_seen_at until next_expected_at > today.
-    next_date = first_seen_at
-    while next_date <= today:
-        next_date = next_date + datetime.timedelta(days=cadence_days)
-    return next_date
+    if first_seen_at > today:
+        return first_seen_at
+    # The first date of the calendar series after today: a monthly charge first
+    # seen on the 5th is next due on a 5th, however long ago that was.
+    return CalendarCadence.from_days(cadence_days, first_seen_at).after(today)
+
+
+def _charge_matches(sub: Subscription, tx: Transaction) -> bool:
+    """Is ``tx`` the charge ``sub`` expects next? (See ``advance_on_charges``.)"""
+    if sub.next_expected_at is None or tx.is_internal_transfer:
+        return False
+    if tx.type != TransactionType.EXPENSE:
+        return False
+    if abs((tx.date - sub.next_expected_at).days) > CHARGE_DATE_TOLERANCE_DAYS:
+        return False
+    expected = abs(sub.amount)
+    if abs(abs(tx.amount) - expected) > expected * CHARGE_AMOUNT_TOLERANCE_PCT:
+        return False
+    if sub.payee_id is not None:
+        return tx.payee_id == sub.payee_id
+    key = merchant_key_from_description(sub.name)
+    return bool(key) and merchant_key_from_description(tx.description) == key
+
+
+def _settle_charge(sub: Subscription, charged_on: datetime.date) -> None:
+    """Record a charge and move ``next_expected_at`` past the date it settled."""
+    expected = sub.next_expected_at
+    if expected is None:
+        return
+    sub.last_seen_at = charged_on
+    sub.next_expected_at = CalendarCadence.from_days(sub.cadence_days, expected).after(expected)
 
 
 def _mark_cancelled(sub: Subscription) -> None:

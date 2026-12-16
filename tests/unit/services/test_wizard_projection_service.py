@@ -326,8 +326,8 @@ class TestPaymentCalendarProjection:
         start = datetime.date(2026, 4, 1)
         end = datetime.date(2026, 4, 30)
         result = await WizardProjectionService(session).get_payment_calendar_sources(start, end)
-        # The monthly schedule from 2026-01-05 walks 05 Jan → 04 Feb → 06 Mar
-        # → 05 Apr → 05 May (outside). Only 2026-04-05 falls inside.
+        # Monthly on day 5, as first seen on 2026-01-05: 05 Apr is the one
+        # charge inside April.
         assert len(result.subscription_charges) == 1
         ch = result.subscription_charges[0]
         assert ch.date == datetime.date(2026, 4, 5)
