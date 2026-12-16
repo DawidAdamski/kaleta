@@ -6338,6 +6338,9 @@ Feature: Accessibility of the main pages
     Then the calendar shows the next month
     When I reach the 14th with Tab and press Space
     Then the panel of the 14th opens beside the month
+    And the focus is still on the 14th
+    When I reach the panel's "Close" with Tab and press Enter
+    Then the panel closes and the focus is back on the 14th
 
   KAL-UIX-009 @automated
   Scenario: A report card opens from the keyboard
@@ -6353,13 +6356,18 @@ Feature: Accessibility of the main pages
 
   KAL-UIX-011 @automated
   Scenario: The report builder's rail works from the keyboard
-    Given a saved report grouped by weekday
+    Given two saved reports, one grouped by weekday
     When I reach the "Account" field in the rail with Tab and press Enter
     Then the report is grouped by account
     And the focus is still on the "Account" field
     When I reach the saved report's name with Tab and press Enter
     Then the saved report is loaded, grouped by weekday
     And the focus is still on its name
+    When I reach its "Delete" with Tab and press Enter
+    Then the report is gone and the focus is on the other saved report
+    Given a filter on one account
+    When I reach "Clear this filter" with Tab and press Enter
+    Then the report is filtered by no account
 
   KAL-UIX-012 @automated
   Scenario: A payee's pattern opens its editor from the keyboard
@@ -6372,6 +6380,7 @@ Feature: Accessibility of the main pages
     Given two files in the import queue
     When I reach the name of the file not chosen yet with Tab and press Enter
     Then that file is the chosen one
+    And the focus is still on its name
 
   KAL-UIX-014 @automated
   Scenario: A long subscription note expands from the keyboard

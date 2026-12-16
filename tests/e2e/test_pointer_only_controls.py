@@ -66,9 +66,15 @@ def test_the_payment_calendar_works_from_the_keyboard(page: Page, base_url: str)
     day = page.locator(f'[data-day="{fourteenth.isoformat()}"]')
     _tab_to(page, day)
     page.keyboard.press("Space")
-    expect(page.locator(".k-day-panel")).to_contain_text(
-        f"14 {calendar.month_name[following.month]}", timeout=10000
-    )
+    panel = page.locator(".k-day-panel")
+    expect(panel).to_contain_text(f"14 {calendar.month_name[following.month]}", timeout=10000)
+    _has_focus(day)
+
+    _tab_to(page, panel.get_by_role("button", name="Close"))
+    page.keyboard.press("Enter")
+    expect(panel).to_be_hidden(timeout=10000)
+    # The close button went with the panel; the focus is back on the day.
+    _has_focus(day)
 
 
 def test_a_report_card_opens_from_the_keyboard(page: Page, base_url: str) -> None:
@@ -109,7 +115,9 @@ def test_a_planned_row_opens_its_plan_from_the_keyboard(page: Page, base_url: st
 
 def test_the_report_rail_works_from_the_keyboard(page: Page, base_url: str) -> None:
     """Covers: KAL-UIX-011"""
+    seed_account("Konto Filtr Klawiatura E2E")
     report_id = seed_saved_report("Raport Klawiatura E2E", dimension="weekday")
+    other_id = seed_saved_report("Raport Drugi Klawiatura E2E", dimension="month")
     try:
         page.goto(f"{base_url}/reports/builder")
 
@@ -127,8 +135,26 @@ def test_the_report_rail_works_from_the_keyboard(page: Page, base_url: str) -> N
             re.compile(r"k-rail-row--on"), timeout=10000
         )
         _has_focus(saved)
+
+        # Its delete button goes with the row: the focus moves to a neighbour.
+        _tab_to(page, saved.locator("xpath=..").get_by_role("button", name="Delete"))
+        page.keyboard.press("Enter")
+        expect(page.locator(f'[data-saved-report="{report_id}"]')).to_have_count(0, timeout=10000)
+        _has_focus(page.locator(f'[data-saved-report="{other_id}"]'))
+
+        # A filter is set with the pointer (its chip is not a control yet,
+        # chores.md); the keyboard clears it.
+        page.get_by_text("Filter by Accounts", exact=True).click()
+        page.locator(".q-menu .q-item").filter(has_text="Konto Filtr Klawiatura E2E").click()
+        page.keyboard.press("Escape")
+        clear = page.get_by_role("button", name="Clear this filter")
+        _tab_to(page, clear)
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Filter by Accounts", exact=True)).to_be_visible(timeout=10000)
+        expect(clear).to_have_count(0)
     finally:
         delete_saved_report(report_id)
+        delete_saved_report(other_id)
 
 
 def test_a_payee_pattern_opens_its_editor_from_the_keyboard(page: Page, base_url: str) -> None:
@@ -177,6 +203,8 @@ def test_a_queued_file_is_chosen_from_the_keyboard(page: Page, base_url: str) ->
     page.keyboard.press("Enter")
 
     expect(target).to_have_class(re.compile(r"border-primary"), timeout=10000)
+    # The queue is drawn again; the focus is back on the name it was on.
+    _has_focus(target.get_by_role("button", name=re.compile(r"klawiatura-.\.csv")))
 
 
 def test_a_long_subscription_note_expands_from_the_keyboard(page: Page, base_url: str) -> None:
