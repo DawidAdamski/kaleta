@@ -165,9 +165,12 @@ def _render_sub_row_notes(sub: SubscriptionResponse) -> None:
 
     # One button that stays where it is and swaps its text: two rows that hide
     # each other would drop the keyboard focus on every toggle.
-    note = ui.element("button").classes(
-        f"{PLAIN_BUTTON} nicegui-row items-center gap-1 mt-0.5 cursor-pointer"
-    )
+    # The margin on a wrapper: `.k-plain-button`'s `margin:0` outranks
+    # Tailwind's `mt-0.5` on the button itself.
+    with ui.element("div").classes("mt-0.5"):
+        note = ui.element("button").classes(
+            f"{PLAIN_BUTTON} nicegui-row items-center gap-1 cursor-pointer"
+        )
     note.props["type"] = "button"
     note.props["aria-expanded"] = "false"
     with note:

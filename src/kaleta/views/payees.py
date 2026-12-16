@@ -527,8 +527,10 @@ def _body_slot() -> str:
         '<div v-for="ident in props.row.identities" :key="ident.id"'
         ' class="row items-center no-wrap q-gutter-sm" data-identity>'
         # A button, so Tab reaches the pattern and Enter opens its editor.
-        '<button type="button" class="k-plain-button text-sm cursor-pointer"'
-        " data-identity-pattern>{{ ident.pattern }}"
+        # The size on a span: `.k-plain-button`'s `font:inherit` outranks
+        # Tailwind's `text-sm` on the button itself.
+        '<button type="button" class="k-plain-button cursor-pointer"'
+        ' data-identity-pattern><span class="text-sm">{{ ident.pattern }}</span>'
         '<q-popup-edit :model-value="ident.pattern" v-slot="scope"'
         " @save=\"(val) => $parent.$emit('edit_identity',"
         ' {payee_id: props.row.id, id: ident.id, pattern: val})">'

@@ -73,11 +73,13 @@ class QueueSection:
                 # The name is the keyboard's way to select the file; the row
                 # keeps its click for the pointer. `.stop`, or one click on the
                 # name would select the file twice.
-                name = ui.element("button").classes(f"{PLAIN_BUTTON} text-sm font-medium")
+                # The type on the label: `.k-plain-button`'s `font:inherit`
+                # outranks Tailwind's utilities on the button itself.
+                name = ui.element("button").classes(PLAIN_BUTTON)
                 name.props["type"] = "button"
                 name.on("click.stop", lambda _e, fid=queued_file.id: on_select(fid))
                 with name:
-                    ui.label(queued_file.filename)
+                    ui.label(queued_file.filename).classes("text-sm font-medium")
                 self._subtitle(queued_file)
                 with ui.row().classes("items-center gap-2 flex-wrap"):
                     if queued_file.matched_rule_pattern:
