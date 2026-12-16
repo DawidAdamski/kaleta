@@ -918,18 +918,23 @@ class PlannedTransactionService:
         """
         pt = await self._require_occurrence(planned_id, occurrence_date)
         window = datetime.timedelta(days=MATCH_DATE_TOLERANCE_DAYS)
-        result = await self._session.execute(
-            select(Transaction).where(
-                Transaction.account_id == pt.account_id,
-                Transaction.type == pt.type,
-                Transaction.planned_transaction_id.is_(None),
-                Transaction.date >= occurrence_date - window,
-                Transaction.date <= occurrence_date + window,
-            )
+        conditions: builtins.list[ColumnElement[bool]] = [
+            Transaction.account_id == pt.account_id,
+            Transaction.type == pt.type,
+            Transaction.planned_transaction_id.is_(None),
+            Transaction.date >= occurrence_date - window,
+            Transaction.date <= occurrence_date + window,
+        ]
+        if pt.type == TransactionType.TRANSFER:
+            # A planned transfer leaves its account: only the outgoing leg pays it.
+            conditions.append(Transaction.transfer_direction == TransferDirection.OUT)
+        result = await self._session.execute(select(Transaction).where(*conditions))
+        others = await self._other_occurrence_dates(
+            planned_id, occurrence_date - window, occurrence_date + window, occurrence_date
         )
         planned_amount = abs(pt.amount)
         return sorted(
-            result.scalars().all(),
+            (tx for tx in result.scalars().all() if tx.date not in others),
             key=lambda tx: (
                 abs(abs(tx.amount) - planned_amount),
                 abs((tx.date - occurrence_date).days),
@@ -960,6 +965,16 @@ class PlannedTransactionService:
                 f"Transaction {transaction_id} already settles a planned occurrence",
                 message_key="errors.planned_transaction.transaction_linked",
                 params={"transaction_id": transaction_id},
+            )
+        if tx.date in await self._other_occurrence_dates(
+            planned_id, tx.date, tx.date, occurrence_date
+        ):
+            # The row would hold the plan's (plan, date) key for a day that is
+            # an occurrence of its own; posting that day would then collide.
+            raise ConflictError(
+                f"Transaction {transaction_id} falls on another occurrence of plan {planned_id}",
+                message_key="errors.planned_transaction.other_occurrence_date",
+                params={"date": tx.date.isoformat()},
             )
         tx.planned_transaction_id = planned_id
         tx.planned_occurrence_date = None if tx.date == occurrence_date else occurrence_date
@@ -1006,6 +1021,13 @@ class PlannedTransactionService:
         taken: set[tuple[int, datetime.date]] = {
             (int(pid), d) for pid, d in taken_dates.all() if pid is not None
         }
+        # Every occurrence in the window, settled or not: a row dated on one of
+        # a plan's occurrences may pay only that one, or posting it later would
+        # collide with the row on ``uq_transactions_planned_occurrence``.
+        every_occurrence = {
+            (o.planned_id, o.date)
+            for o in await self.get_occurrences(start, end, active_only=False)
+        }
         settled: set[tuple[int, datetime.date]] = set()
         linked = 0
         for tx in sorted(rows, key=lambda t: (t.date, t.id or 0)):
@@ -1016,6 +1038,11 @@ class PlannedTransactionService:
                 and (o.planned_id, tx.date) not in taken
                 and o.account_id == tx.account_id
                 and o.type == tx.type
+                and (o.date == tx.date or (o.planned_id, tx.date) not in every_occurrence)
+                and (
+                    tx.type != TransactionType.TRANSFER
+                    or tx.transfer_direction == TransferDirection.OUT
+                )
                 and abs((o.date - tx.date).days) <= MATCH_DATE_TOLERANCE_DAYS
                 and amount_matches(o.amount, tx.amount, tx.type)
             ]
@@ -1031,6 +1058,19 @@ class PlannedTransactionService:
             taken.add((best.planned_id, tx.date))
             linked += 1
         return linked
+
+    async def _other_occurrence_dates(
+        self,
+        planned_id: int,
+        start: datetime.date,
+        end: datetime.date,
+        occurrence_date: datetime.date,
+    ) -> set[datetime.date]:
+        """The plan's occurrence dates in ``[start, end]`` other than ``occurrence_date``."""
+        occurrences = await self.get_occurrences(
+            start, end, active_only=False, planned_id=planned_id
+        )
+        return {o.date for o in occurrences if o.date != occurrence_date}
 
     async def _get_transaction(self, tx_id: int) -> Transaction | None:
         stmt = select(Transaction).where(Transaction.id == tx_id)

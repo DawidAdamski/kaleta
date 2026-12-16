@@ -350,6 +350,7 @@
       "not_found": "Nie znaleziono transakcji planowanej {planned_id}.",
       "not_an_occurrence": "Plan nie ma wystąpienia {date}.",
       "occurrence_settled": "Wystąpienie z {date} jest już rozliczone.",
+      "other_occurrence_date": "Ta płatność wypada w dniu innego wystąpienia tego planu ({date}): powiąż ją z nim.",
       "transaction_linked": "Ta transakcja rozlicza już inne zaplanowane wystąpienie."
     },
     "planned_price_drift": {
