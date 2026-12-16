@@ -3,7 +3,7 @@ plan_id: review-canary
 title: Canary PRs with a planted defect to measure the CI reviewer and owner attention
 area: harness / review
 effort: medium
-status: draft
+status: in-progress
 harness: true
 roadmap_ref: ../roadmap.md#5-engineering-hygiene
 ---
@@ -72,4 +72,51 @@ Does **not** cover:
   records it as `owner_hit = false, merged = true`.
 
 ## Implementation notes
-_Filled in as work progresses._
+- **How a canary is built.** `open` takes archived plans newest first and asks
+  `seed_defects.build_plan_cases` for mutants, with the operators in random
+  order (one question with `--question`). A mutant whose patch touches
+  `docs/plans/` is skipped: an archived plan's file now sits in
+  `docs/plans/archive/`, so a defect in it cannot be replayed on today's tree
+  (that rules out the M-NOTES mutants, and an M-KAL one whenever it strips the
+  scenario from the plan too). Two commits are made in a scratch worktree from `origin/main`.
+  The base is `main` with the PR's change reversed (`git apply -R --3way`,
+  `docs/plans` excluded). The canary is `main` plus the mutation, committed
+  on top of the base (`git commit-tree`). So the PR's diff is the old change
+  with the defect in it, and the defect lines are the diff between `main`
+  and the canary. A plan whose change no longer reverses or applies cleanly
+  is skipped.
+- **"Rebases onto canary-base"** is done that way rather than with
+  `git rebase`: the old PR's commits are already in `main`, and a rebase would
+  leave an empty diff.
+- **One canary at a time.** `open` force-pushes `canary-base`, which would
+  pull the base from under an earlier canary, so it refuses while a record in
+  `logs/canary/` is not scored.
+- **The PR looks ordinary.** Title and body are the original PR's (so the CI
+  reviewer finds the plan it names, in `docs/plans/archive/`). The branch is
+  the original head branch plus a short sha. The base commit's message is
+  `chore: sync`.
+- **Scoring.** The reviewer logins come from the profile: `owner_login`
+  (`DawidAdamski`, the repository owner) and `ci_logins`
+  (`github-actions[bot]`, which posts with the job token, and `claude[bot]`).
+  Reviews with a body or a verdict, inline review comments and PR comments
+  all count. A merged canary counts as an owner miss. The time to review is
+  from the PR's creation to the owner's first comment. `score` also refuses
+  a PR whose base is not `canary-base`, and refuses to score the same PR twice.
+- **The log.** `gate_log.append_to(path, kind, payload)` is the existing chained
+  append, now addressed by path (`append` calls it), so `canary.jsonl` uses the
+  same chain and `gate_log.verify_file` checks it. The record kind `canary`
+  was already reserved in `gate_log.KINDS`. `docs/harness/canary.jsonl` is
+  committed empty.
+- **Profile.** `[canary]` (`per_month = 2`, `line_window = 5`, `owner_login`,
+  `ci_logins`), with `version` 3 and `signed` 2026-12-16. The owner should
+  re-read and re-sign it, because this session wrote it in maintainer mode.
+  `scripts/harness/tests/test_judge.py::test_note_for_the_owner` reads the
+  real profile and pinned "Profile v2" in the owner's note; it now expects
+  "Profile v3". The assertion is the same; only the version changed.
+- **`.gitignore`.** `logs/` already covers `logs/canary/`
+  (`git check-ignore` confirms it).
+- **Tried for real, short of GitHub.** `canary.py open --dry-run` on today's
+  repo built a canary from PR #534 with an M-AUTH-SURFACE defect (a route
+  mounted outside the authenticated router), and left no worktree behind.
+  Opening one for real, the branch rule and a scored canary are the owner's
+  `[manual]` criterion.
