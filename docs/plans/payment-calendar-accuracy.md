@@ -91,11 +91,16 @@ unreliable:
   as yearly on its date (29 February is the 28th in other years), anything
   else as day steps. The two ranges moved there from `subscription_service`,
   which re-uses them.
-- **Projection anchor.** `next_expected_at`, else the new `last_seen_at`,
-  else `first_seen_at`; the series runs both ways from it, and nothing is
-  projected before `first_seen_at`. `_project_next_expected` (on create and
-  reactivate) and `_next_expected_after` (the detector's Track and Plan) walk
-  the same calendar rule, so a new subscription does not start drifted.
+- **Projection anchor.** In the Payment Calendar
+  (`get_payment_calendar_sources`): `next_expected_at`, else the new
+  `last_seen_at`, else `first_seen_at`; the series runs both ways from it,
+  and nothing is projected before `first_seen_at`. Setting a date has its
+  own anchors, on the same calendar rule (`CalendarCadence.after`), so a new
+  subscription does not start drifted: `_project_next_expected` (create and
+  reactivate) walks from `first_seen_at`; `_next_expected_after` (the
+  detector's Track and Plan) keeps the candidate's `next_expected_at` when
+  it is after today, else walks from it; `_settle_charge` (a matched charge)
+  walks from the `next_expected_at` the charge settled.
   `test_monthly_subscription_occurs_within_window` keeps its expected date
   (2026-04-05); only its comment, which described 30-day steps, changed.
 - **Advance on charge.** `SubscriptionService.advance_on_charges` runs inside
