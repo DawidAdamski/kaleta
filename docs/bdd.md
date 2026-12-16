@@ -6350,6 +6350,44 @@ Feature: Accessibility of the main pages
     Given the ledger shows a planned payment due in 3 days
     When I reach its "Open the plan" button with Tab and press Enter
     Then the plan behind the row opens
+
+  KAL-UIX-011 @automated
+  Scenario: The report builder's rail works from the keyboard
+    Given a saved report grouped by weekday
+    When I reach the "Account" field in the rail with Tab and press Enter
+    Then the report is grouped by account
+    And the focus is still on the "Account" field
+    When I reach the saved report's name with Tab and press Enter
+    Then the saved report is loaded, grouped by weekday
+    And the focus is still on its name
+
+  KAL-UIX-012 @automated
+  Scenario: A payee's pattern opens its editor from the keyboard
+    Given the payee "Kiosk Klawiatura E2E" with its identities shown
+    When I reach its pattern with Tab and press Enter
+    Then the pattern's editor opens with "Kiosk Klawiatura E2E" in it
+
+  KAL-UIX-013 @automated
+  Scenario: A queued file is chosen from the keyboard
+    Given two files in the import queue
+    When I reach the name of the file not chosen yet with Tab and press Enter
+    Then that file is the chosen one
+
+  KAL-UIX-014 @automated
+  Scenario: A long subscription note expands from the keyboard
+    Given a subscription whose note has two lines
+    When I reach the note with Tab and press Enter
+    Then the whole note shows and the note says it is expanded
+    And the focus is still on the note
+    When I press Enter again
+    Then the note collapses
+
+  KAL-UIX-015 @automated
+  Scenario: The wizard's setup section opens and closes from the keyboard
+    Given I am on the Financial Wizard
+    When I reach the setup section's header with Tab and press Enter
+    Then the section opens or closes, and the header says which
+    And the focus is still on the header
 ```
 
 ---

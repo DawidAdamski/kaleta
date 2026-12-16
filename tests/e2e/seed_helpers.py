@@ -468,6 +468,7 @@ def seed_subscription(
     payee_id: int | None = None,
     next_expected_at: datetime.date | None = None,
     first_seen_at: datetime.date | None = None,
+    notes: str | None = None,
 ) -> int:
     """Create a subscription via the service layer; return its ID."""
     from decimal import Decimal
@@ -486,6 +487,7 @@ def seed_subscription(
                     payee_id=payee_id,
                     first_seen_at=first_seen_at or datetime.date.today(),
                     next_expected_at=next_expected_at,
+                    notes=notes,
                 )
             )
             return sub.id
@@ -651,6 +653,38 @@ def seed_irregular_charges(
             payee_id=payee_id,
         )
     return payee_id
+
+
+def seed_saved_report(name: str, *, dimension: str) -> int:
+    """Save a report grouped by ``dimension``, as the builder's Save does; return its ID."""
+    import json
+
+    from kaleta.db import AsyncSessionFactory
+    from kaleta.schemas.report import SavedReportCreate
+    from kaleta.services import SavedReportService
+    from kaleta.services.saved_report_service import ReportConfig
+
+    config = json.dumps(ReportConfig(dimension=dimension).to_dict())  # type: ignore[arg-type]
+
+    async def _create() -> int:
+        async with AsyncSessionFactory() as session:
+            report = await SavedReportService(session).create(
+                SavedReportCreate(name=name, config=config)
+            )
+            return report.id
+
+    return _run_async_worker(_create)
+
+
+def delete_saved_report(report_id: int) -> None:
+    from kaleta.db import AsyncSessionFactory
+    from kaleta.services import SavedReportService
+
+    async def _delete() -> None:
+        async with AsyncSessionFactory() as session:
+            await SavedReportService(session).delete(report_id)
+
+    _run_async_worker(_delete)
 
 
 def delete_planned_transaction(pt_id: int) -> bool:
