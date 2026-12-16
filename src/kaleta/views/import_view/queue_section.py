@@ -13,7 +13,7 @@ from kaleta.views.components.empty_state import table_no_data_slot
 from kaleta.views.components.icon_button import icon_button
 from kaleta.views.import_view.constants import STATUS_COLOR
 from kaleta.views.import_view.state import QueuedFile
-from kaleta.views.theme import BODY_MUTED, CARD_TITLE, SECTION_CARD
+from kaleta.views.theme import BODY_MUTED, CARD_TITLE, PLAIN_BUTTON, SECTION_CARD
 
 
 @dataclass
@@ -70,7 +70,14 @@ class QueueSection:
                 size="1.2rem",
             ).classes(f"text-{colour} mt-1")
             with ui.column().classes("flex-1 gap-1 min-w-0"):
-                ui.label(queued_file.filename).classes("text-sm font-medium")
+                # The name is the keyboard's way to select the file; the row
+                # keeps its click for the pointer. `.stop`, or one click on the
+                # name would select the file twice.
+                name = ui.element("button").classes(f"{PLAIN_BUTTON} text-sm font-medium")
+                name.props["type"] = "button"
+                name.on("click.stop", lambda _e, fid=queued_file.id: on_select(fid))
+                with name:
+                    ui.label(queued_file.filename)
                 self._subtitle(queued_file)
                 with ui.row().classes("items-center gap-2 flex-wrap"):
                     if queued_file.matched_rule_pattern:
