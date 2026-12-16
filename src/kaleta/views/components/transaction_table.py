@@ -369,7 +369,8 @@ def _body_slot(
         f' class="{ICON_PLAIN} q-chip__icon q-chip__icon--left" style="font-size:1.25em"'
         f' aria-label="{open_planned_label}"'
         " @click.stop=\"$parent.$emit('open_planned', props.row.id)\" />"
-        f"{planned_label}"
+        # Its own element, apart from the icon's ligature text.
+        f"<span>{planned_label}</span>"
         f"<q-tooltip>{planned_tooltip}</q-tooltip>"
         "</q-chip>"
         '<q-btn v-if="!props.row.is_planned" flat round dense icon="edit" size="sm"'
