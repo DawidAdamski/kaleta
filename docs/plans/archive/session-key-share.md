@@ -3,8 +3,9 @@ plan_id: session-key-share
 title: Session key share — seamless pod failover without an operator-held key
 area: security
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#strategic-direction-open-core
+status: archived
+archived_at: 2026-12-16
+roadmap_ref: ../../roadmap.md#strategic-direction-open-core
 ---
 
 # Session key share
@@ -16,7 +17,7 @@ passphrase again, every affected member queues behind one Argon2id derivation
 at a time (`services/key_service.py`, `_derivations`), and locking, signing out
 everywhere, freezing or re-keying a household reaches only the pod that holds
 the key (`crypto/keyring.py`). The
-[encryption posture study](../security/encryption-posture.md) found a design
+[encryption posture study](../../security/encryption-posture.md) found a design
 that removes all three without giving the operator a key: a random share held
 in the member's browser cookie wraps the household's data key (DEK), which is
 cached in Valkey for the length of the session. Any pod can rebuild the DEK
@@ -251,3 +252,46 @@ What the tests must show (the critic checks the tests against this list):
 - **Gate budget.** Another session in the same checkout ended three turns
   while this plan was armed and so spent three of the gate's six attempts;
   it changed no files.
+
+## Implementation
+
+Landed on 2026-12-16 (PR #540).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `4c535de4` | Dawid Adamski | 2026-12-16 | Merge pull request #540 from DawidAdamski/plan/session-key-share |
+
+**Files changed:**
+- .github/workflows/ci.yml
+- deploy/k3s/values.yaml
+- docs/adr/035-hosted-multi-tenancy-and-user-held-encryption.md
+- docs/bdd.md
+- docs/harness/runs/session-key-share.jsonl
+- docs/plans/session-key-share.md
+- docs/privacy.md
+- docs/security/encryption-posture.md
+- scripts/test_valkey.sh
+- src/kaleta/auth/key_share.py
+- src/kaleta/auth/session.py
+- src/kaleta/auth/unlock.py
+- src/kaleta/crypto/keyring.py
+- src/kaleta/crypto/keys.py
+- src/kaleta/crypto/session_share.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/services/key_service.py
+- src/kaleta/views/unlock.py
+- tests/integration/test_session_key_share_replicas.py
+- tests/integration/test_unlock_rate_limit.py
+- tests/replicas/__init__.py
+- tests/replicas/conftest.py
+- tests/replicas/test_session_key_share.py
+- tests/unit/crypto/test_session_share.py
+- tests/unit/services/test_key_service_pool.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |

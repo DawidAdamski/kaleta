@@ -210,7 +210,7 @@ computing over encrypted amounts, and browser-side or local-first designs.
   study found a third design that keeps both: a random key share held in the
   member's browser cookie wraps the DEK cached in Valkey, so any pod can
   rebuild it during the session and nobody can afterwards. It is not built
-  yet; [`session-key-share`](../plans/session-key-share.md) is its draft plan,
+  yet; [`session-key-share`](../plans/archive/session-key-share.md) is its draft plan,
   and it would amend the 2026-10 addendum's "no key material is ever written
   to Valkey" with a wrapped DEK the operator cannot open.
 - **Posture 2 stays a fallback**, to be considered only if the key share
@@ -218,7 +218,7 @@ computing over encrypted amounts, and browser-side or local-first designs.
 
 ## Addendum (2026-12): session key share
 
-The [`session-key-share`](../plans/session-key-share.md) plan builds the
+The [`session-key-share`](../plans/archive/session-key-share.md) plan builds the
 third design the 2026-12 study named. It **supersedes one sentence** of the
 2026-10 addendum, "No key material is ever written to Valkey", and keeps
 every guarantee the addendum gave.
