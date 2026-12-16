@@ -19,6 +19,7 @@ from kaleta.i18n import t
 from kaleta.services import SavedReportService, with_session
 from kaleta.services.saved_report_service import ReportConfig, chart_type_icon
 from kaleta.views.components.icon_button import icon_button
+from kaleta.views.components.keep_focus import emit_and_refocus
 from kaleta.views.reports.constants import DIMENSIONS, METRICS
 from kaleta.views.theme import (
     ACCENT_TEXT,
@@ -71,10 +72,14 @@ def build_palette_zone(
             row.on("click", lambda k=key, f=field: on_set(f, k))
             # A row and not a <button>: it is dragged, and Firefox does not drag
             # a button. So it says it is one, and takes Tab, Enter and Space.
+            # Picking a field redraws the rail, so the focus is put back on
+            # the row it was on.
             row.props["role"] = "button"
             row.props["tabindex"] = "0"
-            row.on("keydown.enter", lambda k=key, f=field: on_set(f, k))
-            row.on("keydown.space.prevent", lambda k=key, f=field: on_set(f, k))
+            row.props["data-rail-row"] = f"{field}:{key}"
+            refocus = emit_and_refocus(f'[data-rail-row="{field}:{key}"]')
+            row.on("keydown.enter", lambda k=key, f=field: on_set(f, k), js_handler=refocus)
+            row.on("keydown.space.prevent", lambda k=key, f=field: on_set(f, k), js_handler=refocus)
             with row:
                 # The handle, not the field's own glyph: artboard `3e` says
                 # "this row is draggable" seven times over and never asks the
@@ -107,7 +112,13 @@ def build_palette_zone(
                         with ui.row().classes(f"{RAIL_SAVED} w-full no-wrap"):
                             name = ui.element("button").classes(f"{PLAIN_BUTTON} flex-1 min-w-0")
                             name.props["type"] = "button"
-                            name.on("click", lambda rid=report.id: on_load(rid))
+                            name.props["data-saved-report"] = str(report.id)
+                            # Loading a report redraws the rail: keep the focus.
+                            name.on(
+                                "click",
+                                lambda rid=report.id: on_load(rid),
+                                js_handler=emit_and_refocus(f'[data-saved-report="{report.id}"]'),
+                            )
                             with name:
                                 ui.label(report.name).classes(f"{INK} truncate")
                             ui.icon(chart_type_icon(config.chart_type), size="15px").classes(MUTED)
