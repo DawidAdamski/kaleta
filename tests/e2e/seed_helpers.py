@@ -224,6 +224,30 @@ def seed_transaction(
     return resp.json()["id"]
 
 
+def import_statement(
+    csv_text: str,
+    *,
+    filename: str,
+    account_id: int,
+    expense_category_id: int,
+    income_category_id: int,
+) -> dict[str, Any]:
+    """Import a bank statement through ``POST /api/v1/imports/``; return the response."""
+    resp = _client.post(
+        f"{API_BASE}/imports/",
+        content=csv_text.encode(),
+        params={
+            "filename": filename,
+            "account_id": account_id,
+            "default_expense_category_id": expense_category_id,
+            "default_income_category_id": income_category_id,
+        },
+        headers={"Content-Type": "text/csv"},
+    )
+    resp.raise_for_status()
+    return dict(resp.json())
+
+
 def seed_transfer_pair(
     out_account_id: int,
     in_account_id: int,
@@ -493,6 +517,11 @@ def seed_subscription(
             return sub.id
 
     return _run_async_worker(_create)
+
+
+def delete_subscription(subscription_id: int) -> None:
+    resp = _client.delete(f"{API_BASE}/subscriptions/{subscription_id}")
+    resp.raise_for_status()
 
 
 def get_subscription(subscription_id: int) -> dict[str, Any]:
