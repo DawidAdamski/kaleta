@@ -126,9 +126,24 @@ None.
   `components/keep_focus.py` gives those controls a `js_handler` that emits
   the event, then focuses the redrawn control with the same data attribute
   (`data-rail-row`, `data-saved-report`). With the handler removed,
-  KAL-UIX-011 fails on `to_be_focused`; with it, it passes. A queued file
-  does not get this: choosing it moves the import wizard on to the mapping
-  step, where the queue is not shown.
+  KAL-UIX-011 fails on `to_be_focused`; with it, it passes. The first round
+  of notes said a queued file did not need this because choosing it moved
+  the wizard to the mapping step. That was wrong (the critic, round 2):
+  `_set_active` redraws the queue and stays on step 2. Its name now takes
+  the same handler, and KAL-UIX-013 checks the focus; with the handler
+  removed it fails on `to_be_focused`.
+- **Controls that remove themselves.** The day panel's × hides itself; the
+  focus goes back to the day it was about (`emit_and_refocus(...,
+  redrawn=False)`, the day is still there). A saved report's × deletes its
+  row; the focus goes to the next saved report, else the previous one, else
+  the first field of the rail. The handler waits for an element that was not
+  on the page when the key was pressed, so it never focuses one that the
+  redraw is about to replace. KAL-UIX-008 and 011 check both.
+- **The filter's ×** is a button and works from the keyboard (KAL-UIX-011),
+  but clearing the filter leaves the focus on the page: the chip that takes
+  its place opens a menu on a click only and is not a tab stop. The chips and
+  the sentence's slots are outside the plan's table; they are a line in
+  `chores.md`.
 - **Scenarios beyond the plan's three.** The BDD section names KAL-UIX-008
   to 010. Working Agreement §5 asks for a scenario for each new user-facing
   behaviour, and the critic asked for one for every control the table
