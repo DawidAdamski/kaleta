@@ -3,9 +3,10 @@ plan_id: review-canary
 title: Canary PRs with a planted defect to measure the CI reviewer and owner attention
 area: harness / review
 effort: medium
-status: in-progress
+status: archived
+archived_at: 2026-12-16
 harness: true
-roadmap_ref: ../roadmap.md#5-engineering-hygiene
+roadmap_ref: ../../roadmap.md#5-engineering-hygiene
 ---
 
 # Canary PRs with a planted defect to measure the CI reviewer and owner attention
@@ -120,3 +121,29 @@ Does **not** cover:
   mounted outside the authenticated router), and left no worktree behind.
   Opening one for real, the branch rule and a scored canary are the owner's
   `[manual]` criterion.
+
+## Implementation
+
+Landed on 2026-12-16 (PR #536).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `7c41b76d` | Dawid Adamski | 2026-12-16 | Merge pull request #536 from DawidAdamski/plan/review-canary |
+
+**Files changed:**
+- docs/goal-mode.md
+- docs/harness/canary.jsonl
+- docs/harness/profile.toml
+- docs/harness/runs/review-canary.jsonl
+- docs/plans/review-canary.md
+- scripts/harness/canary.py
+- scripts/harness/gate_log.py
+- scripts/harness/tests/test_judge.py
+- tests/unit/harness/test_canary_refuses_main.py
+- tests/unit/harness/test_canary_score.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |

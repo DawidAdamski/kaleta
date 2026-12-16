@@ -113,4 +113,4 @@ status: accepted
 > [`judge-profile-and-autonomy`](../plans/archive/judge-profile-and-autonomy.md),
 > [`critic-calibration-set`](../plans/archive/critic-calibration-set.md),
 > [`fidelity-independent-critic`](../plans/archive/fidelity-independent-critic.md).
-> [`review-canary`](../plans/review-canary.md) is a follow-up still in draft.
+> [`review-canary`](../plans/archive/review-canary.md) is a follow-up still in draft.
