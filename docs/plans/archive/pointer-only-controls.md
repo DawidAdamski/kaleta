@@ -3,8 +3,9 @@ plan_id: pointer-only-controls
 title: Everything that answers a click also answers the keyboard
 area: ux
 effort: medium
-status: in-progress
-roadmap_ref: ../roadmap.md#ux
+status: archived
+archived_at: 2026-12-16
+roadmap_ref: ../../roadmap.md#ux
 ---
 
 # Everything that answers a click also answers the keyboard
@@ -13,12 +14,12 @@ roadmap_ref: ../roadmap.md#ux
 On several pages a row, card or icon reacts to a click but cannot be reached with Tab: a
 planned row in the ledger, the payment calendar's arrows and days, the report cards, the
 saved reports. `needs-attention-banner-a11y` fixed one such place; this plan fixes the rest.
-Finding F12 of the [audit](../ux/modern-web-audit.md).
+Finding F12 of the [audit](../../ux/modern-web-audit.md).
 
 ## Scope
 1. **Use the browser's own button.** Where the table says "button", the element becomes
    `ui.element("button")` with `type="button"` and `PLAIN_BUTTON` (from
-   [navigation-real-links](archive/navigation-real-links.md)), plus the `flex …` classes that
+   [navigation-real-links](navigation-real-links.md)), plus the `flex …` classes that
    `ui.row` or `ui.column` gave it. Focus, role, Enter and Space then come for free.
 
    | Where | Becomes |
@@ -68,7 +69,7 @@ Tests to write in `tests/e2e/test_pointer_only_controls.py`, all with the keyboa
 KAL-UIX-008, KAL-UIX-009 and KAL-UIX-010 as above, under "Interaction feedback".
 
 ## Touchpoints
-Depends on: [icon-button-names](archive/icon-button-names.md); stop if it is not merged. The nine
+Depends on: [icon-button-names](icon-button-names.md); stop if it is not merged. The nine
 view files in the table, `src/kaleta/views/theme.py`, `src/kaleta/i18n/locales/en.json`,
 `src/kaleta/i18n/locales/pl.json`, `tests/e2e/test_pointer_only_controls.py` (new),
 `docs/bdd.md`.
@@ -163,3 +164,40 @@ None.
 - `i18n-verifier` was not run: the one new string is
   `transactions.open_planned`, added to `en.json` and `pl.json`, and read
   through `t()`.
+
+## Implementation
+
+Landed on 2026-12-16 (PR #530).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `c8af5844` | Dawid Adamski | 2026-12-16 | Merge pull request #530 from DawidAdamski/plan/pointer-only-controls |
+
+**Files changed:**
+- docs/bdd.md
+- docs/harness/runs/pointer-only-controls.jsonl
+- docs/plans/chores.md
+- docs/plans/pointer-only-controls.md
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/views/components/keep_focus.py
+- src/kaleta/views/components/transaction_table.py
+- src/kaleta/views/import_view/queue_section.py
+- src/kaleta/views/payees.py
+- src/kaleta/views/payment_calendar.py
+- src/kaleta/views/reports/config_zone.py
+- src/kaleta/views/reports/palette.py
+- src/kaleta/views/reports_canned/landing.py
+- src/kaleta/views/subscriptions/rows.py
+- src/kaleta/views/theme.py
+- src/kaleta/views/wizard.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_pointer_only_controls.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.

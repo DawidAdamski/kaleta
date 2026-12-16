@@ -34,7 +34,7 @@ All in `src/kaleta/views/layout.py` and `theme.py` unless named.
    navigation" / "Szybka nawigacja").
 3. **Plain button.** New class `.k-plain-button` (constant `PLAIN_BUTTON`): no border, no
    background, no padding, `margin:0`, `font:inherit`, `color:inherit`, `text-align:left`,
-   `cursor:pointer`. [pointer-only-controls](../pointer-only-controls.md) reuses it.
+   `cursor:pointer`. [pointer-only-controls](pointer-only-controls.md) reuses it.
 4. **Group headers.** `ui.row()` becomes `ui.element("button")` with `type="button"`,
    `PLAIN_BUTTON` and `aria-expanded` `"true"` or `"false"`, updated by the existing toggle.
    Add `flex gap-4` to `NAV_GROUP_ROW`: the flex layout came from `ui.row`. `.k-nav-row`'s
