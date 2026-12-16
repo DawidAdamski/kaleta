@@ -92,12 +92,15 @@ async def _tx(
     irregular_item_id: int | None = None,
     planned_transaction_id: int | None = None,
     gift_id: int | None = None,
+    date: datetime.date = DATE,
+    planned_occurrence_date: datetime.date | None = None,
 ) -> Transaction:
     tx = Transaction(
         account_id=account_id,
         type=TransactionType.EXPENSE,
         amount=Decimal("-50.00"),
-        date=DATE,
+        date=date,
+        planned_occurrence_date=planned_occurrence_date,
         description="UBEZPIECZENIE",
         irregular_item_id=irregular_item_id,
         planned_transaction_id=planned_transaction_id,
@@ -140,6 +143,31 @@ class TestMergeKeepsLinks:
         assert refreshed is not None
         assert refreshed.irregular_item_id == item_id
         assert refreshed.planned_transaction_id == plan_id
+
+    async def test_keeper_inherits_the_occurrence_a_late_duplicate_settled(
+        self, session: AsyncSession
+    ):
+        """A payment a day late settles DATE; merging it away must not reopen DATE."""
+        acc = await _account(session)
+        plan_id = await _planned(session, acc)
+        late = DATE + datetime.timedelta(days=1)
+        keeper = await _tx(session, account_id=acc, date=late)
+        dupe = await _tx(
+            session,
+            account_id=acc,
+            date=late,
+            planned_transaction_id=plan_id,
+            planned_occurrence_date=DATE,
+        )
+        keeper_id = keeper.id
+
+        await DedupeService(session).merge_transactions(keeper_id=keeper_id, other_ids=[dupe.id])
+
+        session.expire_all()
+        refreshed = await session.get(Transaction, keeper_id)
+        assert refreshed is not None
+        assert refreshed.planned_transaction_id == plan_id
+        assert refreshed.planned_occurrence_date == DATE
 
 
 class TestMergeDoesNotOverwriteKeeperLink:

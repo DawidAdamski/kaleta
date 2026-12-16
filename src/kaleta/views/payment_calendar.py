@@ -247,6 +247,7 @@ def register() -> None:
             # The day sheet starts open on today, which is the day the page
             # is almost always opened to look at.
             "panel_open": True,
+            "skipped_by_day": {},
         }
 
         async def _load_refs(session: Any) -> tuple[dict[int, str], dict[int, str]]:
@@ -342,6 +343,124 @@ def register() -> None:
             q_date_label.set_text(t("payment_calendar.quick_add_for", date=date.isoformat()))
             quick_dialog.open()
 
+        # ── Link-to-existing dialog ──────────────────────────────────────────
+        # "Post" on an occurrence the bank already paid would write it twice;
+        # this lists the rows that could be that payment instead.
+        link_dialog = ui.dialog()
+        with link_dialog, ui.card().classes("w-[520px] gap-3"):
+            link_title = ui.label().classes("text-lg font-bold")
+            link_hint = ui.label().classes(BODY_MUTED)
+            link_list = ui.column().classes("w-full gap-2")
+            with ui.row().classes("w-full justify-end"):
+                ui.button(t("common.cancel"), on_click=link_dialog.close).props("flat")
+
+        def _short(day: datetime.date) -> str:
+            return f"{day.day:02d}.{day.month:02d}"
+
+        async def _open_link(occ: PlannedOccurrence) -> None:
+            try:
+
+                async def _load(session: Any) -> list[tuple[int, datetime.date, str, Decimal]]:
+                    rows = await PlannedTransactionService(session).link_candidates(
+                        occ.planned_id, occ.date
+                    )
+                    return [(tx.id, tx.date, tx.description, abs(tx.amount)) for tx in rows]
+
+                candidates = await with_session(_load)
+            except KaletaError as exc:
+                notify_kaleta_error(exc)
+                return
+            link_title.set_text(t("payment_calendar.link_title", name=occ.name))
+            link_hint.set_text(
+                t("payment_calendar.link_hint", account=occ.account_name, date=_short(occ.date))
+            )
+            link_list.clear()
+            with link_list:
+                if not candidates:
+                    ui.label(t("payment_calendar.link_none")).classes(BODY_MUTED)
+                for tx_id, day, description, amount in candidates:
+                    with (
+                        ui.row()
+                        .classes(f"{DAY_ITEM} w-full no-wrap")
+                        .props(f'data-link-candidate="{tx_id}"')
+                    ):
+                        ui.label(f"{_short(day)} · {description}").classes(
+                            f"{INK} text-[13.5px] truncate flex-1 min-w-0"
+                        )
+                        ui.label(_fmt(amount)).classes(f"{MONO} text-[13.5px]")
+                        ui.button(
+                            t("payment_calendar.link"),
+                            on_click=lambda _e=None, o=occ, i=tx_id: _link(o, i),
+                            color=None,
+                        ).props("flat dense no-caps").classes(BUTTON_INK)
+            link_dialog.open()
+
+        async def _link(occ: PlannedOccurrence, transaction_id: int) -> None:
+            try:
+
+                async def _run(session: Any) -> None:
+                    await PlannedTransactionService(session).link_occurrence(
+                        occ.planned_id, occ.date, transaction_id
+                    )
+
+                await with_session(_run)
+            except KaletaError as exc:
+                notify_kaleta_error(exc)
+                return
+            link_dialog.close()
+            ui.notify(t("payment_calendar.linked", name=occ.name), type="positive")
+            await _refresh()
+
+        async def _skip(occ: PlannedOccurrence) -> None:
+            try:
+
+                async def _run(session: Any) -> None:
+                    await PlannedTransactionService(session).skip_occurrence(
+                        occ.planned_id, occ.date
+                    )
+
+                await with_session(_run)
+            except KaletaError as exc:
+                notify_kaleta_error(exc)
+                return
+            ui.notify(
+                t("payment_calendar.skipped_one", name=occ.name, date=_short(occ.date)),
+                type="info",
+            )
+            await _refresh()
+
+        async def _unskip(occ: PlannedOccurrence) -> None:
+            try:
+
+                async def _run(session: Any) -> None:
+                    await PlannedTransactionService(session).unskip_occurrence(
+                        occ.planned_id, occ.date
+                    )
+
+                await with_session(_run)
+            except KaletaError as exc:
+                notify_kaleta_error(exc)
+                return
+            ui.notify(
+                t("payment_calendar.unskipped", name=occ.name, date=_short(occ.date)),
+                type="info",
+            )
+            await _refresh()
+
+        def _occurrence_menu(occ: PlannedOccurrence) -> None:
+            """Settle a due occurrence other than by posting it: link or skip."""
+            with (
+                icon_button(
+                    "more_horiz", t("payment_calendar.occurrence_actions"), color=None
+                ).props("flat dense round size=sm"),
+                ui.menu(),
+            ):
+                ui.menu_item(
+                    t("payment_calendar.link_existing"),
+                    on_click=lambda _e=None, o=occ: _open_link(o),
+                )
+                ui.menu_item(t("payment_calendar.skip"), on_click=lambda _e=None, o=occ: _skip(o))
+
         def _lookback_days() -> int:
             return (
                 int(app.storage.user.get("payment_calendar_overdue_days", 0) or 0)
@@ -426,6 +545,7 @@ def register() -> None:
                         t("payment_calendar.post"),
                         on_click=lambda _e=None, o=occ: _post_occurrence(o),
                     ).props("flat dense round size=sm color=primary")
+                    _occurrence_menu(occ)
 
         def _render_subscription_row(ch: SubscriptionCharge) -> None:
             """A charge: the glyph, the name and the amount.
@@ -537,6 +657,23 @@ def register() -> None:
                     with ui.column().classes("w-full gap-[9px]"):
                         for ch in subs_for_day:
                             _render_subscription_row(ch)
+
+                # A skipped occurrence is gone from the grid; here is where
+                # the skip can be undone.
+                skipped_today = state["skipped_by_day"].get(date, [])
+                if skipped_today:
+                    ui.label(t("payment_calendar.skipped")).classes(f"{RAIL_EYEBROW} mt-5 mb-2.5")
+                    with ui.column().classes("w-full gap-[9px]"):
+                        for occ in skipped_today:
+                            with ui.element("div").classes(f"{DAY_ITEM} w-full opacity-70"):
+                                ui.label(occ.name).classes(
+                                    f"{INK} text-[13.5px] font-medium truncate flex-1 min-w-0"
+                                )
+                                ui.button(
+                                    t("payment_calendar.undo_skip"),
+                                    on_click=lambda _e=None, o=occ: _unskip(o),
+                                    color=None,
+                                ).props("flat dense no-caps").classes(BUTTON_INK)
 
                 # One button, not the artboard's two: its "Post this day"
                 # would be a new action, and every item in the sheet already
@@ -652,7 +789,9 @@ def register() -> None:
                 first = datetime.date(y, m, 1)
                 last = datetime.date(y, m, last_day)
 
-                async def _load_grid(session: Any) -> tuple[MonthGrid, PaymentCalendarProjection]:
+                async def _load_grid(
+                    session: Any,
+                ) -> tuple[MonthGrid, PaymentCalendarProjection, list[PlannedOccurrence]]:
                     overdue_days = _lookback_days()
                     grid = await PlannedTransactionService(session).grid_for_month(
                         y, m, overdue_window_days=overdue_days
@@ -660,9 +799,14 @@ def register() -> None:
                     sub_sources = await WizardProjectionService(
                         session
                     ).get_payment_calendar_sources(first, last)
-                    return grid, sub_sources
+                    skipped = await PlannedTransactionService(session).skipped_between(first, last)
+                    return grid, sub_sources, skipped
 
-                grid, sub_sources = await with_session(_load_grid)
+                grid, sub_sources, skipped = await with_session(_load_grid)
+                skipped_by_day: dict[datetime.date, list[PlannedOccurrence]] = {}
+                for occ in skipped:
+                    skipped_by_day.setdefault(occ.date, []).append(occ)
+                state["skipped_by_day"] = skipped_by_day
                 subs_by_day: dict[datetime.date, list[SubscriptionCharge]] = {}
                 for ch in sub_sources.subscription_charges:
                     subs_by_day.setdefault(ch.date, []).append(ch)
@@ -715,6 +859,7 @@ def register() -> None:
                         OVERDUE_TEXT
                     )
                     ui.label(amount).classes(OVERDUE_AMOUNT)
+                    _occurrence_menu(occ)
 
             def _draw_grid(grid: MonthGrid | None) -> None:
                 grid_container.clear()

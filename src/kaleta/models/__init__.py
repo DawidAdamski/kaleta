@@ -38,6 +38,7 @@ from kaleta.models.personal_loan import (
     PersonalLoan,
     PersonalLoanRepayment,
 )
+from kaleta.models.planned_occurrence_skip import PlannedOccurrenceSkip
 from kaleta.models.planned_transaction import PlannedTransaction, RecurrenceFrequency
 from kaleta.models.report import SavedReport
 from kaleta.models.reserve_fund import ReserveFund, ReserveFundBackingMode, ReserveFundKind
@@ -103,6 +104,7 @@ __all__ = [
     "PayeeIdentity",
     "PersonalLoan",
     "PersonalLoanRepayment",
+    "PlannedOccurrenceSkip",
     "PlannedTransaction",
     "RecurrenceFrequency",
     "ReserveFund",

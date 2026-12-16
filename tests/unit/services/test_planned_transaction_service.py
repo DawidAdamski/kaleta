@@ -14,13 +14,15 @@ from decimal import Decimal
 
 import pytest
 from pydantic import ValidationError as SchemaError
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.exceptions import NotFoundError, ValidationError
+from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.account import AccountType
 from kaleta.models.category import CategoryType
+from kaleta.models.planned_occurrence_skip import PlannedOccurrenceSkip
 from kaleta.models.planned_transaction import RecurrenceFrequency
-from kaleta.models.transaction import TransactionType
+from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
 from kaleta.schemas.account import AccountCreate
 from kaleta.schemas.category import CategoryCreate
 from kaleta.schemas.payee import PayeeCreate
@@ -1217,3 +1219,236 @@ class TestPlannedRowKey:
     )
     def test_anything_that_is_not_one_of_ours_comes_back_as_none(self, row_key: object) -> None:
         assert PlannedTransactionService.parse_planned_row_key(row_key) is None
+
+
+# ── Occurrences settled by an import, by hand, or skipped ─────────────────────
+
+
+def _row(
+    account_id: int,
+    amount: str,
+    day: datetime.date,
+    tx_type: TransactionType = TransactionType.EXPENSE,
+) -> Transaction:
+    return Transaction(
+        account_id=account_id,
+        amount=Decimal(amount),
+        type=tx_type,
+        transfer_direction=TransferDirection.OUT if tx_type == TransactionType.TRANSFER else None,
+        date=day,
+        description="Zlecenie stałe",
+        is_internal_transfer=False,
+        is_split=False,
+    )
+
+
+async def _count(session: AsyncSession, model: type) -> int:
+    return int(await session.scalar(select(func.count()).select_from(model)) or 0)
+
+
+class TestMatchImported:
+    async def test_a_transfer_must_match_to_the_grosz(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        await svc.create(
+            _pt(
+                acc_id,
+                name="Na oszczędności",
+                type=TransactionType.TRANSFER,
+                amount=Decimal("500.00"),
+                start_date=datetime.date(2026, 12, 10),
+            )
+        )
+        off = _row(acc_id, "500.01", datetime.date(2026, 12, 10), TransactionType.TRANSFER)
+        session.add(off)
+
+        assert await svc.match_imported([off]) == 0
+        assert off.planned_transaction_id is None
+
+    async def test_a_transfer_of_the_planned_amount_matches(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        planned = await svc.create(
+            _pt(
+                acc_id,
+                name="Na oszczędności",
+                type=TransactionType.TRANSFER,
+                amount=Decimal("500.00"),
+                start_date=datetime.date(2026, 12, 10),
+            )
+        )
+        exact = _row(acc_id, "500.00", datetime.date(2026, 12, 11), TransactionType.TRANSFER)
+        session.add(exact)
+
+        assert await svc.match_imported([exact]) == 1
+        assert exact.planned_transaction_id == planned.id
+        assert exact.planned_occurrence_date == datetime.date(2026, 12, 10)
+
+    async def test_another_account_or_type_does_not_match(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        other_id = await _make_account(session, "Oszczędności")
+        await svc.create(_pt(acc_id, start_date=datetime.date(2026, 12, 10)))
+        elsewhere = _row(other_id, "1000.00", datetime.date(2026, 12, 10))
+        income = _row(acc_id, "1000.00", datetime.date(2026, 12, 10), TransactionType.INCOME)
+        too_late = _row(acc_id, "1000.00", datetime.date(2026, 12, 14))
+        session.add_all([elsewhere, income, too_late])
+
+        assert await svc.match_imported([elsewhere, income, too_late]) == 0
+
+    async def test_an_incoming_transfer_leg_does_not_pay_a_planned_transfer(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        planned = await svc.create(
+            _pt(
+                acc_id,
+                name="Na oszczędności",
+                type=TransactionType.TRANSFER,
+                amount=Decimal("500.00"),
+                start_date=datetime.date(2026, 12, 10),
+            )
+        )
+        incoming = _row(acc_id, "500.00", datetime.date(2026, 12, 10), TransactionType.TRANSFER)
+        incoming.transfer_direction = TransferDirection.IN
+        session.add(incoming)
+        await session.flush()
+
+        assert await svc.match_imported([incoming]) == 0
+        assert await svc.link_candidates(planned.id, datetime.date(2026, 12, 10)) == []
+
+    async def test_a_row_on_another_occurrence_pays_only_that_one(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        """A daily plan: the row dated 11.12 settles 11.12, never 10.12.
+
+        Linked to 10.12, it would hold the plan's 11.12 key, and posting 11.12
+        later would collide with it.
+        """
+        acc_id = await _make_account(session)
+        planned = await svc.create(
+            _pt(
+                acc_id,
+                name="Bilet dzienny",
+                amount=Decimal("10.00"),
+                frequency=RecurrenceFrequency.DAILY,
+                start_date=datetime.date(2026, 12, 10),
+                end_date=datetime.date(2026, 12, 11),
+            )
+        )
+        paid = _row(acc_id, "10.00", datetime.date(2026, 12, 11))
+        session.add(paid)
+        await session.flush()
+
+        assert await svc.match_imported([paid]) == 1
+        assert paid.planned_transaction_id == planned.id
+        assert paid.planned_occurrence_date is None
+
+
+class TestSkipOccurrence:
+    async def test_skipping_settles_an_overdue_occurrence_without_a_transaction(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        planned = await svc.create(_pt(acc_id, start_date=datetime.date(2026, 12, 10)))
+        due = datetime.date(2026, 12, 10)
+        assert [o.date for o in (await svc.grid_for_month(2027, 1)).overdue] == [due]
+
+        await svc.skip_occurrence(planned.id, due)
+
+        assert (await svc.grid_for_month(2027, 1)).overdue == []
+        assert due not in (await svc.grid_for_month(2026, 12)).days
+        assert await _count(session, Transaction) == 0
+        assert [o.date for o in await svc.skipped_between(due, due)] == [due]
+
+        assert await svc.unskip_occurrence(planned.id, due) is True
+        assert [o.date for o in (await svc.grid_for_month(2027, 1)).overdue] == [due]
+        assert due in (await svc.grid_for_month(2026, 12)).days
+
+    async def test_skipping_twice_returns_the_same_skip(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        planned = await svc.create(_pt(acc_id, start_date=datetime.date(2026, 12, 10)))
+        first = await svc.skip_occurrence(planned.id, datetime.date(2026, 12, 10))
+        second = await svc.skip_occurrence(planned.id, datetime.date(2026, 12, 10))
+
+        assert first.id == second.id
+        assert await _count(session, PlannedOccurrenceSkip) == 1
+
+    async def test_a_date_that_is_not_an_occurrence_is_refused(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        planned = await svc.create(_pt(acc_id, start_date=datetime.date(2026, 12, 10)))
+        with pytest.raises(ValidationError):
+            await svc.skip_occurrence(planned.id, datetime.date(2026, 12, 11))
+        assert await svc.unskip_occurrence(planned.id, datetime.date(2026, 12, 11)) is False
+
+    async def test_post_due_leaves_a_skipped_occurrence_alone(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        planned = await svc.create(_pt(acc_id, start_date=datetime.date(2026, 12, 10)))
+        await svc.skip_occurrence(planned.id, datetime.date(2026, 12, 10))
+
+        assert await svc.post_due(as_of=datetime.date(2026, 12, 15)) == []
+
+
+class TestLinkOccurrence:
+    async def test_link_candidates_are_nearby_rows_closest_amount_first(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        planned = await svc.create(_pt(acc_id, start_date=datetime.date(2026, 12, 10)))
+        near = _row(acc_id, "990.00", datetime.date(2026, 12, 9))
+        far_amount = _row(acc_id, "400.00", datetime.date(2026, 12, 10))
+        too_far = _row(acc_id, "1000.00", datetime.date(2026, 12, 20))
+        session.add_all([near, far_amount, too_far])
+        await session.flush()
+
+        candidates = await svc.link_candidates(planned.id, datetime.date(2026, 12, 10))
+
+        assert [tx.id for tx in candidates] == [near.id, far_amount.id]
+
+    async def test_linking_a_row_settles_the_occurrence(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        planned = await svc.create(_pt(acc_id, start_date=datetime.date(2026, 12, 10)))
+        paid = _row(acc_id, "1000.00", datetime.date(2026, 12, 8))
+        session.add(paid)
+        await session.flush()
+
+        linked = await svc.link_occurrence(planned.id, datetime.date(2026, 12, 10), paid.id)
+
+        assert linked.planned_occurrence_date == datetime.date(2026, 12, 10)
+        assert (await svc.grid_for_month(2027, 1)).overdue == []
+        with pytest.raises(ConflictError):
+            await svc.link_occurrence(planned.id, datetime.date(2026, 12, 10), paid.id)
+
+    async def test_a_row_on_another_occurrence_cannot_be_linked_here(
+        self, svc: PlannedTransactionService, session: AsyncSession
+    ):
+        acc_id = await _make_account(session)
+        planned = await svc.create(
+            _pt(
+                acc_id,
+                name="Bilet dzienny",
+                amount=Decimal("10.00"),
+                frequency=RecurrenceFrequency.DAILY,
+                start_date=datetime.date(2026, 12, 10),
+                end_date=datetime.date(2026, 12, 11),
+            )
+        )
+        paid = _row(acc_id, "10.00", datetime.date(2026, 12, 11))
+        session.add(paid)
+        await session.flush()
+
+        assert await svc.link_candidates(planned.id, datetime.date(2026, 12, 10)) == []
+        with pytest.raises(ConflictError):
+            await svc.link_occurrence(planned.id, datetime.date(2026, 12, 10), paid.id)
+        assert paid.planned_transaction_id is None

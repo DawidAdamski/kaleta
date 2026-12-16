@@ -6,8 +6,8 @@ from __future__ import annotations
 import datetime
 from decimal import Decimal
 
+from kaleta.core.cadence import MONTHLY_CADENCE_RANGE, YEARLY_CADENCE_RANGE
 from kaleta.i18n import t
-from kaleta.services.subscription_service import MONTHLY_CADENCE_RANGE, YEARLY_CADENCE_RANGE
 
 
 def fmt_amount(amount: Decimal) -> str:

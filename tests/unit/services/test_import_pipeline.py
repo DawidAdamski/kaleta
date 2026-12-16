@@ -17,12 +17,20 @@ from kaleta.models.account import AccountType
 from kaleta.models.category import CategoryType
 from kaleta.models.import_run import ImportRun
 from kaleta.models.payee import Payee
+from kaleta.models.planned_transaction import RecurrenceFrequency
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.account import AccountCreate
 from kaleta.schemas.categorisation_rule import CategorisationRuleCreate
 from kaleta.schemas.category import CategoryCreate
 from kaleta.schemas.import_rule import ImportRuleCreate
-from kaleta.services import AccountService, CategoryService
+from kaleta.schemas.planned_transaction import PlannedTransactionCreate
+from kaleta.schemas.subscription import SubscriptionCreate
+from kaleta.services import (
+    AccountService,
+    CategoryService,
+    PlannedTransactionService,
+    SubscriptionService,
+)
 from kaleta.services.import_pipeline import (
     SKIP_DUPLICATE,
     ImportOptions,
@@ -332,3 +340,93 @@ class TestApply:
 def test_upload_limit_is_the_settings_cap() -> None:
     assert upload_exceeds_limit(1025, cap_bytes=1024) is True
     assert upload_exceeds_limit(1024, cap_bytes=1024) is False
+
+
+class TestApplyMatches:
+    """An import keeps the Payment Calendar's dates true (plan payment-calendar-accuracy)."""
+
+    async def test_a_matching_charge_moves_the_subscription_on(
+        self, env: _Setup, session: AsyncSession
+    ) -> None:
+        sub = await SubscriptionService(session).create(
+            SubscriptionCreate(
+                name="Netflix",
+                amount=Decimal("43.00"),
+                cadence_days=30,
+                first_seen_at=datetime.date(2025, 1, 8),
+                next_expected_at=datetime.date(2026, 12, 8),
+            )
+        )
+        pipeline = ImportPipeline(session)
+        plan = await pipeline.build(
+            _mbank(_row("-43.00", "NETFLIX", day=datetime.date(2026, 12, 8))), env.options()
+        )
+        outcome = await pipeline.apply(plan)
+
+        assert outcome.subscription_charge_count == 1
+        await session.refresh(sub)
+        assert sub.last_seen_at == datetime.date(2026, 12, 8)
+        assert sub.next_expected_at == datetime.date(2027, 1, 8)
+
+    async def _salary(self, env: _Setup, session: AsyncSession) -> int:
+        planned = await PlannedTransactionService(session).create(
+            PlannedTransactionCreate(
+                name="Wypłata",
+                amount=Decimal("1000.00"),
+                type=TransactionType.INCOME,
+                account_id=env.mkonto,
+                frequency=RecurrenceFrequency.MONTHLY,
+                start_date=datetime.date(2026, 11, 10),
+            )
+        )
+        return planned.id
+
+    async def _import(self, env: _Setup, session: AsyncSession, row: ParsedRow) -> Any:
+        pipeline = ImportPipeline(session)
+        return await pipeline.apply(await pipeline.build(_mbank(row), env.options()))
+
+    async def test_an_income_within_ten_percent_settles_the_planned_salary(
+        self, env: _Setup, session: AsyncSession
+    ) -> None:
+        planned_id = await self._salary(env, session)
+        outcome = await self._import(
+            env, session, _row("1080.00", "WYNAGRODZENIE", day=datetime.date(2026, 12, 10))
+        )
+
+        assert outcome.planned_matched_count == 1
+        tx = (await session.execute(select(Transaction))).scalar_one()
+        assert tx.planned_transaction_id == planned_id
+        assert tx.planned_occurrence_date is None
+        service = PlannedTransactionService(session)
+        assert (await service.grid_for_month(2027, 1)).overdue == []
+        assert datetime.date(2026, 12, 10) not in (await service.grid_for_month(2026, 12)).days
+
+    async def test_an_income_a_day_early_settles_the_occurrence_it_pays(
+        self, env: _Setup, session: AsyncSession
+    ) -> None:
+        planned_id = await self._salary(env, session)
+        await self._import(
+            env, session, _row("1000.00", "WYNAGRODZENIE", day=datetime.date(2026, 12, 9))
+        )
+
+        tx = (await session.execute(select(Transaction))).scalar_one()
+        assert tx.planned_transaction_id == planned_id
+        assert tx.planned_occurrence_date == datetime.date(2026, 12, 10)
+        service = PlannedTransactionService(session)
+        assert (await service.grid_for_month(2027, 1)).overdue == []
+        # "Post" finds the row that settles it, rather than writing a second one.
+        posted = await service.post_occurrence(planned_id, datetime.date(2026, 12, 10))
+        assert posted.id == tx.id
+        assert await env.counts() == (1, 0, 1)
+
+    async def test_an_income_off_by_more_than_ten_percent_does_not_match(
+        self, env: _Setup, session: AsyncSession
+    ) -> None:
+        await self._salary(env, session)
+        outcome = await self._import(
+            env, session, _row("1150.00", "WYNAGRODZENIE", day=datetime.date(2026, 12, 10))
+        )
+
+        assert outcome.planned_matched_count == 0
+        overdue = (await PlannedTransactionService(session).grid_for_month(2027, 1)).overdue
+        assert [o.date for o in overdue] == [datetime.date(2026, 12, 10)]

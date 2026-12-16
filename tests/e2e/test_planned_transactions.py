@@ -528,7 +528,10 @@ def test_overdue_strip_above_the_calendar_grid(page: Page, base_url: str) -> Non
     # One button, naming how many items it will post — and posting exactly
     # those. The suite shares one database, so other tests' overdue items may
     # be listed beside this one; the count is read off the button itself.
-    post = strip.get_by_role("button")
+    # Each item also carries its own "More actions" menu (link or skip,
+    # KAL-PLN-034/036); the one button that posts is the one named "Post N".
+    post = strip.get_by_role("button", name=re.compile(r"^Post \d+$"))
+    expect(post).to_have_count(1)
     expect(post).to_be_visible()
     label = post.inner_text().strip()
     assert re.fullmatch(r"Post \d+", label), label

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import ColumnElement, delete, func, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -21,6 +21,7 @@ from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.account import Account
 from kaleta.models.category import Category
 from kaleta.models.payee import Payee
+from kaleta.models.planned_occurrence_skip import PlannedOccurrenceSkip
 from kaleta.models.planned_transaction import PlannedTransaction, RecurrenceFrequency
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
 from kaleta.schemas.planned_transaction import PlannedTransactionCreate, PlannedTransactionUpdate
@@ -64,6 +65,26 @@ def _advance(d: datetime.date, frequency: RecurrenceFrequency, interval: int) ->
         except ValueError:  # Feb 29 in non-leap year
             return d.replace(year=d.year + interval, day=28)
     return d  # ONCE — no advance
+
+
+#: An imported row settles a planned occurrence dated this many days either side.
+MATCH_DATE_TOLERANCE_DAYS = 3
+#: …and an income or expense within this much of the planned amount. A transfer
+#: (a standing order between accounts) must match to the grosz.
+MATCH_AMOUNT_TOLERANCE_PCT = Decimal("0.10")
+
+
+def _settled_date() -> ColumnElement[datetime.date]:
+    """The occurrence a ledger row settles: the stored one, else its own date."""
+    return func.coalesce(Transaction.planned_occurrence_date, Transaction.date)
+
+
+def amount_matches(planned: Decimal, actual: Decimal, tx_type: TransactionType) -> bool:
+    """Does ``actual`` settle a planned amount of ``planned`` for a row of ``tx_type``?"""
+    planned, actual = abs(planned), abs(actual)
+    if tx_type == TransactionType.TRANSFER:
+        return actual == planned
+    return abs(actual - planned) <= planned * MATCH_AMOUNT_TOLERANCE_PCT
 
 
 # ── Occurrence data ───────────────────────────────────────────────────────────
@@ -779,10 +800,277 @@ class PlannedTransactionService:
     ) -> Transaction | None:
         stmt = select(Transaction).where(
             Transaction.planned_transaction_id == planned_id,
-            Transaction.date == occurrence_date,
+            _settled_date() == occurrence_date,
         )
         result = await self._session.execute(stmt)
+        return result.scalars().first()
+
+    # ── Occurrences settled without "Post" ───────────────────────────────────
+
+    async def skip_occurrence(
+        self, planned_id: int, occurrence_date: datetime.date
+    ) -> PlannedOccurrenceSkip:
+        """Mark one occurrence as one that will not be posted (idempotent).
+
+        It leaves the overdue list and the Payment Calendar; no transaction is
+        created. Skipping it again returns the existing skip.
+        """
+        await self._require_occurrence(planned_id, occurrence_date)
+        existing = await self._find_skip(planned_id, occurrence_date)
+        if existing is not None:
+            return existing
+        skip = PlannedOccurrenceSkip(
+            planned_transaction_id=planned_id, occurrence_date=occurrence_date
+        )
+        try:
+            async with self._session.begin_nested():
+                self._session.add(skip)
+                await self._session.flush()
+        except IntegrityError:
+            existing = await self._find_skip(planned_id, occurrence_date)
+            if existing is None:
+                raise
+            return existing
+        await self._session.commit()
+        return skip
+
+    async def unskip_occurrence(self, planned_id: int, occurrence_date: datetime.date) -> bool:
+        """Undo a skip; ``False`` when that occurrence was not skipped."""
+        result = await self._session.execute(
+            delete(PlannedOccurrenceSkip).where(
+                PlannedOccurrenceSkip.planned_transaction_id == planned_id,
+                PlannedOccurrenceSkip.occurrence_date == occurrence_date,
+            )
+        )
+        await self._session.commit()
+        return bool(getattr(result, "rowcount", 0))
+
+    async def skipped_between(
+        self, start: datetime.date, end: datetime.date
+    ) -> builtins.list[PlannedOccurrence]:
+        """The skipped occurrences in ``[start, end]``, so a skip can be undone."""
+        result = await self._session.execute(
+            select(PlannedOccurrenceSkip).where(
+                PlannedOccurrenceSkip.occurrence_date >= start,
+                PlannedOccurrenceSkip.occurrence_date <= end,
+            )
+        )
+        skips = builtins.list(result.scalars().all())
+        if not skips:
+            return []
+        plans = await self._session.execute(
+            select(PlannedTransaction)
+            .options(*self._opts())
+            .where(PlannedTransaction.id.in_({s.planned_transaction_id for s in skips}))
+        )
+        by_id = {p.id: p for p in plans.scalars().all()}
+        return sorted(
+            (
+                self._make_occurrence(s.occurrence_date, by_id[s.planned_transaction_id])
+                for s in skips
+                if s.planned_transaction_id in by_id
+            ),
+            key=lambda o: (o.date, o.name.lower()),
+        )
+
+    async def _find_skip(
+        self, planned_id: int, occurrence_date: datetime.date
+    ) -> PlannedOccurrenceSkip | None:
+        result = await self._session.execute(
+            select(PlannedOccurrenceSkip).where(
+                PlannedOccurrenceSkip.planned_transaction_id == planned_id,
+                PlannedOccurrenceSkip.occurrence_date == occurrence_date,
+            )
+        )
         return result.scalar_one_or_none()
+
+    async def _require_occurrence(
+        self, planned_id: int, occurrence_date: datetime.date
+    ) -> PlannedTransaction:
+        """The plan, if ``occurrence_date`` is one of its occurrences; else a domain error."""
+        pt = await self.get(planned_id)
+        if pt is None:
+            raise NotFoundError(
+                f"Planned transaction {planned_id} not found",
+                message_key="errors.planned_transaction.not_found",
+                params={"planned_id": planned_id},
+            )
+        occurrences = await self.get_occurrences(
+            occurrence_date, occurrence_date, active_only=False, planned_id=planned_id
+        )
+        if not occurrences:
+            raise ValidationError(
+                f"{occurrence_date.isoformat()} is not an occurrence of plan {planned_id}",
+                message_key="errors.planned_transaction.not_an_occurrence",
+                params={"date": occurrence_date.isoformat()},
+            )
+        return pt
+
+    async def link_candidates(
+        self, planned_id: int, occurrence_date: datetime.date
+    ) -> builtins.list[Transaction]:
+        """Ledger rows that could be this occurrence's payment, closest first.
+
+        The same account and type, dated within three days of it, and not
+        linked to a plan already — the rows "Link to existing…" offers in
+        place of posting a duplicate. Amount does not filter (a person linking
+        by hand knows better), it orders: the closest amount comes first.
+        """
+        pt = await self._require_occurrence(planned_id, occurrence_date)
+        window = datetime.timedelta(days=MATCH_DATE_TOLERANCE_DAYS)
+        conditions: builtins.list[ColumnElement[bool]] = [
+            Transaction.account_id == pt.account_id,
+            Transaction.type == pt.type,
+            Transaction.planned_transaction_id.is_(None),
+            Transaction.date >= occurrence_date - window,
+            Transaction.date <= occurrence_date + window,
+        ]
+        if pt.type == TransactionType.TRANSFER:
+            # A planned transfer leaves its account: only the outgoing leg pays it.
+            conditions.append(Transaction.transfer_direction == TransferDirection.OUT)
+        result = await self._session.execute(select(Transaction).where(*conditions))
+        others = await self._other_occurrence_dates(
+            planned_id, occurrence_date - window, occurrence_date + window, occurrence_date
+        )
+        planned_amount = abs(pt.amount)
+        return sorted(
+            (tx for tx in result.scalars().all() if tx.date not in others),
+            key=lambda tx: (
+                abs(abs(tx.amount) - planned_amount),
+                abs((tx.date - occurrence_date).days),
+                tx.id,
+            ),
+        )
+
+    async def link_occurrence(
+        self, planned_id: int, occurrence_date: datetime.date, transaction_id: int
+    ) -> Transaction:
+        """Record that an existing ledger row is this occurrence's payment."""
+        await self._require_occurrence(planned_id, occurrence_date)
+        tx = await self._get_transaction(transaction_id)
+        if tx is None:
+            raise NotFoundError(
+                f"Transaction {transaction_id} not found",
+                message_key="errors.transaction.not_found_id",
+                params={"transaction_id": transaction_id},
+            )
+        if await self._find_posted(planned_id, occurrence_date) is not None:
+            raise ConflictError(
+                f"Occurrence {occurrence_date.isoformat()} of plan {planned_id} is settled already",
+                message_key="errors.planned_transaction.occurrence_settled",
+                params={"date": occurrence_date.isoformat()},
+            )
+        if tx.planned_transaction_id is not None:
+            raise ConflictError(
+                f"Transaction {transaction_id} already settles a planned occurrence",
+                message_key="errors.planned_transaction.transaction_linked",
+                params={"transaction_id": transaction_id},
+            )
+        if tx.date in await self._other_occurrence_dates(
+            planned_id, tx.date, tx.date, occurrence_date
+        ):
+            # The row would hold the plan's (plan, date) key for a day that is
+            # an occurrence of its own; posting that day would then collide.
+            raise ConflictError(
+                f"Transaction {transaction_id} falls on another occurrence of plan {planned_id}",
+                message_key="errors.planned_transaction.other_occurrence_date",
+                params={"date": tx.date.isoformat()},
+            )
+        tx.planned_transaction_id = planned_id
+        tx.planned_occurrence_date = None if tx.date == occurrence_date else occurrence_date
+        try:
+            await self._session.commit()
+        except IntegrityError as exc:
+            await self._session.rollback()
+            raise ConflictError(
+                f"Plan {planned_id} already has a ledger row dated {tx.date.isoformat()}",
+                message_key="errors.planned_transaction.occurrence_settled",
+                params={"date": occurrence_date.isoformat()},
+            ) from exc
+        return tx
+
+    async def match_imported(self, transactions: Sequence[Transaction]) -> int:
+        """Let imported rows settle the planned occurrences they pay.
+
+        For each row, an unsettled occurrence of an active plan on the same
+        account and of the same type, dated within three days, whose amount
+        matches (``amount_matches``): the closest date wins, then the closest
+        amount. The row gets the plan and, when its date is not the
+        occurrence's, the occurrence date — so a salary a day early still
+        clears the overdue strip, and "Post" no longer offers a duplicate. A
+        plan keeps at most one row per date (``uq_transactions_planned_occurrence``),
+        so a second row on a date the plan already has is left unlinked. The
+        caller flushes and commits. Returns how many rows were linked.
+        """
+        rows = [tx for tx in transactions if tx.planned_transaction_id is None]
+        if not rows:
+            return 0
+        window = datetime.timedelta(days=MATCH_DATE_TOLERANCE_DAYS)
+        start = min(tx.date for tx in rows) - window
+        end = max(tx.date for tx in rows) + window
+        occurrences = await self.get_occurrences(start, end, exclude_posted=True)
+        if not occurrences:
+            return 0
+        taken_dates = await self._session.execute(
+            select(Transaction.planned_transaction_id, Transaction.date).where(
+                Transaction.planned_transaction_id.in_({o.planned_id for o in occurrences}),
+                Transaction.date >= start,
+                Transaction.date <= end,
+            )
+        )
+        taken: set[tuple[int, datetime.date]] = {
+            (int(pid), d) for pid, d in taken_dates.all() if pid is not None
+        }
+        # Every occurrence in the window, settled or not: a row dated on one of
+        # a plan's occurrences may pay only that one, or posting it later would
+        # collide with the row on ``uq_transactions_planned_occurrence``.
+        every_occurrence = {
+            (o.planned_id, o.date)
+            for o in await self.get_occurrences(start, end, active_only=False)
+        }
+        settled: set[tuple[int, datetime.date]] = set()
+        linked = 0
+        for tx in sorted(rows, key=lambda t: (t.date, t.id or 0)):
+            fits = [
+                o
+                for o in occurrences
+                if (o.planned_id, o.date) not in settled
+                and (o.planned_id, tx.date) not in taken
+                and o.account_id == tx.account_id
+                and o.type == tx.type
+                and (o.date == tx.date or (o.planned_id, tx.date) not in every_occurrence)
+                and (
+                    tx.type != TransactionType.TRANSFER
+                    or tx.transfer_direction == TransferDirection.OUT
+                )
+                and abs((o.date - tx.date).days) <= MATCH_DATE_TOLERANCE_DAYS
+                and amount_matches(o.amount, tx.amount, tx.type)
+            ]
+            if not fits:
+                continue
+            best = min(
+                fits,
+                key=lambda o: (abs((o.date - tx.date).days), abs(abs(o.amount) - abs(tx.amount))),
+            )
+            tx.planned_transaction_id = best.planned_id
+            tx.planned_occurrence_date = None if best.date == tx.date else best.date
+            settled.add((best.planned_id, best.date))
+            taken.add((best.planned_id, tx.date))
+            linked += 1
+        return linked
+
+    async def _other_occurrence_dates(
+        self,
+        planned_id: int,
+        start: datetime.date,
+        end: datetime.date,
+        occurrence_date: datetime.date,
+    ) -> set[datetime.date]:
+        """The plan's occurrence dates in ``[start, end]`` other than ``occurrence_date``."""
+        occurrences = await self.get_occurrences(
+            start, end, active_only=False, planned_id=planned_id
+        )
+        return {o.date for o in occurrences if o.date != occurrence_date}
 
     async def _get_transaction(self, tx_id: int) -> Transaction | None:
         stmt = select(Transaction).where(Transaction.id == tx_id)
@@ -795,12 +1083,26 @@ class PlannedTransactionService:
     ) -> builtins.set[tuple[int, datetime.date]]:
         if not candidates:
             return set()
-        stmt = select(Transaction.planned_transaction_id, Transaction.date).where(
+        # Settled: a ledger row for that occurrence — on its date, or one that
+        # stores it because the money moved a day or two off it — or a skip.
+        stmt = select(Transaction.planned_transaction_id, _settled_date()).where(
             Transaction.planned_transaction_id.is_not(None),
-            tuple_(Transaction.planned_transaction_id, Transaction.date).in_(candidates),
+            tuple_(Transaction.planned_transaction_id, _settled_date()).in_(candidates),
         )
         result = await self._session.execute(stmt)
-        return {(int(pid), d) for pid, d in result.all() if pid is not None}
+        settled = {(int(pid), d) for pid, d in result.all() if pid is not None}
+        skips = await self._session.execute(
+            select(
+                PlannedOccurrenceSkip.planned_transaction_id, PlannedOccurrenceSkip.occurrence_date
+            ).where(
+                tuple_(
+                    PlannedOccurrenceSkip.planned_transaction_id,
+                    PlannedOccurrenceSkip.occurrence_date,
+                ).in_(candidates)
+            )
+        )
+        settled.update((int(pid), d) for pid, d in skips.all())
+        return settled
 
     def _make_occurrence(self, d: datetime.date, p: PlannedTransaction) -> PlannedOccurrence:
         return PlannedOccurrence(

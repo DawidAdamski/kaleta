@@ -326,12 +326,78 @@ class TestPaymentCalendarProjection:
         start = datetime.date(2026, 4, 1)
         end = datetime.date(2026, 4, 30)
         result = await WizardProjectionService(session).get_payment_calendar_sources(start, end)
-        # The monthly schedule from 2026-01-05 walks 05 Jan → 04 Feb → 06 Mar
-        # → 05 Apr → 05 May (outside). Only 2026-04-05 falls inside.
+        # Monthly on day 5, as first seen on 2026-01-05: 05 Apr is the one
+        # charge inside April.
         assert len(result.subscription_charges) == 1
         ch = result.subscription_charges[0]
         assert ch.date == datetime.date(2026, 4, 5)
         assert ch.name == "Netflix"
+
+    async def test_a_monthly_charge_stays_on_its_day_of_the_month(self, session: AsyncSession):
+        """30-day steps from 2023-01-08 drifted to 2026-12-05; the 8th is the 8th."""
+        await SubscriptionService(session).create(
+            SubscriptionCreate(
+                name="Spotify",
+                amount=Decimal("23.99"),
+                cadence_days=30,
+                first_seen_at=datetime.date(2023, 1, 8),
+            )
+        )
+        result = await WizardProjectionService(session).get_payment_calendar_sources(
+            datetime.date(2026, 12, 1), datetime.date(2026, 12, 31)
+        )
+        assert [c.date for c in result.subscription_charges] == [datetime.date(2026, 12, 8)]
+
+    async def test_a_charge_on_the_31st_falls_on_each_months_last_day(self, session: AsyncSession):
+        await SubscriptionService(session).create(
+            SubscriptionCreate(
+                name="Siłownia",
+                amount=Decimal("139.00"),
+                cadence_days=30,
+                first_seen_at=datetime.date(2026, 1, 31),
+            )
+        )
+        result = await WizardProjectionService(session).get_payment_calendar_sources(
+            datetime.date(2026, 11, 1), datetime.date(2026, 12, 31)
+        )
+        assert [c.date for c in result.subscription_charges] == [
+            datetime.date(2026, 11, 30),
+            datetime.date(2026, 12, 31),
+        ]
+
+    async def test_a_charge_on_the_1st_shows_once_in_december(self, session: AsyncSession):
+        """From next_expected_at 2026-12-01 a 30-day step lands on 31.12 too."""
+        await SubscriptionService(session).create(
+            SubscriptionCreate(
+                name="Chmura",
+                amount=Decimal("9.99"),
+                cadence_days=30,
+                next_expected_at=datetime.date(2026, 12, 1),
+            )
+        )
+        result = await WizardProjectionService(session).get_payment_calendar_sources(
+            datetime.date(2026, 12, 1), datetime.date(2026, 12, 31)
+        )
+        assert [c.date for c in result.subscription_charges] == [datetime.date(2026, 12, 1)]
+
+    async def test_next_expected_at_moves_the_series(self, session: AsyncSession):
+        """The next expected date wins over first_seen_at, which is history only."""
+        await SubscriptionService(session).create(
+            SubscriptionCreate(
+                name="Gazeta",
+                amount=Decimal("29.00"),
+                cadence_days=30,
+                first_seen_at=datetime.date(2025, 3, 3),
+                next_expected_at=datetime.date(2026, 12, 7),
+            )
+        )
+        result = await WizardProjectionService(session).get_payment_calendar_sources(
+            datetime.date(2026, 11, 1), datetime.date(2026, 12, 31)
+        )
+        assert [c.date for c in result.subscription_charges] == [
+            datetime.date(2026, 11, 7),
+            datetime.date(2026, 12, 7),
+        ]
 
     async def test_empty_window_yields_empty(self, session: AsyncSession):
         result = await WizardProjectionService(session).get_payment_calendar_sources(

@@ -3,7 +3,7 @@ plan_id: payment-calendar-accuracy
 title: Payment Calendar shows subscription charges and planned items on the real days
 area: payment-calendar, subscriptions, planned, import
 effort: medium
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#payment-calendar
 ---
 
@@ -83,3 +83,92 @@ unreliable:
   a few monthly subscriptions (helps the Subscriptions page, not the calendar), and one
   imported salary linked by hand to its planned transaction.
 - Monthly totals in the calendar are already roughly right; this is about the days.
+
+## Implementation notes
+- **Cadence is derived, not stored** (the plan's own choice for a first
+  step). `kaleta/core/cadence.py`'s `CalendarCadence.from_days` reads 27–33
+  days as monthly on the anchor's day (clamped to the month's end), 350–380
+  as yearly on its date (29 February is the 28th in other years), anything
+  else as day steps. The two ranges moved there from `subscription_service`,
+  which re-uses them.
+- **Projection anchor.** In the Payment Calendar
+  (`get_payment_calendar_sources`): `next_expected_at`, else the new
+  `last_seen_at`, else `first_seen_at`; the series runs both ways from it,
+  and nothing is projected before `first_seen_at`. Setting a date has its
+  own anchors, on the same calendar rule (`CalendarCadence.after`), so a new
+  subscription does not start drifted: `_project_next_expected` (create and
+  reactivate) walks from `first_seen_at`; `_next_expected_after` (the
+  detector's Track and Plan) keeps the candidate's `next_expected_at` when
+  it is after today, else walks from it; `_settle_charge` (a matched charge)
+  walks from the `next_expected_at` the charge settled.
+  `test_monthly_subscription_occurs_within_window` keeps its expected date
+  (2026-04-05); only its comment, which described 30-day steps, changed.
+- **Advance on charge.** `SubscriptionService.advance_on_charges` runs inside
+  `ImportPipeline.apply`, after categorisation and before its one commit.
+  The match is the detector's identity rule (the subscription's payee, or for
+  one without a payee the merchant key of its name against the row's
+  description), amount within ±10 %, date within ±5 days of
+  `next_expected_at`. `next_expected_at` moves to the date after the one the
+  charge settled, so a charge two days early keeps the series on its day.
+  Charges are taken in date order, so one statement can move it several
+  months. `POST /subscriptions/{id}/match` (`match_existing`) applies the
+  same rule to the ledger from five days before `next_expected_at` to today.
+  A charge entered by hand is not matched on save: the scope names the
+  import and the backfill endpoint, and that endpoint covers manual rows.
+- **Planned auto-match.** `PlannedTransactionService.match_imported`, in the
+  same place: an unsettled occurrence on the same account and type within
+  ±3 days; amount exact for a transfer (a standing order between accounts),
+  ±10 % for income and expense. The closest date wins, then the closest
+  amount. `transactions.planned_occurrence_date` is stored only when it is
+  not the row's own date; `_posted_keys` and `_find_posted` read
+  `coalesce(planned_occurrence_date, date)`, so "Post" on an occurrence a
+  row already settles returns that row instead of writing a second one. A
+  plan keeps at most one row per date (`uq_transactions_planned_occurrence`),
+  so a second row on a date the plan already has is left unlinked.
+  `ImportOutcome` gains `planned_matched_count` and
+  `subscription_charge_count`; the API response is unchanged.
+- **Two guards on matching and linking** (from the critic's review). A
+  planned transfer leaves its account, so only an outgoing leg
+  (`transfer_direction = OUT`) can pay it; an incoming leg of the same
+  amount is never matched or offered. And a row dated on another occurrence
+  of the same plan pays only that occurrence: linked elsewhere it would hold
+  the plan's (plan, date) key for a day that is still due, and posting that
+  day would then trip `uq_transactions_planned_occurrence`. Auto-match skips
+  such a pair; "Link to existing…" does not list it, and
+  `PlannedTransactionService.link_occurrence` refuses it with a
+  `ConflictError` (`errors.planned_transaction.other_occurrence_date`).
+  Linking has no REST endpoint; the view calls the service.
+- **Dedupe keeps the settled occurrence.** Merging duplicates carries a
+  duplicate's plan link to the keeper (KAL-DUP-001); it now carries the
+  occurrence that duplicate settled too (`planned_occurrence_date`, or its own
+  date), stored on the keeper only when it differs from the keeper's date.
+  Without it, a payment a day late that was merged away reopened its
+  occurrence as overdue.
+- **"Link to existing…"** sits in a menu next to "Post" on each due item of
+  the overdue strip and the day sheet. `link_candidates` lists unlinked rows
+  on the plan's account and type within ±3 days; the amount does not filter
+  (a person linking by hand knows better), it orders, closest first.
+- **Skip.** `planned_occurrence_skips`, unique per (plan, date), cascades with
+  the plan. `_posted_keys` counts a skip as settled, so the occurrence leaves
+  the overdue strip, the calendar, the ledger's upcoming rows and `post_due`.
+  Skipping twice returns the same skip (200); `DELETE` on an occurrence that
+  is not skipped is 404; a date that is not one of the plan's occurrences is
+  422. A skipped occurrence is gone from the grid, so "Undo skip" lives in
+  the day sheet, under "Skipped", on the day it was skipped.
+- **Migration** `f4460c3f7461` adds the two columns and the table; the backup
+  round-trip fixture (`tests/backup_helpers.py`) seeds one skip, as that test
+  needs a row in every table. `test_every_operation_has_a_summary` counts the
+  planned-transaction operations: 7 became 9 (skip and unskip).
+- **Tests.** The plan's unit criteria are in the three named files; the
+  REST paths in `tests/integration/test_payment_calendar_accuracy.py`
+  (KAL-PLN-032 to 035); the browser in
+  `tests/e2e/test_payment_calendar_accuracy.py` (KAL-PLN-031, 032, 034, 036).
+  With `main`'s `src/`, the e2e tests for the charge's day and the imported
+  salary both fail.
+- **KAL-PLN-020's test** found "the" button of the overdue strip by role
+  alone; each item now carries its own "More actions" button too, so it
+  failed on a strict-mode violation. It now finds the button named
+  "Post N" and asserts there is exactly one; every other assertion stands.
+- Out of scope, as the plan says: two-legged own transfers on import, and
+  multi-currency.
+

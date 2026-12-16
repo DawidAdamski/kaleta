@@ -18,6 +18,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.core.cadence import MONTHLY_CADENCE_RANGE, YEARLY_CADENCE_RANGE, CalendarCadence
 from kaleta.models.credit import LoanProfile
 from kaleta.models.planned_transaction import (
     PlannedTransaction,
@@ -32,11 +33,7 @@ from kaleta.schemas.wizard_projections import (
     PulledRow,
     SubscriptionCharge,
 )
-from kaleta.services.subscription_service import (
-    MONTHLY_CADENCE_RANGE,
-    YEARLY_CADENCE_RANGE,
-    _to_monthly,
-)
+from kaleta.services.subscription_service import _to_monthly
 from kaleta.services.text_order import by_name
 
 # ── Frequency → monthly equivalent ───────────────────────────────────────────
@@ -228,24 +225,25 @@ class WizardProjectionService:
         for sub in subs_result.scalars().all():
             if sub.cadence_days <= 0:
                 continue
-            # Walk forward from the earliest known anchor.
-            anchor = sub.first_seen_at or sub.next_expected_at
+            # The next expected charge fixes the series, forward and back; the
+            # last matched charge, then the first one seen, stand in when it is
+            # unknown. ``first_seen_at`` is history only: walking 30-day steps
+            # from it drifted a charge on the 8th to the 5th within a few years.
+            anchor = sub.next_expected_at or sub.last_seen_at or sub.first_seen_at
             if anchor is None:
                 continue
-            cursor = anchor
-            # Fast-forward to the window's start.
-            while cursor < start:
-                cursor = cursor + datetime.timedelta(days=sub.cadence_days)
-            while cursor <= end:
-                charges.append(
-                    SubscriptionCharge(
-                        date=cursor,
-                        subscription_id=sub.id,
-                        name=sub.name,
-                        amount=abs(sub.amount),
-                    )
+            # Nothing is charged before the subscription was first seen.
+            window_start = max(start, sub.first_seen_at) if sub.first_seen_at else start
+            cadence = CalendarCadence.from_days(sub.cadence_days, anchor)
+            charges.extend(
+                SubscriptionCharge(
+                    date=day,
+                    subscription_id=sub.id,
+                    name=sub.name,
+                    amount=abs(sub.amount),
                 )
-                cursor = cursor + datetime.timedelta(days=sub.cadence_days)
+                for day in cadence.between(window_start, end)
+            )
         charges.sort(key=lambda c: (c.date, c.name.lower()))
         return PaymentCalendarProjection(subscription_charges=charges)
 
