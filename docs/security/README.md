@@ -7,6 +7,9 @@ attack surfaces* and maps each to a concrete check against **our own** instance
 — never against anyone else's systems.
 
 - **The findings** live in `assessment-<date>.md` (one file per pass).
+- **The encryption posture study** ([`encryption-posture.md`](encryption-posture.md))
+  records what the hosted tier may promise about encryption and which
+  stronger designs were weighed and set aside.
 - **The headless checks** live in `../../scripts/security/` and run against a
   local or staging instance we control.
 

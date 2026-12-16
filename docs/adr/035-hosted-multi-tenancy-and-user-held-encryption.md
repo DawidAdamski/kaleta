@@ -191,3 +191,27 @@ opt-in. The design and threat model are tracked in the research plan
 > Amended by [ADR-38](038-postgresql-only-one-tenancy-layout.md).
 > Applied to investment holdings by [ADR-40](040-investment-holdings.md): their
 > names, symbols and notes are encrypted; units and prices stay plaintext.
+
+## Addendum (2026-12): encryption posture study
+
+The [encryption posture study](../security/encryption-posture.md) weighed what
+the hosted tier could offer beyond this ADR: an operator-held KMS key
+(Posture 2), end-to-end encryption in the browser, confidential computing,
+computing over encrypted amounts, and browser-side or local-first designs.
+**The decisions above stand**; this addendum changes none of them.
+
+- **The blind index is named precisely.** Equality uses a keyed HMAC-SHA256
+  index under a key derived from the DEK, not deterministic encryption. It is
+  full length because it carries unique constraints, so it reveals which
+  encrypted values are equal within one household, never across households.
+  `docs/privacy.md` now says so.
+- **The 2026-10 addendum's trade-off is narrower than it reads.** It calls
+  seamless cross-pod failover and operator-blindness mutually exclusive. The
+  study found a third design that keeps both: a random key share held in the
+  member's browser cookie wraps the DEK cached in Valkey, so any pod can
+  rebuild it during the session and nobody can afterwards. It is not built
+  yet; [`session-key-share`](../plans/session-key-share.md) is its draft plan,
+  and it would amend the 2026-10 addendum's "no key material is ever written
+  to Valkey" with a wrapped DEK the operator cannot open.
+- **Posture 2 stays a fallback**, to be considered only if the key share
+  proves unworkable, and only with the disclosure the study lists.

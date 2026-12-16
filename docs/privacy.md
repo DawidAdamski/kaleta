@@ -156,7 +156,11 @@ holds that key in memory to compute budgets, forecasts and search
 results, so a compromised app host could capture it during that
 window. The model defends against the realistic operator-side risks —
 database access, backups, exports, a leaked connection string — not
-against a compromised server.
+against a compromised server. The keyed index that lets the database
+enforce unique names reveals which of your encrypted names are equal
+(how often a payee or category repeats), never what they say, and never
+across households. The [encryption posture study](security/encryption-posture.md)
+weighs the alternatives and records why this model stands.
 
 The data export you download from Settings → Data is the exception by
 design: it is your own copy, written in plain form from your unlocked
