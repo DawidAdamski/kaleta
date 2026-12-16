@@ -4933,6 +4933,16 @@ Feature: Data encryption (user-held passphrase)
     Then an unlock is never bound and no key cookie opens anything
     Given an app whose Valkey stops answering
     Then sessions it cannot check read as locked rather than staying unlocked
+
+  KAL-ENC-016 @automated
+  Scenario: Too many wrong passphrases make the member wait
+    Given I am signed in and on the unlock page
+    When I type a wrong passphrase or recovery code 10 times
+    Then I am told "Too many wrong attempts. Try again in {seconds} seconds."
+      and no further attempt is tried until the wait is over
+    And another member signing in from another address is not held up
+    And after 30 wrong attempts from one address every member there waits
+    And when the attempt counter cannot be reached, no attempt is tried
 ```
 
 ## Feature: Demo instance
