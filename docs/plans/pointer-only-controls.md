@@ -110,6 +110,10 @@ None.
   `3d` and `3e` are 0 % changed.
 - **Subscriptions note.** Only a note that can expand becomes a button; a
   short note stays a plain row, as there is nothing to do with it.
+- **Focus ring (Scope 2)** is checked as `tests/e2e/test_navigation.py`
+  checks the drawer's: `outline-style: solid` and `outline-width: 2px` on a
+  focused day (`.k-plain-button`), report card (`.k-card-link`) and rail
+  field (`[role="button"]`).
 - **Tests.** `tests/e2e/test_pointer_only_controls.py` presses Tab from the
   top of the page until the control has the focus (at most 400 presses),
   then Enter or Space. Setup that is not under test (showing a payee's

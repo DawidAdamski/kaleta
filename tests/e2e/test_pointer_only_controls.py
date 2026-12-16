@@ -46,6 +46,12 @@ def _has_focus(target: Locator) -> None:
     expect(target).to_be_focused(timeout=5000)
 
 
+def _shows_focus_ring(target: Locator) -> None:
+    """The theme's ring for a control drawn as text, a card or a row."""
+    expect(target).to_have_css("outline-style", "solid")
+    expect(target).to_have_css("outline-width", "2px")
+
+
 def test_the_payment_calendar_works_from_the_keyboard(page: Page, base_url: str) -> None:
     """Covers: KAL-UIX-008"""
     today = datetime.date.today()
@@ -56,15 +62,22 @@ def test_the_payment_calendar_works_from_the_keyboard(page: Page, base_url: str)
         timeout=10000
     )
 
+    this_month = page.get_by_text(f"{calendar.month_name[today.month]} {today.year}")
+    next_month = page.get_by_text(f"{calendar.month_name[following.month]} {following.year}")
     _tab_to(page, page.get_by_role("button", name="Next month"))
     page.keyboard.press("Enter")
-    expect(
-        page.get_by_text(f"{calendar.month_name[following.month]} {following.year}")
-    ).to_be_visible(timeout=10000)
+    expect(next_month).to_be_visible(timeout=10000)
+    _tab_to(page, page.get_by_role("button", name="Previous month"))
+    page.keyboard.press("Enter")
+    expect(this_month).to_be_visible(timeout=10000)
+    _tab_to(page, page.get_by_role("button", name="Next month"))
+    page.keyboard.press("Enter")
+    expect(next_month).to_be_visible(timeout=10000)
 
     fourteenth = following.replace(day=14)
     day = page.locator(f'[data-day="{fourteenth.isoformat()}"]')
     _tab_to(page, day)
+    _shows_focus_ring(day)
     page.keyboard.press("Space")
     panel = page.locator(".k-day-panel")
     expect(panel).to_contain_text(f"14 {calendar.month_name[following.month]}", timeout=10000)
@@ -83,6 +96,7 @@ def test_a_report_card_opens_from_the_keyboard(page: Page, base_url: str) -> Non
     card = page.get_by_role("link").filter(has_text="Income Statement")
 
     _tab_to(page, card)
+    _shows_focus_ring(card)
     page.keyboard.press("Enter")
 
     expect(page).to_have_url(f"{base_url}/reports/income-statement", timeout=10000)
@@ -123,10 +137,17 @@ def test_the_report_rail_works_from_the_keyboard(page: Page, base_url: str) -> N
 
         account = page.locator('[data-rail-row="dimension:account"]')
         _tab_to(page, account)
+        _shows_focus_ring(account)
         page.keyboard.press("Enter")
         expect(account).to_have_class(re.compile(r"k-rail-row--on"), timeout=10000)
         # The rail is drawn again; the focus is back on the row it was on.
         _has_focus(account)
+
+        month = page.locator('[data-rail-row="dimension:month"]')
+        _tab_to(page, month)
+        page.keyboard.press("Space")
+        expect(month).to_have_class(re.compile(r"k-rail-row--on"), timeout=10000)
+        _has_focus(month)
 
         saved = page.locator(f'[data-saved-report="{report_id}"]')
         _tab_to(page, saved)
@@ -140,7 +161,18 @@ def test_the_report_rail_works_from_the_keyboard(page: Page, base_url: str) -> N
         _tab_to(page, saved.locator("xpath=..").get_by_role("button", name="Delete"))
         page.keyboard.press("Enter")
         expect(page.locator(f'[data-saved-report="{report_id}"]')).to_have_count(0, timeout=10000)
-        _has_focus(page.locator(f'[data-saved-report="{other_id}"]'))
+        # A neighbour: ours, or one another test saved beside it.
+        expect(page.locator("[data-saved-report]:focus")).to_have_count(1, timeout=5000)
+
+        # Once no saved report is left, the focus moves to the first field.
+        other = page.locator(f'[data-saved-report="{other_id}"]')
+        _tab_to(page, other.locator("xpath=..").get_by_role("button", name="Delete"))
+        page.keyboard.press("Enter")
+        expect(other).to_have_count(0, timeout=10000)
+        if page.locator("[data-saved-report]").count() == 0:
+            _has_focus(page.locator('[data-rail-row="dimension:category"]'))
+        else:
+            expect(page.locator("[data-saved-report]:focus")).to_have_count(1, timeout=5000)
 
         # A filter is set with the pointer (its chip is not a control yet,
         # chores.md); the keyboard clears it.

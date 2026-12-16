@@ -6336,7 +6336,11 @@ Feature: Accessibility of the main pages
     Given I am on the payment calendar
     When I reach "Next month" with Tab and press Enter
     Then the calendar shows the next month
-    When I reach the 14th with Tab and press Space
+    When I reach "Previous month" with Tab and press Enter
+    Then the calendar shows this month again
+    When I reach the 14th of next month with Tab
+    Then it shows a 2px focus ring
+    When I press Space
     Then the panel of the 14th opens beside the month
     And the focus is still on the 14th
     When I reach the panel's "Close" with Tab and press Enter
@@ -6345,7 +6349,9 @@ Feature: Accessibility of the main pages
   KAL-UIX-009 @automated
   Scenario: A report card opens from the keyboard
     Given I am on Reports
-    When I reach the "Income Statement" card with Tab and press Enter
+    When I reach the "Income Statement" card with Tab
+    Then it shows a 2px focus ring
+    When I press Enter
     Then the Income Statement report opens
 
   KAL-UIX-010 @automated
@@ -6357,14 +6363,20 @@ Feature: Accessibility of the main pages
   KAL-UIX-011 @automated
   Scenario: The report builder's rail works from the keyboard
     Given two saved reports, one grouped by weekday
-    When I reach the "Account" field in the rail with Tab and press Enter
+    When I reach the "Account" field in the rail with Tab
+    Then it shows a 2px focus ring
+    When I press Enter
     Then the report is grouped by account
     And the focus is still on the "Account" field
+    When I reach the "Month" field with Tab and press Space
+    Then the report is grouped by month and the focus is still on "Month"
     When I reach the saved report's name with Tab and press Enter
     Then the saved report is loaded, grouped by weekday
     And the focus is still on its name
     When I reach its "Delete" with Tab and press Enter
-    Then the report is gone and the focus is on the other saved report
+    Then the report is gone and the focus is on another saved report
+    When I delete the last saved report the same way
+    Then the focus is on the rail's first field
     Given a filter on one account
     When I reach "Clear this filter" with Tab and press Enter
     Then the report is filtered by no account
