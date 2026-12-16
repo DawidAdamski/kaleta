@@ -3,8 +3,9 @@ plan_id: encryption-posture-research
 title: Encryption posture study — what the hosted tier can honestly promise, and what comes next
 area: security
 effort: medium
-status: in-progress
-roadmap_ref: ../roadmap.md#strategic-direction-open-core
+status: archived
+archived_at: 2026-12-16
+roadmap_ref: ../../roadmap.md#strategic-direction-open-core
 ---
 
 # Encryption posture study
@@ -12,9 +13,9 @@ roadmap_ref: ../roadmap.md#strategic-direction-open-core
 ## Intent
 
 The hosted tier promises, through
-[ADR-35](../adr/035-hosted-multi-tenancy-and-user-held-encryption.md), that
+[ADR-35](../../adr/035-hosted-multi-tenancy-and-user-held-encryption.md), that
 the operator cannot read user-written text at rest. Two questions were
-deferred while scoping [`horizontal-scaling`](horizontal-scaling.md):
+deferred while scoping [`horizontal-scaling`](../horizontal-scaling.md):
 whether to trade that promise for seamless pod failover (Posture 2), and
 whether Kaleta could go further, towards end-to-end encryption. A desk study
 (2026-12-16: a review of the earlier draft plus a sourced survey of the 2026
@@ -230,3 +231,27 @@ document, not prose quality:
 - **Version 0.12.** The owner wants 0.12 to carry improved security. This
   plan only documents and corrects the record; the security change itself is
   `session-key-share`, which must leave draft and pass its spike first.
+
+## Implementation
+
+Landed on 2026-12-16 (PR #538).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `7d6ad94d` | Dawid Adamski | 2026-12-16 | Merge pull request #538 from DawidAdamski/plan/encryption-posture-research |
+
+**Files changed:**
+- docs/adr/035-hosted-multi-tenancy-and-user-held-encryption.md
+- docs/harness/runs/encryption-posture-research.jsonl
+- docs/plans/encryption-posture-research.md
+- docs/plans/session-key-share.md
+- docs/privacy.md
+- docs/security/README.md
+- docs/security/encryption-posture.md
+- tests/unit/security/test_encryption_posture_doc.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
