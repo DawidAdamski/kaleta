@@ -272,6 +272,7 @@ class DedupeService:
         # own link always wins; among duplicates the lowest id (first here) does.
         carried_irregular_item_id: int | None = None
         carried_planned_transaction_id: int | None = None
+        carried_occurrence_date: datetime.date | None = None
         carried_gift_id: int | None = None
         if keeper is not None:
             if keeper.irregular_item_id is None:
@@ -280,14 +281,11 @@ class DedupeService:
                     None,
                 )
             if keeper.planned_transaction_id is None:
-                carried_planned_transaction_id = next(
-                    (
-                        tx.planned_transaction_id
-                        for tx in txs
-                        if tx.planned_transaction_id is not None
-                    ),
-                    None,
-                )
+                carrier = next((tx for tx in txs if tx.planned_transaction_id is not None), None)
+                if carrier is not None:
+                    carried_planned_transaction_id = carrier.planned_transaction_id
+                    # The occurrence the duplicate settled, which may not be its own date.
+                    carried_occurrence_date = carrier.planned_occurrence_date or carrier.date
             if keeper.gift_id is None:
                 carried_gift_id = next(
                     (tx.gift_id for tx in txs if tx.gift_id is not None),
@@ -310,6 +308,9 @@ class DedupeService:
                 keeper.irregular_item_id = carried_irregular_item_id
             if carried_planned_transaction_id is not None:
                 keeper.planned_transaction_id = carried_planned_transaction_id
+                keeper.planned_occurrence_date = (
+                    None if carried_occurrence_date == keeper.date else carried_occurrence_date
+                )
             if carried_gift_id is not None:
                 keeper.gift_id = carried_gift_id
         await self.session.commit()

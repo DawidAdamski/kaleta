@@ -122,6 +122,21 @@ unreliable:
   so a second row on a date the plan already has is left unlinked.
   `ImportOutcome` gains `planned_matched_count` and
   `subscription_charge_count`; the API response is unchanged.
+- **Two guards on matching and linking** (from the critic's review). A
+  planned transfer leaves its account, so only an outgoing leg
+  (`transfer_direction = OUT`) can pay it; an incoming leg of the same
+  amount is never matched or offered. And a row dated on another occurrence
+  of the same plan pays only that occurrence: linked elsewhere it would hold
+  the plan's (plan, date) key for a day that is still due, and posting that
+  day would then trip `uq_transactions_planned_occurrence`. Auto-match skips
+  such a pair; "Link to existing…" does not list it, and the API refuses it
+  with 409 `errors.planned_transaction.other_occurrence_date`.
+- **Dedupe keeps the settled occurrence.** Merging duplicates carries a
+  duplicate's plan link to the keeper (KAL-DUP-001); it now carries the
+  occurrence that duplicate settled too (`planned_occurrence_date`, or its own
+  date), stored on the keeper only when it differs from the keeper's date.
+  Without it, a payment a day late that was merged away reopened its
+  occurrence as overdue.
 - **"Link to existing…"** sits in a menu next to "Post" on each due item of
   the overdue strip and the day sheet. `link_candidates` lists unlinked rows
   on the plan's account and type within ±3 days; the amount does not filter
