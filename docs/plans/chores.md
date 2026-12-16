@@ -41,6 +41,13 @@ in `tests/e2e/test_accessibility.py`; the test fails until you do.
       the label: `dashboard_widgets/safe_to_spend.py` and `net_worth.py`. Give
       them `role="img"`.
 
+- [ ] The report builder's filter chips ("Filter by Accounts", "2 accounts") and
+      the sentence's slots open their menus on a click only: each is a `div` with
+      a `ui.menu`, not a tab stop (`reports/config_zone.py`). Found in
+      [pointer-only-controls](pointer-only-controls.md), outside its table; the
+      filter's × became a button there, and clearing a filter leaves the focus on
+      the page, as the empty chip has nothing to take it.
+
 - [ ] The row checkbox in the ledger has no name
       (`components/transaction_table.py`); the one in `payees.py` is built the
       same way. Name it after the row, or "Select row".

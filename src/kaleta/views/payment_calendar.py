@@ -42,6 +42,7 @@ from kaleta.services.planned_transaction_service import (
 )
 from kaleta.views.components.amount_label import spaced_thousands
 from kaleta.views.components.icon_button import icon_button
+from kaleta.views.components.keep_focus import emit_and_refocus
 from kaleta.views.error_handling import notify_kaleta_error
 from kaleta.views.layout import page_layout
 from kaleta.views.settings.constants import DEFAULT_PAYMENT_CALENDAR_OVERDUE_DAYS
@@ -66,6 +67,7 @@ from kaleta.views.theme import (
     DAY_ITEM,
     DAY_PANEL,
     DAY_PANEL_FOOT,
+    ICON_PLAIN,
     INK,
     MONO,
     MUTED,
@@ -75,6 +77,7 @@ from kaleta.views.theme import (
     OVERDUE_TEXT,
     PAGE_EYEBROW,
     PAGE_TITLE,
+    PLAIN_BUTTON,
     RAIL_EYEBROW,
     SECTION_CARD,
     SECTION_CARD_WIDE,
@@ -482,9 +485,17 @@ def register() -> None:
             with day_panel:
                 with ui.row().classes("w-full items-baseline justify-between gap-3 no-wrap"):
                     ui.label(_day_title(date)).classes(CARD_TITLE)
-                    ui.icon("close", size="19px").classes(f"{MUTED} cursor-pointer").on(
-                        "click", _close_day_panel
-                    ).tooltip(t("payment_calendar.day_sheet_close"))
+                    # Closing hides the button the keyboard was on: the focus
+                    # goes back to the day the panel was about.
+                    icon_button("close", t("payment_calendar.day_sheet_close"), color=None).props(
+                        "flat dense"
+                    ).classes(f"{ICON_PLAIN} {MUTED}").style("--k-icon-px:19px").on(
+                        "click",
+                        _close_day_panel,
+                        js_handler=emit_and_refocus(
+                            f'[data-day="{date.isoformat()}"]', redrawn=False
+                        ),
+                    )
                 with ui.row().classes("w-full gap-[18px] mt-2.5 pb-4 flex-wrap k-hairline-bottom"):
                     _day_total(
                         t("payment_calendar.in"),
@@ -553,15 +564,25 @@ def register() -> None:
                         "data-page-eyebrow"
                     )
                     with ui.row().classes("items-center gap-3.5 no-wrap"):
-                        ui.icon("chevron_left", size="22px").classes(f"{INK} cursor-pointer").on(
-                            "click", lambda: _shift_month(-1)
-                        ).tooltip(t("payment_calendar.prev_month"))
+                        icon_button(
+                            "chevron_left",
+                            t("payment_calendar.prev_month"),
+                            lambda: _shift_month(-1),
+                            color=None,
+                        ).props("flat dense").classes(f"{ICON_PLAIN} {INK}").style(
+                            "--k-icon-px:22px"
+                        )
                         month_label = ui.label(_month_label(state["year"], state["month"])).classes(
                             PAGE_TITLE
                         )
-                        ui.icon("chevron_right", size="22px").classes(f"{INK} cursor-pointer").on(
-                            "click", lambda: _shift_month(1)
-                        ).tooltip(t("payment_calendar.next_month"))
+                        icon_button(
+                            "chevron_right",
+                            t("payment_calendar.next_month"),
+                            lambda: _shift_month(1),
+                            color=None,
+                        ).props("flat dense").classes(f"{ICON_PLAIN} {INK}").style(
+                            "--k-icon-px:22px"
+                        )
                 with ui.row().classes("items-center gap-[9px]"):
                     ui.button(
                         t("payment_calendar.today"),
@@ -742,12 +763,17 @@ def register() -> None:
                 subs_for_day = state["subs_by_day"].get(date, [])
                 marks = day_marks(cell, subs_for_day)
 
-                classes = [CALENDAR_DAY, "min-h-[84px] px-[9px] py-2 gap-0"]
+                classes = [CALENDAR_DAY, "min-h-[84px] gap-0"]
                 if is_today:
                     classes.append(CALENDAR_DAY_TODAY)
                 if is_selected:
                     classes.append(CALENDAR_DAY_SELECTED)
-                col = ui.column().classes(" ".join(classes))
+                # A button with no name of its own: a screen reader reads the
+                # day, its marks and its amounts inside it (KAL-UIX-008).
+                col = ui.element("button").classes(
+                    f"{PLAIN_BUTTON} flex flex-col items-start " + " ".join(classes)
+                )
+                col.props["type"] = "button"
                 # The cell says which day it is, so a reader of the DOM - a
                 # test, the fidelity shoot - can open one without counting
                 # cells and guessing which column the month starts in.

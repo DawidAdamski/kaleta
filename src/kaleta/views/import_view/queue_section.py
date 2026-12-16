@@ -11,9 +11,10 @@ from nicegui import ui
 from kaleta.i18n import t
 from kaleta.views.components.empty_state import table_no_data_slot
 from kaleta.views.components.icon_button import icon_button
+from kaleta.views.components.keep_focus import emit_and_refocus
 from kaleta.views.import_view.constants import STATUS_COLOR
 from kaleta.views.import_view.state import QueuedFile
-from kaleta.views.theme import BODY_MUTED, CARD_TITLE, SECTION_CARD
+from kaleta.views.theme import BODY_MUTED, CARD_TITLE, PLAIN_BUTTON, SECTION_CARD
 
 
 @dataclass
@@ -70,7 +71,23 @@ class QueueSection:
                 size="1.2rem",
             ).classes(f"text-{colour} mt-1")
             with ui.column().classes("flex-1 gap-1 min-w-0"):
-                ui.label(queued_file.filename).classes("text-sm font-medium")
+                # The name is the keyboard's way to select the file; the row
+                # keeps its click for the pointer. `.stop`, or one click on the
+                # name would select the file twice.
+                # The type on the label: `.k-plain-button`'s `font:inherit`
+                # outranks Tailwind's utilities on the button itself.
+                # Choosing a file draws the queue again: the focus goes back
+                # to the name it was on.
+                name = ui.element("button").classes(PLAIN_BUTTON)
+                name.props["type"] = "button"
+                name.props["data-queue-name"] = queued_file.id
+                name.on(
+                    "click.stop",
+                    lambda _e, fid=queued_file.id: on_select(fid),
+                    js_handler=emit_and_refocus(f'[data-queue-name="{queued_file.id}"]'),
+                )
+                with name:
+                    ui.label(queued_file.filename).classes("text-sm font-medium")
                 self._subtitle(queued_file)
                 with ui.row().classes("items-center gap-2 flex-wrap"):
                     if queued_file.matched_rule_pattern:

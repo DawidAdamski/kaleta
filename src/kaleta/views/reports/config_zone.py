@@ -42,6 +42,7 @@ from kaleta.views.theme import (
     CHART_PICK_ON,
     FILTER_CHIP,
     FILTER_CHIP_EMPTY,
+    ICON_PLAIN,
     MUTED,
     RAIL_EYEBROW,
     SECTION_TITLE,
@@ -375,9 +376,9 @@ def _list_filter(
             # again at five, which is what `plural_key` is for.
             ui.label(t(plural_key(chosen_prefix, len(chosen)), count=len(chosen)))
             _options_menu(state, field=field, options=options, on_set=on_set)
-        ui.icon("close", size="15px").classes(f"{MUTED} cursor-pointer").on(
-            "click", lambda f=field: on_set(f, [])
-        ).tooltip(t("reports.clear_filter"))
+        icon_button(
+            "close", t("reports.clear_filter"), lambda f=field: on_set(f, []), color=None
+        ).props("flat dense").classes(f"{ICON_PLAIN} {MUTED}").style("--k-icon-px:15px")
 
 
 def _options_menu(

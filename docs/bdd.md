@@ -6330,6 +6330,85 @@ Feature: Accessibility of the main pages
     Given a row with an Edit icon and a Delete icon
     When a screen reader reaches the two buttons
     Then it says "Edit" for one and "Delete" for the other
+
+  KAL-UIX-008 @automated
+  Scenario: The payment calendar works from the keyboard
+    Given I am on the payment calendar
+    When I reach "Next month" with Tab and press Enter
+    Then the calendar shows the next month
+    When I reach "Previous month" with Tab and press Enter
+    Then the calendar shows this month again
+    When I reach the 14th of next month with Tab
+    Then it shows a 2px focus ring
+    When I press Space
+    Then the panel of the 14th opens beside the month
+    And the focus is still on the 14th
+    When I reach the panel's "Close" with Tab and press Enter
+    Then the panel closes and the focus is back on the 14th
+
+  KAL-UIX-009 @automated
+  Scenario: A report card opens from the keyboard
+    Given I am on Reports
+    When I reach the "Income Statement" card with Tab
+    Then it shows a 2px focus ring
+    When I press Enter
+    Then the Income Statement report opens
+
+  KAL-UIX-010 @automated
+  Scenario: A planned row opens its plan from the keyboard
+    Given the ledger shows a planned payment due in 3 days
+    When I reach its "Open the plan" button with Tab and press Enter
+    Then the plan behind the row opens
+
+  KAL-UIX-011 @automated
+  Scenario: The report builder's rail works from the keyboard
+    Given two saved reports, one grouped by weekday
+    When I reach the "Account" field in the rail with Tab
+    Then it shows a 2px focus ring
+    When I press Enter
+    Then the report is grouped by account
+    And the focus is still on the "Account" field
+    When I reach the "Month" field with Tab and press Space
+    Then the report is grouped by month and the focus is still on "Month"
+    When I reach the saved report's name with Tab and press Enter
+    Then the saved report is loaded, grouped by weekday
+    And the focus is still on its name
+    When I reach its "Delete" with Tab and press Enter
+    Then the report is gone and the focus is on another saved report
+    When I delete the other saved report the same way
+    Then the focus is on the rail's first field, or on another saved report if one is left
+    Given a filter on one account
+    When I reach "Clear this filter" with Tab and press Enter
+    Then the report is filtered by no account
+
+  KAL-UIX-012 @automated
+  Scenario: A payee's pattern opens its editor from the keyboard
+    Given the payee "Kiosk Klawiatura E2E" with its identities shown
+    When I reach its pattern with Tab and press Enter
+    Then the pattern's editor opens with "Kiosk Klawiatura E2E" in it
+
+  KAL-UIX-013 @automated
+  Scenario: A queued file is chosen from the keyboard
+    Given two files in the import queue
+    When I reach the name of the file not chosen yet with Tab and press Enter
+    Then that file is the chosen one
+    And the focus is still on its name
+
+  KAL-UIX-014 @automated
+  Scenario: A long subscription note expands from the keyboard
+    Given a subscription whose note has two lines
+    When I reach the note with Tab and press Enter
+    Then the whole note shows and the note says it is expanded
+    And the focus is still on the note
+    When I press Enter again
+    Then the note collapses
+
+  KAL-UIX-015 @automated
+  Scenario: The wizard's setup section opens and closes from the keyboard
+    Given I am on the Financial Wizard
+    When I reach the setup section's header with Tab and press Enter
+    Then the section opens or closes, and the header says which
+    And the focus is still on the header
 ```
 
 ---
