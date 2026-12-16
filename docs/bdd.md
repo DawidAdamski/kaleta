@@ -6330,6 +6330,26 @@ Feature: Accessibility of the main pages
     Given a row with an Edit icon and a Delete icon
     When a screen reader reaches the two buttons
     Then it says "Edit" for one and "Delete" for the other
+
+  KAL-UIX-008 @automated
+  Scenario: The payment calendar works from the keyboard
+    Given I am on the payment calendar
+    When I reach "Next month" with Tab and press Enter
+    Then the calendar shows the next month
+    When I reach the 14th with Tab and press Space
+    Then the panel of the 14th opens beside the month
+
+  KAL-UIX-009 @automated
+  Scenario: A report card opens from the keyboard
+    Given I am on Reports
+    When I reach the "Income Statement" card with Tab and press Enter
+    Then the Income Statement report opens
+
+  KAL-UIX-010 @automated
+  Scenario: A planned row opens its plan from the keyboard
+    Given the ledger shows a planned payment due in 3 days
+    When I reach its "Open the plan" button with Tab and press Enter
+    Then the plan behind the row opens
 ```
 
 ---
