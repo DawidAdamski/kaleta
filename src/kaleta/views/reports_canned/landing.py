@@ -8,7 +8,7 @@ from nicegui import ui
 from kaleta.i18n import t
 from kaleta.views.layout import page_layout
 from kaleta.views.reports_canned.catalog import REPORTS
-from kaleta.views.theme import PAGE_TITLE
+from kaleta.views.theme import CARD_LINK, PAGE_TITLE
 
 
 def register() -> None:
@@ -20,18 +20,19 @@ def register() -> None:
 
             with ui.row().classes("w-full gap-4 flex-wrap"):
                 for slug, title_key, desc_key, icon, colour in REPORTS:
-                    with ui.card().classes(
-                        "p-4 flex-1 min-w-64 max-w-80 cursor-pointer hover:shadow-lg"
-                    ) as card:
-                        with ui.row().classes("items-start gap-3 w-full no-wrap"):
-                            ui.icon(icon, color=colour).classes("text-3xl")
-                            with ui.column().classes("gap-1 flex-1 min-w-0"):
-                                ui.label(t(title_key)).classes("text-base font-semibold")
-                                ui.label(t(desc_key)).classes("text-xs text-slate-500 leading-snug")
-                        card.on(
-                            "click",
-                            lambda s=slug: ui.navigate.to(f"/reports/{s}"),
-                        )
+                    # A link around the card: Tab reaches it, Enter opens the
+                    # report, and the browser can open it in a new tab.
+                    with (
+                        ui.link(target=f"/reports/{slug}").classes(
+                            f"{CARD_LINK} flex-1 min-w-64 max-w-80"
+                        ),
+                        ui.card().classes("p-4 w-full h-full cursor-pointer hover:shadow-lg"),
+                        ui.row().classes("items-start gap-3 w-full no-wrap"),
+                    ):
+                        ui.icon(icon, color=colour).classes("text-3xl")
+                        with ui.column().classes("gap-1 flex-1 min-w-0"):
+                            ui.label(t(title_key)).classes("text-base font-semibold")
+                            ui.label(t(desc_key)).classes("text-xs text-slate-500 leading-snug")
 
             ui.separator().classes("my-4")
             with ui.row().classes("items-center gap-2"):

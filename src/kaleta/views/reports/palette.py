@@ -18,12 +18,15 @@ from nicegui import ui
 from kaleta.i18n import t
 from kaleta.services import SavedReportService, with_session
 from kaleta.services.saved_report_service import ReportConfig, chart_type_icon
+from kaleta.views.components.icon_button import icon_button
 from kaleta.views.reports.constants import DIMENSIONS, METRICS
 from kaleta.views.theme import (
     ACCENT_TEXT,
     DRAGGING_BODY,
+    ICON_PLAIN,
     INK,
     MUTED,
+    PLAIN_BUTTON,
     RAIL_EYEBROW,
     RAIL_ROW,
     RAIL_ROW_ON,
@@ -66,6 +69,12 @@ def build_palette_zone(
                 js_handler=f"() => document.body.classList.remove('{DRAGGING_BODY}')",
             )
             row.on("click", lambda k=key, f=field: on_set(f, k))
+            # A row and not a <button>: it is dragged, and Firefox does not drag
+            # a button. So it says it is one, and takes Tab, Enter and Space.
+            row.props["role"] = "button"
+            row.props["tabindex"] = "0"
+            row.on("keydown.enter", lambda k=key, f=field: on_set(f, k))
+            row.on("keydown.space.prevent", lambda k=key, f=field: on_set(f, k))
             with row:
                 # The handle, not the field's own glyph: artboard `3e` says
                 # "this row is draggable" seven times over and never asks the
@@ -92,12 +101,23 @@ def build_palette_zone(
                         # Read through the same schema the page loads it with,
                         # so the icon cannot disagree with the report it opens.
                         config = ReportConfig.from_dict(json.loads(report.config))
-                        with ui.row().classes(f"{RAIL_SAVED} w-full no-wrap") as row:
-                            row.on("click", lambda rid=report.id: on_load(rid))
-                            ui.label(report.name).classes(f"{INK} flex-1 truncate")
+                        # The name is the control, not the row: the row also
+                        # holds the delete button, and a control never sits
+                        # inside another.
+                        with ui.row().classes(f"{RAIL_SAVED} w-full no-wrap"):
+                            name = ui.element("button").classes(f"{PLAIN_BUTTON} flex-1 min-w-0")
+                            name.props["type"] = "button"
+                            name.on("click", lambda rid=report.id: on_load(rid))
+                            with name:
+                                ui.label(report.name).classes(f"{INK} truncate")
                             ui.icon(chart_type_icon(config.chart_type), size="15px").classes(MUTED)
-                            ui.icon("close", size="15px").classes(f"{MUTED} cursor-pointer").on(
-                                "click.stop", lambda rid=report.id: on_delete(rid)
-                            ).tooltip(t("common.delete"))
+                            icon_button(
+                                "close",
+                                t("common.delete"),
+                                lambda rid=report.id: on_delete(rid),
+                                color=None,
+                            ).props("flat dense").classes(f"{ICON_PLAIN} {MUTED}").style(
+                                "--k-icon-px:15px"
+                            )
 
     return palette_zone
