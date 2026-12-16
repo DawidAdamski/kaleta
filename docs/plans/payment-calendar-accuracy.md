@@ -134,8 +134,10 @@ unreliable:
   of the same plan pays only that occurrence: linked elsewhere it would hold
   the plan's (plan, date) key for a day that is still due, and posting that
   day would then trip `uq_transactions_planned_occurrence`. Auto-match skips
-  such a pair; "Link to existing…" does not list it, and the API refuses it
-  with 409 `errors.planned_transaction.other_occurrence_date`.
+  such a pair; "Link to existing…" does not list it, and
+  `PlannedTransactionService.link_occurrence` refuses it with a
+  `ConflictError` (`errors.planned_transaction.other_occurrence_date`).
+  Linking has no REST endpoint; the view calls the service.
 - **Dedupe keeps the settled occurrence.** Merging duplicates carries a
   duplicate's plan link to the keeper (KAL-DUP-001); it now carries the
   occurrence that duplicate settled too (`planned_occurrence_date`, or its own
