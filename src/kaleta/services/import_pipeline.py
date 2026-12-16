@@ -51,6 +51,8 @@ from kaleta.services.import_service import (
     validate_import_readiness,
 )
 from kaleta.services.payee_service import PayeeService
+from kaleta.services.planned_transaction_service import PlannedTransactionService
+from kaleta.services.subscription_service import SubscriptionService
 from kaleta.services.transaction_service import (
     DEFAULT_TRANSFER_PAIRING_DAYS,
     TransactionService,
@@ -166,6 +168,10 @@ class ImportOutcome:
     skipped_count: int = 0
     #: A repeat of an earlier request with the same ``Idempotency-Key``.
     replayed: bool = False
+    #: Imported rows that settled a planned occurrence.
+    planned_matched_count: int = 0
+    #: Imported rows that matched a subscription's expected charge.
+    subscription_charge_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -376,7 +382,13 @@ class ImportPipeline:
             )
             run.idempotency_key = idempotency_key
             run.file_hmac = file_hmac
-            count = await TransactionService(self.session).create_bulk(creates, commit=False)
+            rows = TransactionService(self.session).stage_bulk(creates)
+            count = len(rows)
+            # After categorisation, before the one commit: imported payments
+            # settle the planned occurrences they pay and move the
+            # subscriptions they charge on (plan payment-calendar-accuracy).
+            matched_planned = await PlannedTransactionService(self.session).match_imported(rows)
+            matched_charges = await SubscriptionService(self.session).advance_on_charges(rows)
             if plan.account_number_digits:
                 await AccountService(self.session).save_external_number(
                     plan.account_id, plan.account_number_digits, commit=False
@@ -396,6 +408,8 @@ class ImportPipeline:
             account_id=plan.account_id,
             saved_account_number=plan.account_number_digits,
             skipped_count=len(plan.skipped),
+            planned_matched_count=matched_planned,
+            subscription_charge_count=matched_charges,
         )
 
     # ── one uploaded file, as the REST API receives it ───────────────────────

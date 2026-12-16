@@ -381,14 +381,23 @@ class TransactionService:
         Returns the number of inserted rows. ``commit=False`` only stages them,
         for a caller that commits several writes as one (``ImportPipeline.apply``).
         """
+        objects = self.stage_bulk(creates)
+        if commit:
+            await self.session.commit()
+        return len(objects)
+
+    def stage_bulk(self, creates: builtins.list[TransactionCreate]) -> builtins.list[Transaction]:
+        """Add ``create_bulk``'s rows to the session and return them, uncommitted.
+
+        For a caller that works on the new rows before it commits, as the
+        import does when it links them to planned occurrences.
+        """
         objects = [
             Transaction(**c.model_dump(exclude={"splits", "tag_ids", "payee_name"}))
             for c in creates
         ]
         self.session.add_all(objects)
-        if commit:
-            await self.session.commit()
-        return len(objects)
+        return objects
 
     @staticmethod
     def _check_bulk_size(count: int) -> None:
