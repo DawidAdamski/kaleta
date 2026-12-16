@@ -112,9 +112,12 @@ def _preload_database() -> None:
 
 def _register_auth() -> None:
     from kaleta.auth import register_auth_middleware, register_session_routes
+    from kaleta.auth.key_share import install_key_share, register_key_share_routes
 
     register_auth_middleware()
     register_session_routes()
+    install_key_share()
+    register_key_share_routes()
 
 
 def _register_views() -> None:

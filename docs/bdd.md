@@ -4900,6 +4900,49 @@ Feature: Data encryption (user-held passphrase)
     Then each read returns only its own family's payees, every time
     And reading one family's rows under the other family's key fails to decrypt
       rather than returning anything
+
+  KAL-ENC-012 @automated
+  Scenario: An unlock follows the browser to another replica without the passphrase
+    Given two app replicas sharing one Valkey
+    And I unlocked my data on the first replica
+    When my next request reaches the second replica
+    Then the second replica rebuilds my data key from my browser's key cookie
+      and I am not asked for the passphrase
+    And a different key cookie, another session's entry or an expired one rebuilds nothing
+    And the wrapped key in Valkey expires no later than the session's idle limit
+
+  KAL-ENC-013 @automated
+  Scenario: Locking or signing out everywhere reaches every replica
+    Given two app replicas sharing one Valkey
+    And I unlocked my data and used both replicas
+    When I lock on one replica
+    Then the other replica asks for the passphrase on my next request too
+    When I sign out everywhere instead
+    Then every replica drops my unlocks, and other members' unlocks stay
+
+  KAL-ENC-014 @automated
+  Scenario: Re-keying a household reaches every replica
+    Given two app replicas sharing one Valkey and a household unlocked on both
+    When the owner's replica freezes the household to re-key it
+    Then the other replica treats every member of the household as locked
+    And after the re-key no replica serves the old data key
+
+  KAL-ENC-015 @automated
+  Scenario: Without Valkey, or with Valkey down, nothing is shared and nothing opens
+    Given an app with no KALETA_REDIS_URL
+    Then an unlock is never bound and no key cookie opens anything
+    Given an app whose Valkey stops answering
+    Then sessions it cannot check read as locked rather than staying unlocked
+
+  KAL-ENC-016 @automated
+  Scenario: Too many wrong passphrases make the member wait
+    Given I am signed in and on the unlock page
+    When I type a wrong passphrase or recovery code 10 times
+    Then I am told "Too many wrong attempts. Try again in {seconds} seconds."
+      and no further attempt is tried until the wait is over
+    And another member signing in from another address is not held up
+    And after 30 wrong attempts from one address every member there waits
+    And when the attempt counter cannot be reached, no attempt is tried
 ```
 
 ## Feature: Demo instance

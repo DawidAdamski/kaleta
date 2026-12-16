@@ -16,6 +16,7 @@ from nicegui import app, ui
 from nicegui.storage import request_contextvar
 from starlette.requests import Request
 
+from kaleta.auth.key_share import rebuild_from_request
 from kaleta.auth.revocation_cache import revocation_cache
 from kaleta.config import settings
 from kaleta.crypto import key_ring, tenant_member_ref
@@ -551,7 +552,12 @@ def session_data_key() -> DataKey | None:
     if not settings.encryption_enabled:
         return None
     try:
-        entry = key_ring.get(storage_session_key())
+        session_key = storage_session_key()
+        entry = key_ring.get(session_key)
+        if entry is None:
+            # Another replica took the unlock: the browser's key share may
+            # rebuild it here (session-key-share). Locked when it cannot.
+            entry = rebuild_from_request(request_contextvar.get(), session_key)
         if entry is None or entry.member_ref != session_member_ref():
             return None
         return entry.data_key

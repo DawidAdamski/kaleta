@@ -10,10 +10,13 @@ the five questions any store answers.
 Argon2id at 64 MiB is what makes a guessed passphrase expensive, and also what
 makes a burst of unlocks expensive for a small host: every derivation runs in
 a worker thread (it would otherwise stall the event loop for the whole
-derivation) behind a process-wide lock, so N simultaneous unlocks cost N × the
-time of one, never N × 64 MiB. A ``threading.Lock`` taken in the worker, not
-an ``asyncio.Semaphore``: the latter binds to the first event loop that waits
-on it.
+derivation) behind a process-wide pool of :data:`DERIVATION_POOL_SIZE` slots,
+so N simultaneous unlocks never cost more than that many × 64 MiB at once,
+and a burst after a failover drains that many times faster than one at a
+time. A ``threading.BoundedSemaphore`` taken in the worker, not an
+``asyncio.Semaphore``: the latter binds to the first event loop that waits on
+it. How many wrong passphrases a member or an address may try is bounded one
+layer up (``kaleta.auth.unlock``).
 """
 
 from __future__ import annotations
@@ -57,8 +60,10 @@ PASSPHRASE_MIN_LENGTH = 12
 
 REKEYING_MESSAGE = "Your household is being re-keyed. Try again in a moment."
 
-#: One derivation at a time, process-wide — see the module docstring.
-_derivations = threading.Lock()
+#: Derivations at once, process-wide — 256 MiB at the default cost. See the
+#: module docstring.
+DERIVATION_POOL_SIZE = 4
+_derivations = threading.BoundedSemaphore(DERIVATION_POOL_SIZE)
 
 KeyStatus = Literal["setup_required", "awaiting_key", "ready"]
 
@@ -69,7 +74,7 @@ def _serialised[T](fn: Callable[[], T]) -> T:
 
 
 async def _derive[T](fn: Callable[[], T]) -> T:
-    """Run a KDF-bound ``fn`` in a worker thread, one at a time."""
+    """Run a KDF-bound ``fn`` in a worker thread, at most the pool's size at once."""
     return await asyncio.to_thread(_serialised, fn)
 
 

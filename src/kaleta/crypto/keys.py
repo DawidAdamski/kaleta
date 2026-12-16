@@ -49,9 +49,9 @@ _INDEX_INFO = b"kaleta-blind-index"
 class KdfParams:
     """Argon2id cost, stored per member so it can be raised later.
 
-    ``memory_kib`` 65 536 is the plan's 64 MiB. Unlocks are serialised by the
-    ``KeyService`` (see its docstring), so a burst of logins costs time, not
-    memory.
+    ``memory_kib`` 65 536 is the plan's 64 MiB. The ``KeyService`` runs at most
+    a small pool of derivations at once (see its docstring), so a burst of
+    logins costs time, not unbounded memory.
     """
 
     time_cost: int = 3

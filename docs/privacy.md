@@ -106,13 +106,34 @@ and lock your data immediately ("Lock now").
 
 ### Locking
 
-The decryption key exists only in server memory for the length of a
-signed-in session. Signing out, a session rotation, "Lock now" and
-"Sign out everywhere" all drop it; so does a server restart or another
-replica, which is why every session has to unlock again after one. An
-API bearer token cannot unlock data by itself — it only works while
-its member has an unlocked browser session elsewhere; otherwise the
-API answers `423 Locked` with error code `tenant_locked`.
+The decryption key exists in the clear only in server memory for the
+length of a signed-in session. Signing out, a session rotation, "Lock
+now" and "Sign out everywhere" all drop it. On a single server, a
+restart drops it too, which is why every session has to unlock again
+after one. An API bearer token cannot unlock data by itself — it only
+works while its member has an unlocked browser session on the same
+server; otherwise the API answers `423 Locked` with error code
+`tenant_locked`.
+
+### More than one server
+
+A hosted instance that runs several app servers behind one address
+shares a Valkey between them. When you unlock there, the server makes a
+random key share and gives it to your browser in a cookie
+(`__Host-kaleta_key` over HTTPS, `kaleta_key` on a plain-http
+development run): HttpOnly, so page scripts cannot read it, sent only
+to this site, and gone when the browser closes. The cookie holds the
+share and nothing else. Valkey holds your data key wrapped under a key
+derived from that share, for no longer than the session's idle limit,
+so if the server you were on stops, another one opens your data from
+your next request without asking for the passphrase again.
+
+The operator never holds the share, so a dump of Valkey (or of its
+snapshot on disk) opens nothing, and nobody can open a household whose
+members are all signed out. "Lock now", "Sign out everywhere" and a
+household re-key reach every server: each drops the key it held. What
+this does not change is the limit below — a server you are signed in to
+holds your key while it serves you.
 
 ### Household members
 

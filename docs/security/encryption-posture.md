@@ -66,7 +66,10 @@ What ADR-35 and the code do today, stated precisely.
   dead pod queue for roughly 30-50 s of Argon2 alone *(estimate, from
   60-100 ms per derivation)*. Lock, member lock-out, freeze and re-key act on
   the in-process `KeyRing` (`src/kaleta/crypto/keyring.py`) only, so they do
-  not reach a session another pod holds.
+  not reach a session another pod holds. *(Since the
+  [`session-key-share`](../plans/session-key-share.md) plan, both gaps are
+  closed where Valkey is configured; the Adversaries table's "Today" column
+  still describes ADR-35 with Posture 1 alone.)*
 
 ## Adversaries
 
@@ -128,9 +131,12 @@ and Google to 12% on Bitwarden as a passkey provider
 ([Corbado](https://www.corbado.com/blog/passkeys-prf-webauthn), *(secondary)*,
 vendor crowd data), so it can only ever sit beside the passphrase.
 
-**Verdict:** build it, in [`session-key-share`](../plans/session-key-share.md),
-with a bounded Argon2 pool and per-user and per-IP limits on the remaining
-unlock path; add WebAuthn PRF later as an optional second wrapper.
+**Verdict:** build it; built in [`session-key-share`](../plans/session-key-share.md)
+(ADR-35 addendum "session key share"), with a bounded Argon2 pool and
+per-member and per-address limits on the remaining unlock path. The websocket
+question resolved itself: NiceGUI reloads a tab whose websocket reconnects to
+another process, so failover happens on a page load that carries the cookie.
+WebAuthn PRF remains a later, optional second wrapper.
 
 **Reopen when:** the websocket spike shows a session cannot follow the cookie
 to another pod; then Posture 2 is the fallback.

@@ -98,10 +98,13 @@ ingress:
   stickySessions: false
   stickyCookieName: kaleta_affinity
 
-# Valkey (Redis-wire-compatible) for the shared, NON-secret state every replica
-# must agree on: NiceGUI's session storage and the login rate-limit counters.
-# REQUIRED for replicaCount > 1. The account DEK is NEVER put here — it stays in
-# the unlocking pod's memory (ADR-35 addendum). Mirrors `postgres`: a bundled
+# Valkey (Redis-wire-compatible) for the state every replica must agree on:
+# NiceGUI's session storage, the login and unlock rate-limit counters, and each
+# unlocked session's DEK *wrapped* under a key share only the member's browser
+# holds (ADR-35 addendum "session key share"). The plaintext DEK is never put
+# here, and nothing here opens a DEK without that browser's cookie. REQUIRED for
+# replicaCount > 1. Keep `Cookie`/`Set-Cookie` headers out of ingress access logs
+# (k3s Traefik does not log headers by default). Mirrors `postgres`: a bundled
 # single instance by default-off, or point `url` at your own.
 redis:
   # Bundle a small single-instance Valkey. Set false and fill `url` for your own.

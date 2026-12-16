@@ -21,16 +21,27 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from fastapi import Request
 from fastapi.responses import RedirectResponse
 from nicegui import ui
 
 from kaleta.auth.household import household_is_rekeying, reset_my_keys, with_household
+from kaleta.auth.key_share import unlock_destination
+from kaleta.auth.login_rate_limit import RATE_LIMITER_BACKEND_ERRORS
 from kaleta.auth.redirects import safe_redirect
-from kaleta.auth.session import finish_logout, is_authenticated, is_unlocked
+from kaleta.auth.session import (
+    finish_logout,
+    is_authenticated,
+    is_unlocked,
+    session_member_ref,
+)
 from kaleta.auth.unlock import (
+    clear_unlock_failures,
     current_session_key,
     is_login_password,
+    record_unlock_failure,
     unlock_redirect,
+    unlock_wait_seconds,
     with_key_service,
 )
 from kaleta.config import settings
@@ -94,7 +105,7 @@ def recovery_code_panel(code: str, *, on_done: Callable[[], Any], done_key: str)
 
 def register() -> None:
     @ui.page("/unlock")
-    async def unlock_page(redirect_to: str = "/") -> RedirectResponse | None:
+    async def unlock_page(request: Request, redirect_to: str = "/") -> RedirectResponse | None:
         target = safe_redirect(redirect_to)
         if not is_authenticated():
             return RedirectResponse("/login")
@@ -126,7 +137,7 @@ def register() -> None:
             may_reset = not await with_household(_is_owner)
             shell = await auth_page_shell("unlock.title", "unlock.subtitle")
             with shell:
-                _unlock_form(target, may_reset=may_reset)
+                _unlock_form(target, may_reset=may_reset, client=_client_key(request))
         return None
 
 
@@ -201,7 +212,7 @@ def _setup_form(target: str) -> None:
             with form:
                 recovery_code_panel(
                     code,
-                    on_done=lambda: ui.navigate.to(target),
+                    on_done=lambda: ui.navigate.to(unlock_destination(target)),
                     done_key="unlock.continue",
                 )
 
@@ -209,7 +220,32 @@ def _setup_form(target: str) -> None:
         button = auth_submit("unlock.setup_button", _submit)
 
 
-def _unlock_form(target: str, *, may_reset: bool) -> None:
+def _client_key(request: Request) -> str:
+    if request.client is None:
+        return "unknown"
+    return request.client.host or "unknown"
+
+
+def _wait_message(member_ref: str | None, client: str) -> str | None:
+    """The sentence that refuses an attempt, or ``None`` when one may go ahead."""
+    try:
+        seconds = unlock_wait_seconds(member_ref, client)
+    except RATE_LIMITER_BACKEND_ERRORS:
+        # Fail closed, as the login page does: no counter, no attempt.
+        return t("common.rate_limit_unavailable")
+    return t("unlock.rate_limited", seconds=seconds) if seconds > 0 else None
+
+
+def _count_failure(member_ref: str | None, client: str) -> str | None:
+    """Count a wrong passphrase or code; the sentence for a wait it imposes, if any."""
+    try:
+        seconds = record_unlock_failure(member_ref, client)
+    except RATE_LIMITER_BACKEND_ERRORS:
+        return t("common.rate_limit_unavailable")
+    return t("unlock.rate_limited", seconds=seconds) if seconds > 0 else None
+
+
+def _unlock_form(target: str, *, may_reset: bool, client: str) -> None:
     with ui.column().classes("w-full gap-4") as form:
         with ui.column().classes("w-full gap-0") as passphrase_block:
             passphrase = auth_field(
@@ -223,6 +259,11 @@ def _unlock_form(target: str, *, may_reset: bool) -> None:
         say = auth_error_slot()
 
         async def _unlock() -> None:
+            member_ref = session_member_ref()
+            waiting = _wait_message(member_ref, client)
+            if waiting is not None:
+                say(waiting)
+                return
             session_key = current_session_key()
             value = passphrase.value or ""
 
@@ -232,19 +273,25 @@ def _unlock_form(target: str, *, may_reset: bool) -> None:
             try:
                 await with_key_service(_open)
             except ValidationError:
-                say(t("unlock.wrong_passphrase"))
+                say(_count_failure(member_ref, client) or t("unlock.wrong_passphrase"))
                 passphrase.set_value("")
                 return
             except ConflictError:
                 # Approved, re-keyed or frozen since the page was drawn: draw it again.
                 ui.navigate.to(unlock_redirect(target))
                 return
-            ui.navigate.to(target)
+            clear_unlock_failures(member_ref)
+            ui.navigate.to(unlock_destination(target))
 
         async def _recover() -> None:
             problem = passphrase_problem(new_passphrase.value or "", confirm.value or "")
             if problem is not None:
                 say(problem)
+                return
+            member_ref = session_member_ref()
+            waiting = _wait_message(member_ref, client)
+            if waiting is not None:
+                say(waiting)
                 return
             session_key = current_session_key()
             typed, fresh_passphrase = code.value or "", new_passphrase.value or ""
@@ -255,13 +302,16 @@ def _unlock_form(target: str, *, may_reset: bool) -> None:
             try:
                 fresh = await with_key_service(_run)
             except ValidationError:
-                say(t("unlock.wrong_recovery_code"))
+                say(_count_failure(member_ref, client) or t("unlock.wrong_recovery_code"))
                 return
+            clear_unlock_failures(member_ref)
             form.clear()
             with form:
                 ui.label(t("unlock.recovered")).classes(AUTH_SUBTITLE)
                 recovery_code_panel(
-                    fresh, on_done=lambda: ui.navigate.to(target), done_key="unlock.continue"
+                    fresh,
+                    on_done=lambda: ui.navigate.to(unlock_destination(target)),
+                    done_key="unlock.continue",
                 )
 
         async def _submit() -> None:

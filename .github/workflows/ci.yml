@@ -222,3 +222,8 @@ jobs:
 
       - name: Auth e2e against Valkey
         run: uv run pytest tests/e2e/test_auth.py -q
+
+      - name: Session key share across replicas
+        run: |
+          uv run pytest tests/integration/test_session_key_share_replicas.py -q
+          uv run pytest tests/replicas/test_session_key_share.py -q
