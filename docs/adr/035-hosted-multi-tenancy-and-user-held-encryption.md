@@ -215,3 +215,33 @@ computing over encrypted amounts, and browser-side or local-first designs.
   to Valkey" with a wrapped DEK the operator cannot open.
 - **Posture 2 stays a fallback**, to be considered only if the key share
   proves unworkable, and only with the disclosure the study lists.
+
+## Addendum (2026-12): session key share
+
+The [`session-key-share`](../plans/session-key-share.md) plan builds the
+third design the 2026-12 study named. It **supersedes one sentence** of the
+2026-10 addendum, "No key material is ever written to Valkey", and keeps
+every guarantee the addendum gave.
+
+- **What Valkey now holds.** With `KALETA_REDIS_URL` set, an unlock is
+  *bound*: the server makes 32 random bytes (the share), sends them to the
+  browser in an HttpOnly, `SameSite=Strict` cookie (`__Host-kaleta_key` when
+  the session cookie is `Secure`), and writes the DEK to
+  `kaleta:keyshare:<storage id>` wrapped with AES-256-GCM under
+  `HKDF(share, salt = pepper)`, the pepper derived from `KALETA_SECRET_KEY`.
+  Tenant, member, storage id, key version, expiry and epochs are the
+  associated data. The entry expires with the session's idle limit.
+- **Why the operator still cannot open it.** The share is never stored or
+  logged on the server; it exists in the member's browser and, while a
+  request is served, in that request's memory. The pepper alone opens
+  nothing. A household whose members are all signed out has no share
+  anywhere, so its wrapped keys, in Valkey or in a Valkey snapshot on disk,
+  stay closed. The compromised- or malicious-host case is unchanged.
+- **Failover without the passphrase.** A replica that does not hold a
+  session's key rebuilds it from the cookie and Valkey on the next request;
+  the member is not asked again, and no Argon2id runs.
+- **Locks reach every replica.** Valkey keeps a tenant and a member epoch and
+  a per-session lock marker. Lock, sign-out-everywhere, freeze and re-key
+  write them; every replica drops an unlock filed under older values within
+  a second. An unreachable Valkey reads as locked.
+- **Without Valkey nothing changes**: no binding, no cookie, no rebuild.
