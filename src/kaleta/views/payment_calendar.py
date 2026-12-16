@@ -42,6 +42,7 @@ from kaleta.services.planned_transaction_service import (
 )
 from kaleta.views.components.amount_label import spaced_thousands
 from kaleta.views.components.icon_button import icon_button
+from kaleta.views.components.keep_focus import emit_and_refocus
 from kaleta.views.error_handling import notify_kaleta_error
 from kaleta.views.layout import page_layout
 from kaleta.views.settings.constants import DEFAULT_PAYMENT_CALENDAR_OVERDUE_DAYS
@@ -484,9 +485,17 @@ def register() -> None:
             with day_panel:
                 with ui.row().classes("w-full items-baseline justify-between gap-3 no-wrap"):
                     ui.label(_day_title(date)).classes(CARD_TITLE)
-                    icon_button(
-                        "close", t("payment_calendar.day_sheet_close"), _close_day_panel, color=None
-                    ).props("flat dense").classes(f"{ICON_PLAIN} {MUTED}").style("--k-icon-px:19px")
+                    # Closing hides the button the keyboard was on: the focus
+                    # goes back to the day the panel was about.
+                    icon_button("close", t("payment_calendar.day_sheet_close"), color=None).props(
+                        "flat dense"
+                    ).classes(f"{ICON_PLAIN} {MUTED}").style("--k-icon-px:19px").on(
+                        "click",
+                        _close_day_panel,
+                        js_handler=emit_and_refocus(
+                            f'[data-day="{date.isoformat()}"]', redrawn=False
+                        ),
+                    )
                 with ui.row().classes("w-full gap-[18px] mt-2.5 pb-4 flex-wrap k-hairline-bottom"):
                     _day_total(
                         t("payment_calendar.in"),

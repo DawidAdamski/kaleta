@@ -11,6 +11,7 @@ from nicegui import ui
 from kaleta.i18n import t
 from kaleta.views.components.empty_state import table_no_data_slot
 from kaleta.views.components.icon_button import icon_button
+from kaleta.views.components.keep_focus import emit_and_refocus
 from kaleta.views.import_view.constants import STATUS_COLOR
 from kaleta.views.import_view.state import QueuedFile
 from kaleta.views.theme import BODY_MUTED, CARD_TITLE, PLAIN_BUTTON, SECTION_CARD
@@ -75,9 +76,16 @@ class QueueSection:
                 # name would select the file twice.
                 # The type on the label: `.k-plain-button`'s `font:inherit`
                 # outranks Tailwind's utilities on the button itself.
+                # Choosing a file draws the queue again: the focus goes back
+                # to the name it was on.
                 name = ui.element("button").classes(PLAIN_BUTTON)
                 name.props["type"] = "button"
-                name.on("click.stop", lambda _e, fid=queued_file.id: on_select(fid))
+                name.props["data-queue-name"] = queued_file.id
+                name.on(
+                    "click.stop",
+                    lambda _e, fid=queued_file.id: on_select(fid),
+                    js_handler=emit_and_refocus(f'[data-queue-name="{queued_file.id}"]'),
+                )
                 with name:
                     ui.label(queued_file.filename).classes("text-sm font-medium")
                 self._subtitle(queued_file)

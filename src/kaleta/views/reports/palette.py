@@ -102,7 +102,7 @@ def build_palette_zone(
             if saved:
                 with ui.column().classes("w-full gap-2 mt-6"):
                     ui.label(t("reports.saved")).classes(f"{RAIL_EYEBROW} mb-[3px]")
-                    for report in saved:
+                    for index, report in enumerate(saved):
                         # Read through the same schema the page loads it with,
                         # so the icon cannot disagree with the report it opens.
                         config = ReportConfig.from_dict(json.loads(report.config))
@@ -122,13 +122,20 @@ def build_palette_zone(
                             with name:
                                 ui.label(report.name).classes(f"{INK} truncate")
                             ui.icon(chart_type_icon(config.chart_type), size="15px").classes(MUTED)
-                            icon_button(
-                                "close",
-                                t("common.delete"),
+                            # The report goes and its row with it: the focus
+                            # moves to a neighbour, or to the first field.
+                            others = [*saved[index + 1 :], *reversed(saved[:index])]
+                            after = (
+                                f'[data-saved-report="{others[0].id}"]'
+                                if others
+                                else f'[data-rail-row="dimension:{DIMENSIONS[0][0]}"]'
+                            )
+                            icon_button("close", t("common.delete"), color=None).props(
+                                "flat dense"
+                            ).classes(f"{ICON_PLAIN} {MUTED}").style("--k-icon-px:15px").on(
+                                "click",
                                 lambda rid=report.id: on_delete(rid),
-                                color=None,
-                            ).props("flat dense").classes(f"{ICON_PLAIN} {MUTED}").style(
-                                "--k-icon-px:15px"
+                                js_handler=emit_and_refocus(after),
                             )
 
     return palette_zone
