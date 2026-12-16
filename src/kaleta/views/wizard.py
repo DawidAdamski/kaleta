@@ -42,6 +42,7 @@ from kaleta.views.theme import (
     PAGE_GAP_26,
     PAGE_ROOMY,
     PAGE_TITLE,
+    PLAIN_BUTTON,
     ROUTINE_DESC,
     ROUTINE_ROW,
     SECTION_CARD_FEATURE,
@@ -315,10 +316,14 @@ def register() -> None:
             # eyebrow over one rule and puts what follows on the ground, so
             # the one card on the page is the suggestion above them.
             with ui.column().classes("w-full gap-0"):
-                with ui.row().classes(
-                    f"{SECTION_RULE} cursor-pointer select-none"
+                # A button, so Tab reaches it; `nicegui-row` is what `ui.row`
+                # gave the header, so it is laid out as before.
+                with ui.element("button").classes(
+                    f"{PLAIN_BUTTON} nicegui-row {SECTION_RULE} cursor-pointer select-none"
                 ) as onboarding_header:
+                    onboarding_header.props["type"] = "button"
                     onboarding_header.props["data-section"] = "setup"
+                    onboarding_header.props["aria-expanded"] = str(onboarding_open).lower()
                     ui.label(t("wizard.setup_title")).classes(SECTION_RULE_TITLE)
                     ui.label(
                         t("wizard.setup_all_done") if all_done else t("wizard.setup_subtitle")
@@ -340,6 +345,8 @@ def register() -> None:
                     new_open = not app.storage.user.get("wizard_onboarding_open", not all_done)
                     app.storage.user["wizard_onboarding_open"] = new_open
                     cards.set_visibility(new_open)
+                    onboarding_header.props["aria-expanded"] = str(new_open).lower()
+                    onboarding_header.update()
                     chevron.props(
                         "name=" + ("keyboard_arrow_up" if new_open else "keyboard_arrow_down")
                     )
