@@ -14,6 +14,7 @@ from kaleta.exceptions import NotFoundError, ValidationError
 from kaleta.models.planned_transaction import PlannedTransaction
 from kaleta.schemas.planned_transaction import (
     PlannedOccurrenceResponse,
+    PlannedOccurrenceSkipResponse,
     PlannedTransactionCreate,
     PlannedTransactionResponse,
     PlannedTransactionUpdate,
@@ -158,3 +159,41 @@ async def list_planned_occurrences(
         raise NotFoundError(f"Planned transaction {pt_id} not found")
     occurrences = await service.get_occurrences(start, end, active_only=False, planned_id=pt_id)
     return [PlannedOccurrenceResponse.model_validate(o) for o in occurrences]
+
+
+@router.post(
+    "/{pt_id}/occurrences/{occurrence_date}/skip",
+    response_model=PlannedOccurrenceSkipResponse,
+    summary="Skip one occurrence",
+    description=(
+        "The occurrence will not be posted: the payment did not happen, or happened "
+        "outside the tracked accounts. It leaves the overdue list and the Payment "
+        "Calendar, and no transaction is created. Skipping it again returns the same skip."
+    ),
+    responses={**_404, 422: {"description": "`occurrence_date` is not one of the plan's dates"}},
+)
+async def skip_planned_occurrence(
+    pt_id: int,
+    occurrence_date: datetime.date,
+    session: AsyncSession = Depends(get_session),
+) -> PlannedOccurrenceSkipResponse:
+    skip = await PlannedTransactionService(session).skip_occurrence(pt_id, occurrence_date)
+    return PlannedOccurrenceSkipResponse.model_validate(skip)
+
+
+@router.delete(
+    "/{pt_id}/occurrences/{occurrence_date}/skip",
+    status_code=204,
+    summary="Undo a skipped occurrence",
+    description="The occurrence is due again: it is back in the calendar and, if past, overdue.",
+    responses={404: {"description": "That occurrence is not skipped"}},
+)
+async def unskip_planned_occurrence(
+    pt_id: int,
+    occurrence_date: datetime.date,
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    if not await PlannedTransactionService(session).unskip_occurrence(pt_id, occurrence_date):
+        raise NotFoundError(
+            f"Occurrence {occurrence_date.isoformat()} of plan {pt_id} is not skipped"
+        )

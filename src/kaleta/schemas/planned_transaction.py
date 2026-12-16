@@ -92,6 +92,16 @@ class PlannedOccurrenceResponse(BaseModel):
     category_id: int | None
 
 
+class PlannedOccurrenceSkipResponse(BaseModel):
+    """An occurrence that will not be posted; it counts as settled."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    planned_transaction_id: int
+    occurrence_date: datetime.date
+    created_at: datetime.datetime
+
+
 class PlannedPriceDrift(BaseModel):
     """A plan whose latest matching payment no longer costs what it planned.
 

@@ -142,3 +142,22 @@ async def reactivate_subscription(
     session: AsyncSession = Depends(get_session),
 ) -> SubscriptionResponse:
     return _found(await SubscriptionService(session).reactivate(sub_id))
+
+
+@router.post(
+    "/{sub_id}/match",
+    response_model=SubscriptionResponse,
+    summary="Match a subscription to charges already in the ledger",
+    description=(
+        "Backfill: expenses of the subscription's payee (or, without one, with its "
+        "name's merchant key), within 10 % of its amount and 5 days of "
+        "`next_expected_at`, set `last_seen_at` and move `next_expected_at` on, the "
+        "way an import does. Charges are taken in date order up to today."
+    ),
+    responses=_404,
+)
+async def match_subscription(
+    sub_id: int,
+    session: AsyncSession = Depends(get_session),
+) -> SubscriptionResponse:
+    return _found(await SubscriptionService(session).match_existing(sub_id))
