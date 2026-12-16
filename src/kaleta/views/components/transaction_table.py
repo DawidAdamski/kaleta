@@ -14,7 +14,7 @@ from kaleta.i18n import plural_key, t
 from kaleta.views.components.amount_label import amount_cell_slot, spaced_thousands
 from kaleta.views.components.empty_state import pagination_empty_label, table_no_data_slot
 from kaleta.views.components.icon_button import icon_button
-from kaleta.views.theme import LEDGER_FOOT, SEGMENT, SELECT_SUNKEN, TABLE_SURFACE
+from kaleta.views.theme import ICON_PLAIN, LEDGER_FOOT, SEGMENT, SELECT_SUNKEN, TABLE_SURFACE
 
 # Kept in step with settings' TRANSACTIONS_PAGE_SIZE_CHOICES (a unit test
 # asserts they match), so the in-page selector and the Settings default offer
@@ -358,20 +358,20 @@ def _body_slot(
         "</q-td>"
         f"{added_by_cell}"
         '<q-td key="actions" :props="props" auto-width>'
-        '<q-chip v-if="props.row.is_planned" dense outline icon="schedule"'
-        ' class="text-xs k-planned-chip">'
+        # The row opens its plan on a click, but a row is not a tab stop: the
+        # chip's icon is a button, the keyboard's way in (KAL-UIX-010). In
+        # the chip and at its icon's size, not beside it: the actions column
+        # is as wide as its widest cell, and a button beside the chip widened
+        # it for every row of the ledger. `.stop`, or the row's own click
+        # would open the plan a second time.
+        '<q-chip v-if="props.row.is_planned" dense outline class="text-xs k-planned-chip">'
+        '<q-btn flat dense icon="open_in_new"'
+        f' class="{ICON_PLAIN} q-chip__icon q-chip__icon--left" style="font-size:1.25em"'
+        f' aria-label="{open_planned_label}"'
+        " @click.stop=\"$parent.$emit('open_planned', props.row.id)\" />"
         f"{planned_label}"
         f"<q-tooltip>{planned_tooltip}</q-tooltip>"
         "</q-chip>"
-        # The row opens its plan on a click, but a row is not a tab stop: this
-        # button is the keyboard's way in (KAL-UIX-010). `.stop`, or the row's
-        # own click would open the plan a second time.
-        '<q-btn v-if="props.row.is_planned" flat round dense icon="open_in_new" size="sm"'
-        ' class="k-row-action"'
-        f' aria-label="{open_planned_label}"'
-        " @click.stop=\"$parent.$emit('open_planned', props.row.id)\">"
-        f"<q-tooltip>{open_planned_label}</q-tooltip>"
-        "</q-btn>"
         '<q-btn v-if="!props.row.is_planned" flat round dense icon="edit" size="sm"'
         # No `color`: Quasar turns `color=null` into a literal `text-null`
         # class. The tone is `.k-row-action`'s.
