@@ -23,6 +23,7 @@ from kaleta.models.subscription import Subscription, SubscriptionStatus
 from kaleta.schemas.account import AccountCreate
 from kaleta.schemas.category import CategoryCreate, CategoryType
 from kaleta.schemas.irregular_item import (
+    IrregularItemCreate,
     IrregularSourceKind,
     IrregularSuggestion,
     IrregularSuggestionAccept,
@@ -411,3 +412,46 @@ async def test_deleting_the_source_unlinks_the_item(setup: _Setup, session: Asyn
     kept = await session.get(IrregularItem, item_id)
     assert kept is not None
     assert kept.source_subscription_id is None
+
+
+async def test_a_plan_every_twelve_months_is_yearly(setup: _Setup) -> None:
+    """Covers: KAL-IRR-010"""
+    fund_id = await setup.fund()
+    every_twelve = await setup.planned(
+        "Abonament RTV", "300.00", RecurrenceFrequency.MONTHLY, interval=12
+    )
+    every_eleven = await setup.planned(
+        "Prawie roczny", "300.00", RecurrenceFrequency.MONTHLY, interval=11
+    )
+
+    offered = await setup.offered(fund_id)
+
+    assert offered[(PLANNED, every_twelve)].yearly_amount == Decimal("300.00")
+    assert (PLANNED, every_eleven) not in offered
+
+
+async def test_accepting_a_plan_links_the_item_to_it(setup: _Setup) -> None:
+    """Covers: KAL-IRR-011"""
+    fund_id = await setup.fund()
+    plan_id = await setup.planned("Ubezpieczenie domu", "1200.00", RecurrenceFrequency.YEARLY)
+
+    item, created = await setup.items.accept(
+        fund_id, IrregularSuggestionAccept(source_kind=PLANNED, source_id=plan_id), today=TODAY
+    )
+
+    assert created is True
+    assert (item.source_planned_id, item.source_subscription_id) == (plan_id, None)
+    assert (item.yearly_amount, item.due_month) == (Decimal("1200.00"), 4)
+
+
+async def test_linking_a_source_that_does_not_exist_is_not_found(setup: _Setup) -> None:
+    """Covers: KAL-IRR-011"""
+    fund_id = await setup.fund()
+
+    with pytest.raises(NotFoundError):
+        await setup.items.create(
+            fund_id,
+            IrregularItemCreate(
+                name="Kopia", yearly_amount=Decimal("300.00"), source_planned_id=999_999
+            ),
+        )
