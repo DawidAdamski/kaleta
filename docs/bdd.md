@@ -2493,6 +2493,55 @@ Feature: Planned and Recurring Transactions
     Given a planned transfer "Przelew Cel Edit" to the account "Konto Oszczędnościowe Cel"
     When I edit the plan, change its amount to 350 and save
     Then reopening the plan still shows "Konto Oszczędnościowe Cel" as the target account
+
+  KAL-PLN-031 @automated
+  Scenario: A monthly subscription charge sits on its day of the month
+    Given a monthly subscription first seen on the 8th of January three years ago
+    When I open the Payment Calendar on this month
+    Then its charge is on the 8th
+      And not on any day from the 1st to the 7th, where 30-day steps would have drifted it
+
+  KAL-PLN-032 @automated
+  Scenario: An imported salary settles the planned one
+    Given a planned income "Pensja Import E2E" of 4000 on the 10th of last month, overdue
+    When I import a statement with an income of 4120 on that account on the 9th
+    Then the planned income is settled by the imported row, for the 10th
+      And the overdue strip no longer lists "Pensja Import E2E"
+      And "Post" would not write it a second time
+
+  KAL-PLN-033 @automated
+  Scenario: An imported charge moves its subscription on
+    Given a monthly subscription "NETFLIX.COM" of 43.00 expected on 2024-03-08
+    When I import a statement with a NETFLIX.COM charge of 43.00 on 2024-03-08
+    Then the subscription was last seen on 2024-03-08
+      And it is next expected on 2024-04-08
+
+  KAL-PLN-034 @automated
+  Scenario: Skip an overdue occurrence, and undo the skip
+    Given an overdue planned expense "Fryzjer Pominiecie E2E" on the 14th of last month
+    When I choose Skip in its menu in the overdue strip
+    Then the strip no longer lists it and no transaction is written
+    When I open the 14th of last month
+    Then the day sheet lists it under "Skipped"
+    When I press "Undo skip"
+    Then the strip lists it again
+      And skipping the same occurrence twice through the API returns the same skip
+
+  KAL-PLN-035 @automated
+  Scenario: Match a subscription to charges already in the ledger
+    Given a monthly subscription "Spotify" of 23.99 expected on 2024-01-05
+      And SPOTIFY charges of 23.99 on 2024-01-05 and 2024-02-04 in the ledger
+    When a client asks the API to match the subscription
+    Then it was last seen on 2024-02-04 and is next expected on 2024-03-05
+
+  KAL-PLN-036 @automated
+  Scenario: Link an overdue item to the payment already in the ledger
+    Given an overdue planned expense "Gaz Powiazanie E2E" of 180 on the 12th of last month
+      And a transaction "PGNIG GAZ" of 183.40 on that account the next day
+    When I choose "Link to existing…" in its menu in the overdue strip
+    Then "PGNIG GAZ" is offered
+    When I link it
+    Then the strip no longer lists "Gaz Powiazanie E2E"
 ```
 
 ## Feature: Recurring Payment Detection
