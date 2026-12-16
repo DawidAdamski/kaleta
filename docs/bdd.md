@@ -2882,6 +2882,37 @@ Feature: Irregular Expenses Fund
     And the irregular fund has an item named "Serwis auto"
     When the radar looks for unplanned expenses
     Then it does not offer "Serwis Auto"
+
+  KAL-IRR-009 @automated
+  Scenario: A yearly subscription is suggested as a fund item
+    Given an active subscription "Cloud backup" of 300.00 every 365 days, next on 2027-03-10
+    When I open the primary Irregular Fund page
+    Then "Cloud backup" is suggested at 300.00 a year, 30.00 a month, due in March
+    And a 360-day subscription of 300.00 is suggested at 300.00, a 730-day one of 600.00 at 300.00
+    And monthly, cancelled, cancelled-for-later and muted subscriptions are not suggested
+    And another irregular fund gets no suggestions
+
+  KAL-IRR-010 @automated
+  Scenario: A yearly or slower planned expense is suggested as a fund item
+    Given a yearly planned expense of 1200.00
+    And a planned expense of 1200.00 every 2 years
+    When I open the primary Irregular Fund page
+    Then they are suggested at 1200.00 and 600.00 a year
+    And monthly, ended, inactive and income plans are not suggested
+    And a plan paid to the payee of an active subscription is not suggested twice
+
+  KAL-IRR-011 @automated
+  Scenario: Accept, link or dismiss a suggested item
+    Given "Cloud backup" is suggested at 300.00 a year
+    When I accept it
+    Then an item "Cloud backup" of 300.00 a year is linked to the subscription
+    And the fund's monthly total rises by 30.00
+    And the suggestion is gone from every fund
+    And the subscription itself is unchanged
+    And the annual review lists the subscription once
+    And adjusting the subscription in the annual review updates the item
+    When I dismiss another suggestion
+    Then it stays hidden, even after its price changes
 ```
 
 ## Feature: Gift Planning

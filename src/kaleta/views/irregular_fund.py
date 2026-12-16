@@ -32,6 +32,10 @@ from kaleta.schemas.irregular_item import (
     IrregularItemResponse,
     IrregularItemUpdate,
     IrregularPaymentCreate,
+    IrregularSourceKind,
+    IrregularSuggestion,
+    IrregularSuggestionAccept,
+    IrregularSuggestionOverrides,
 )
 from kaleta.services import (
     AccountService,
@@ -119,10 +123,12 @@ class _FundPage:
         self.accounts = accounts
         self.categories = categories
         self.editing: IrregularItemResponse | None = None
+        self.suggestion: IrregularSuggestion | None = None
 
     async def render(self) -> None:
         self._build_item_dialog()
         self._build_payment_dialog()
+        self._build_link_dialog()
         await self.body()
 
     async def _plan(self) -> IrregularFundPlan:
@@ -175,17 +181,39 @@ class _FundPage:
             else ""
         )
 
-    def _open(self, item: IrregularItemResponse | None) -> None:
+    def _open(
+        self,
+        item: IrregularItemResponse | None,
+        suggestion: IrregularSuggestion | None = None,
+    ) -> None:
+        """The item dialog: a new item, an item to edit, or a suggestion to accept."""
         self.editing = item
+        self.suggestion = suggestion
         self.dialog_title.set_text(
             t("irregular_fund.edit_item") if item else t("irregular_fund.add_item")
         )
-        self.name_in.set_value(item.name if item else "")
-        self.yearly_in.set_value(float(item.yearly_amount) if item else None)
-        self.month_in.set_value(item.due_month if item else None)
-        self.category_in.set_value(item.category_id if item else None)
+        source = item or suggestion
+        self.name_in.set_value(source.name if source else "")
+        self.yearly_in.set_value(float(source.yearly_amount) if source else None)
+        self.month_in.set_value(source.due_month if source else None)
+        self.category_in.set_value(source.category_id if source else None)
         self._preview()
         self.dialog.open()
+
+    def _overrides(
+        self, suggestion: IrregularSuggestion, name: str, amount: Decimal
+    ) -> IrregularSuggestionOverrides:
+        """Only what the user changed: the rest is the server's, from the live source."""
+        changed: dict[str, Any] = {}
+        if name != suggestion.name:
+            changed["name"] = name
+        if amount != suggestion.yearly_amount:
+            changed["yearly_amount"] = amount
+        if self.month_in.value != suggestion.due_month:
+            changed["due_month"] = self.month_in.value
+        if self.category_in.value != suggestion.category_id:
+            changed["category_id"] = self.category_in.value
+        return IrregularSuggestionOverrides(**changed)
 
     async def _save(self) -> None:
         name = (self.name_in.value or "").strip()
@@ -194,10 +222,20 @@ class _FundPage:
             ui.notify(t("irregular_fund.item_incomplete"), type="negative")
             return
         editing = self.editing
+        suggestion = self.suggestion
 
         async def _write(session: Any) -> None:
             svc = IrregularItemService(session)
-            if editing is None:
+            if suggestion is not None:
+                await svc.accept(
+                    self.fund_id,
+                    IrregularSuggestionAccept(
+                        source_kind=suggestion.source_kind,
+                        source_id=suggestion.source_id,
+                        overrides=self._overrides(suggestion, name, amount),
+                    ),
+                )
+            elif editing is None:
                 await svc.create(
                     self.fund_id,
                     IrregularItemCreate(
@@ -330,6 +368,7 @@ class _FundPage:
         self.items = plan.items
         self._balance_card(plan)
         self._items_card(plan)
+        await self._suggestions_card()
         self._funding_card(plan)
         if plan.backing_account_id is not None:
             await self._history_card(plan)
@@ -363,6 +402,131 @@ class _FundPage:
                     'data-testid="irregular-monthly-total"'
                 )
                 ui.label("").classes("w-20")
+
+    # ── Suggestions (``KAL-IRR-009``…``011``) ─────────────────────────────
+
+    def _build_link_dialog(self) -> None:
+        self.link_target: IrregularSuggestion | None = None
+        self.link_dialog = ui.dialog()
+        with self.link_dialog, ui.card().classes("w-[420px] gap-3"):
+            self.link_title = ui.label("").classes("text-lg font-semibold")
+            self.link_none = ui.label(t("irregular_fund.link_none")).classes(BODY_MUTED)
+            self.link_item = ui.select({}, label=t("irregular_fund.link_item")).classes("w-full")
+            with ui.row().classes("w-full justify-end gap-2"):
+                ui.button(t("common.cancel"), on_click=self.link_dialog.close).props("flat")
+                self.link_save = ui.button(t("common.save"), on_click=self._link_save).props(
+                    "color=primary"
+                )
+
+    def _open_link(self, suggestion: IrregularSuggestion) -> None:
+        self.link_target = suggestion
+        unlinked = {
+            i.id: i.name
+            for i in self.items
+            if i.source_subscription_id is None and i.source_planned_id is None
+        }
+        self.link_title.set_text(t("irregular_fund.link_title", name=suggestion.name))
+        self.link_item.set_options(unlinked, value=next(iter(unlinked), None))
+        self.link_item.set_visibility(bool(unlinked))
+        self.link_none.set_visibility(not unlinked)
+        self.link_save.set_enabled(bool(unlinked))
+        self.link_dialog.open()
+
+    async def _link_save(self) -> None:
+        target, item_id = self.link_target, self.link_item.value
+        if target is None or item_id is None:
+            return
+        update = (
+            IrregularItemUpdate(source_subscription_id=target.source_id)
+            if target.source_kind is IrregularSourceKind.SUBSCRIPTION
+            else IrregularItemUpdate(source_planned_id=target.source_id)
+        )
+
+        async def _write(session: Any) -> None:
+            await IrregularItemService(session).update(item_id, update, fund_id=self.fund_id)
+
+        try:
+            await with_session(_write)
+        except KaletaError as exc:
+            notify_kaleta_error(exc)
+            return
+        self.link_dialog.close()
+        ui.notify(t("irregular_fund.suggestion_linked"), type="positive")
+        self.body.refresh()
+
+    async def _dismiss(self, suggestion: IrregularSuggestion) -> None:
+        async def _write(session: Any) -> None:
+            await IrregularItemService(session).dismiss(
+                self.fund_id, suggestion.source_kind, suggestion.source_id
+            )
+
+        try:
+            await with_session(_write)
+        except KaletaError as exc:
+            notify_kaleta_error(exc)
+            return
+        ui.notify(t("irregular_fund.suggestion_dismissed"), type="positive")
+        self.body.refresh()
+
+    async def _suggestions_card(self) -> None:
+        """What Kaleta proposes from schedules it holds, grouped like the items."""
+
+        async def _load(session: Any) -> list[IrregularSuggestion]:
+            return await IrregularItemService(session).suggestions(self.fund_id)
+
+        suggestions = await with_session(_load)
+        if not suggestions:
+            return
+        months = _month_options()
+        groups: dict[str, list[IrregularSuggestion]] = {}
+        for suggestion in suggestions:
+            groups.setdefault(suggestion.group_key, []).append(suggestion)
+        with ui.card().classes(SECTION_CARD).props('data-testid="irregular-suggestions"'):
+            ui.label(t("irregular_fund.suggested_title")).classes(SECTION_HEADING)
+            ui.label(t("irregular_fund.suggested_hint")).classes(f"{BODY_MUTED} text-sm")
+            for rows in groups.values():
+                ui.label(rows[0].group_label or t("irregular_fund.group_other")).classes(
+                    "text-sm font-medium mt-2"
+                )
+                for suggestion in rows:
+                    self._suggestion_row(suggestion, months)
+
+    def _suggestion_row(self, suggestion: IrregularSuggestion, months: dict[int, str]) -> None:
+        test_id = f"irregular-suggestion-{suggestion.source_kind.value}-{suggestion.source_id}"
+        with (
+            ui.row()
+            .classes("w-full px-2 py-1 items-center border-b")
+            .props(f'data-testid="{test_id}"')
+        ):
+            with ui.column().classes("flex-1 gap-0"):
+                ui.label(suggestion.name).classes("text-sm")
+                ui.label(t(suggestion.evidence.message_key, **suggestion.evidence.params)).classes(
+                    f"{BODY_MUTED} text-xs"
+                )
+            ui.label(
+                months[suggestion.due_month]
+                if suggestion.due_month is not None
+                else t("irregular_fund.anytime")
+            ).classes("w-32 text-sm")
+            ui.label(_fmt(suggestion.yearly_amount)).classes("w-32 text-right k-mono")
+            ui.label(_fmt(suggestion.monthly_contribution)).classes("w-32 text-right k-mono")
+            with ui.row().classes("gap-1 no-wrap"):
+                ui.button(
+                    t("irregular_fund.suggestion_accept"),
+                    on_click=lambda _e, s=suggestion: self._open(None, s),
+                ).props(
+                    'flat dense no-caps color=primary data-testid="irregular-suggestion-accept"'
+                )
+                ui.button(
+                    t("irregular_fund.suggestion_link"),
+                    on_click=lambda _e, s=suggestion: self._open_link(s),
+                ).props('flat dense no-caps data-testid="irregular-suggestion-link"')
+                ui.button(
+                    t("irregular_fund.suggestion_dismiss"),
+                    on_click=lambda _e, s=suggestion: self._dismiss(s),
+                ).props(
+                    'flat dense no-caps color=grey-7 data-testid="irregular-suggestion-dismiss"'
+                )
 
     # ── Groups (``KAL-IRR-007``) ──────────────────────────────────────────
 

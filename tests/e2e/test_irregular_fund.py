@@ -3,20 +3,27 @@
 
 Page URL: /wizard/safety-funds/{fund_id}, reached from the fund's card.
 
-Covers: KAL-IRR-001, KAL-IRR-002, KAL-IRR-003, KAL-IRR-004, KAL-IRR-005, KAL-IRR-007
+Covers: KAL-IRR-001, KAL-IRR-002, KAL-IRR-003, KAL-IRR-004, KAL-IRR-005, KAL-IRR-007, KAL-IRR-011
 """
 
 from __future__ import annotations
 
+import datetime
 import re
+from decimal import Decimal
 
 from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.seed_helpers import (
+    delete_irregular_items_named,
+    delete_reserve_fund,
+    delete_subscription,
+    primary_irregular_fund_id,
     seed_account,
     seed_category,
     seed_irregular_item,
     seed_reserve_fund,
+    seed_subscription,
     update_account,
 )
 
@@ -176,3 +183,49 @@ def test_the_items_group_and_a_collapsed_group_stays_collapsed(page: Page, base_
     expect(
         page.locator('[data-testid^="irregular-item-"]').filter(has_text="OC auta GRP")
     ).to_be_hidden()
+
+
+def test_accepting_a_suggestion_adds_it_to_the_fund(page: Page, base_url: str) -> None:
+    """A yearly subscription of 300.00 becomes an item; the monthly total rises by 30.00.
+
+    Covers: KAL-IRR-011
+    """
+    backing = seed_account("Konto funduszu SUG E2E")
+    own_fund = seed_reserve_fund(
+        "Wydatki nieregularne SUG E2E", 0.0, backing, kind="irregular", emergency_multiplier=None
+    )
+    sub_id = seed_subscription(
+        "Kopia w chmurze SUG E2E",
+        300.0,
+        365,
+        next_expected_at=datetime.date.today() + datetime.timedelta(days=60),
+    )
+    primary = primary_irregular_fund_id()
+    assert primary is not None
+    try:
+        page.goto(f"{base_url}/wizard/safety-funds/{primary}")
+        row = page.get_by_test_id(f"irregular-suggestion-subscription-{sub_id}")
+        expect(row).to_contain_text("Kopia w chmurze SUG E2E", timeout=10000)
+        total = page.get_by_test_id("irregular-monthly-total")
+        before = Decimal(total.inner_text().replace(",", "")) if total.count() else Decimal("0.00")
+
+        row.get_by_test_id("irregular-suggestion-accept").click()
+        dialog = page.get_by_role("dialog")
+        expect(dialog.get_by_label("Item", exact=True)).to_have_value("Kopia w chmurze SUG E2E")
+        dialog.get_by_role("button", name="Save").click()
+        expect(page.get_by_text("Item saved.")).to_be_visible(timeout=5000)
+
+        item = page.locator('[data-testid^="irregular-item-"]').filter(
+            has_text="Kopia w chmurze SUG E2E"
+        )
+        expect(item.get_by_test_id("irregular-item-monthly")).to_have_text("30.00")
+        expect(page.get_by_test_id("irregular-group-other")).to_contain_text(
+            "Kopia w chmurze SUG E2E"
+        )
+        expect(page.get_by_test_id(f"irregular-suggestion-subscription-{sub_id}")).to_have_count(0)
+        expect(total).to_have_text(f"{before + Decimal('30.00'):,.2f}")
+    finally:
+        # The primary fund may be another test's: take the item back out of it.
+        delete_irregular_items_named(primary, "Kopia w chmurze SUG E2E")
+        delete_subscription(sub_id)
+        delete_reserve_fund(own_fund)

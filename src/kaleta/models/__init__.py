@@ -18,6 +18,10 @@ from kaleta.models.import_rule import ImportRule
 from kaleta.models.import_run import ImportRun
 from kaleta.models.institution import Institution, InstitutionType
 from kaleta.models.irregular_item import IrregularItem
+from kaleta.models.irregular_suggestion_dismissal import (
+    IrregularSourceKind,
+    IrregularSuggestionDismissal,
+)
 from kaleta.models.monthly_readiness import MonthlyReadiness
 from kaleta.models.notification import (
     Notification,
@@ -88,6 +92,8 @@ __all__ = [
     "InstitutionType",
     "InstrumentKind",
     "IrregularItem",
+    "IrregularSourceKind",
+    "IrregularSuggestionDismissal",
     "LoanDirection",
     "LoanProfile",
     "LoanStatus",

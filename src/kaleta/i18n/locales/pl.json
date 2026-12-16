@@ -206,6 +206,9 @@
       "unknown_category": "Kategoria {category_id} nie istnieje"
     },
     "irregular_item": {
+      "source_already_linked": "Ten harmonogram płatności jest już powiązany z inną pozycją.",
+      "source_not_found": "Nie znaleziono harmonogramu płatności {source_id}.",
+      "suggestion_not_found": "Ta propozycja nie jest już dostępna.",
       "fund_not_found": "Nie znaleziono funduszu {fund_id}.",
       "not_irregular_fund": "Pozycje ma tylko fundusz wydatków nieregularnych.",
       "item_not_found": "Nie znaleziono pozycji {item_id}.",
@@ -2708,6 +2711,19 @@
     "action_admin_revoked": "Odebranie roli administratora"
   },
   "irregular_fund": {
+    "suggested_title": "Propozycje",
+    "suggested_hint": "Koszty, które Kaleta już zna. Akceptacja tylko odkłada na nie pieniądze; subskrypcja lub plan zostają bez zmian.",
+    "suggestion_accept": "Akceptuj",
+    "suggestion_link": "Powiąż z istniejącą pozycją",
+    "suggestion_dismiss": "Odrzuć",
+    "suggestion_dismissed": "Propozycja odrzucona.",
+    "suggestion_linked": "Pozycja powiązana.",
+    "link_title": "Powiąż {name} z pozycją",
+    "link_item": "Pozycja",
+    "link_none": "Wszystkie pozycje tego funduszu są już powiązane.",
+    "evidence_subscription": "Subskrypcja roczna, co {days} dni, następna {date}",
+    "evidence_subscription_no_date": "Subskrypcja roczna, co {days} dni",
+    "evidence_planned": "Płatność planowana co {months} mies., następna {date}",
     "group_other": "Inne",
     "group_summary": "{count} · {yearly} rocznie · {monthly} miesięcznie · najbliżej: {month}",
     "group_summary_no_month": "{count} · {yearly} rocznie · {monthly} miesięcznie",

@@ -442,3 +442,35 @@ to existing item** and **Dismiss** on each row.
   is in `test_unplanned_radar_service.py`; `spec_coverage` reads only
   integration and e2e tests, so `test_irregular_fund.py` covers the scenario
   too.
+- **Migration** `a7c2e9d41b38` revises `f4460c3f7461` (payment-calendar-accuracy
+  had moved the head since the plan named `e7a3c5b19d42`). It adds the two
+  `SET NULL` FKs with named constraints, the two partial unique indexes and
+  `irregular_suggestion_dismissals` (`source_kind` non-native enum, stored as
+  the member name like the other non-native enums, plus `source_key`). Checked
+  on a scratch schema: no drift against the models for the irregular tables,
+  and downgrade then upgrade again works. The backup round-trip seeds a
+  dismissal and links its fund item to a planned transaction, because it
+  requires a row in every table.
+- **Suggestions (`KAL-IRR-009`, `-010`).** `IrregularItemService.suggestions`
+  follows the plan's filters. `next_occurrence(pt, after=today)` is strictly
+  after `today`, so a plan due today suggests next year's month. A
+  subscription's name is cut to 100 characters, the item's limit. Each
+  suggestion also carries `group_key` and `group_label`, the Stage 1 group it
+  would join, so the "Suggested" card is grouped the same way. These two fields
+  are not in the plan's field list.
+- **Accept, link, dismiss (`KAL-IRR-011`).** `accept` returns `(item, created)`;
+  the route answers 201 or, for a source already linked in this fund, 200.
+  The overrides that count are those present in the body (`model_fields_set`),
+  so an explicit `category_id: null` clears the category. The view sends only
+  the fields the user changed. `create` and `update` check a source the same
+  way (`_check_sources`): a source that does not exist is 404
+  `errors.irregular_item.source_not_found` (a key the plan did not name), and
+  one linked to another item is 409. An `IntegrityError` on commit maps to
+  the same 409. A dismissal is idempotent and holds for every fund.
+- **Annual review.** `commitments()` leaves out an item whose
+  `source_subscription_id` is among the subscriptions it lists.
+  `adjust(SUBSCRIPTION)` then sets the linked item's yearly amount
+  through `IrregularItemService.sync_from_subscription`, using the same
+  `yearly_amount` helper.
+- **View.** "Link to existing item" offers only this fund's items without a
+  source; when there is none it says so and disables Save.

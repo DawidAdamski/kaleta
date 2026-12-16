@@ -10,6 +10,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from kaleta.core.irregular import monthly_contribution
+from kaleta.models.irregular_suggestion_dismissal import IrregularSourceKind
 
 __all__ = [
     "DerivedFundItem",
@@ -23,6 +24,12 @@ __all__ = [
     "IrregularItemResponse",
     "IrregularItemUpdate",
     "IrregularPaymentCreate",
+    "IrregularSourceKind",
+    "IrregularSuggestion",
+    "IrregularSuggestionAccept",
+    "IrregularSuggestionDismiss",
+    "IrregularSuggestionEvidence",
+    "IrregularSuggestionOverrides",
 ]
 
 
@@ -31,6 +38,9 @@ class IrregularItemCreate(BaseModel):
     yearly_amount: Decimal = Field(..., gt=0, decimal_places=2)
     due_month: int | None = Field(default=None, ge=1, le=12)
     category_id: int | None = None
+    #: The payment schedule the item reserves money for (at most one of the two).
+    source_subscription_id: int | None = None
+    source_planned_id: int | None = None
 
 
 class IrregularItemUpdate(BaseModel):
@@ -38,6 +48,9 @@ class IrregularItemUpdate(BaseModel):
     yearly_amount: Decimal | None = Field(default=None, gt=0, decimal_places=2)
     due_month: int | None = Field(default=None, ge=1, le=12)
     category_id: int | None = None
+    #: Set: "link to an existing item"; ``None``: unlink. Left out: unchanged.
+    source_subscription_id: int | None = None
+    source_planned_id: int | None = None
 
 
 class IrregularItemResponse(BaseModel):
@@ -49,6 +62,8 @@ class IrregularItemResponse(BaseModel):
     yearly_amount: Decimal
     due_month: int | None
     category_id: int | None
+    source_subscription_id: int | None = None
+    source_planned_id: int | None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -161,3 +176,61 @@ class IrregularFundEntry(BaseModel):
     kind: IrregularEntryKind
     item_id: int | None = None
     item_name: str | None = None
+
+
+# ── Suggestions (Stage 2a of ``irregular-fund-panel``) ───────────────────────
+
+
+class IrregularSuggestionEvidence(BaseModel):
+    """Why the item is suggested, as an i18n key and its parameters."""
+
+    message_key: str
+    params: dict[str, str] = {}
+
+
+class IrregularSuggestion(BaseModel):
+    """A fund item Kaleta proposes from a payment schedule it already holds.
+
+    Nothing is created until the user accepts it; accepting changes nothing in
+    the source.
+    """
+
+    source_kind: IrregularSourceKind
+    source_id: int
+    name: str
+    yearly_amount: Decimal
+    due_month: int | None = None
+    #: The source's category, or ``None`` when it sits in the Subscriptions
+    #: tree (every accepted item would otherwise form one "Subscriptions" group).
+    category_id: int | None = None
+    evidence: IrregularSuggestionEvidence
+    #: The Stage 1 group it would join: ``category:<root_id>`` or ``other``,
+    #: with the root category's name (``None`` for ``other``).
+    group_key: str = "other"
+    group_label: str | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def monthly_contribution(self) -> Decimal:
+        """A tenth of the yearly amount — the same rule as a stored item."""
+        return monthly_contribution(self.yearly_amount)
+
+
+class IrregularSuggestionOverrides(BaseModel):
+    """What the user changed in the accept dialog; anything left out is the server's."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    yearly_amount: Decimal | None = Field(default=None, gt=0, decimal_places=2)
+    due_month: int | None = Field(default=None, ge=1, le=12)
+    category_id: int | None = None
+
+
+class IrregularSuggestionAccept(BaseModel):
+    source_kind: IrregularSourceKind
+    source_id: int
+    overrides: IrregularSuggestionOverrides = IrregularSuggestionOverrides()
+
+
+class IrregularSuggestionDismiss(BaseModel):
+    source_kind: IrregularSourceKind
+    source_id: int

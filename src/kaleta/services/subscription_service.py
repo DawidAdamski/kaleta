@@ -1158,6 +1158,22 @@ def _mark_cancelled(sub: Subscription) -> None:
     sub.next_expected_at = None
 
 
+def yearly_amount(amount: Decimal, cadence_days: int) -> Decimal:
+    """What a recurring charge costs in a year, to the grosz.
+
+    A yearly cadence (``YEARLY_CADENCE_RANGE``, 350–380 days) is one charge a
+    year, so a 360-day cadence is the charge itself, not 365/360 of it; any
+    other cadence scales by 365 days.
+    """
+    if cadence_days in YEARLY_CADENCE_RANGE:
+        return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if cadence_days <= 0:
+        return Decimal("0.00")
+    return (amount * Decimal(365) / Decimal(cadence_days)).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+
+
 def _to_monthly(amount: Decimal, cadence_days: int) -> Decimal:
     """Normalise a recurring charge to a monthly equivalent.
 

@@ -848,6 +848,17 @@ def seed_irregular_item(
     return int(resp.json()["id"])
 
 
+def delete_irregular_items_named(fund_id: int, name: str) -> None:
+    """Delete an irregular fund's items called ``name`` (test cleanup)."""
+    resp = _client.get(f"{API_BASE}/reserve-funds/{fund_id}/items")
+    resp.raise_for_status()
+    for item in resp.json():
+        if item["name"] == name:
+            _client.delete(
+                f"{API_BASE}/reserve-funds/{fund_id}/items/{item['id']}"
+            ).raise_for_status()
+
+
 def primary_irregular_fund_id() -> int | None:
     """The irregular fund the gift total attaches to: the oldest live one.
 

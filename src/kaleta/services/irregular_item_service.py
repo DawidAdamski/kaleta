@@ -13,18 +13,26 @@ from __future__ import annotations
 import builtins
 import datetime
 from collections.abc import Sequence
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
+from kaleta.core.cadence import YEARLY_CADENCE_RANGE
 from kaleta.core.irregular import monthly_contribution, months_until_due
 from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.account import Account
 from kaleta.models.category import Category
 from kaleta.models.irregular_item import IrregularItem
+from kaleta.models.irregular_suggestion_dismissal import (
+    IrregularSourceKind,
+    IrregularSuggestionDismissal,
+)
 from kaleta.models.planned_transaction import PlannedTransaction, RecurrenceFrequency
 from kaleta.models.reserve_fund import ReserveFund, ReserveFundKind
+from kaleta.models.subscription import Subscription, SubscriptionStatus
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
 from kaleta.schemas.irregular_item import (
     DerivedFundItem,
@@ -38,6 +46,9 @@ from kaleta.schemas.irregular_item import (
     IrregularItemResponse,
     IrregularItemUpdate,
     IrregularPaymentCreate,
+    IrregularSuggestion,
+    IrregularSuggestionAccept,
+    IrregularSuggestionEvidence,
 )
 from kaleta.schemas.planned_transaction import (
     PlannedTransactionCreate,
@@ -45,8 +56,10 @@ from kaleta.schemas.planned_transaction import (
 )
 from kaleta.schemas.transaction import TransactionCreate
 from kaleta.services.account_service import AccountService
+from kaleta.services.category_service import CategoryService
 from kaleta.services.gift_service import GiftService
 from kaleta.services.planned_transaction_service import PlannedTransactionService
+from kaleta.services.subscription_service import yearly_amount
 from kaleta.services.text_order import text_key
 from kaleta.services.transaction_service import TransactionService
 
@@ -55,6 +68,20 @@ GIFTS_SOURCE = "gifts"
 
 #: Rows of the fund's history the page shows, newest first.
 HISTORY_LIMIT = 100
+
+_CENTS = Decimal("0.01")
+
+
+def _planned_months_between(pt: PlannedTransaction) -> int | None:
+    """Months between a plan's payments, when that is a year or more; else ``None``."""
+    interval = max(pt.interval, 1)
+    if pt.frequency is RecurrenceFrequency.YEARLY:
+        return 12 * interval
+    if pt.frequency is RecurrenceFrequency.MONTHLY and interval >= 12:
+        return interval
+    if pt.frequency is RecurrenceFrequency.QUARTERLY and interval >= 4:
+        return 3 * interval
+    return None
 
 
 class IrregularItemService:
@@ -228,11 +255,46 @@ class IrregularItemService:
 
     async def create(self, fund_id: int, data: IrregularItemCreate) -> IrregularItem:
         await self._fund(fund_id)
+        await self._check_sources(None, data.source_subscription_id, data.source_planned_id)
         item = IrregularItem(fund_id=fund_id, **data.model_dump())
         self.session.add(item)
-        await self.session.commit()
+        await self._commit_linked()
         await self.session.refresh(item)
         return item
+
+    async def _check_sources(
+        self, item_id: int | None, subscription_id: int | None, planned_id: int | None
+    ) -> None:
+        """The sources exist and no other item is linked to them (else 404 / 409)."""
+        for column, model, source_id in (
+            (IrregularItem.source_subscription_id, Subscription, subscription_id),
+            (IrregularItem.source_planned_id, PlannedTransaction, planned_id),
+        ):
+            if source_id is None:
+                continue
+            if await self.session.get(model, source_id) is None:
+                raise NotFoundError(
+                    f"Source {source_id} not found.",
+                    message_key="errors.irregular_item.source_not_found",
+                    params={"source_id": source_id},
+                )
+            holder = await self.session.scalar(select(IrregularItem.id).where(column == source_id))
+            if holder is not None and holder != item_id:
+                raise ConflictError(
+                    "That payment schedule is linked to another item already.",
+                    message_key="errors.irregular_item.source_already_linked",
+                )
+
+    async def _commit_linked(self) -> None:
+        """Commit; a race past ``_check_sources`` hits the unique index — the same 409."""
+        try:
+            await self.session.commit()
+        except IntegrityError as exc:
+            await self.session.rollback()
+            raise ConflictError(
+                "That payment schedule is linked to another item already.",
+                message_key="errors.irregular_item.source_already_linked",
+            ) from exc
 
     async def _item(self, item_id: int) -> IrregularItem:
         item = await self.session.get(IrregularItem, item_id)
@@ -262,17 +324,268 @@ class IrregularItemService:
         self, item_id: int, data: IrregularItemUpdate, *, fund_id: int | None = None
     ) -> IrregularItem:
         item = await self._item_in(item_id, fund_id)
-        for field, value in data.model_dump(exclude_unset=True).items():
+        changes = data.model_dump(exclude_unset=True)
+        await self._check_sources(
+            item.id,
+            changes.get("source_subscription_id"),
+            changes.get("source_planned_id"),
+        )
+        for field, value in changes.items():
             if field in ("name", "yearly_amount") and value is None:
                 continue
             setattr(item, field, value)
-        await self.session.commit()
+        await self._commit_linked()
         await self.session.refresh(item)
         return item
 
     async def delete(self, item_id: int, *, fund_id: int | None = None) -> None:
         await self.session.delete(await self._item_in(item_id, fund_id))
         await self.session.commit()
+
+    # ── Suggestions (``KAL-IRR-009``…``011``) ─────────────────────────────
+
+    async def _linked_sources(self) -> tuple[set[int], set[int]]:
+        """Subscription and planned ids an item of any irregular fund is linked to."""
+        rows = await self.session.execute(
+            select(IrregularItem.source_subscription_id, IrregularItem.source_planned_id)
+        )
+        subs: set[int] = set()
+        planned: set[int] = set()
+        for sub_id, planned_id in rows.all():
+            if sub_id is not None:
+                subs.add(sub_id)
+            if planned_id is not None:
+                planned.add(planned_id)
+        return subs, planned
+
+    async def _dismissed(self) -> set[tuple[IrregularSourceKind, str]]:
+        rows = await self.session.execute(
+            select(
+                IrregularSuggestionDismissal.source_kind, IrregularSuggestionDismissal.source_key
+            )
+        )
+        return {(kind, key) for kind, key in rows.all()}
+
+    async def suggestions(
+        self, fund_id: int, *, today: datetime.date | None = None
+    ) -> builtins.list[IrregularSuggestion]:
+        """Fund items proposed from yearly subscriptions and yearly-or-slower plans.
+
+        Only the primary irregular fund gets them (the gifts rule). A source
+        already linked to an item of any fund, or dismissed, is left out. The
+        sources are read, never changed.
+        """
+        fund = await self._fund(fund_id)
+        if fund.id != await self._primary_irregular_id():
+            return []
+        ref = today or datetime.date.today()
+        linked_subs, linked_planned = await self._linked_sources()
+        dismissed = await self._dismissed()
+        subscription_tree = await CategoryService(self.session).subscription_category_ids()
+
+        def _category(category_id: int | None) -> int | None:
+            return None if category_id in subscription_tree else category_id
+
+        found: builtins.list[IrregularSuggestion] = []
+        active = (
+            (
+                await self.session.execute(
+                    select(Subscription).where(
+                        Subscription.status == SubscriptionStatus.ACTIVE,
+                        Subscription.cancelled_at.is_(None),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for sub in active:
+            if (
+                sub.cadence_days < YEARLY_CADENCE_RANGE.start
+                or sub.id in linked_subs
+                or (IrregularSourceKind.SUBSCRIPTION, str(sub.id)) in dismissed
+            ):
+                continue
+            next_date = sub.next_expected_at
+            found.append(
+                IrregularSuggestion(
+                    source_kind=IrregularSourceKind.SUBSCRIPTION,
+                    source_id=sub.id,
+                    name=sub.name[:100],
+                    yearly_amount=yearly_amount(sub.amount, sub.cadence_days),
+                    due_month=next_date.month if next_date is not None else None,
+                    category_id=_category(sub.category_id),
+                    evidence=IrregularSuggestionEvidence(
+                        message_key=(
+                            "irregular_fund.evidence_subscription"
+                            if next_date is not None
+                            else "irregular_fund.evidence_subscription_no_date"
+                        ),
+                        params={
+                            "days": str(sub.cadence_days),
+                            "date": next_date.isoformat() if next_date is not None else "",
+                        },
+                    ),
+                )
+            )
+
+        # One cost entered both as a subscription and a plan is suggested once.
+        subscribed_payees = {s.payee_id for s in active if s.payee_id is not None}
+        planned_svc = PlannedTransactionService(self.session)
+        plans = (
+            (
+                await self.session.execute(
+                    select(PlannedTransaction).where(
+                        PlannedTransaction.is_active.is_(True),
+                        PlannedTransaction.type == TransactionType.EXPENSE,
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for pt in plans:
+            months = _planned_months_between(pt)
+            if (
+                months is None
+                or pt.id in linked_planned
+                or (IrregularSourceKind.PLANNED, str(pt.id)) in dismissed
+                or (pt.payee_id is not None and pt.payee_id in subscribed_payees)
+            ):
+                continue
+            next_date = planned_svc.next_occurrence(pt, after=ref)
+            if next_date is None:
+                continue  # the plan has ended
+            found.append(
+                IrregularSuggestion(
+                    source_kind=IrregularSourceKind.PLANNED,
+                    source_id=pt.id,
+                    name=pt.name[:100],
+                    yearly_amount=(abs(pt.amount) * 12 / Decimal(months)).quantize(
+                        _CENTS, rounding=ROUND_HALF_UP
+                    ),
+                    due_month=next_date.month,
+                    category_id=_category(pt.category_id),
+                    evidence=IrregularSuggestionEvidence(
+                        message_key="irregular_fund.evidence_planned",
+                        params={"months": str(months), "date": next_date.isoformat()},
+                    ),
+                )
+            )
+        if any(f.category_id is not None for f in found):
+            roots = await self._roots()
+            for suggestion in found:
+                root = roots.get(suggestion.category_id) if suggestion.category_id else None
+                if root is not None:
+                    suggestion.group_key = f"{IrregularGroupKind.CATEGORY.value}:{root[0]}"
+                    suggestion.group_label = root[1]
+        return sorted(found, key=lambda g: (-g.yearly_amount, text_key(g.name)))
+
+    @staticmethod
+    def _source_column(kind: IrregularSourceKind) -> InstrumentedAttribute[int | None]:
+        return (
+            IrregularItem.source_subscription_id
+            if kind is IrregularSourceKind.SUBSCRIPTION
+            else IrregularItem.source_planned_id
+        )
+
+    async def accept(
+        self,
+        fund_id: int,
+        payload: IrregularSuggestionAccept,
+        *,
+        today: datetime.date | None = None,
+    ) -> tuple[IrregularItem, bool]:
+        """Create the fund item a suggestion proposes; ``(item, created)``.
+
+        The amounts come from the live source, never from the caller; only the
+        overrides the user typed are taken. A source already linked to an item
+        of this fund returns that item (a double click); of another fund, 409.
+        """
+        await self._fund(fund_id)
+        holder = await self.session.scalar(
+            select(IrregularItem).where(
+                self._source_column(payload.source_kind) == payload.source_id
+            )
+        )
+        if holder is not None:
+            if holder.fund_id == fund_id:
+                return holder, False
+            raise ConflictError(
+                "That payment schedule is linked to another item already.",
+                message_key="errors.irregular_item.source_already_linked",
+            )
+        suggestion = next(
+            (
+                s
+                for s in await self.suggestions(fund_id, today=today)
+                if s.source_kind is payload.source_kind and s.source_id == payload.source_id
+            ),
+            None,
+        )
+        if suggestion is None:
+            raise NotFoundError(
+                "That suggestion is not offered.",
+                message_key="errors.irregular_item.suggestion_not_found",
+            )
+        overrides = payload.overrides
+        given = overrides.model_fields_set
+        item = IrregularItem(
+            fund_id=fund_id,
+            name=overrides.name if overrides.name is not None else suggestion.name,
+            yearly_amount=(
+                overrides.yearly_amount
+                if overrides.yearly_amount is not None
+                else suggestion.yearly_amount
+            ),
+            due_month=overrides.due_month if "due_month" in given else suggestion.due_month,
+            category_id=(
+                overrides.category_id if "category_id" in given else suggestion.category_id
+            ),
+            source_subscription_id=(
+                payload.source_id
+                if payload.source_kind is IrregularSourceKind.SUBSCRIPTION
+                else None
+            ),
+            source_planned_id=(
+                payload.source_id if payload.source_kind is IrregularSourceKind.PLANNED else None
+            ),
+        )
+        self.session.add(item)
+        await self._commit_linked()
+        await self.session.refresh(item)
+        return item, True
+
+    async def dismiss(self, fund_id: int, kind: IrregularSourceKind, source_id: int) -> None:
+        """Stop suggesting a source, in every fund; dismissing twice is the same."""
+        await self._fund(fund_id)
+        key = str(source_id)
+        exists = await self.session.scalar(
+            select(IrregularSuggestionDismissal.id).where(
+                IrregularSuggestionDismissal.source_kind == kind,
+                IrregularSuggestionDismissal.source_key == key,
+            )
+        )
+        if exists is not None:
+            return
+        self.session.add(IrregularSuggestionDismissal(source_kind=kind, source_key=key))
+        try:
+            await self.session.commit()
+        except IntegrityError:
+            # Dismissed by a concurrent request: the outcome is the same.
+            await self.session.rollback()
+
+    async def sync_from_subscription(self, subscription: Subscription) -> None:
+        """Set the linked item's yearly amount from the subscription's new charge.
+
+        Called by the annual review's explicit "adjust" (not a silent sync).
+        The caller commits.
+        """
+        item = await self.session.scalar(
+            select(IrregularItem).where(IrregularItem.source_subscription_id == subscription.id)
+        )
+        if item is not None:
+            item.yearly_amount = yearly_amount(subscription.amount, subscription.cadence_days)
 
     # ── The funding proposal (``KAL-IRR-003``) ────────────────────────────
 
