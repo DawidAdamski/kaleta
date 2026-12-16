@@ -3,7 +3,7 @@ plan_id: encryption-posture-research
 title: Encryption posture study — what the hosted tier can honestly promise, and what comes next
 area: security
 effort: medium
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#strategic-direction-open-core
 ---
 
@@ -194,4 +194,39 @@ document, not prose quality:
 
 ## Implementation notes
 
-_Filled in as work progresses._
+- **Inputs.** The findings above come from two passes on 2026-12-16: a
+  review of the earlier draft by eight independent reviewers (it found the
+  draft called the blind index deterministic encryption and said client-side
+  crypto would kill every aggregate, both wrong) and a sourced survey in six
+  threads. The survey itself is kept outside the repository; every source the
+  document relies on is cited in `docs/security/encryption-posture.md`, and
+  claims resting on search summaries or vendor crowd data are marked
+  *(secondary)* there (open question 3).
+- **Open questions, defaults taken.** (1) Posture 2 recommended for no tier,
+  kept as the fallback if the session-key-share spike fails. (2) Blind index
+  unchanged; its within-household frequency leak is now stated in the
+  Baseline, in `privacy.md` and in the ADR-35 addendum. (3) Secondary sources
+  kept and marked; no verdict rests on one alone. (4) Argon2id parameters
+  unchanged. (5) No new section in the plans index.
+- **The claim test reads sentences, not lines.** The plan says the test
+  allows a phrase on a line containing "not". Docs are hard-wrapped, so a line
+  is the wrong unit: the test joins the text, drops URLs (a 1Password URL
+  contains "zero-knowledge"), splits on sentence ends and semicolons, and
+  allows the phrase only in a sentence that also contains "not", "never" or
+  "no". Checked by mutation: appending "Kaleta is zero-knowledge." to the
+  document fails it, as does removing one "**Reopen when:**" line.
+- **Table cells start with a verdict word.** The Adversaries test also
+  requires each cell to begin with `protected`, `exposed`, `partial` or
+  `not applicable` (one cell: computing over ciphertext does not apply to a
+  Valkey dump), so the table cannot drift into free prose.
+- **The 2026-10 ADR-35 addendum is not edited.** It says failover and
+  operator-blindness are mutually exclusive; the new addendum records that the
+  study found a design that keeps both, and that `session-key-share` would
+  amend that line when it ships. Editing the older addendum now would describe
+  something not built.
+- **`session-key-share` is a draft with no executable criteria yet.** It
+  states what they must include; writing them before the websocket spike
+  would guess at its outcome.
+- **Version 0.12.** The owner wants 0.12 to carry improved security. This
+  plan only documents and corrects the record; the security change itself is
+  `session-key-share`, which must leave draft and pass its spike first.
