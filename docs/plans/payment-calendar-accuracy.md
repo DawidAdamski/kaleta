@@ -143,6 +143,10 @@ unreliable:
   `tests/e2e/test_payment_calendar_accuracy.py` (KAL-PLN-031, 032, 034, 036).
   With `main`'s `src/`, the e2e tests for the charge's day and the imported
   salary both fail.
+- **KAL-PLN-020's test** found "the" button of the overdue strip by role
+  alone; each item now carries its own "More actions" button too, so it
+  failed on a strict-mode violation. It now finds the button named
+  "Post N" and asserts there is exactly one; every other assertion stands.
 - Out of scope, as the plan says: two-legged own transfers on import, and
   multi-currency.
 
