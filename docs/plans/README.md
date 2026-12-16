@@ -166,7 +166,7 @@ with `plan_runner.sh`.
 | 4 | [judge-profile-and-autonomy](archive/judge-profile-and-autonomy.md) | archived | large | 3 |
 | 5 | [critic-calibration-set](archive/critic-calibration-set.md) | archived | large | 3, 4 |
 | 6 | [fidelity-independent-critic](archive/fidelity-independent-critic.md) | archived | medium | 1, 2 |
-| 7 | [review-canary](review-canary.md) | draft | medium | 5 |
+| 7 | [review-canary](archive/review-canary.md) | archived | medium | 5 |
 | 8 | [critic-calibration-coverage](archive/critic-calibration-coverage.md) | archived | medium | 5 (after the API PRs #435–#440) |
 | 9 | [archive-image-links](archive/archive-image-links.md) | archived | small | — (fixes the docs site; any order) |
 
