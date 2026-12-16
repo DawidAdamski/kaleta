@@ -19,6 +19,7 @@ from urllib.parse import quote
 
 from nicegui import app
 
+from kaleta.auth.login_rate_limit import LoginRateLimiter, default_store
 from kaleta.auth.session import (
     SESSION_USER_ID,
     session_data_key,
@@ -117,3 +118,35 @@ def lock_member_everywhere() -> int:
     """Forget every unlock of the signed-in member (sign out everywhere)."""
     member_ref = session_member_ref()
     return key_ring.lock_member(member_ref) if member_ref is not None else 0
+
+
+# ── Limits on the passphrase path ────────────────────────────────────────────
+
+#: Wrong passphrases or recovery codes per member. Argon2id makes each guess
+#: cost 64 MiB and tens of milliseconds; these bound how many a member's
+#: session, or one client address, may spend before it has to wait.
+unlock_member_rate_limiter = LoginRateLimiter(max_failures=10, store=default_store("unlock_member"))
+#: Wrong passphrases or recovery codes per client address, across members.
+unlock_ip_rate_limiter = LoginRateLimiter(max_failures=30, store=default_store("unlock_ip"))
+
+
+def unlock_wait_seconds(member_ref: str | None, client: str) -> int:
+    """Seconds this member or address must wait before trying again; ``0`` when free."""
+    waits = [unlock_ip_rate_limiter.remaining_lock_seconds(client)]
+    if member_ref is not None:
+        waits.append(unlock_member_rate_limiter.remaining_lock_seconds(member_ref))
+    return max(waits)
+
+
+def record_unlock_failure(member_ref: str | None, client: str) -> int:
+    """Count a wrong passphrase or code; return the wait it now imposes (``0``: none)."""
+    unlock_ip_rate_limiter.record_failure(client)
+    if member_ref is not None:
+        unlock_member_rate_limiter.record_failure(member_ref)
+    return unlock_wait_seconds(member_ref, client)
+
+
+def clear_unlock_failures(member_ref: str | None) -> None:
+    """A right passphrase clears the member's count (not the address's)."""
+    if member_ref is not None:
+        unlock_member_rate_limiter.clear(member_ref)
