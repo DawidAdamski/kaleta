@@ -56,6 +56,7 @@ from kaleta.models import (
     PayeeAutoMerge,
     PersonalLoan,
     PersonalLoanRepayment,
+    PlannedOccurrenceSkip,
     PlannedTransaction,
     RecurrenceFrequency,
     ReserveFund,
@@ -256,17 +257,20 @@ async def seed_every_model(session: AsyncSession) -> None:
             user_id=user.id,
         )
     )
+    rent = PlannedTransaction(
+        name="Rent",
+        amount=Decimal("2500.00"),
+        type=TransactionType.EXPENSE,
+        account_id=account.id,
+        category_id=category.id,
+        frequency=RecurrenceFrequency.MONTHLY,
+        start_date=date(2024, 1, 1),
+        user_id=user.id,
+    )
+    session.add(rent)
+    await session.flush()
     session.add(
-        PlannedTransaction(
-            name="Rent",
-            amount=Decimal("2500.00"),
-            type=TransactionType.EXPENSE,
-            account_id=account.id,
-            category_id=category.id,
-            frequency=RecurrenceFrequency.MONTHLY,
-            start_date=date(2024, 1, 1),
-            user_id=user.id,
-        )
+        PlannedOccurrenceSkip(planned_transaction_id=rent.id, occurrence_date=date(2024, 2, 1))
     )
     session.add(
         Subscription(

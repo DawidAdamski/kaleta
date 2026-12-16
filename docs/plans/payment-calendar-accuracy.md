@@ -3,7 +3,7 @@ plan_id: payment-calendar-accuracy
 title: Payment Calendar shows subscription charges and planned items on the real days
 area: payment-calendar, subscriptions, planned, import
 effort: medium
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#payment-calendar
 ---
 

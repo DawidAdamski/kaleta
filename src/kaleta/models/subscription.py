@@ -42,6 +42,9 @@ class Subscription(TimestampMixin, UserOwnedMixin, Base):
     cadence_days: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
     first_seen_at: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
     next_expected_at: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
+    #: The date of the last charge matched to this subscription; set when an
+    #: imported expense matches it and ``next_expected_at`` moves on.
+    last_seen_at: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
     status: Mapped[SubscriptionStatus] = mapped_column(
         SAEnum(SubscriptionStatus, native_enum=False),
         nullable=False,

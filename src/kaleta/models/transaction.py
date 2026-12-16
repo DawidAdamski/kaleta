@@ -73,6 +73,10 @@ class Transaction(TimestampMixin, UserOwnedMixin, Base):
         nullable=True,
         index=True,
     )
+    # The occurrence of that plan this row settles, when it is not the row's
+    # own date: an imported payment that arrived a day or two early or late
+    # (plan payment-calendar-accuracy). ``NULL`` means the row's date.
+    planned_occurrence_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     # A payment out of an irregular-expenses fund: the yearly item it pays
     # (``funds-irregular-items``). ``NULL`` on the fund's account is unplanned.
     irregular_item_id: Mapped[int | None] = mapped_column(
