@@ -3,9 +3,10 @@ plan_id: irregular-fund-panel
 title: Irregular fund panel — grouped items and suggested items
 area: wizard, funds, subscriptions, planned, radar
 effort: medium
-status: in-progress
+status: archived
+archived_at: 2026-12-16
 depends_on: irregular-fund-items-api (shipped in v0.11.0)
-roadmap_ref: ../roadmap.md#cross-cutting-principles
+roadmap_ref: ../../roadmap.md#cross-cutting-principles
 ---
 
 # Irregular fund panel — grouped items and suggested items
@@ -474,3 +475,47 @@ to existing item** and **Dismiss** on each row.
   `yearly_amount` helper.
 - **View.** "Link to existing item" offers only this fund's items without a
   source; when there is none it says so and disables Save.
+
+## Implementation
+
+Landed on 2026-12-16 (PR #534).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `b4fb81c9` | Dawid Adamski | 2026-12-16 | Merge pull request #534 from DawidAdamski/plan/irregular-fund-panel |
+
+**Files changed:**
+- alembic/versions/a7c2e9d41b38_irregular_item_sources.py
+- docs/bdd.md
+- docs/harness/runs/irregular-fund-panel.jsonl
+- docs/plans/irregular-fund-panel.md
+- src/kaleta/api/v1/reserve_funds.py
+- src/kaleta/core/irregular.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/models/__init__.py
+- src/kaleta/models/irregular_item.py
+- src/kaleta/models/irregular_suggestion_dismissal.py
+- src/kaleta/schemas/irregular_item.py
+- src/kaleta/services/annual_review_service.py
+- src/kaleta/services/irregular_item_service.py
+- src/kaleta/services/subscription_service.py
+- src/kaleta/services/unplanned_radar_service.py
+- src/kaleta/views/irregular_fund.py
+- tests/backup_helpers.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_irregular_fund.py
+- tests/integration/test_annual_review.py
+- tests/integration/test_api_irregular_items.py
+- tests/integration/test_api_reserve_funds.py
+- tests/integration/test_irregular_fund.py
+- tests/integration/test_irregular_suggestions.py
+- tests/unit/services/test_unplanned_radar_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
