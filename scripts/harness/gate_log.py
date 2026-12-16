@@ -76,15 +76,18 @@ def _last_record(path: Path) -> dict[str, Any] | None:
 
 
 def append(root: Path, plan_id: str, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return append_to(log_path(root, plan_id), kind, {**payload, "plan_id": plan_id})
+
+
+def append_to(path: Path, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Append one chained record to *path* (a run log, or another log kept the same way)."""
     if kind not in KINDS:
         raise ValueError(f"unknown record kind: {kind!r}")
-    path = log_path(root, plan_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     last = _last_record(path)
     record = {
         **payload,
         "kind": kind,
-        "plan_id": plan_id,
         "seq": (last["seq"] + 1) if last else 1,
         "prev": last["sha"] if last else GENESIS,
         "ts": payload.get("ts") or now(),

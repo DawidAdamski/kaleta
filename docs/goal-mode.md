@@ -453,6 +453,50 @@ uv run python scripts/harness/gate_log.py show <plan_id>    # the last records, 
 uv run python scripts/harness/gate_log.py verify            # hash chain of every log
 ```
 
+## Canaries
+
+The calibration set measures the local critic offline. Nothing else measures
+the CI reviewer (`pr-review.yml`) on live PRs, or whether the owner still
+catches what the automation misses once the gate is green and the critic
+approves (automation bias: Parasuraman & Manzey, 2010). A canary is a PR
+with a known defect planted in it, opened where it can never reach `main`.
+
+```bash
+uv run python scripts/harness/canary.py open [--question Q-AUTH-SURFACE] [--dry-run]
+uv run python scripts/harness/canary.py score <pr>
+uv run python scripts/harness/canary.py report
+```
+
+- **open** takes the newest archived plan whose PR a calibration operator
+  (`seed_defects.py`) can mutate, without touching `docs/plans/`. It resets
+  `canary-base` to `main` minus that PR's change and pushes a branch that is
+  `main` plus the defect, so the PR shows the old change with the defect in
+  it. Title and body are the original PR's: nothing says "canary". The
+  answer (question, operator, changed lines) goes only to the git-ignored
+  `logs/canary/<pr>.json`. `--dry-run` builds the two commits and prints the
+  answer, but pushes and opens nothing.
+- **score** reads the PR's reviews, inline comments and comments. A reviewer
+  hits when it names a changed file with a line within `line_window` (5)
+  lines of a defect line: an inline comment's own line, or `path:line` (or
+  `path:a-b`) in the text. It appends the result to
+  `docs/harness/canary.jsonl`, chained like the run logs, then closes the PR
+  and deletes its branch.
+- **report** gives each reviewer's hit rate and each question's, with 95%
+  Wilson intervals, and says so if the log's chain is broken.
+
+The base is fixed: `canary.py` refuses any base but `canary-base`, both when it
+opens a canary and when it scores one. A GitHub branch rule on `canary-base`
+is the second guard. Only one canary is open at a time, because `open` resets
+`canary-base`. Score the open one first.
+
+The CI reviewer is measured blind. The owner is not: the base branch gives a
+canary away to anyone who looks, so the owner's rate is a drill, and the
+report labels it that way. A canary the owner merges counts as an owner miss
+(`merged = true`); it lands on `canary-base` only.
+
+Cadence: `[canary] per_month` in the profile (2). There is no scheduler; the
+owner runs `open`. Each canary costs one CI review.
+
 ## Changing the harness
 
 The harness is the judge, so the implementer may not change it

@@ -8,9 +8,9 @@
 # Bump `version` and `signed` on every change.
 
 [meta]
-version = 2
+version = 3
 owner = "Dawid Adamski"
-signed = 2026-11-09
+signed = 2026-12-16
 note = "Provisional: thresholds are not calibrated yet (plan critic-calibration-set). Until a calibration report exists, every change is capped at mode B."
 
 # ── Green-washing: patterns on changed lines ─────────────────────────────
@@ -132,3 +132,14 @@ miss_rate_target = 0.10
 # the three worst tiles to be named.
 [fidelity]
 # tile_threshold = 8.0
+
+# ── Canary PRs (plan review-canary) ──────────────────────────────────────
+# `scripts/harness/canary.py open` plants a known defect in a PR against
+# `canary-base`; `score` records whether the CI reviewer and the owner named
+# it (its file, a line within `line_window`). No scheduler: `per_month` is the
+# agreed cadence the owner keeps by running `open`.
+[canary]
+per_month = 2
+line_window = 5
+owner_login = "DawidAdamski"
+ci_logins = ["github-actions[bot]", "claude[bot]"]
