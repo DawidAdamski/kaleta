@@ -1700,7 +1700,19 @@
     "wd_full_sun": "Niedziela",
     "day_title": "{weekday} {day} {month}",
     "prev_month": "Poprzedni miesiąc",
-    "next_month": "Następny miesiąc"
+    "next_month": "Następny miesiąc",
+    "occurrence_actions": "Więcej działań",
+    "link_existing": "Powiąż z istniejącą…",
+    "skip": "Pomiń",
+    "undo_skip": "Cofnij pominięcie",
+    "skipped": "Pominięte",
+    "link_title": "Która transakcja zapłaciła „{name}”?",
+    "link_hint": "Transakcje na koncie {account} w ciągu 3 dni od {date}, jeszcze bez planu, najbliższa kwota pierwsza.",
+    "link_none": "Na tym koncie nie ma niepowiązanej transakcji w ciągu 3 dni od tej daty.",
+    "link": "Powiąż",
+    "linked": "„{name}” jest rozliczona wybraną transakcją.",
+    "skipped_one": "Pominięto „{name}” z {date}.",
+    "unskipped": "„{name}” z {date} znów czeka na rozliczenie."
   },
   "planned": {
     "title": "Planowane transakcje",

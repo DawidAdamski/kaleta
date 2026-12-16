@@ -1700,7 +1700,19 @@
     "wd_full_sun": "Sunday",
     "day_title": "{weekday} {day} {month}",
     "prev_month": "Previous month",
-    "next_month": "Next month"
+    "next_month": "Next month",
+    "occurrence_actions": "More actions",
+    "link_existing": "Link to existing…",
+    "skip": "Skip",
+    "undo_skip": "Undo skip",
+    "skipped": "Skipped",
+    "link_title": "Which transaction paid \"{name}\"?",
+    "link_hint": "Transactions on {account} within 3 days of {date} that no plan claims yet, the closest amount first.",
+    "link_none": "No unlinked transaction on this account within 3 days of it.",
+    "link": "Link",
+    "linked": "\"{name}\" is settled by the transaction you picked.",
+    "skipped_one": "\"{name}\" on {date} skipped.",
+    "unskipped": "\"{name}\" on {date} is due again."
   },
   "planned": {
     "title": "Planned Transactions",
