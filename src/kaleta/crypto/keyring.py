@@ -497,8 +497,8 @@ class KeyRing:
 
         ``None`` — locked — for anything short of a bound key whose epochs are
         current, whose household is not being re-keyed here, and which ``share``
-        opens. A rebuilt unlock holds no private key: an owner who invites or
-        re-keys on this replica types the passphrase again. The entry is
+        opens. A rebuilt unlock holds no private key (the share wraps only the
+        data key); approving and re-keying work from the data key. The entry is
         written back with a fresh expiry, so an active session keeps its bound
         key for the idle limit after its last failover, not after its unlock.
         """

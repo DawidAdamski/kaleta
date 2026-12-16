@@ -209,9 +209,13 @@ What the tests must show (the critic checks the tests against this list):
   once a second per session (`epoch_cache_seconds=1.0`); a lock elsewhere
   takes up to a second to reach it. Its own locks and bumps take effect at
   once. An unreachable Valkey reads as locked (fail closed).
-- **Rebuilt unlocks hold no private key.** The share wraps the DEK only. An
-  owner whose session moved to another replica types the passphrase again to
-  invite a member or re-key; reading and writing data need only the DEK.
+- **Rebuilt unlocks hold no private key, and nothing needs one.** The share
+  wraps the DEK only, so a rebuilt `Unlocked` has `private_key=None`. No code
+  reads `Unlocked.private_key` today: approving a member seals the DEK
+  (`session_data_key()`) to the newcomer's public key, and removing or leaving
+  re-keys under a new DEK sealed to the remaining public keys
+  (`auth/household.py`). An owner whose session moved replicas does all of it
+  without typing the passphrase again.
 - **Re-key.** `freeze` bumps the tenant epoch (other replicas do not see the
   in-process freeze, so they now drop the household's unlocks for its
   duration) and `replace_data_key` bumps it again and re-stamps the unlocks
