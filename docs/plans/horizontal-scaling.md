@@ -105,7 +105,7 @@ the normal SaaS posture. This is a conscious policy change: it would amend
 ADR-35 and `privacy.md`, and should be a paid-tier opt-in, not the default. Not
 pursued unless the product explicitly chooses seamless failover over
 operator-blindness — see the separate research track
-[`encryption-posture-research`](encryption-posture-research.md).
+[`encryption-posture-research`](archive/encryption-posture-research.md).
 
 **Recommendation: build Posture 1.** It delivers secure, multi-pod hosting now;
 Posture 2 stays documented as the deliberate trade if seamless failover ever

@@ -1,7 +1,7 @@
 # Encryption posture: what the hosted tier promises, and what comes next
 
 This document records a desk study made on 2026-12-16 for the
-[`encryption-posture-research`](../plans/encryption-posture-research.md) plan.
+[`encryption-posture-research`](../plans/archive/encryption-posture-research.md) plan.
 It asks how far the hosted tier can move beyond the guarantee of
 [ADR-35](../adr/035-hosted-multi-tenancy-and-user-held-encryption.md) without
 losing the product, and it decides which direction to build. It changes no

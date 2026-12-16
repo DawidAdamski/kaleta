@@ -181,7 +181,7 @@ operator would then hold a key that reconstructs any account's DEK. It is
 deliberately **not** built; should the product ever choose seamless failover
 over operator-blindness, it becomes its own ADR amendment and a paid-tier
 opt-in. The design and threat model are tracked in the research plan
-[`encryption-posture-research`](../plans/encryption-posture-research.md).
+[`encryption-posture-research`](../plans/archive/encryption-posture-research.md).
 
 > **Accepted** 2026-10-12, when the last of its four plans was archived:
 > [`hosted-tenancy-foundation`](../plans/archive/hosted-tenancy-foundation.md),
