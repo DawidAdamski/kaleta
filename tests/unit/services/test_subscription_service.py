@@ -922,3 +922,60 @@ class TestNextChargeOnTheCalendar:
         assert restored.next_expected_at is not None
         assert restored.next_expected_at.day == 8
         assert today < restored.next_expected_at <= today + datetime.timedelta(days=31)
+
+
+class TestAdvanceOnCharges:
+    """A charge moves a subscription on only when it is that subscription's charge."""
+
+    async def _sub(self, session: AsyncSession, *, payee_id: int | None):
+        return await SubscriptionService(session).create(
+            SubscriptionCreate(
+                name="Streamio",
+                amount=Decimal("29.99"),
+                cadence_days=30,
+                payee_id=payee_id,
+                first_seen_at=datetime.date(2026, 10, 8),
+                next_expected_at=datetime.date(2026, 12, 8),
+            )
+        )
+
+    def _charge(self, acc: int, *, payee_id: int | None, description: str) -> Transaction:
+        return Transaction(
+            account_id=acc,
+            payee_id=payee_id,
+            type=TransactionType.EXPENSE,
+            amount=Decimal("-29.99"),
+            date=datetime.date(2026, 12, 9),
+            description=description,
+            is_internal_transfer=False,
+        )
+
+    async def test_a_subscription_with_a_payee_takes_only_that_payees_charge(
+        self, session: AsyncSession
+    ):
+        acc, _cat = await _seed_setup(session)
+        payee = await _add_payee(session, "Streamio")
+        other = await _add_payee(session, "Inny sklep")
+        sub = await self._sub(session, payee_id=payee.id)
+        svc = SubscriptionService(session)
+
+        stranger = self._charge(acc, payee_id=other.id, description="STREAMIO")
+        assert await svc.advance_on_charges([stranger]) == 0
+        assert sub.next_expected_at == datetime.date(2026, 12, 8)
+
+        own = self._charge(acc, payee_id=payee.id, description="karta 1234")
+        assert await svc.advance_on_charges([own]) == 1
+        assert sub.last_seen_at == datetime.date(2026, 12, 9)
+        assert sub.next_expected_at == datetime.date(2027, 1, 8)
+
+    async def test_without_a_payee_the_description_names_the_merchant(self, session: AsyncSession):
+        acc, _cat = await _seed_setup(session)
+        sub = await self._sub(session, payee_id=None)
+        svc = SubscriptionService(session)
+
+        unrelated = self._charge(acc, payee_id=None, description="Piekarnia")
+        assert await svc.advance_on_charges([unrelated]) == 0
+
+        named = self._charge(acc, payee_id=None, description="STREAMIO")
+        assert await svc.advance_on_charges([named]) == 1
+        assert sub.next_expected_at == datetime.date(2027, 1, 8)
