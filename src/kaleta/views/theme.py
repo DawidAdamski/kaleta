@@ -1264,7 +1264,10 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   text-transform:uppercase;
   color:var(--k-accent-text)
 }
+/* The padding is here, not in Tailwind classes: a day is a `.k-plain-button`,
+   whose `padding:0` outranks the utilities. */
 .k-cal-day{
+  padding:8px 9px;
   border:1px solid var(--k-hairline);
   border-radius:10px;
   background:var(--k-surface);

@@ -754,7 +754,7 @@ def register() -> None:
                 subs_for_day = state["subs_by_day"].get(date, [])
                 marks = day_marks(cell, subs_for_day)
 
-                classes = [CALENDAR_DAY, "min-h-[84px] px-[9px] py-2 gap-0"]
+                classes = [CALENDAR_DAY, "min-h-[84px] gap-0"]
                 if is_today:
                     classes.append(CALENDAR_DAY_TODAY)
                 if is_selected:
