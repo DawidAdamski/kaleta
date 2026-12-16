@@ -72,7 +72,7 @@ one. Finding F11 of the [audit](../../ux/modern-web-audit.md).
      per string is not enough: in `payees.py` one labelled button would excuse four others.
 
 Not in scope: buttons with visible text, clickable elements that are not buttons
-([pointer-only-controls](../pointer-only-controls.md)), naming the row in the label ("Delete
+([pointer-only-controls](pointer-only-controls.md)), naming the row in the label ("Delete
 Groceries"), any visual change. No fidelity report is refreshed; their hashes go stale
 because `layout.py` changes.
 

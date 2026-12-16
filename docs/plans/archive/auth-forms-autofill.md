@@ -83,7 +83,7 @@ Depends on: [page-shell-semantics](page-shell-semantics.md); stop if it is not m
 `join.py`, `change_password.py`; `tests/e2e/test_auth.py`, `docs/bdd.md`, fidelity report
 `3f`, `scripts/shots_unchanged.py` and its unit test (new), and the acceptance criteria of
 [navigation-real-links](navigation-real-links.md) and
-[pointer-only-controls](../pointer-only-controls.md). Touches sign-in code: read
+[pointer-only-controls](pointer-only-controls.md). Touches sign-in code: read
 `docs/security/` first and run the `security-auditor` subagent after.
 
 ## Open questions
