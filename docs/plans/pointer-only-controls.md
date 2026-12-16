@@ -77,3 +77,43 @@ view files in the table, `src/kaleta/views/theme.py`, `src/kaleta/i18n/locales/e
 None.
 
 ## Implementation notes
+- **Two theme classes beside the focus ring.** `ICON_PLAIN` (`k-icon-plain`)
+  takes an `icon_button` down to the box of the bare icon it replaces: no
+  padding, no minimum size, icon at `--k-icon-px`. Without it the calendar
+  arrows, the day panel's ×, the filter × and the saved report × would have
+  grown to Quasar's button size and moved `3c` and `3e`. `CARD_LINK`
+  (`k-card-link`) is the class the table asks for; its rule sits next to the
+  other `a.…:not(.q-btn):not(.q-item)` exceptions, at higher specificity
+  than the link rule it beats.
+- **Calendar day padding moved into `.k-cal-day`.** A day is now a
+  `.k-plain-button`, whose `padding:0` outranks Tailwind's `px-[9px] py-2`.
+  First shot of `3c`: 0.637 % changed, every day's content flush with its
+  border. After moving the padding into the theme rule: 0 %.
+- **The planned row's button is in the Planned chip, not beside it.** As the
+  table describes it (a `q-btn` next to the chip), the button widened the
+  actions column, which is `auto-width` and so as wide as its widest cell,
+  and every row of the ledger moved: `2a` changed 3.384 %, over the 0.5 %
+  the plan allows. The button now takes the chip's icon slot (`q-chip__icon
+  q-chip__icon--left`, at the dense chip's 1.25em), so the column keeps its
+  width: 0.004 % changed, the `schedule` glyph replaced by `open_in_new`.
+  Everything else the table asks for holds: a `q-btn`, `open_in_new`,
+  emitting `open_planned`, `@click.stop`, named `t("transactions.open_planned")`.
+  It does not take `k-row-action`: that class's rule sets its icon to 17 px,
+  which would widen the chip again, and its muted colour is the chip's
+  colour already. It has no tooltip of its own; the chip's tooltip covers
+  it, and two would stack. The chip's label is now a `<span>`, so the
+  existing check for the text "Planned" still finds an element of its own
+  (KAL-PLN-011).
+- **Layout kept by class.** The wizard header and the subscriptions note are
+  `<button>`s with `nicegui-row`, the class `ui.row` gave them, so they lay
+  out as before; the day cell takes `flex flex-col items-start`. `2d`, `3c`,
+  `3d` and `3e` are 0 % changed.
+- **Subscriptions note.** Only a note that can expand becomes a button; a
+  short note stays a plain row, as there is nothing to do with it.
+- **Tests.** `tests/e2e/test_pointer_only_controls.py` presses Tab from the
+  top of the page until the control has the focus (at most 400 presses),
+  then Enter or Space. With `main`'s views all three fail ("Tab never
+  reached …"); on the branch all three pass.
+- `i18n-verifier` was not run: the one new string is
+  `transactions.open_planned`, added to `en.json` and `pl.json`, and read
+  through `t()`.
