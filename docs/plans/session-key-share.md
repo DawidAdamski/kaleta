@@ -3,7 +3,7 @@ plan_id: session-key-share
 title: Session key share — seamless pod failover without an operator-held key
 area: security
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#strategic-direction-open-core
 ---
 
@@ -190,4 +190,60 @@ What the tests must show (the critic checks the tests against this list):
 
 ## Implementation notes
 
-_Filled in as work progresses._
+- **Stage 1 result (before any production code).** The replica test ran
+  against `main` (commit 663e6817): all three tests failed, and where the plan
+  predicted — replica B knew the signed-in session (no `/login`) but sent the
+  browser to `/unlock`, and no key cookie existed. Sign-in already follows the
+  browser across processes through Valkey-backed NiceGUI storage, so the
+  premise held and the plan went ahead. The websocket question answered
+  itself: NiceGUI reloads a tab whose websocket reconnects to another process,
+  so failover happens on a page load that carries the cookie.
+- **A per-session lock marker, beyond the plan's item 5.** The plan said
+  locking one session deletes its Valkey entry. That stops a *rebuild*, but
+  the replica test showed it does not reach a replica that already rebuilt
+  the key into memory. `lock()` now also writes `kaleta:keylocked:<storage
+  id>` (TTL: the session TTL), read in the same `MGET` as the two epochs; a
+  fresh unlock of that session clears it. Mutation-checked: removing the
+  marker fails `test_locking_on_one_replica_drops_the_others_unlock_in_memory`.
+- **Revocation lag.** A replica re-reads the epochs and the marker at most
+  once a second per session (`epoch_cache_seconds=1.0`); a lock elsewhere
+  takes up to a second to reach it. Its own locks and bumps take effect at
+  once. An unreachable Valkey reads as locked (fail closed).
+- **Rebuilt unlocks hold no private key.** The share wraps the DEK only. An
+  owner whose session moved to another replica types the passphrase again to
+  invite a member or re-key; reading and writing data need only the DEK.
+- **Re-key.** `freeze` bumps the tenant epoch (other replicas do not see the
+  in-process freeze, so they now drop the household's unlocks for its
+  duration) and `replace_data_key` bumps it again and re-stamps the unlocks
+  that hold the new key on the re-keying replica. Members on other replicas
+  unlock again afterwards, as the plan's item 5 says.
+- **TTL.** A bound key expires after the idle limit (`KALETA_SESSION_IDLE_HOURS`,
+  else the session TTL, else 24 h). It is not refreshed on every request
+  (that would be a Valkey write per request); a rebuild re-binds it with a
+  fresh expiry, so an active session keeps failover for the idle limit after
+  its last move.
+- **Open questions, defaults taken.** (1) Pepper: HKDF of `KALETA_SECRET_KEY`.
+  (2) A cookie without an entry, or an entry without a cookie, reads as
+  locked. (3) Pool of 4 derivations (`DERIVATION_POOL_SIZE`); limits of 10
+  wrong passphrases or recovery codes per member and 30 per client address
+  per 15 minutes. They count *failures*, like the login limiter: a flood of
+  correct unlocks is not a guessing attack, and the pool already bounds its
+  memory. The message is a new `unlock.rate_limited` key, since
+  `auth.login_rate_limited` says "login attempts". (4) The bundled Valkey's
+  RDB snapshots are unchanged; ADR-35's addendum and `privacy.md` say a
+  snapshot holds only wrapped keys. (5) Set-up, unlock and recovery all
+  navigate through the bind hop; changing the passphrase does not change the
+  DEK or the unlock, so it needs none. (6) Replica tests live in
+  `tests/replicas/` with a `conftest.py` that, like `tests/e2e`, replaces the
+  suite's async session-pool fixture; the module raises a usage error, not a
+  skip, when `KALETA_REDIS_URL` is missing.
+- **Covers lines** are on `tests/integration/test_session_key_share_replicas.py`
+  (KAL-ENC-012..015), which `spec_coverage.py` scans; it runs on fakeredis in
+  the fast tier and on the real server under `test_valkey.sh run` and in CI.
+- **Not done (out of scope or later).** Valkey ACL users and TLS in the
+  bundled chart; ingress log configuration beyond the `values.yaml` comment;
+  WebAuthn PRF. The replica test switches ports on one host (cookies are
+  scoped to the host, as behind one ingress), not a real ingress failover.
+- **Gate budget.** Another session in the same checkout ended three turns
+  while this plan was armed and so spent three of the gate's six attempts;
+  it changed no files.
