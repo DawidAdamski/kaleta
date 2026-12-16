@@ -15,8 +15,10 @@ __all__ = [
     "DerivedFundItem",
     "IrregularEntryKind",
     "IrregularFundEntry",
+    "IrregularFundGroup",
     "IrregularFundPlan",
     "IrregularFundingCreate",
+    "IrregularGroupKind",
     "IrregularItemCreate",
     "IrregularItemResponse",
     "IrregularItemUpdate",
@@ -74,6 +76,36 @@ class DerivedFundItem(BaseModel):
         return monthly_contribution(self.yearly_amount)
 
 
+class IrregularGroupKind(enum.StrEnum):
+    CATEGORY = "category"
+    OTHER = "other"
+    DERIVED = "derived"
+
+
+class IrregularFundGroup(BaseModel):
+    """The fund's rows under one top-level category (or "other", or a derived line).
+
+    ``monthly_total`` is the sum of the rows' own rounded contributions, so the
+    groups add up exactly to the plan's ``monthly_total``.
+    """
+
+    #: ``category:<root_id>``, ``other`` or ``derived:<source>``.
+    key: str
+    kind: IrregularGroupKind
+    #: The root category's id for a ``category`` group; ``None`` otherwise.
+    category_id: int | None = None
+    #: The root category's name for a ``category`` group; ``None`` otherwise
+    #: (the view words the others itself).
+    label: str | None = None
+    item_ids: list[int] = []
+    derived_sources: list[str] = []
+    yearly_total: Decimal
+    monthly_total: Decimal
+    #: The month among the rows that comes next, counting this month as the
+    #: nearest; ``None`` when no row has a month.
+    next_due_month: int | None = None
+
+
 class IrregularFundPlan(BaseModel):
     """One irregular fund's items, and what they ask for each month."""
 
@@ -85,6 +117,8 @@ class IrregularFundPlan(BaseModel):
     #: total); folded into the totals below but kept apart so the view renders
     #: them read-only.
     derived_items: list[DerivedFundItem] = []
+    #: The rows above, grouped by top-level category, largest yearly sum first.
+    groups: list[IrregularFundGroup] = []
     yearly_total: Decimal
     monthly_total: Decimal
     #: What the fund holds: its account's balance, from the ledger.

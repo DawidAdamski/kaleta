@@ -2861,6 +2861,27 @@ Feature: Irregular Expenses Fund
     When I accept the suggested funding plan again
     Then the one planned transfer now reads 240.00
     And no second transfer is planned
+
+  KAL-IRR-007 @automated
+  Scenario: The fund's items are grouped by top-level category
+    Given items "Car insurance 1500.00" due in March under "Insurance → Car"
+    And "Home insurance 900.00" due in December under "Insurance → Home"
+    And "Dentist 600.00" without a category
+    And today is 2026-11-15
+    When I open the Irregular Fund page
+    Then an "Insurance" group shows 2 items, 2400.00 a year, 240.00 a month, next due December
+    And "Dentist" sits in the "Other" group
+    And the gifts total is a group of its own
+    And the groups' monthly sums add up to the fund's monthly total
+    When I collapse the "Insurance" group and reload the page
+    Then the "Insurance" group stays collapsed
+
+  KAL-IRR-008 @automated
+  Scenario: The unplanned radar skips a cost the fund already saves for
+    Given a yearly expense to payee "Serwis Auto" that the radar would offer
+    And the irregular fund has an item named "Serwis auto"
+    When the radar looks for unplanned expenses
+    Then it does not offer "Serwis Auto"
 ```
 
 ## Feature: Gift Planning

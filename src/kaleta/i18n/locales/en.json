@@ -2708,6 +2708,12 @@
     "action_admin_revoked": "Administrator removed"
   },
   "irregular_fund": {
+    "group_other": "Other",
+    "group_summary": "{count} · {yearly} a year · {monthly} a month · next: {month}",
+    "group_summary_no_month": "{count} · {yearly} a year · {monthly} a month",
+    "group_count": "{count} items",
+    "anytime": "Anytime",
+    "due_soon": "Due soon",
     "back": "← Safety & Reserve Funds",
     "subtitle": "The yearly costs this fund saves for. Each is set aside at a tenth a month — two months of slack for price rises and for surprises.",
     "items_title": "Yearly costs",

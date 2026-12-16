@@ -19,3 +19,12 @@ _CENTS = Decimal("0.01")
 def monthly_contribution(yearly: Decimal) -> Decimal:
     """What to set aside each month for ``yearly``, to the grosz."""
     return (yearly / IRREGULAR_DIVISOR).quantize(_CENTS, rounding=ROUND_HALF_UP)
+
+
+def months_until_due(due_month: int, today_month: int) -> int:
+    """Months from ``today_month`` to the next ``due_month``: 0 this month, 11 at most."""
+    return (due_month - today_month) % 12
+
+
+#: A row due within this many months (this month or the next) is "due soon".
+DUE_SOON_MONTHS = 1

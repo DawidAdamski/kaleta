@@ -14,8 +14,9 @@ import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from nicegui import ui
+from nicegui import app, ui
 
+from kaleta.core.irregular import DUE_SOON_MONTHS, months_until_due
 from kaleta.exceptions import KaletaError
 from kaleta.i18n import t
 from kaleta.schemas.category import CategoryType
@@ -23,8 +24,10 @@ from kaleta.schemas.irregular_item import (
     DerivedFundItem,
     IrregularEntryKind,
     IrregularFundEntry,
+    IrregularFundGroup,
     IrregularFundingCreate,
     IrregularFundPlan,
+    IrregularGroupKind,
     IrregularItemCreate,
     IrregularItemResponse,
     IrregularItemUpdate,
@@ -348,31 +351,10 @@ class _FundPage:
                 ui.label(t("irregular_fund.yearly_amount")).classes("w-32 text-right")
                 ui.label(t("irregular_fund.monthly")).classes("w-32 text-right")
                 ui.label("").classes("w-20")
-            for item in plan.items:
-                with (
-                    ui.row()
-                    .classes("w-full px-2 py-1 items-center border-b")
-                    .props(f'data-testid="irregular-item-{item.id}"')
-                ):
-                    ui.label(item.name).classes("flex-1")
-                    ui.label(months.get(item.due_month, "—") if item.due_month else "—").classes(
-                        "w-32 text-sm"
-                    )
-                    ui.label(_fmt(item.yearly_amount)).classes("w-32 text-right k-mono")
-                    ui.label(_fmt(item.monthly_contribution)).classes(
-                        "w-32 text-right k-mono font-semibold"
-                    ).props('data-testid="irregular-item-monthly"')
-                    with ui.row().classes("w-20 justify-end gap-0"):
-                        icon_button(
-                            "edit", t("common.edit"), on_click=lambda _e, i=item: self._open(i)
-                        ).props("flat dense round size=sm color=grey-7")
-                        icon_button(
-                            "delete",
-                            t("common.delete"),
-                            on_click=lambda _e, i=item: self._delete(i),
-                        ).props("flat dense round size=sm color=negative")
-            for derived in plan.derived_items:
-                self._derived_row(derived)
+            items = {i.id: i for i in plan.items}
+            derived = {d.source: d for d in plan.derived_items}
+            for group in plan.groups:
+                self._group(group, items, derived, months)
             with ui.row().classes("w-full px-2 pt-2 items-center font-semibold"):
                 ui.label(t("common.total")).classes("flex-1")
                 ui.label("").classes("w-32")
@@ -381,6 +363,112 @@ class _FundPage:
                     'data-testid="irregular-monthly-total"'
                 )
                 ui.label("").classes("w-20")
+
+    # ── Groups (``KAL-IRR-007``) ──────────────────────────────────────────
+
+    def _collapsed_key(self) -> str:
+        return f"irregular_collapsed:{self.fund_id}"
+
+    def _collapsed(self) -> set[str]:
+        return set(app.storage.user.get(self._collapsed_key(), []))
+
+    def _set_expanded(self, group_key: str, expanded: bool) -> None:
+        collapsed = self._collapsed()
+        if expanded:
+            collapsed.discard(group_key)
+        else:
+            collapsed.add(group_key)
+        app.storage.user[self._collapsed_key()] = sorted(collapsed)
+
+    @staticmethod
+    def _group_label(group: IrregularFundGroup) -> str:
+        if group.kind is IrregularGroupKind.CATEGORY and group.label:
+            return group.label
+        if group.kind is IrregularGroupKind.DERIVED and group.derived_sources:
+            labels = _DERIVED_SOURCES.get(group.derived_sources[0])
+            return t(labels[0]) if labels is not None else group.derived_sources[0]
+        return t("irregular_fund.group_other")
+
+    def _group(
+        self,
+        group: IrregularFundGroup,
+        items: dict[int, IrregularItemResponse],
+        derived: dict[str, DerivedFundItem],
+        months: dict[int, str],
+    ) -> None:
+        """One collapsible block: the group's sums in its header, its rows inside."""
+        count = t(
+            "irregular_fund.group_count",
+            count=len(group.item_ids) + len(group.derived_sources),
+        )
+        summary = (
+            t(
+                "irregular_fund.group_summary",
+                count=count,
+                yearly=_fmt(group.yearly_total),
+                monthly=_fmt(group.monthly_total),
+                month=months[group.next_due_month],
+            )
+            if group.next_due_month is not None
+            else t(
+                "irregular_fund.group_summary_no_month",
+                count=count,
+                yearly=_fmt(group.yearly_total),
+                monthly=_fmt(group.monthly_total),
+            )
+        )
+        test_id = "irregular-group-" + group.key.replace(":", "-")
+        with (
+            ui.expansion(
+                self._group_label(group),
+                caption=summary,
+                value=group.key not in self._collapsed(),
+                on_value_change=lambda e, k=group.key: self._set_expanded(k, bool(e.value)),
+            )
+            .classes("w-full")
+            .props(f'dense data-testid="{test_id}"')
+        ):
+            for item_id in group.item_ids:
+                if item_id in items:
+                    self._item_row(items[item_id], months)
+            for source in group.derived_sources:
+                if source in derived:
+                    self._derived_row(derived[source])
+
+    def _item_row(self, item: IrregularItemResponse, months: dict[int, str]) -> None:
+        today_month = datetime.date.today().month
+        with (
+            ui.row()
+            .classes("w-full px-2 py-1 items-center border-b")
+            .props(f'data-testid="irregular-item-{item.id}"')
+        ):
+            ui.label(item.name).classes("flex-1")
+            with ui.row().classes("w-32 items-center gap-1 no-wrap"):
+                ui.label(
+                    months[item.due_month]
+                    if item.due_month is not None
+                    else t("irregular_fund.anytime")
+                ).classes("text-sm")
+                if (
+                    item.due_month is not None
+                    and months_until_due(item.due_month, today_month) <= DUE_SOON_MONTHS
+                ):
+                    ui.badge(t("irregular_fund.due_soon"), color="warning").props(
+                        'data-testid="irregular-due-soon"'
+                    )
+            ui.label(_fmt(item.yearly_amount)).classes("w-32 text-right k-mono")
+            ui.label(_fmt(item.monthly_contribution)).classes(
+                "w-32 text-right k-mono font-semibold"
+            ).props('data-testid="irregular-item-monthly"')
+            with ui.row().classes("w-20 justify-end gap-0"):
+                icon_button(
+                    "edit", t("common.edit"), on_click=lambda _e, i=item: self._open(i)
+                ).props("flat dense round size=sm color=grey-7")
+                icon_button(
+                    "delete",
+                    t("common.delete"),
+                    on_click=lambda _e, i=item: self._delete(i),
+                ).props("flat dense round size=sm color=negative")
 
     def _derived_row(self, derived: DerivedFundItem) -> None:
         """A read-only line owned by another feature (e.g. the gifts total)."""

@@ -11,14 +11,17 @@ into the fund's account, the way the salary proposal does (``KAL-SAL-004``).
 from __future__ import annotations
 
 import builtins
+import datetime
+from collections.abc import Sequence
 from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.core.irregular import monthly_contribution
+from kaleta.core.irregular import monthly_contribution, months_until_due
 from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.account import Account
+from kaleta.models.category import Category
 from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.planned_transaction import PlannedTransaction, RecurrenceFrequency
 from kaleta.models.reserve_fund import ReserveFund, ReserveFundKind
@@ -27,8 +30,10 @@ from kaleta.schemas.irregular_item import (
     DerivedFundItem,
     IrregularEntryKind,
     IrregularFundEntry,
+    IrregularFundGroup,
     IrregularFundingCreate,
     IrregularFundPlan,
+    IrregularGroupKind,
     IrregularItemCreate,
     IrregularItemResponse,
     IrregularItemUpdate,
@@ -110,17 +115,23 @@ class IrregularItemService:
             return []
         return [DerivedFundItem(source=GIFTS_SOURCE, yearly_amount=gifts_total)]
 
-    async def plan(self, fund_id: int) -> IrregularFundPlan:
-        """The fund's items and what they ask for: ``KAL-IRR-001``, ``-002``, ``KAL-GFT-002``."""
+    async def plan(self, fund_id: int, *, today: datetime.date | None = None) -> IrregularFundPlan:
+        """The fund's items and what they ask for: ``KAL-IRR-001``, ``-002``, ``KAL-GFT-002``.
+
+        ``today`` sets which month counts as "now" for each group's next due
+        month (``KAL-IRR-007``); it defaults to the real date.
+        """
         fund = await self._fund(fund_id)
         items = [IrregularItemResponse.model_validate(i) for i in await self.items(fund_id)]
         derived = await self._derived_items(fund)
+        groups = await self._groups(items, derived, (today or datetime.date.today()).month)
         return IrregularFundPlan(
             fund_id=fund.id,
             fund_name=fund.name,
             backing_account_id=fund.backing_account_id,
             items=items,
             derived_items=derived,
+            groups=groups,
             yearly_total=(
                 sum((i.yearly_amount for i in items), Decimal("0.00"))
                 + sum((d.yearly_amount for d in derived), Decimal("0.00"))
@@ -136,6 +147,82 @@ class IrregularItemService:
                 else Decimal("0.00")
             ),
         )
+
+    # ── Groups (``KAL-IRR-007``) ──────────────────────────────────────────
+
+    async def _roots(self) -> dict[int, tuple[int, str]]:
+        """Each category's top-level ancestor: ``{category_id: (root_id, root_name)}``.
+
+        The walk keeps a visited set, so a cycle or a parent that is gone stops
+        it at the last category it reached rather than looping.
+        """
+        rows = await self.session.execute(select(Category.id, Category.parent_id, Category.name))
+        nodes = {cid: (parent_id, name) for cid, parent_id, name in rows.all()}
+        roots: dict[int, tuple[int, str]] = {}
+        for cid in nodes:
+            current, seen = cid, {cid}
+            while True:
+                parent_id = nodes[current][0]
+                if parent_id is None or parent_id not in nodes or parent_id in seen:
+                    break
+                seen.add(parent_id)
+                current = parent_id
+            roots[cid] = (current, nodes[current][1])
+        return roots
+
+    async def _groups(
+        self,
+        items: Sequence[IrregularItemResponse],
+        derived: Sequence[DerivedFundItem],
+        today_month: int,
+    ) -> builtins.list[IrregularFundGroup]:
+        """The rows by top-level category; an item without one goes to ``other``."""
+        roots = await self._roots() if any(i.category_id is not None for i in items) else {}
+        buckets: dict[str, builtins.list[IrregularItemResponse]] = {}
+        labels: dict[str, tuple[int, str]] = {}
+        for item in items:
+            root = roots.get(item.category_id) if item.category_id is not None else None
+            if root is None:
+                key = IrregularGroupKind.OTHER.value
+            else:
+                key = f"{IrregularGroupKind.CATEGORY.value}:{root[0]}"
+                labels[key] = root
+            # ``items`` is already in the page's order; a bucket keeps it.
+            buckets.setdefault(key, []).append(item)
+
+        groups = [
+            IrregularFundGroup(
+                key=key,
+                kind=IrregularGroupKind.CATEGORY if key in labels else IrregularGroupKind.OTHER,
+                category_id=labels[key][0] if key in labels else None,
+                label=labels[key][1] if key in labels else None,
+                item_ids=[i.id for i in rows],
+                yearly_total=sum((i.yearly_amount for i in rows), Decimal("0.00")),
+                monthly_total=sum((i.monthly_contribution for i in rows), Decimal("0.00")),
+                next_due_month=self._next_due_month(
+                    [i.due_month for i in rows if i.due_month is not None], today_month
+                ),
+            )
+            for key, rows in buckets.items()
+        ]
+        groups.extend(
+            IrregularFundGroup(
+                key=f"{IrregularGroupKind.DERIVED.value}:{d.source}",
+                kind=IrregularGroupKind.DERIVED,
+                derived_sources=[d.source],
+                yearly_total=d.yearly_amount,
+                monthly_total=d.monthly_contribution,
+            )
+            for d in derived
+        )
+        return sorted(groups, key=lambda g: (-g.yearly_total, text_key(g.label or g.key)))
+
+    @staticmethod
+    def _next_due_month(months: Sequence[int], today_month: int) -> int | None:
+        """The month that comes next from ``today_month`` (this month first)."""
+        if not months:
+            return None
+        return min(months, key=lambda m: months_until_due(m, today_month))
 
     # ── Items ─────────────────────────────────────────────────────────────
 

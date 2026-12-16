@@ -2708,6 +2708,12 @@
     "action_admin_revoked": "Odebranie roli administratora"
   },
   "irregular_fund": {
+    "group_other": "Inne",
+    "group_summary": "{count} · {yearly} rocznie · {monthly} miesięcznie · najbliżej: {month}",
+    "group_summary_no_month": "{count} · {yearly} rocznie · {monthly} miesięcznie",
+    "group_count": "pozycje: {count}",
+    "anytime": "Dowolny miesiąc",
+    "due_soon": "Wkrótce",
     "back": "← Fundusze bezpieczeństwa i rezerwowe",
     "subtitle": "Roczne koszty, na które odkłada ten fundusz. Na każdy odkładasz jedną dziesiątą miesięcznie — dwa miesiące zapasu na podwyżkę i niespodzianki.",
     "items_title": "Koszty roczne",

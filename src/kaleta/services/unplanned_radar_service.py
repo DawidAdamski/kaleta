@@ -32,6 +32,7 @@ from kaleta.models.dismissed_candidate import (
     DismissedCandidateKind,
     merchant_key_index,
 )
+from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.payee import Payee
 from kaleta.models.planned_transaction import PlannedTransaction, RecurrenceFrequency
 from kaleta.models.subscription import Subscription, SubscriptionStatus
@@ -305,7 +306,7 @@ class UnplannedRadarService:
         return ids
 
     async def _tracked_sources(self) -> tuple[set[int], set[str]]:
-        """Payees / merchant keys already covered by a plan or a subscription."""
+        """Payees / merchant keys already covered by a plan, a subscription or a fund item."""
         payee_ids: set[int] = set()
         keys: set[str] = set()
 
@@ -330,6 +331,13 @@ class UnplannedRadarService:
             )
         )
         keys.update(merchant_key_from_description(name) for name in planned.scalars().all() if name)
+
+        # A cost the irregular fund already saves for, named like its payee,
+        # is planned for too — by the same coarse name match.
+        fund_items = await self.session.execute(select(IrregularItem.name))
+        keys.update(
+            merchant_key_from_description(name) for name in fund_items.scalars().all() if name
+        )
 
         keys.discard("")
         return payee_ids, keys

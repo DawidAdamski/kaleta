@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """``/api/v1/reserve-funds/{fund_id}/items`` and ``/plan`` — the irregular fund's items.
 
-Covers: KAL-API-011
+Covers: KAL-API-011, KAL-IRR-007
 
 Names and amounts are the literals of KAL-API-011.
 """
@@ -87,6 +87,14 @@ async def test_irregular_items_round_trip(api_client: AsyncClient, session: Asyn
     assert [d["source"] for d in body["derived_items"]] == ["gifts"]
     assert body["monthly_total"] == "210.00"
     assert body["fund_name"] == "Wydatki nieregularne"
+    # KAL-IRR-007: the same rows, grouped; the fields above are unchanged.
+    assert {g["key"]: g["yearly_total"] for g in body["groups"]} == {
+        "other": "1800.00",
+        "derived:gifts": "300.00",
+    }
+    assert [g["key"] for g in body["groups"]] == ["other", "derived:gifts"]
+    assert body["groups"][0]["item_ids"] == [car_id, tax_id]
+    assert body["groups"][0]["monthly_total"] == "180.00"
 
     updated = await api_client.put(f"{items}/{car_id}", json={"yearly_amount": "1500.00"})
     assert updated.status_code == 200, updated.text

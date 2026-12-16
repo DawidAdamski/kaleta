@@ -3,7 +3,7 @@
 
 Page URL: /wizard/safety-funds/{fund_id}, reached from the fund's card.
 
-Covers: KAL-IRR-001, KAL-IRR-002, KAL-IRR-003, KAL-IRR-004, KAL-IRR-005
+Covers: KAL-IRR-001, KAL-IRR-002, KAL-IRR-003, KAL-IRR-004, KAL-IRR-005, KAL-IRR-007
 """
 
 from __future__ import annotations
@@ -12,7 +12,13 @@ import re
 
 from playwright.sync_api import Locator, Page, expect
 
-from tests.e2e.seed_helpers import seed_account, seed_category, seed_reserve_fund, update_account
+from tests.e2e.seed_helpers import (
+    seed_account,
+    seed_category,
+    seed_irregular_item,
+    seed_reserve_fund,
+    update_account,
+)
 
 FUND = "Wydatki nieregularne IRR E2E"
 FUND_ACCOUNT = "Konto funduszu IRR E2E"
@@ -135,3 +141,38 @@ def test_an_unplanned_cost_paid_from_the_fund(page: Page, base_url: str) -> None
         has_text="heating underpayment"
     )
     expect(entry.get_by_test_id("irregular-unplanned")).to_have_text("Unplanned")
+
+
+def test_the_items_group_and_a_collapsed_group_stays_collapsed(page: Page, base_url: str) -> None:
+    """Covers: KAL-IRR-007"""
+    backing = seed_account("Konto funduszu GRP E2E")
+    fund_id = seed_reserve_fund(
+        "Wydatki nieregularne GRP E2E", 0.0, backing, kind="irregular", emergency_multiplier=None
+    )
+    insurance = seed_category("Ubezpieczenia GRP E2E")
+    car = seed_category("Auto GRP E2E", parent_id=insurance)
+    seed_irregular_item(fund_id, "OC auta GRP", "1500.00", category_id=car, due_month=3)
+    seed_irregular_item(fund_id, "Dentysta GRP", "600.00")
+
+    page.goto(f"{base_url}/wizard/safety-funds/{fund_id}")
+    insured = page.get_by_test_id(f"irregular-group-category-{insurance}")
+    other = page.get_by_test_id("irregular-group-other")
+    expect(insured).to_contain_text("Ubezpieczenia GRP E2E", timeout=10000)
+    expect(other).to_contain_text("Other")
+    car_row = page.locator('[data-testid^="irregular-item-"]').filter(has_text="OC auta GRP")
+    expect(car_row).to_be_visible()
+
+    insured.locator(".q-item").first.click()
+    expect(car_row).to_be_hidden()
+    expect(
+        page.locator('[data-testid^="irregular-item-"]').filter(has_text="Dentysta GRP")
+    ).to_be_visible()
+
+    page.reload()
+    expect(page.get_by_test_id("irregular-group-other")).to_be_visible(timeout=10000)
+    expect(
+        page.locator('[data-testid^="irregular-item-"]').filter(has_text="Dentysta GRP")
+    ).to_be_visible()
+    expect(
+        page.locator('[data-testid^="irregular-item-"]').filter(has_text="OC auta GRP")
+    ).to_be_hidden()
