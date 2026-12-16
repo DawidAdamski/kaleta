@@ -455,3 +455,34 @@ async def test_linking_a_source_that_does_not_exist_is_not_found(setup: _Setup) 
                 name="Kopia", yearly_amount=Decimal("300.00"), source_planned_id=999_999
             ),
         )
+
+
+async def test_a_suggestion_joins_its_top_level_category_group(
+    setup: _Setup, session: AsyncSession
+) -> None:
+    """Covers: KAL-IRR-010"""
+    categories = CategoryService(session)
+    insurance = (
+        await categories.create(CategoryCreate(name="Ubezpieczenia", type=CategoryType.EXPENSE))
+    ).id
+    home = (
+        await categories.create(
+            CategoryCreate(name="Dom", type=CategoryType.EXPENSE, parent_id=insurance)
+        )
+    ).id
+    fund_id = await setup.fund()
+    plan_id = await setup.planned("Ubezpieczenie domu", "1200.00", RecurrenceFrequency.YEARLY)
+    plan = await session.get(PlannedTransaction, plan_id)
+    assert plan is not None
+    plan.category_id = home
+    await session.commit()
+
+    [suggestion] = await setup.items.suggestions(fund_id, today=TODAY)
+
+    assert suggestion.category_id == home
+    assert (suggestion.group_key, suggestion.group_label) == (
+        f"category:{insurance}",
+        "Ubezpieczenia",
+    )
+    assert suggestion.evidence.message_key == "irregular_fund.evidence_planned"
+    assert suggestion.evidence.params == {"months": "12", "date": "2027-04-20"}
