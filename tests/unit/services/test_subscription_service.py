@@ -17,7 +17,11 @@ from kaleta.models.subscription import SubscriptionStatus
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.account import AccountCreate
 from kaleta.schemas.category import CategoryCreate
-from kaleta.schemas.subscription import SubscriptionCreate, SubscriptionUpdate
+from kaleta.schemas.subscription import (
+    DetectorCandidate,
+    SubscriptionCreate,
+    SubscriptionUpdate,
+)
 from kaleta.services import (
     AccountService,
     CategoryService,
@@ -829,3 +833,92 @@ class TestParseFormCadence:
         """The dialog's toast resolves ``message_key`` only on a ``KaletaError``."""
         with pytest.raises(ValidationError):
             _form("abc")
+
+
+# ── Next charge on the calendar (payment-calendar-accuracy) ──────────────────
+
+
+def _candidate(*, next_expected: datetime.date, account_id: int | None) -> DetectorCandidate:
+    return DetectorCandidate(
+        payee_id=None,
+        payee_name="Streamio",
+        amount=Decimal("29.99"),
+        cadence_days=30,
+        occurrences=3,
+        first_seen_at=datetime.date(2025, 11, 1),
+        last_seen_at=datetime.date(2025, 12, 31),
+        next_expected_at=next_expected,
+        account_id=account_id,
+    )
+
+
+class TestNextChargeOnTheCalendar:
+    """A monthly charge stays on its day of the month, however far it is walked.
+
+    Thirty-day steps from 31.01.2026 would land on 27.12.2026; the calendar
+    rule keeps the 31st, clamped to a shorter month's end.
+    """
+
+    async def test_track_walks_to_the_same_day_of_the_month(self, session: AsyncSession):
+        svc = SubscriptionService(session)
+        sub = await svc.create_from_candidate(
+            _candidate(next_expected=datetime.date(2026, 1, 31), account_id=None),
+            today=datetime.date(2026, 12, 16),
+        )
+        assert sub.next_expected_at == datetime.date(2026, 12, 31)
+
+    async def test_track_clamps_to_a_short_months_end(self, session: AsyncSession):
+        svc = SubscriptionService(session)
+        sub = await svc.create_from_candidate(
+            _candidate(next_expected=datetime.date(2026, 1, 31), account_id=None),
+            today=datetime.date(2026, 11, 16),
+        )
+        assert sub.next_expected_at == datetime.date(2026, 11, 30)
+
+    async def test_track_keeps_a_future_next_expected(self, session: AsyncSession):
+        svc = SubscriptionService(session)
+        sub = await svc.create_from_candidate(
+            _candidate(next_expected=datetime.date(2026, 12, 20), account_id=None),
+            today=datetime.date(2026, 12, 16),
+        )
+        assert sub.next_expected_at == datetime.date(2026, 12, 20)
+
+    async def test_plan_starts_on_the_same_day_of_the_month(self, session: AsyncSession):
+        acc, _cat = await _seed_setup(session)
+        planned = await SubscriptionService(session).create_planned_from_candidate(
+            _candidate(next_expected=datetime.date(2026, 1, 31), account_id=acc),
+            today=datetime.date(2026, 12, 16),
+        )
+        assert planned.start_date == datetime.date(2026, 12, 31)
+
+    async def test_create_projects_from_first_seen_onto_its_day(self, session: AsyncSession):
+        today = datetime.date.today()
+        sub = await SubscriptionService(session).create(
+            SubscriptionCreate(
+                name="Gym",
+                amount=Decimal("120"),
+                cadence_days=30,
+                first_seen_at=datetime.date(2023, 1, 8),
+            )
+        )
+        assert sub.next_expected_at is not None
+        assert sub.next_expected_at.day == 8
+        assert today < sub.next_expected_at <= today + datetime.timedelta(days=31)
+
+    async def test_reactivate_projects_from_first_seen_onto_its_day(self, session: AsyncSession):
+        today = datetime.date.today()
+        svc = SubscriptionService(session)
+        sub = await svc.create(
+            SubscriptionCreate(
+                name="Gym",
+                amount=Decimal("120"),
+                cadence_days=30,
+                first_seen_at=datetime.date(2023, 1, 8),
+            )
+        )
+        await svc.cancel(sub.id, today=today)
+        restored = await svc.reactivate(sub.id)
+        assert restored is not None
+        assert restored.next_expected_at is not None
+        assert restored.next_expected_at.day == 8
+        assert today < restored.next_expected_at <= today + datetime.timedelta(days=31)
