@@ -19,6 +19,7 @@ from kaleta.views.components.amount_label import amount_css_class
 from kaleta.views.components.icon_button import icon_button
 from kaleta.views.subscriptions.constants import STATUS_COLOR
 from kaleta.views.subscriptions.helpers import cadence_label, days_away_label, fmt_amount, fmt_date
+from kaleta.views.theme import PLAIN_BUTTON
 
 
 def render_category_group(group: SubscriptionCategoryGroup) -> None:
@@ -156,26 +157,37 @@ def _render_sub_row_notes(sub: SubscriptionResponse) -> None:
         return
     preview = build_notes_preview(sub.notes)
 
-    preview_row = ui.row().classes(
-        "items-center gap-1 mt-0.5" + (" cursor-pointer" if preview.can_toggle else "")
+    if not preview.can_toggle:
+        with ui.row().classes("items-center gap-1 mt-0.5"):
+            ui.icon("sticky_note_2", size="0.9rem").classes("text-slate-500")
+            ui.label(preview.preview_text).classes("text-xs text-slate-500")
+        return
+
+    # One button that stays where it is and swaps its text: two rows that hide
+    # each other would drop the keyboard focus on every toggle.
+    note = ui.element("button").classes(
+        f"{PLAIN_BUTTON} nicegui-row items-center gap-1 mt-0.5 cursor-pointer"
     )
-    with preview_row:
-        ui.icon("sticky_note_2", size="0.9rem").classes("text-slate-500")
-        ui.label(preview.preview_text).classes("text-xs text-slate-500")
+    note.props["type"] = "button"
+    note.props["aria-expanded"] = "false"
+    with note:
+        icon = ui.icon("sticky_note_2", size="0.9rem").classes("text-slate-500")
+        text = ui.label(preview.preview_text).classes("text-xs text-slate-500")
 
-    full_row = ui.row().classes("items-start gap-1 mt-0.5 cursor-pointer")
-    full_row.set_visibility(False)
-    with full_row:
-        ui.icon("sticky_note_2", size="0.9rem").classes("text-slate-500 mt-0.5")
-        ui.label(preview.full_text).classes(
-            "text-xs text-slate-500 whitespace-pre-line leading-snug"
+    def _toggle(_e: Any = None) -> None:
+        expanded = note.props["aria-expanded"] != "true"
+        note.props["aria-expanded"] = str(expanded).lower()
+        note.classes(
+            add="items-start" if expanded else "items-center",
+            remove="items-center" if expanded else "items-start",
         )
+        if expanded:
+            icon.classes(add="mt-0.5")
+            text.classes(add="whitespace-pre-line leading-snug")
+        else:
+            icon.classes(remove="mt-0.5")
+            text.classes(remove="whitespace-pre-line leading-snug")
+        text.set_text(preview.full_text if expanded else preview.preview_text)
+        note.update()
 
-    if preview.can_toggle:
-
-        def _toggle(_e: Any = None) -> None:
-            preview_row.set_visibility(not preview_row.visible)
-            full_row.set_visibility(not full_row.visible)
-
-        preview_row.on("click", _toggle)
-        full_row.on("click", _toggle)
+    note.on("click", _toggle)
