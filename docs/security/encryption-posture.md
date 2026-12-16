@@ -21,7 +21,7 @@ failover does not require giving that up: a random key share held in the
 member's browser cookie can wrap the household key cached in Valkey, so any pod
 can rebuild it while the member is signed in and nobody can afterwards. That is
 the one direction worth building now, in its own plan
-([`session-key-share`](../plans/session-key-share.md)); an operator-held KMS key
+([`session-key-share`](../plans/archive/session-key-share.md)); an operator-held KMS key
 (Posture 2) stays a fallback only. End-to-end encryption in the browser,
 confidential computing and computing over encrypted amounts each fail on a
 specific, documented obstacle in 2026, and each gets a condition under which to
@@ -67,7 +67,7 @@ What ADR-35 and the code do today, stated precisely.
   60-100 ms per derivation)*. Lock, member lock-out, freeze and re-key act on
   the in-process `KeyRing` (`src/kaleta/crypto/keyring.py`) only, so they do
   not reach a session another pod holds. *(Since the
-  [`session-key-share`](../plans/session-key-share.md) plan, both gaps are
+  [`session-key-share`](../plans/archive/session-key-share.md) plan, both gaps are
   closed where Valkey is configured; the Adversaries table's "Today" column
   still describes ADR-35 with Posture 1 alone.)*
 
@@ -131,7 +131,7 @@ and Google to 12% on Bitwarden as a passkey provider
 ([Corbado](https://www.corbado.com/blog/passkeys-prf-webauthn), *(secondary)*,
 vendor crowd data), so it can only ever sit beside the passphrase.
 
-**Verdict:** build it; built in [`session-key-share`](../plans/session-key-share.md)
+**Verdict:** build it; built in [`session-key-share`](../plans/archive/session-key-share.md)
 (ADR-35 addendum "session key share"), with a bounded Argon2 pool and
 per-member and per-address limits on the remaining unlock path. The websocket
 question resolved itself: NiceGUI reloads a tab whose websocket reconnects to
