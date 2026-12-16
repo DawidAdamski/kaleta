@@ -3,8 +3,9 @@ plan_id: payment-calendar-accuracy
 title: Payment Calendar shows subscription charges and planned items on the real days
 area: payment-calendar, subscriptions, planned, import
 effort: medium
-status: in-progress
-roadmap_ref: ../roadmap.md#payment-calendar
+status: archived
+archived_at: 2026-12-16
+roadmap_ref: ../../roadmap.md#payment-calendar
 ---
 
 # Payment Calendar shows subscription charges and planned items on the real days
@@ -172,3 +173,55 @@ unreliable:
 - Out of scope, as the plan says: two-legged own transfers on import, and
   multi-currency.
 
+
+## Implementation
+
+Landed on 2026-12-16 (PR #532).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `4646058e` | Dawid Adamski | 2026-12-16 | Merge pull request #532 from DawidAdamski/plan/payment-calendar-accuracy |
+
+**Files changed:**
+- alembic/versions/f4460c3f7461_payment_calendar_accuracy.py
+- docs/bdd.md
+- docs/harness/runs/payment-calendar-accuracy.jsonl
+- docs/plans/payment-calendar-accuracy.md
+- src/kaleta/api/v1/planned.py
+- src/kaleta/api/v1/subscriptions.py
+- src/kaleta/core/cadence.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/models/__init__.py
+- src/kaleta/models/planned_occurrence_skip.py
+- src/kaleta/models/subscription.py
+- src/kaleta/models/transaction.py
+- src/kaleta/schemas/planned_transaction.py
+- src/kaleta/schemas/subscription.py
+- src/kaleta/services/dedupe_service.py
+- src/kaleta/services/import_pipeline.py
+- src/kaleta/services/planned_transaction_service.py
+- src/kaleta/services/subscription_service.py
+- src/kaleta/services/transaction_service.py
+- src/kaleta/services/wizard_projection_service.py
+- src/kaleta/views/payment_calendar.py
+- src/kaleta/views/subscriptions/helpers.py
+- tests/backup_helpers.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_payment_calendar_accuracy.py
+- tests/e2e/test_planned_transactions.py
+- tests/integration/test_api_planned.py
+- tests/integration/test_dedupe_merge_links.py
+- tests/integration/test_payment_calendar_accuracy.py
+- tests/unit/services/test_import_pipeline.py
+- tests/unit/services/test_planned_transaction_service.py
+- tests/unit/services/test_subscription_service.py
+- tests/unit/services/test_wizard_projection_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
