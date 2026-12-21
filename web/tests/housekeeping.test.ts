@@ -155,7 +155,7 @@ test('after a refusal the page says why and reads everything again', async () =>
 
 test('the question tells about shared budgets, and the card what it leaves out', async () => {
   const { screen } = await open({ [CATEGORIES]: Response.json(categories) });
-  expect(screen.text()).toContain('240 candidates');
+  expect(screen.text()).toContain('To check: 240');
   expect(screen.text()).toContain('Showing 1 of 240.');
   await click('.merge-group .q-btn');
   expect(document.querySelector('.q-dialog')?.textContent).toContain(

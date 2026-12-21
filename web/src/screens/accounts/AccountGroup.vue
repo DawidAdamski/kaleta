@@ -65,17 +65,15 @@ function detailOf(account: Account): string {
   align-items: center;
   gap: 16px;
   padding: 8px 16px;
-  border-bottom: 1px solid;
+  border-bottom: 1px solid var(--k-hairline);
 }
 .account-table .account-head {
   padding: 4px 16px;
+  border-color: var(--k-border);
 }
 .account-table :deep(.account-balance) {
   padding-right: 8px;
   text-align: right;
-}
-.body--dark .account-table :deep(.account-row) {
-  border-color: var(--k-border);
 }
 /* Five columns do not fit on a phone: the name gets a line of its own. */
 @media (max-width: 767px) {

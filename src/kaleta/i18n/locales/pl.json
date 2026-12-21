@@ -1221,7 +1221,7 @@
     "categories_heading": "Redundantne kategorie",
     "categories_hint": "Kategorie o zbieżnych nazwach. Scalanie przenosi transakcje, budżety i podkategorie do zachowanej; konflikty budżetów rozstrzyga zachowana.",
     "categories_empty": "Nie wykryto redundantnych kategorii.",
-    "group_count": "{count} kandydatów",
+    "group_count": "Do sprawdzenia: {count}",
     "transaction_count": "{count} transakcji",
     "showing": "Pokazano {shown} z {count}. Scal część z nich, aby zobaczyć resztę.",
     "shared_budgets": "Liczba miesięcy, w których więcej niż jedna z nich ma budżet: {count}. W każdym zostanie jeden budżet, w pierwszej kolejności ten z zachowanej kategorii.",

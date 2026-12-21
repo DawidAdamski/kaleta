@@ -78,3 +78,18 @@ function selectedText(count: number): string {
     </template>
   </q-table>
 </template>
+
+<style scoped>
+/* On a phone the table scrolls sideways. The buttons of a row stay in sight, on the
+   ground Quasar gives a table. */
+@media (max-width: 767px) {
+  .k-table :deep(tr > :last-child:not(:first-child, [colspan])) {
+    position: sticky;
+    right: 0;
+    background: #fff;
+  }
+  .body--dark .k-table :deep(tr > :last-child:not(:first-child, [colspan])) {
+    background: var(--k-ground);
+  }
+}
+</style>
