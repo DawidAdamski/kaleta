@@ -368,9 +368,9 @@ class CategoryService:
             if category.parent_id:
                 children_by_parent.setdefault(category.parent_id, []).append(category)
         result: builtins.list[Category] = []
-        for parent in sorted((c for c in categories if c.parent_id is None), key=by_name):
+        for parent in by_name(c for c in categories if c.parent_id is None):
             result.append(parent)
-            result.extend(sorted(children_by_parent.get(parent.id, []), key=by_name))
+            result.extend(by_name(children_by_parent.get(parent.id, [])))
         return result
 
     @staticmethod
