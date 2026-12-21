@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """E2E tests for the Housekeeping page: duplicates found, merged and undone.
 
-Covers: KAL-DUP-004, KAL-DUP-007, KAL-PAY-013, KAL-PID-007, KAL-PID-011, KAL-PID-012,
+Covers: KAL-DUP-004, KAL-DUP-007, KAL-DUP-009, KAL-PAY-013, KAL-PID-007, KAL-PID-011, KAL-PID-012,
 KAL-PID-014, KAL-PID-015
 
 ``HousekeepingPage`` holds every selector. What a merge keeps and refuses is
@@ -135,11 +135,31 @@ def test_merging_duplicate_transactions_corrects_the_balance(
     expect(group.get_by_text("41.50")).to_have_count(2)
     housekeeping.merge(group, keep="Pasibus Rynek 22")
 
+    housekeeping.says("Removed 1 duplicate transaction(s).")
     expect(page.get_by_text("Pasibus Rynek 22")).to_have_count(0)
     assert [row["description"] for row in list_transactions(spend["account_id"])] == [
         "Pasibus Rynek 22"
     ]
     assert get_account(spend["account_id"])["balance"] == "-41.50"
+
+
+def test_a_merge_from_an_old_page_deletes_nothing(
+    page: Page, base_url: str, spend: dict[str, int]
+) -> None:
+    """Covers: KAL-DUP-009"""
+    today = datetime.date.today()
+    ids = [
+        seed_transaction(**spend, amount=17, date=today, description=f"Bilet Kino {number}")
+        for number in (1, 2, 3)
+    ]
+    housekeeping = HousekeepingPage(page, base_url)
+    delete_transaction(ids[2])
+    housekeeping.merge(housekeeping.group("Duplicate transactions", "Bilet Kino 3"))
+
+    housekeeping.says("This changed in the meantime, so nothing was merged.")
+    expect(page.get_by_text("Bilet Kino 3", exact=True)).to_have_count(0)
+    expect(housekeeping.group("Duplicate transactions", "Bilet Kino 2")).to_be_visible()
+    assert count_transactions(spend["account_id"]) == 2
 
 
 def test_merging_payees_consolidates_their_identities(
@@ -154,6 +174,7 @@ def test_merging_payees_consolidates_their_identities(
     housekeeping = HousekeepingPage(page, base_url)
     housekeeping.merge(housekeeping.suggestion("ORLEN STACJA 401"), keep="ORLEN S.A. (0)")
 
+    housekeeping.says("Merged 1 payee(s) into the keeper.")
     expect(housekeeping.suggestion("ORLEN STACJA 401")).to_have_count(0)
     assert list_payee_identities(orlen) == ["ORLEN S.A.", "ORLEN STACJA 401", "PKN ORLEN 401"]
     assert get_transaction(fuel)["payee_id"] == orlen
@@ -172,6 +193,7 @@ def test_a_proposal_is_shown_and_dismissed_for_good(page: Page, base_url: str) -
     expect(proposal).to_contain_text(re.compile(r"Merge proposal · \d\d% confidence · mainly: "))
     proposal.get_by_role("button", name="Not the same").click()
 
+    housekeeping.says("Proposal dismissed — this pair won't be proposed again.")
     expect(housekeeping.suggestion(names[0])).to_have_count(0)
     housekeeping.open()
     expect(housekeeping.suggestion(names[0])).to_have_count(0)
@@ -207,6 +229,7 @@ def test_a_scan_from_settings_can_be_undone(
     expect(row).to_be_visible()
     row.locator("xpath=..").get_by_role("button", name="Undo").click()
 
+    housekeeping.says("Merge undone.")
     expect(row).to_have_count(0)
     back = next(p for p in list_payees() if p["name"] == "Rossmann Drogeria 13")
     assert list_payee_identities(back["id"]) == ["Rossmann Drogeria 13"]
@@ -224,6 +247,7 @@ def test_merging_redundant_categories(page: Page, base_url: str, spend: dict[str
         expect(group).to_contain_text("1 transactions")
         housekeeping.merge(group, keep=f"{names[0]} (0)")
 
+        housekeeping.says("Merged 1 category(ies) into the keeper.")
         expect(page.get_by_text(names[1], exact=True)).to_have_count(0)
         assert get_transaction(plant)["category_id"] == keeper
     finally:

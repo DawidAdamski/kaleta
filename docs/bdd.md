@@ -902,14 +902,14 @@ Feature: Payee Identities
     Then I am told the spelling already belongs to "Lidl sp z o o"
     And removing the last identity of "Kaufland" is refused
 
-  KAL-PID-014 @manual
+  KAL-PID-014 @automated
   Scenario: Run the merge scan from Settings
     Given auto-merge is on in Settings → Features → Housekeeping at threshold 0.92
     When I click "Run merge scan now"
     Then a toast reports how many payees were merged and how many proposals remain
     And the merged pairs appear under "Recently merged" on the Housekeeping page
 
-  KAL-PID-015 @manual
+  KAL-PID-015 @automated
   Scenario: Merge proposals appear on the Housekeeping page
     Given two payees score at least 0.75 but are not grouped by the similar-payees detector
     When I open the Housekeeping page

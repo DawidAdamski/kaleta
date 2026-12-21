@@ -63,6 +63,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/net-worth", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/accounts", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/categories", DESKTOP, f'main >> text="{CATEGORY}"'),
+    ("/housekeeping", DESKTOP, f'main >> text="{PAYEE} 12"'),
     ("/payees", DESKTOP, f'main td:text-is("{PAYEE}")'),
     ("/tags", DESKTOP, f'main >> text="{TAG}"'),
     ("/settings", DESKTOP, "main .q-tab-panel"),
@@ -70,6 +71,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/wizard", DESKTOP, '[data-section="setup"]'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/transactions", PHONE, f'main >> text="{PURCHASE}"'),
+    ("/housekeeping", PHONE, f'main >> text="{PAYEE} 12"'),
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
 ]

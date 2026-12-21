@@ -142,7 +142,6 @@ def _register_views() -> None:
         dashboard,
         forecast,
         gifts,
-        housekeeping,
         import_view,
         institutions,
         investments,
@@ -205,7 +204,6 @@ def _register_views() -> None:
     net_worth.register()
     credit_calculator.register()
     credit.register()
-    housekeeping.register()
     rules.register()
     wizard.register()
     wizard_salary.register()
