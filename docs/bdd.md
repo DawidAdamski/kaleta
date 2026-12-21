@@ -459,7 +459,7 @@ Feature: Category Management
     And I click "Save"
     Then I see "Food" in the expense categories list
 
-  KAL-CAT-002 @manual
+  KAL-CAT-002 @automated
   Scenario: Add a subcategory under an existing parent
     Given there is an expense category "Food"
     And I am on the Categories page
@@ -479,7 +479,7 @@ Feature: Category Management
     Then I see "Groceries & Food" in the expense categories list
     And I do not see "Food" as a root category
 
-  KAL-CAT-004 @manual
+  KAL-CAT-004 @automated
   Scenario: Edit a category moves it to a different parent
     Given there is an expense category "Food"
     And there is an expense category "Shopping"
@@ -492,7 +492,7 @@ Feature: Category Management
     And I do not see "Food → Groceries"
     And all transactions previously in "Food → Groceries" are now in "Shopping → Groceries"
 
-  KAL-CAT-005 @manual
+  KAL-CAT-005 @automated
   Scenario: Promote a subcategory to root
     Given there is an expense category "Food"
     And there is a subcategory "Groceries" under "Food"
@@ -503,7 +503,7 @@ Feature: Category Management
     Then I see "Groceries" as a root expense category
     And all transactions previously in "Food → Groceries" remain linked to "Groceries"
 
-  KAL-CAT-006 @manual
+  KAL-CAT-006 @automated
   Scenario: Delete a leaf category with no transactions
     Given there is an expense category "Food"
     And there is a subcategory "Snacks" under "Food" with no transactions
@@ -521,7 +521,7 @@ Feature: Category Management
     Then "Food" is no longer in the categories list
     And the previously linked transactions still exist with no category
 
-  KAL-CAT-008 @manual
+  KAL-CAT-008 @automated
   Scenario: Delete a parent category also removes its children
     Given there is an expense category "Food"
     And there is a subcategory "Groceries" under "Food"
@@ -531,7 +531,7 @@ Feature: Category Management
     Then "Food" is no longer in the categories list
     And "Groceries" is no longer in the categories list
 
-  KAL-CAT-009 @manual
+  KAL-CAT-009 @automated
   Scenario: Two subcategories with the same name under different parents
     Given there is an expense category "Food"
     And there is an expense category "Transport"
@@ -541,7 +541,7 @@ Feature: Category Management
     Then I see "Food → Other" in the categories list
     And I see "Transport → Other" in the categories list
 
-  KAL-CAT-010 @manual
+  KAL-CAT-010 @automated
   Scenario: Cannot add two root categories with the same name
     Given there is an expense category "Food"
     And I am on the Categories page
@@ -581,6 +581,24 @@ Feature: Category Management
     And the root and its subtree are unchanged
     And an ordinary category can still be deleted
     # The Categories view also hides the delete button on that root.
+
+  KAL-CAT-015 @automated
+  Scenario: The tree keeps two levels and one type per branch
+    Given there is an expense category "Food" with the subcategory "Groceries"
+    And there is an expense category "Shopping"
+    When I try to move "Food" under "Shopping", or anything under "Groceries"
+    Then the form says at "Parent category" why it cannot be done
+    And when I try to make "Food" an income category
+    Then the form says at "Type" that its subcategories have the other type
+    And the tree is unchanged
+
+  KAL-CAT-016 @automated
+  Scenario: A tree from before that rule can be read and put right
+    Given "Bread" is under "Groceries", which is under "Food"
+    And "Lost" is its own parent
+    When I open the Categories page
+    Then I see all of them, each once
+    And I can rename, move and delete them
 ```
 
 ## Feature: Category templates
@@ -637,6 +655,20 @@ Feature: Category templates
     Given I am on the Categories page
     When I open the template picker, tick "Single", preview and apply
     Then the categories from the Single template appear in the tree
+
+  KAL-CTP-008 @automated
+  Scenario: Templates are in the language of my pages
+    Given my pages are in Polish
+    When I apply the "Car" template for "Skoda"
+    Then the tree has "Samochód: Skoda"
+
+  KAL-CTP-009 @automated
+  Scenario: A selection is applied as a whole or not at all
+    Given I am on the Categories page
+    When I ask for a preview with no template ticked
+    Then I am told to tick at least one
+    And when applying a template fails half-way
+    Then no category of it is added
 ```
 
 ## Feature: Tag Management
@@ -962,6 +994,7 @@ Feature: Payee Identities
     Then "Rossmann Drogeria 13" exists again with its identity and its transaction
     And the next merge scan neither merges nor proposes that pair again
     And a merge older than 7 days can no longer be undone
+    And neither can one whose kept payee has been merged or deleted since
 
   KAL-PID-013 @automated
   Scenario: A spelling belongs to one payee only
@@ -970,14 +1003,14 @@ Feature: Payee Identities
     Then I am told the spelling already belongs to "Lidl sp z o o"
     And removing the last identity of "Kaufland" is refused
 
-  KAL-PID-014 @manual
+  KAL-PID-014 @automated
   Scenario: Run the merge scan from Settings
     Given auto-merge is on in Settings → Features → Housekeeping at threshold 0.92
     When I click "Run merge scan now"
     Then a toast reports how many payees were merged and how many proposals remain
     And the merged pairs appear under "Recently merged" on the Housekeeping page
 
-  KAL-PID-015 @manual
+  KAL-PID-015 @automated
   Scenario: Merge proposals appear on the Housekeeping page
     Given two payees score at least 0.75 but are not grouped by the similar-payees detector
     When I open the Housekeeping page
@@ -5582,6 +5615,58 @@ Feature: Housekeeping — Duplicate transactions
     When I merge them keeping the one without a gift link
     Then the kept transaction settles that gift
     And the duplicate is removed
+
+  KAL-DUP-004 @automated
+  Scenario: Merging duplicate transactions corrects the balance
+    Given a payment of 41.50 is in an account twice, so its balance is -83.00
+    When I merge the two in Housekeeping, keeping the second one
+    Then only the second one is left
+    And the balance of the account is -41.50
+
+  KAL-DUP-005 @automated
+  Scenario: Duplicates of a transfer
+    Given the outgoing side of a transfer is in an account twice, and only one is linked
+    When I merge the two, keeping the one that is not linked
+    Then it is linked with the incoming side, and both balances are right
+    But two whole transfers are not merged by one side
+
+  KAL-DUP-006 @automated
+  Scenario: The kept transaction takes over what it lacks
+    Given the kept transaction has no category, payee or note
+    And its duplicate has a split, a payee, a note, a tag and a personal loan
+    When I merge them
+    Then the kept transaction has all of them
+
+  KAL-DUP-007 @automated
+  Scenario: Merging categories moves what named the merged one
+    Given the categories "Ogród" and "ogrod" have the same type
+    And "ogrod" has a transaction, a categorisation rule and a budget
+    When I merge them in Housekeeping, keeping "Ogród"
+    Then "ogrod" is gone
+    And the transaction, the rule and the budget belong to "Ogród"
+    And of two budgets for one month the one of "Ogród" is left
+
+  KAL-DUP-008 @automated
+  Scenario: Categories that cannot be merged stay as they are
+    Given two categories with one name
+    When I merge them in a way that would mix income with spending, remove the root of the
+      subscriptions, give one category two subcategories with one name, or make a third level
+    Then I am told what to do instead
+    And no category has changed
+
+  KAL-DUP-009 @automated
+  Scenario: A merge from an old page deletes nothing
+    Given two transactions are listed as duplicates in Housekeeping
+    And somebody has merged, deleted or changed one of them since
+    When I merge them
+    Then I am told that nothing was merged
+    And the list is read again
+
+  KAL-DUP-010 @automated
+  Scenario: More duplicates than one page shows
+    Given 101 groups of categories have one name each
+    When I open the Housekeeping page
+    Then I see 100 of them and how many there are
 ```
 
 ## Feature: Housekeeping — Integrity

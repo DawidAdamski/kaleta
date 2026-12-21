@@ -157,7 +157,7 @@
     "payee": {
       "identity_taken": "„{pattern}” jest już wariantem nazwy odbiorcy „{owner}”",
       "identity_already_owned": "Ten odbiorca ma już wariant nazwy „{pattern}”",
-      "merge_not_found": "Nie znaleziono automatycznego scalenia",
+      "merge_not_found": "Tego scalenia nie można już cofnąć. Zostało już cofnięte albo nie ma odbiorcy, z którym je wykonano.",
       "merge_undo_expired": "To scalenie jest starsze niż {days} dni i nie można go już cofnąć",
       "name_exists": "Odbiorca o nazwie „{name}” już istnieje",
       "not_found": "Tego odbiorcy już nie ma.",
@@ -275,10 +275,27 @@
       "not_found": "Nie znaleziono subskrypcji id={sub_id}"
     },
     "category": {
-      "parent_not_found": "Nie znaleziono kategorii nadrzędnej id={parent_id}",
-      "type_must_match_parent": "Typ kategorii „{category_type}” musi być zgodny z typem kategorii nadrzędnej „{parent_type}”",
-      "name_exists": "Kategoria o nazwie „{name}” już istnieje w tej samej kategorii nadrzędnej",
+      "not_found": "Tej kategorii już nie ma.",
+      "own_parent": "Kategoria nie może być swoją własną kategorią nadrzędną.",
+      "has_subcategories": "Ta kategoria ma podkategorie, więc nie może zostać podkategorią.",
+      "parent_is_subcategory": "„{name}” to podkategoria, więc nie może mieć podkategorii.",
+      "subcategories_have_other_type": "Podkategorie mają drugi typ. Przywróć poprzedni typ tej kategorii.",
+      "template_not_found": "Tego szablonu już nie ma.",
+      "parent_not_found": "Wybranej kategorii nadrzędnej już nie ma.",
+      "type_must_match_parent": "Podkategoria kategorii „{parent}” ma ten sam typ co ta kategoria.",
+      "name_exists": "Jest tu już kategoria o nazwie „{name}”.",
       "subscriptions_root_protected": "Kategoria Subskrypcje jest używana przez tracker subskrypcji i nie można jej usunąć."
+    },
+    "housekeeping": {
+      "keeper_in_merge": "Zachowywany wpis nie może być wśród scalanych.",
+      "rows_gone": "W międzyczasie coś się zmieniło, więc niczego nie scalono. Lista jest już aktualna.",
+      "not_duplicates": "Te transakcje nie są już tą samą płatnością, więc niczego nie scalono.",
+      "two_transfers": "To są dwa różne przelewy. Usuń zbędny przelew na stronie Transakcje, obie jego strony.",
+      "plan_day_taken": "Inna transakcja opłaca już ten plan w tym dniu. Zachowaj transakcję dopasowaną do planu.",
+      "mixed_types": "Nie można scalić kategorii przychodów z kategorią wydatków.",
+      "keep_subscriptions_root": "Zachowaj „{name}”. Tej kategorii potrzebuje strona Subskrypcje.",
+      "children_share_a_name": "Dwie z tych kategorii mają podkategorię „{name}”. Najpierw scal te podkategorie.",
+      "third_level": "„{name}” ma podkategorie. Zachowaj ją albo inną kategorię główną, a nie podkategorię."
     },
     "budget": {
       "year_required": "Należy wybrać co najmniej jeden rok"
@@ -1206,6 +1223,8 @@
     "categories_empty": "Nie wykryto redundantnych kategorii.",
     "group_count": "{count} kandydatów",
     "transaction_count": "{count} transakcji",
+    "showing": "Pokazano {shown} z {count}. Scal część z nich, aby zobaczyć resztę.",
+    "shared_budgets": "Liczba miesięcy, w których więcej niż jedna z nich ma budżet: {count}. W każdym zostanie jeden budżet, w pierwszej kolejności ten z zachowanej kategorii.",
     "keeper_label": "Zachowaj",
     "merge": "Scal",
     "merge_confirm_title": "Scalić w zachowany wpis?",
@@ -1286,7 +1305,7 @@
     "none_parent": "— Brak (poziom główny) —",
     "delete_confirm": "Usunąć kategorię \"{name}\"?",
     "delete_warning": "Transakcje z tą kategorią staną się bez kategorii.",
-    "delete_subcategory_warning": "Jego podkategorie również zostaną usunięte.",
+    "delete_subcategory_warning": "Jej podkategorie również zostaną usunięte.",
     "created": "Kategoria utworzona.",
     "updated": "Kategoria zaktualizowana.",
     "deleted": "Kategoria usunięta.",
@@ -1303,6 +1322,7 @@
     "template_preview_title": "Podgląd zmian",
     "template_will_add": "Doda {count} kategorii",
     "template_nothing_to_add": "Wszystko z wybranych szablonów już istnieje.",
+    "template_exists": "Już istnieje",
     "template_pick_one": "Zaznacz przynajmniej jeden szablon.",
     "template_copy_name": "Nazwa (np. Skoda)",
     "template_apply": "Zastosuj",

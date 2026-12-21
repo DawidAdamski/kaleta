@@ -432,6 +432,7 @@ async def test_the_session_says_who_it_is_and_how_to_look(laptop: Browser, famil
         "accounts_group_by": "type",
         "accounts_collapsed": [],
         "payee_dedupe_max_distance": 2,
+        "housekeeping_duplicate_days": 365,
         "locked": False,
     }
 
@@ -453,6 +454,19 @@ async def test_the_distance_of_look_alike_payees_is_cleaned_up(
     laptop.bucket["payee_dedupe_max_distance"] = stored
     body = (await laptop.http.get(SESSION)).json()
     assert body["payee_dedupe_max_distance"] == given
+
+
+@pytest.mark.parametrize(
+    ("stored", "given"),
+    [(0, 365), (None, 365), (-5, 365), ("soon", 365), (30, 30), (90.0, 90), (99999, 1825)],
+)
+async def test_the_window_for_duplicates_is_cleaned_up(
+    laptop: Browser, stored: object, given: int
+) -> None:
+    """Covers: KAL-DUP-004 — zero has always meant the default of a year."""
+    laptop.bucket["housekeeping_duplicate_days"] = stored
+    body = (await laptop.http.get(SESSION)).json()
+    assert body["housekeeping_duplicate_days"] == given
 
 
 async def test_nobody_signed_in_gets_no_session(world: World) -> None:

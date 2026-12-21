@@ -9,14 +9,22 @@ import { t } from '../i18n';
 import ConfirmDialog from './ConfirmDialog.vue';
 import { useFieldErrors } from './fieldErrors';
 
-const props = defineProps<{ group: components['schemas']['PayeeGroupResponse'] }>();
+const props = defineProps<{
+  group: components['schemas']['PayeeGroupResponse'];
+  /** A line over the payees: why they are suggested. */
+  caption?: string;
+  /** Offers "Not the same", which emits `dismiss`. */
+  dismissible?: boolean;
+}>();
 /** `changed`: read the payees again, because the merge ran or somebody else was faster. */
-const emit = defineEmits<{ changed: [] }>();
+const emit = defineEmits<{ changed: []; dismiss: [] }>();
 
 const keeperId = ref(props.group.keeper_id);
 const newName = ref('');
 const asking = ref(false);
 const merging = ref(false);
+/** The suggestion stays until the page has read its list again. */
+const merged = ref(false);
 const { clear, errorProps } = useFieldErrors(['new_name'], merging);
 
 const keepers = computed(() =>
@@ -41,6 +49,7 @@ async function merge(): Promise<void> {
   });
   merging.value = false;
   if (data !== undefined) {
+    merged.value = true;
     const count = data.deleted ?? 0;
     Notify.create({ type: 'positive', message: t('housekeeping.merged_payees', { count }) });
   }
@@ -50,6 +59,7 @@ async function merge(): Promise<void> {
 
 <template>
   <div class="suggestion" data-merge-suggestion>
+    <div v-if="caption" class="spa-text-small k-muted">{{ caption }}</div>
     <div v-for="payee in group.items" :key="payee.id" class="suggestion-row">
       <div class="suggestion-name spa-text-body">{{ payee.name }}</div>
       <div class="suggestion-count spa-text-small k-muted">
@@ -82,7 +92,16 @@ async function merge(): Promise<void> {
         color="primary"
         icon="merge_type"
         :label="t('housekeeping.merge')"
+        :disable="merging || merged"
         @click="asking = true"
+      />
+      <q-btn
+        v-if="dismissible"
+        flat
+        color="primary"
+        icon="call_split"
+        :label="t('housekeeping.proposal_dismiss')"
+        @click="$emit('dismiss')"
       />
     </div>
     <confirm-dialog

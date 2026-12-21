@@ -15,9 +15,14 @@ function isAmount(text: string): text is `${number}` {
   return /^-?\d+(\.\d+)?$/.test(text);
 }
 
+/** For reading, where the currency is known or shown elsewhere: `1,234.50`. */
+export function figuresText(amount: string): string {
+  return isAmount(amount) ? IN_LISTS.format(amount) : amount;
+}
+
 /** For reading: `1,234.50 PLN`. */
 export function moneyText(amount: string, currency: string): string {
-  return `${isAmount(amount) ? IN_LISTS.format(amount) : amount} ${currency}`;
+  return `${figuresText(amount)} ${currency}`;
 }
 
 /** For editing: `1234,50` in Polish, `1234.50` in English. What is no amount stays as it is. */

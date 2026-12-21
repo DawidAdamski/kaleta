@@ -14,6 +14,7 @@ export function session(changes: Partial<Session> = {}): Session {
     accounts_group_by: 'type',
     accounts_collapsed: [],
     payee_dedupe_max_distance: 2,
+    housekeeping_duplicate_days: 365,
     csrf_token: 'token-1',
     locked: false,
     ...changes,

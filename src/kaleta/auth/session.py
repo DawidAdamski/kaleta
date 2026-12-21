@@ -24,7 +24,7 @@ from kaleta.config import settings
 from kaleta.crypto import key_ring, tenant_member_ref
 from kaleta.db.tenant_context import TenantContext, set_tenant
 from kaleta.schemas.account import ACCOUNT_GROUP_KEY, AccountGrouping
-from kaleta.services.dedupe_service import payee_max_distance
+from kaleta.services.dedupe_service import duplicate_window_days, payee_max_distance
 
 if TYPE_CHECKING:
     from kaleta.config.settings import Settings
@@ -564,6 +564,7 @@ class BrowserSession:
     accounts_group_by: AccountGrouping
     accounts_collapsed: list[str]
     payee_dedupe_max_distance: int
+    housekeeping_duplicate_days: int
     locked: bool
     csrf_token: str
 
@@ -590,6 +591,9 @@ class BrowserSession:
             accounts_collapsed=_collapsed_groups(app.storage.user.get("accounts_collapsed")),
             payee_dedupe_max_distance=payee_max_distance(
                 app.storage.user.get("payee_dedupe_max_distance")
+            ),
+            housekeeping_duplicate_days=duplicate_window_days(
+                app.storage.user.get("housekeeping_duplicate_days")
             ),
             locked=not is_unlocked(),
             csrf_token=csrf_token,

@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from playwright.sync_api import Page, expect
 
+from tests.e2e.seed_helpers import delete_categories_starting
+
 
 def _group_card(page: Page, name: str):
     """The Income / Expense group card, found by its heading label."""
@@ -60,3 +62,4 @@ def test_add_subcategory_lands_under_its_parent(page: Page, base_url: str) -> No
     # The child must be a subcategory (rendered with the subcategory label),
     # not a top-level root.
     expect(page.locator(".k-subcat-label", has_text="E2E Child")).to_be_visible(timeout=5000)
+    delete_categories_starting("E2E Root ")

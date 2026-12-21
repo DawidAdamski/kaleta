@@ -131,7 +131,15 @@ class PayeeService:
                 message_key="errors.payee.keeper_in_merge",
                 field="merge_ids",
             )
-        keeper = await self.get(keep_id)
+        # Locked, lowest id first: of two merges that each keep what the other
+        # deletes, the second one finds its keeper gone.
+        locked = await self.session.execute(
+            select(Payee)
+            .where(Payee.id.in_([keep_id, *merge_ids]))
+            .order_by(Payee.id)
+            .with_for_update()
+        )
+        keeper = next((payee for payee in locked.scalars().all() if payee.id == keep_id), None)
         if keeper is None:
             raise payee_not_found()
         name = (new_name or "").strip()

@@ -33,6 +33,8 @@ log = logging.getLogger(__name__)
 #: path without a screen.
 PORTED_PATHS: tuple[str, ...] = (
     "/accounts",
+    "/categories",
+    "/housekeeping",
     "/institutions",
     "/payees",
     "/rules",

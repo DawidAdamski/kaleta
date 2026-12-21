@@ -157,7 +157,7 @@
     "payee": {
       "identity_taken": "'{pattern}' is already an identity of payee '{owner}'",
       "identity_already_owned": "This payee already has the identity '{pattern}'",
-      "merge_not_found": "Automatic merge not found",
+      "merge_not_found": "This merge can no longer be undone. It was undone already, or the payee it went into is gone.",
       "merge_undo_expired": "This merge is older than {days} days and can no longer be undone",
       "name_exists": "A payee named '{name}' already exists",
       "not_found": "This payee no longer exists.",
@@ -275,10 +275,27 @@
       "not_found": "Subscription id={sub_id} not found"
     },
     "category": {
-      "parent_not_found": "Parent category id={parent_id} not found",
-      "type_must_match_parent": "Category type '{category_type}' must match parent type '{parent_type}'",
-      "name_exists": "Category name '{name}' already exists under the same parent",
+      "not_found": "This category no longer exists.",
+      "own_parent": "A category cannot be its own parent.",
+      "has_subcategories": "This category has subcategories, so it cannot become a subcategory.",
+      "parent_is_subcategory": "\"{name}\" is a subcategory, so it cannot have subcategories.",
+      "subcategories_have_other_type": "The subcategories have the other type. Change this category's type back.",
+      "template_not_found": "This template no longer exists.",
+      "parent_not_found": "The chosen parent category no longer exists.",
+      "type_must_match_parent": "A subcategory of \"{parent}\" has the same type as that category.",
+      "name_exists": "There is already a category named \"{name}\" here.",
       "subscriptions_root_protected": "The Subscriptions category is used by the subscriptions tracker and cannot be deleted."
+    },
+    "housekeeping": {
+      "keeper_in_merge": "The row to keep cannot be one of the rows to merge.",
+      "rows_gone": "This changed in the meantime, so nothing was merged. The list is up to date again.",
+      "not_duplicates": "These transactions are no longer the same payment, so nothing was merged.",
+      "two_transfers": "These belong to two different transfers. Delete the extra transfer on the Transactions page, both of its sides.",
+      "plan_day_taken": "Another transaction already pays the same plan on that day. Keep the transaction that is matched to the plan.",
+      "mixed_types": "An income category and an expense category cannot be merged.",
+      "keep_subscriptions_root": "Keep “{name}”. The Subscriptions page needs this category.",
+      "children_share_a_name": "Two of these categories have a subcategory “{name}”. Merge those subcategories first.",
+      "third_level": "“{name}” has subcategories. Keep it, or another main category, instead of a subcategory."
     },
     "budget": {
       "year_required": "At least one year must be selected"
@@ -1206,6 +1223,8 @@
     "categories_empty": "No redundant categories detected.",
     "group_count": "{count} candidates",
     "transaction_count": "{count} transactions",
+    "showing": "Showing {shown} of {count}. Merge some of these to see the rest.",
+    "shared_budgets": "In {count} month(s) more than one of them has a budget. Only one budget a month stays, the kept category's if it has one.",
     "keeper_label": "Keep",
     "merge": "Merge",
     "merge_confirm_title": "Merge into the keeper?",
@@ -1303,6 +1322,7 @@
     "template_preview_title": "Preview changes",
     "template_will_add": "Will add {count} categories",
     "template_nothing_to_add": "Everything from the chosen templates already exists.",
+    "template_exists": "Already exists",
     "template_pick_one": "Tick at least one template.",
     "template_copy_name": "Name (e.g. Skoda)",
     "template_apply": "Apply",

@@ -133,7 +133,6 @@ def _register_views() -> None:
         budget_builder,
         budget_plan,
         budgets,
-        categories,
         change_password,
         create_account,
         credit,
@@ -141,7 +140,6 @@ def _register_views() -> None:
         dashboard,
         forecast,
         gifts,
-        housekeeping,
         import_view,
         investments,
         irregular_fund,
@@ -180,7 +178,6 @@ def _register_views() -> None:
     dashboard.register()
     transactions.register()
     investments.register()
-    categories.register()
     budgets.register()
     budget_plan.register()
     budget_builder.register()
@@ -200,7 +197,6 @@ def _register_views() -> None:
     net_worth.register()
     credit_calculator.register()
     credit.register()
-    housekeeping.register()
     wizard.register()
     wizard_salary.register()
     wizard_scenarios.register()
