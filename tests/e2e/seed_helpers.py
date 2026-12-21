@@ -71,6 +71,12 @@ def seed_institution(name: str) -> int:
     return resp.json()["id"]
 
 
+def delete_institution(institution_id: int) -> None:
+    """Delete an institution via the REST API (test cleanup); its accounts stay."""
+    resp = _client.delete(f"{API_BASE}/institutions/{institution_id}")
+    resp.raise_for_status()
+
+
 def seed_category(name: str, cat_type: str = "expense", parent_id: int | None = None) -> int:
     """Create a category; return its ID."""
     body: dict[str, Any] = {"name": name, "type": cat_type}
@@ -405,6 +411,13 @@ def delete_account(account_id: int) -> None:
     """Delete an account via the REST API."""
     resp = _client.delete(f"{API_BASE}/accounts/{account_id}")
     resp.raise_for_status()
+
+
+def list_accounts() -> list[dict[str, Any]]:
+    """Every account, as the API returns them."""
+    resp = _client.get(f"{API_BASE}/accounts/")
+    resp.raise_for_status()
+    return list(resp.json())
 
 
 def get_account(account_id: int) -> dict[str, Any]:

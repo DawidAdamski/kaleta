@@ -372,6 +372,29 @@ Feature: Account Management
     When I look at the "group by" control
     Then the selected option is filled with ink, so it stands out
       from the option I did not pick
+
+  KAL-ACC-012 @automated
+  Scenario: A transaction added while the form is open still counts
+    Given "PKO Main" shows 1000.00 and I am editing it
+    When an expense of 50.00 is added to it somewhere else
+    And I change its name, leave the balance as it is and save
+    Then it shows 950.00
+
+  KAL-ACC-013 @automated
+  Scenario: The grouping and the folded groups are kept in this browser
+    Given I folded the group "Cash" on the Accounts page
+    And I chose to group by institution
+    When I open the page again
+    Then the accounts are grouped by institution
+    And "Cash" is still folded when I group by type
+
+  KAL-ACC-014 @automated
+  Scenario: The accounts to look at come first in a group
+    Given a group with an account without transactions, one last used in
+      January and one last used in June
+    When I open the Accounts page
+    Then the account without transactions comes first, then the one used in
+      January, then the one used in June
 ```
 
 ## Feature: Category Management

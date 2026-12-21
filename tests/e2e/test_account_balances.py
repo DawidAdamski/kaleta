@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import datetime
 
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Page, expect
 
+from tests.e2e.accounts_page import AccountsPage
 from tests.e2e.seed_helpers import (
     get_or_seed_category,
     seed_account,
@@ -21,15 +22,6 @@ from tests.e2e.seed_helpers import (
 # Balances count every row whatever its date. An old date keeps these rows off
 # the first ledger page other tests read in the shared instance.
 OLD_DAY = datetime.date(2020, 1, 15)
-
-
-def _account_row(page: Page, name: str) -> Locator:
-    return page.locator("div.border-b.py-2").filter(has=page.get_by_text(name, exact=True))
-
-
-def _open_accounts(page: Page, base_url: str) -> None:
-    page.goto(f"{base_url}/accounts")
-    expect(page.get_by_text("Accounts", exact=True).first).to_be_visible(timeout=5000)
 
 
 def test_balance_follows_income_and_expenses(page: Page, base_url: str) -> None:
@@ -46,10 +38,8 @@ def test_balance_follows_income_and_expenses(page: Page, base_url: str) -> None:
         date=OLD_DAY,
     )
 
-    _open_accounts(page, base_url)
-    expect(_account_row(page, name).get_by_text("850.00 PLN", exact=True)).to_be_visible(
-        timeout=5000
-    )
+    accounts = AccountsPage(page, base_url)
+    expect(accounts.row(name).get_by_text("850.00 PLN", exact=True)).to_be_visible(timeout=5000)
 
 
 def test_a_transfer_moves_both_balances(page: Page, base_url: str) -> None:
@@ -62,11 +52,9 @@ def test_a_transfer_moves_both_balances(page: Page, base_url: str) -> None:
         source_id, target_id, get_or_seed_category("Jedzenie ACC E2E"), 500.00, "ACC6", date=OLD_DAY
     )
 
-    _open_accounts(page, base_url)
+    accounts = AccountsPage(page, base_url)
     for name in (source, target):
-        expect(_account_row(page, name).get_by_text("500.00 PLN", exact=True)).to_be_visible(
-            timeout=5000
-        )
+        expect(accounts.row(name).get_by_text("500.00 PLN", exact=True)).to_be_visible(timeout=5000)
 
 
 def test_setting_the_current_balance_by_hand(page: Page, base_url: str) -> None:
@@ -77,24 +65,16 @@ def test_setting_the_current_balance_by_hand(page: Page, base_url: str) -> None:
     food = get_or_seed_category("Jedzenie ACC E2E")
     seed_transaction(account_id, food, 150.00, date=OLD_DAY)
 
-    _open_accounts(page, base_url)
-    row = _account_row(page, name)
+    accounts = AccountsPage(page, base_url)
+    row = accounts.row(name)
     expect(row.get_by_text("850.00 PLN", exact=True)).to_be_visible(timeout=5000)
 
-    row.get_by_role("button").filter(has_text="edit").click()
-    dialog = page.get_by_role("dialog")
-    expect(dialog).to_be_visible(timeout=5000)
-    balance = dialog.get_by_role("spinbutton", name="Balance", exact=True)
-    balance.click(click_count=3)
-    balance.fill("900.00")
-    dialog.get_by_role("button", name="Save").click()
+    accounts.open_edit(name)
+    accounts.field("Balance").fill("900.00")
+    accounts.save_and_close()
 
-    expect(_account_row(page, name).get_by_text("900.00 PLN", exact=True)).to_be_visible(
-        timeout=5000
-    )
+    expect(accounts.row(name).get_by_text("900.00 PLN", exact=True)).to_be_visible(timeout=5000)
 
     seed_transaction(account_id, food, 100.00, date=OLD_DAY)
-    _open_accounts(page, base_url)
-    expect(_account_row(page, name).get_by_text("800.00 PLN", exact=True)).to_be_visible(
-        timeout=5000
-    )
+    accounts = AccountsPage(page, base_url)
+    expect(accounts.row(name).get_by_text("800.00 PLN", exact=True)).to_be_visible(timeout=5000)
