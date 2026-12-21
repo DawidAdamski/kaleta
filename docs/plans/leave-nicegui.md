@@ -21,7 +21,7 @@ the API with parallel agents, when no code that is about to be deleted is left.
 
 ## Order
 
-1. [spa-screen-inventory](spa-screen-inventory.md) and
+1. [spa-screen-inventory](archive/spa-screen-inventory.md) and
    [spa-session-writes](spa-session-writes.md), in parallel.
 2. [spa-foundation](spa-foundation.md), then
    [spa-gate-checks](spa-gate-checks.md).

@@ -139,7 +139,7 @@ reserved: KAL-SPA-001–014.
 
 | # | Plan | Status | Effort | Depends on |
 |---|---|---|---|---|
-| 1 | [spa-screen-inventory](spa-screen-inventory.md) | draft | small | — |
+| 1 | [spa-screen-inventory](archive/spa-screen-inventory.md) | archived | small | — |
 | 2 | [spa-session-writes](spa-session-writes.md) | in-progress | medium | — |
 | 3 | [spa-foundation](spa-foundation.md) | draft | large | 2 |
 | 4 | [spa-gate-checks](spa-gate-checks.md) | draft | small (`harness: true`) | 3 |
@@ -219,7 +219,7 @@ reserved: KAL-CRD-009–010, KAL-SUB-012–013, KAL-WAC-006–007, KAL-DSH-013�
 | 1 | [credit-card-existing-account](credit-card-existing-account.md) | draft | medium | — |
 | 2 | [subscription-charge-matching](subscription-charge-matching.md) | draft | medium | — |
 | 3 | [wizard-action-items-explained](wizard-action-items-explained.md) | draft | medium | — (ship after 2 reads better) |
-| 4 | [net-worth-chart-negative-liabilities](net-worth-chart-negative-liabilities.md) | draft | small | — |
+| 4 | [net-worth-chart-negative-liabilities](archive/net-worth-chart-negative-liabilities.md) | archived | small | — |
 | 5 | [net-worth-investments-placement](net-worth-investments-placement.md) | draft | small | — |
 | 6 | [dashboard-first-load-speed](dashboard-first-load-speed.md) | draft | medium | — (measure first) |
 
