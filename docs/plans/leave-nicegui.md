@@ -24,7 +24,7 @@ the API with parallel agents, when no code that is about to be deleted is left.
 1. [spa-screen-inventory](archive/spa-screen-inventory.md) and
    [spa-session-writes](archive/spa-session-writes.md), in parallel.
 2. [spa-foundation](archive/spa-foundation.md), then
-   [spa-gate-checks](spa-gate-checks.md).
+   [spa-gate-checks](archive/spa-gate-checks.md).
 3. [spa-pilot-tags](spa-pilot-tags.md), which ends in a **go or no-go
    decision by the owner**. Nothing below starts before a "go".
 4. For each group, its wave of [spa-api-gaps](spa-api-gaps.md) and then its
