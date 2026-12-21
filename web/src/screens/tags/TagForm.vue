@@ -10,11 +10,8 @@ import FormDialog from '../../components/FormDialog.vue';
 import IconButton from '../../components/IconButton.vue';
 import IconPicker from '../../components/IconPicker.vue';
 import type { components } from '../../generated/api';
+import { tagDefaults } from '../../generated/shared';
 import { t } from '../../i18n';
-
-/** What the form starts with where the tag has nothing. */
-const DEFAULT_COLOR = '#42A5F5';
-const DEFAULT_ICON = 'label';
 
 const props = defineProps<{ tag: components['schemas']['TagResponse'] | null }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -26,8 +23,8 @@ const { clear, errorProps } = useFieldErrors(['name', 'icon', 'color', 'descript
 function reset(): void {
   clear();
   form.name = props.tag?.name ?? '';
-  form.icon = props.tag?.icon ?? DEFAULT_ICON;
-  form.color = props.tag?.color ?? DEFAULT_COLOR;
+  form.icon = props.tag?.icon ?? tagDefaults.icon;
+  form.color = props.tag?.color ?? tagDefaults.color;
   form.description = props.tag?.description ?? '';
 }
 
@@ -74,9 +71,9 @@ async function save(): Promise<boolean> {
     </div>
     <div class="tag-preview">
       <q-icon
-        :name="form.icon.trim() || DEFAULT_ICON"
+        :name="form.icon.trim() || tagDefaults.icon"
         size="2rem"
-        :style="{ color: form.color.trim() || DEFAULT_COLOR }"
+        :style="{ color: form.color.trim() || tagDefaults.color }"
       />
       <span class="k-muted">{{ t('tags.preview') }}</span>
     </div>

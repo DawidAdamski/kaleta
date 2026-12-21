@@ -652,6 +652,14 @@ Feature: Tag Management
     And I click "Save"
     Then I see a validation error
     And no tag is created
+
+  KAL-TAG-009 @automated
+  Scenario: A tag without a colour looks the same everywhere
+    Given there is a tag "Online" without a colour
+    When I am on the Tags page
+    Then the card of "Online" is blue, "#42A5F5"
+    And its form starts with "#42A5F5"
+    And its chip in the ledger has the same colour
 ```
 
 ## Feature: Payee Management

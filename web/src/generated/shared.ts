@@ -210,3 +210,8 @@ export const tabBar = [
 export const portedPaths = [
   "/tags"
 ] as const;
+
+export const tagDefaults = {
+  "color": "#42A5F5",
+  "icon": "label"
+} as const;

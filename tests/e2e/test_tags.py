@@ -2,7 +2,7 @@
 """E2E tests for Feature: Tag Management.
 
 Covers: KAL-TAG-001, KAL-TAG-002, KAL-TAG-003, KAL-TAG-004, KAL-TAG-005,
-KAL-TAG-006, KAL-TAG-007, KAL-TAG-008
+KAL-TAG-006, KAL-TAG-007, KAL-TAG-008, KAL-TAG-009
 
 ``TagsPage`` holds every selector. The tests themselves say what a member sees,
 so that they read the same whichever stack draws the page.
@@ -293,3 +293,16 @@ def test_a_tag_needs_a_name(page: Page, base_url: str) -> None:
     expect(page.get_by_text("Tag name is required.")).to_be_visible()
     expect(tags.dialog).to_be_visible()
     assert list_tags() == []
+
+
+def test_a_tag_without_a_colour_is_blue_in_the_list_and_in_its_form(
+    page: Page, base_url: str
+) -> None:
+    """Covers: KAL-TAG-009"""
+    seed_tag("Online", icon="language")
+    tags = TagsPage(page, base_url)
+
+    expect(tags.card("Online")).to_contain_text("#42A5F5")
+    expect(tags.icon("Online")).to_have_css("color", "rgb(66, 165, 245)")
+    tags.open_edit("Online")
+    expect(tags.field("Color")).to_have_value("#42A5F5")

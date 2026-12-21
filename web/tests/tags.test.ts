@@ -57,11 +57,11 @@ function fieldValue(label: string): string | undefined {
   return document.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)?.value;
 }
 
-test('a tag without a colour or an icon is shown grey, with the plain label', async () => {
+test('a tag without a colour is shown in the one its form starts with', async () => {
   const { screen } = await open({ [TAGS]: Response.json([vacation, plain]) });
   const [first, second] = screen.findAll('.q-card').map((card) => card.text());
   expect(first).toContain('#2E7D32');
-  expect(second).toContain('#9E9E9E');
+  expect(second).toContain('#42A5F5');
   screen.unmount();
 });
 

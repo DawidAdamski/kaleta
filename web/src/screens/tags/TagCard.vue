@@ -2,13 +2,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { components } from '../../generated/api';
+import { tagDefaults } from '../../generated/shared';
 import IconButton from '../../components/IconButton.vue';
 import { t } from '../../i18n';
 
 const props = defineProps<{ tag: components['schemas']['TagResponse'] }>();
 defineEmits<{ edit: []; delete: [] }>();
-/** Grey stands for a tag that has no colour of its own. */
-const color = computed(() => props.tag.color ?? '#9E9E9E');
+const color = computed(() => props.tag.color ?? tagDefaults.color);
 </script>
 
 <template>
@@ -16,7 +16,7 @@ const color = computed(() => props.tag.color ?? '#9E9E9E');
     <div class="tag-bar" :style="{ background: color }" />
     <div class="tag-body">
       <div class="tag-name-row">
-        <q-icon :name="tag.icon ?? 'label'" size="1.6rem" :style="{ color }" />
+        <q-icon :name="tag.icon ?? tagDefaults.icon" size="1.6rem" :style="{ color }" />
         <div class="tag-name">{{ tag.name }}</div>
       </div>
       <div v-if="tag.description" class="tag-description k-muted">{{ tag.description }}</div>
