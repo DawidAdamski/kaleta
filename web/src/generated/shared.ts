@@ -208,6 +208,7 @@ export const tabBar = [
 ] as const;
 
 export const portedPaths = [
+  "/categories",
   "/payees",
   "/tags"
 ] as const;

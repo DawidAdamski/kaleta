@@ -134,7 +134,6 @@ def _register_views() -> None:
         budget_builder,
         budget_plan,
         budgets,
-        categories,
         change_password,
         create_account,
         credit,
@@ -185,7 +184,6 @@ def _register_views() -> None:
     accounts.register()
     institutions.register()
     investments.register()
-    categories.register()
     budgets.register()
     budget_plan.register()
     budget_builder.register()

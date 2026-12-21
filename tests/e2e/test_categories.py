@@ -3,7 +3,7 @@
 
 Covers: KAL-CAT-001, KAL-CAT-002, KAL-CAT-003, KAL-CAT-004, KAL-CAT-005,
 KAL-CAT-006, KAL-CAT-007, KAL-CAT-008, KAL-CAT-009, KAL-CAT-010, KAL-CAT-011,
-KAL-CAT-012, KAL-CAT-014
+KAL-CAT-012, KAL-CAT-013, KAL-CAT-014, KAL-CAT-015
 
 ``CategoriesPage`` holds every selector. A subcategory added from its parent's row
 has a file of its own, ``test_categories_add.py``, and so have the templates.
@@ -20,6 +20,7 @@ from playwright.sync_api import Locator, Page, expect
 from tests.e2e.seed_helpers import (
     delete_account,
     delete_categories_starting,
+    delete_category,
     delete_transaction,
     get_transaction,
     seed_account,
@@ -96,6 +97,7 @@ class CategoriesPage:
     def open_add(self, group: str) -> None:
         self.group(group).get_by_role("button", name=f"Add {group} category").click()
         expect(self.dialog).to_contain_text("Add Category")
+        expect(self.name).to_have_value("")
 
     def open_edit(self, name: str) -> None:
         self.row(name).get_by_role("button", name="Edit").click()
@@ -148,10 +150,8 @@ def test_add_and_rename(page: Page, base_url: str) -> None:
     expect(page.get_by_text("Category created.")).to_be_visible()
 
     seed_category(TRANSPORT)
+    page.reload()
     for parent in (FOOD, TRANSPORT):
-        # The form keeps the last name on the screen after a save, but not in the
-        # page's own state: the same name again would be refused as blank.
-        page.reload()
         categories.open_add("Expense")
         categories.name.fill("Other")
         categories.choose("Parent category", parent)
@@ -226,8 +226,7 @@ def test_a_root_name_is_taken_once_per_type(page: Page, base_url: str) -> None:
     categories.open_add("Expense")
     categories.name.fill(FOOD)
     categories.save()
-    page.wait_for_load_state("networkidle")
-    expect(categories.dialog).to_be_visible()
+    expect(categories.dialog).to_contain_text(f'There is already a category named "{FOOD}" here.')
     categories.cancel()
     expect(categories.row(FOOD)).to_have_count(1)
 
@@ -236,6 +235,40 @@ def test_a_root_name_is_taken_once_per_type(page: Page, base_url: str) -> None:
     categories.save_and_close()
     expect(categories.row(FOOD, group="Income")).to_have_count(1)
     expect(categories.row(FOOD)).to_have_count(1)
+
+
+def test_what_does_not_fit_the_tree_is_refused_in_the_form(page: Page, base_url: str) -> None:
+    """Covers: KAL-CAT-013, KAL-CAT-015"""
+    food = seed_category(FOOD)
+    seed_category("KAL Groceries", parent_id=food)
+    shopping = seed_category(SHOPPING)
+    categories = CategoriesPage(page, base_url)
+
+    # Its own name is not offered, and one with subcategories stays a root.
+    categories.open_edit(FOOD)
+    categories.dialog.get_by_label("Parent category").click()
+    expect(page.get_by_role("option", name=SHOPPING)).to_be_visible()
+    expect(page.get_by_role("option", name=FOOD)).to_have_count(0)
+    page.get_by_role("option", name=SHOPPING).click()
+    categories.save()
+    expect(categories.dialog).to_contain_text("it cannot become a subcategory")
+    # The other type has other parents, and the subcategories keep theirs.
+    categories.choose("Type", "Income")
+    categories.save()
+    expect(categories.dialog).to_contain_text("The subcategories have the other type.")
+    categories.cancel()
+
+    # A parent deleted meanwhile: said at its field, and nothing is added as a root.
+    categories.row(SHOPPING).get_by_role("button", name="Add subcategory").click()
+    categories.name.fill("KAL Orphan")
+    delete_category(shopping)
+    categories.save()
+    expect(categories.dialog).to_contain_text("The chosen parent category no longer exists.")
+    categories.cancel()
+    page.reload()
+    categories.expect_under(FOOD, ["KAL Groceries"])
+    expect(categories.row(SHOPPING)).to_have_count(0)
+    expect(categories.row("KAL Orphan")).to_have_count(0)
 
 
 def test_a_blank_name_is_refused(page: Page, base_url: str) -> None:
