@@ -2,12 +2,13 @@
 """Housekeeping detector + merge flows for duplicate rows.
 
 Three detectors find near-duplicates the user may want to merge:
-    * duplicate_transactions — same account + amount + date ± 1 day + similar desc
+    * duplicate_transactions — same account, type and amount, a day apart at most,
+                              similar descriptions
     * similar_payees        — normalised-name collisions, shared core name (legal
                               form, store numbers and city stripped) or a
                               whole-token prefix of it, then Levenshtein
                               (≤ 2 for short names, ≤ 3 for long ones)
-    * redundant_categories  — empty categories whose names collide with another
+    * redundant_categories  — categories of one type whose names collide
 
 Merge methods reassign every foreign-key reference to the "keeper" row and
 delete the rest. Operations are committed atomically.
@@ -20,32 +21,40 @@ import builtins
 import datetime
 import re
 import unicodedata
-from collections import defaultdict
+from bisect import bisect_left, bisect_right
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.models.budget import Budget
 from kaleta.models.category import Category
-from kaleta.models.holding import HoldingPurchase
-from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.payee import Payee
 from kaleta.models.payee_merge import DismissedPayeeMerge
-from kaleta.models.planned_transaction import PlannedTransaction
-from kaleta.models.reserve_fund import ReserveFund
-from kaleta.models.subscription import Subscription
-from kaleta.models.transaction import Transaction, TransactionSplit
+from kaleta.models.transaction import Transaction
+from kaleta.services.category_service import CategoryService
+from kaleta.services.duplicate_merge import (
+    DUPLICATE_TX_DATE_WINDOW,
+    CategoryMerge,
+    TransactionMerge,
+)
 from kaleta.services.payee_service import PayeeService
 from kaleta.services.text_order import by_name
+from kaleta.services.transaction_service import TransactionService
 
 # ── Tunables ──────────────────────────────────────────────────────────────────
 
-DUPLICATE_TX_DATE_WINDOW = datetime.timedelta(days=1)
 # Scan window for duplicate-transaction detection. Older duplicates are
-# unlikely to be actionable and blow up the O(n^2) clustering step.
+# unlikely to be actionable. The member's own window is in Settings → Features.
 DUPLICATE_TX_SCAN_DAYS = 365
+DUPLICATE_TX_SCAN_DAYS_MAX = 1825
+#: At most this many candidates are compared, the newest. A merge makes room for more.
+DUPLICATE_TX_MAX_ROWS = 20_000
+#: More look-alikes than this become a second group.
+DUPLICATE_TX_MAX_GROUP = 100
 PAYEE_LEVENSHTEIN_SHORT_NAME_MAX = 10
 PAYEE_LEVENSHTEIN_SHORT_THRESHOLD = 2
 PAYEE_LEVENSHTEIN_LONG_THRESHOLD = 3
@@ -132,16 +141,21 @@ _LOCATION_TOKENS: frozenset[str] = frozenset(
 class TxGroupItem:
     id: int
     date: datetime.date
+    #: Money in is positive, money out negative.
     amount: Decimal
     description: str
-    account_id: int | None
-    payee_id: int | None
-    category_id: int | None
 
 
 @dataclass(frozen=True)
 class TxGroup:
+    """Entries of one payment, the oldest first."""
+
     items: tuple[TxGroupItem, ...]
+
+    @property
+    def keeper_id(self) -> int:
+        """Whom a merge should keep: the oldest entry, the lowest id on a tie."""
+        return self.items[0].id
 
 
 @dataclass(frozen=True)
@@ -165,13 +179,19 @@ class PayeeGroup:
 class CategoryGroupItem:
     id: int
     name: str
-    parent_id: int | None
+    #: The name with the parent's before it, as every category picker shows it.
+    label: str
     transaction_count: int
 
 
 @dataclass(frozen=True)
 class CategoryGroup:
     items: tuple[CategoryGroupItem, ...]
+    #: Whom a merge should keep: most transactions, the lowest id on a tie, and
+    #: only one that a merge accepts, when there is one.
+    keeper_id: int
+    #: Months in which more than one of them has a budget; a merge leaves one.
+    shared_budget_months: int = 0
 
 
 # ── Service ──────────────────────────────────────────────────────────────────
@@ -189,18 +209,39 @@ class DedupeService:
         today: datetime.date | None = None,
         window_days: int | None = None,
     ) -> builtins.list[TxGroup]:
-        """Find transactions with the same account, amount, near-same date, similar desc.
+        """Payments that are in one account twice within a day, newest first.
 
-        Scans only the last ``window_days`` days (or ``DUPLICATE_TX_SCAN_DAYS``
-        when omitted) — older duplicates are rarely worth merging and make the
-        O(n²) clustering step slow on large histories.
+        The same amount in the same direction, with descriptions that look alike.
+        Scans the last ``window_days`` days, or ``DUPLICATE_TX_SCAN_DAYS``: older
+        duplicates are rarely worth merging. The two sides of a transfer are left out.
         """
         ref = today or datetime.date.today()
-        effective_window = (
-            window_days if window_days and window_days > 0 else DUPLICATE_TX_SCAN_DAYS
+        window_start = ref - datetime.timedelta(days=duplicate_window_days(window_days))
+        # The database finds the rows with a twin next to them; only the
+        # descriptions of those have to be decrypted and compared.
+        same_payment: dict[str, Any] = {
+            "partition_by": (
+                Transaction.account_id,
+                Transaction.type,
+                Transaction.transfer_direction,
+                Transaction.amount,
+            ),
+            "order_by": (Transaction.date, Transaction.id),
+        }
+        near = (
+            select(
+                Transaction.id,
+                Transaction.date,
+                func.lag(Transaction.date).over(**same_payment).label("before"),
+                func.lead(Transaction.date).over(**same_payment).label("after"),
+            )
+            .where(
+                Transaction.is_internal_transfer.is_(False),
+                Transaction.date >= window_start,
+            )
+            .subquery()
         )
-        window_start = ref - datetime.timedelta(days=effective_window)
-        # Fetch lightweight rows within the scan window.
+        days = DUPLICATE_TX_DATE_WINDOW.days
         result = await self.session.execute(
             select(
                 Transaction.id,
@@ -208,149 +249,32 @@ class DedupeService:
                 Transaction.amount,
                 Transaction.description,
                 Transaction.account_id,
-                Transaction.payee_id,
-                Transaction.category_id,
-            ).where(
-                Transaction.is_internal_transfer == False,  # noqa: E712
-                Transaction.date >= window_start,
+                Transaction.type,
+                Transaction.transfer_direction,
             )
+            .join(near, near.c.id == Transaction.id)
+            .where(
+                (near.c.date - near.c.before <= days) | (near.c.after - near.c.date <= days),
+            )
+            .order_by(Transaction.date.desc(), Transaction.id.desc())
+            .limit(DUPLICATE_TX_MAX_ROWS)
         )
-        rows = [
-            TxGroupItem(
-                id=r.id,
-                date=r.date,
-                amount=r.amount,
-                description=r.description or "",
-                account_id=r.account_id,
-                payee_id=r.payee_id,
-                category_id=r.category_id,
+        buckets: dict[tuple[object, ...], list[TxGroupItem]] = defaultdict(list)
+        for r in result.all():
+            buckets[(r.account_id, r.type, r.transfer_direction, r.amount)].append(
+                TxGroupItem(
+                    id=r.id,
+                    date=r.date,
+                    amount=TransactionService.signed_amount(r.amount, r.type, r.transfer_direction),
+                    description=r.description or "",
+                )
             )
-            for r in result.all()
-        ]
-
-        # Bucket by (account_id, amount) then compare dates + descriptions.
-        buckets: dict[tuple[int | None, Decimal], list[TxGroupItem]] = defaultdict(list)
-        for r in rows:
-            buckets[(r.account_id, r.amount)].append(r)
-
-        groups: list[TxGroup] = []
-        for bucket in buckets.values():
-            if len(bucket) < 2:
-                continue
-            bucket.sort(key=lambda r: r.date)
-            # Greedy cluster: tx within ±1 day AND overlapping desc-key.
-            used: set[int] = set()
-            for i, r in enumerate(bucket):
-                if r.id in used:
-                    continue
-                cluster = [r]
-                for other in bucket[i + 1 :]:
-                    if other.id in used:
-                        continue
-                    if abs((other.date - r.date).days) > DUPLICATE_TX_DATE_WINDOW.days:
-                        continue
-                    if not _descriptions_look_alike(r.description, other.description):
-                        continue
-                    cluster.append(other)
-                if len(cluster) >= 2:
-                    for m in cluster:
-                        used.add(m.id)
-                    groups.append(TxGroup(items=tuple(cluster)))
-        return groups
+        # In a thread: the server answers others meanwhile.
+        return await asyncio.to_thread(_duplicate_groups, builtins.list(buckets.values()))
 
     async def merge_transactions(self, *, keeper_id: int, other_ids: builtins.list[int]) -> int:
-        """Delete the non-keeper duplicates, carrying their fund/plan links to the keeper.
-
-        A duplicate may be the row that carries a link the keeper lacks: the
-        irregular-fund item it settles (``irregular_item_id``), the planned
-        occurrence it posts (``planned_transaction_id``), the gift it settles
-        (``gift_id``) or the holding purchase it paid for (KAL-INV-004).
-        Deleting the duplicate outright would lose that link, so
-        each is moved onto the keeper when the keeper has none of its own. A link
-        the keeper already holds is never overwritten; when several duplicates
-        offer one, the lowest-id duplicate wins (deterministic). Returns the
-        number of rows deleted.
-        """
-        deletable = [oid for oid in other_ids if oid != keeper_id]
-        if not deletable:
-            return 0
-        keeper = await self.session.get(Transaction, keeper_id)
-        result = await self.session.execute(
-            select(Transaction).where(Transaction.id.in_(deletable)).order_by(Transaction.id)
-        )
-        txs = result.scalars().all()
-        # Decide which links to carry before the rows are deleted. The keeper's
-        # own link always wins; among duplicates the lowest id (first here) does.
-        carried_irregular_item_id: int | None = None
-        carried_planned_transaction_id: int | None = None
-        carried_occurrence_date: datetime.date | None = None
-        carried_gift_id: int | None = None
-        if keeper is not None:
-            if keeper.irregular_item_id is None:
-                carried_irregular_item_id = next(
-                    (tx.irregular_item_id for tx in txs if tx.irregular_item_id is not None),
-                    None,
-                )
-            if keeper.planned_transaction_id is None:
-                carrier = next((tx for tx in txs if tx.planned_transaction_id is not None), None)
-                if carrier is not None:
-                    carried_planned_transaction_id = carrier.planned_transaction_id
-                    # The occurrence the duplicate settled, which may not be its own date.
-                    carried_occurrence_date = carrier.planned_occurrence_date or carrier.date
-            if keeper.gift_id is None:
-                carried_gift_id = next(
-                    (tx.gift_id for tx in txs if tx.gift_id is not None),
-                    None,
-                )
-        if keeper is not None:
-            await self._carry_contribution(keeper, [tx.id for tx in txs])
-        for tx in txs:
-            await self.session.delete(tx)
-        if keeper is not None and (
-            carried_irregular_item_id is not None
-            or carried_planned_transaction_id is not None
-            or carried_gift_id is not None
-        ):
-            # Flush the deletes first: the unit of work runs updates before
-            # deletes, so taking a still-present duplicate's planned link on a
-            # shared date would trip ``uq_transactions_planned_occurrence``.
-            await self.session.flush()
-            if carried_irregular_item_id is not None:
-                keeper.irregular_item_id = carried_irregular_item_id
-            if carried_planned_transaction_id is not None:
-                keeper.planned_transaction_id = carried_planned_transaction_id
-                keeper.planned_occurrence_date = (
-                    None if carried_occurrence_date == keeper.date else carried_occurrence_date
-                )
-            if carried_gift_id is not None:
-                keeper.gift_id = carried_gift_id
-        await self.session.commit()
-        return len(txs)
-
-    async def _carry_contribution(
-        self, keeper: Transaction, duplicate_ids: builtins.list[int]
-    ) -> None:
-        """Point a purchase paid by a duplicate at the keeper, unless the keeper pays one.
-
-        Done before the duplicates are deleted: the link is ``SET NULL`` on
-        delete, so afterwards there would be nothing left to move.
-        """
-        keeper_pays = await self.session.execute(
-            select(HoldingPurchase.id).where(HoldingPurchase.transaction_id == keeper.id)
-        )
-        if keeper_pays.scalar_one_or_none() is not None:
-            return
-        result = await self.session.execute(
-            select(HoldingPurchase)
-            .where(HoldingPurchase.transaction_id.in_(duplicate_ids))
-            .order_by(HoldingPurchase.transaction_id)
-            .limit(1)
-        )
-        purchase = result.scalar_one_or_none()
-        if purchase is not None:
-            purchase.transaction_id = keeper.id
-            await self.session.flush()
-            self.session.expire(keeper, ["investment_contribution"])
+        """Delete the duplicates of one payment: see :class:`TransactionMerge`."""
+        return await TransactionMerge(self.session).run(keeper_id, other_ids)
 
     # ── Similar payees ────────────────────────────────────────────────────
 
@@ -439,7 +363,7 @@ class DedupeService:
     # ── Redundant categories ──────────────────────────────────────────────
 
     async def redundant_categories(self) -> builtins.list[CategoryGroup]:
-        """Categories whose normalised names collide with another category."""
+        """Categories of one type whose normalised names collide with another category."""
         count_result = await self.session.execute(
             select(Transaction.category_id, func.count(Transaction.id)).group_by(
                 Transaction.category_id
@@ -449,106 +373,69 @@ class DedupeService:
 
         cats_result = await self.session.execute(select(Category))
         cats = by_name(cats_result.scalars().all())
-        if len(cats) < 2:
-            return []
-
+        labels = CategoryService.build_option_labels(cats)
         buckets: dict[tuple[str, str], list[Category]] = defaultdict(list)
         for c in cats:
             key = normalise_name(c.name)
-            if not key:
-                continue
-            # Same type so we don't merge income into expense.
-            buckets[(key, c.type.value)].append(c)
+            if key:
+                buckets[(key, c.type.value)].append(c)
+        colliding = [bucket for bucket in buckets.values() if len(bucket) >= 2]
+        budgets = await self._budget_months([c.id for bucket in colliding for c in bucket])
 
         groups: list[CategoryGroup] = []
-        for bucket in buckets.values():
-            if len(bucket) < 2:
-                continue
-            items = tuple(
-                CategoryGroupItem(
-                    id=c.id,
-                    name=c.name,
-                    parent_id=c.parent_id,
-                    transaction_count=counts.get(c.id, 0),
+        for bucket in colliding:
+            months = Counter(month for c in bucket for month in budgets.get(c.id, ()))
+            groups.append(
+                CategoryGroup(
+                    items=tuple(
+                        CategoryGroupItem(
+                            id=c.id,
+                            name=c.name,
+                            label=labels.get(c.id, c.name),
+                            transaction_count=counts.get(c.id, 0),
+                        )
+                        for c in bucket
+                    ),
+                    keeper_id=_category_to_keep(bucket, cats, counts),
+                    shared_budget_months=sum(1 for times in months.values() if times > 1),
                 )
-                for c in bucket
             )
-            groups.append(CategoryGroup(items=items))
         return groups
 
+    async def _budget_months(
+        self, category_ids: builtins.list[int]
+    ) -> dict[int, builtins.list[tuple[int, int]]]:
+        """The (year, month) of every budget of these categories, by category."""
+        result = await self.session.execute(
+            select(Budget.category_id, Budget.year, Budget.month).where(
+                Budget.category_id.in_(category_ids)
+            )
+        )
+        months: dict[int, builtins.list[tuple[int, int]]] = defaultdict(list)
+        for category_id, year, month in result.all():
+            months[category_id].append((year, month))
+        return months
+
     async def merge_categories(self, *, keeper_id: int, other_ids: builtins.list[int]) -> int:
-        """Reassign every FK reference to keeper, delete the other categories.
-
-        Budget rows pointing at victims with a period conflict against the
-        keeper's budgets are dropped (keeper's value wins). Nested children
-        are re-parented to keeper.
-        """
-        victims = [oid for oid in other_ids if oid != keeper_id]
-        if not victims:
-            return 0
-
-        # Budget conflict handling: delete victim budgets whose (month, year)
-        # already exists under keeper. Others get reassigned.
-        keeper_periods_result = await self.session.execute(
-            select(Budget.month, Budget.year).where(Budget.category_id == keeper_id)
-        )
-        keeper_periods: set[tuple[int, int]] = {(m, y) for m, y in keeper_periods_result.all()}
-        victim_budgets_result = await self.session.execute(
-            select(Budget).where(Budget.category_id.in_(victims))
-        )
-        for b in victim_budgets_result.scalars().all():
-            if (b.month, b.year) in keeper_periods:
-                await self.session.delete(b)
-            else:
-                b.category_id = keeper_id
-                keeper_periods.add((b.month, b.year))
-
-        # Reassign every other FK reference.
-        await self.session.execute(
-            update(Transaction)
-            .where(Transaction.category_id.in_(victims))
-            .values(category_id=keeper_id)
-        )
-        await self.session.execute(
-            update(TransactionSplit)
-            .where(TransactionSplit.category_id.in_(victims))
-            .values(category_id=keeper_id)
-        )
-        await self.session.execute(
-            update(PlannedTransaction)
-            .where(PlannedTransaction.category_id.in_(victims))
-            .values(category_id=keeper_id)
-        )
-        await self.session.execute(
-            update(ReserveFund)
-            .where(ReserveFund.backing_category_id.in_(victims))
-            .values(backing_category_id=keeper_id)
-        )
-        await self.session.execute(
-            update(IrregularItem)
-            .where(IrregularItem.category_id.in_(victims))
-            .values(category_id=keeper_id)
-        )
-        await self.session.execute(
-            update(Subscription)
-            .where(Subscription.category_id.in_(victims))
-            .values(category_id=keeper_id)
-        )
-        # Re-parent any child categories pointing at a victim.
-        await self.session.execute(
-            update(Category).where(Category.parent_id.in_(victims)).values(parent_id=keeper_id)
-        )
-
-        cats_to_delete_result = await self.session.execute(
-            select(Category).where(Category.id.in_(victims))
-        )
-        for c in cats_to_delete_result.scalars().all():
-            await self.session.delete(c)
-        await self.session.commit()
-        return len(victims)
+        """Move everything to one category and delete the others: see :class:`CategoryMerge`."""
+        return await CategoryMerge(self.session).run(keeper_id, other_ids)
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
+
+
+def duplicate_window_days(stored: object) -> int:
+    """How many days back to look: what a member chose, as it was kept.
+
+    Zero, nothing or no number means the default.
+    """
+    if not isinstance(stored, (int, float, str)):
+        return DUPLICATE_TX_SCAN_DAYS
+    try:
+        days = int(stored)
+    except (ValueError, OverflowError):
+        return DUPLICATE_TX_SCAN_DAYS
+    return min(days, DUPLICATE_TX_SCAN_DAYS_MAX) if days > 0 else DUPLICATE_TX_SCAN_DAYS
 
 
 def payee_max_distance(stored: object) -> int:
@@ -598,18 +485,79 @@ def _core_tokens(name: str) -> tuple[str, ...]:
     return tuple(kept)
 
 
+def _description_keys(description: str) -> frozenset[str]:
+    """What two descriptions must share to look alike: a word of 4+ letters, or all of it.
+
+    That catches "Netflix /London" and "Netflix". Empty when there is nothing to compare.
+    """
+    name = normalise_name(description)
+    return frozenset((*(word for word in name.split() if len(word) >= 4), name)) - {""}
+
+
 def _descriptions_look_alike(a: str, b: str) -> bool:
-    """Very lenient: either description is empty, or they share a key token."""
-    na = normalise_name(a)
-    nb = normalise_name(b)
-    if not na or not nb:
-        return True
-    if na == nb:
-        return True
-    # Share at least one 4+ char token — catches "Netflix /London" vs "Netflix".
-    tokens_a = {t for t in na.split() if len(t) >= 4}
-    tokens_b = {t for t in nb.split() if len(t) >= 4}
-    return bool(tokens_a & tokens_b)
+    """Very lenient: either description is empty, or they share a key."""
+    keys_a, keys_b = _description_keys(a), _description_keys(b)
+    return not keys_a or not keys_b or not keys_a.isdisjoint(keys_b)
+
+
+def _duplicate_groups(buckets: builtins.list[builtins.list[TxGroupItem]]) -> builtins.list[TxGroup]:
+    """The groups in rows of the same payment, bucket by bucket; the newest group first."""
+    groups: builtins.list[TxGroup] = []
+    for bucket in buckets:
+        rows = sorted(bucket, key=lambda row: (row.date, row.id))
+        groups.extend(_look_alike_rows(rows))
+    groups.sort(key=lambda group: (group.items[0].date, group.items[0].id), reverse=True)
+    return groups
+
+
+def _look_alike_rows(rows: builtins.list[TxGroupItem]) -> builtins.list[TxGroup]:
+    """Each row with the later ones a day away at most that look like it.
+
+    ``rows`` are sorted by date. An index from each word to its rows means that
+    only rows with a word in common are met, however many share a day.
+    """
+    keys = [_description_keys(row.description) for row in rows]
+    rows_with: dict[str, builtins.list[int]] = defaultdict(list)
+    for index, words in enumerate(keys):
+        for word in words or ("",):
+            rows_with[word].append(index)
+    dates = [row.date for row in rows]
+    grouped: set[int] = set()
+    groups: builtins.list[TxGroup] = []
+    for index, words in enumerate(keys):
+        if index in grouped:
+            continue
+        end = bisect_right(dates, dates[index] + DUPLICATE_TX_DATE_WINDOW)
+        if words:
+            near = {
+                other
+                for word in (*words, "")
+                for other in _between(rows_with.get(word, []), index + 1, end)
+            }
+        else:
+            near = set(range(index + 1, end))
+        alike = sorted(near - grouped)[: DUPLICATE_TX_MAX_GROUP - 1]
+        if alike:
+            grouped.update((index, *alike))
+            groups.append(TxGroup(items=tuple(rows[i] for i in (index, *alike))))
+    return groups
+
+
+def _between(sorted_numbers: builtins.list[int], start: int, end: int) -> builtins.list[int]:
+    return sorted_numbers[bisect_left(sorted_numbers, start) : bisect_left(sorted_numbers, end)]
+
+
+def _category_to_keep(
+    group: builtins.list[Category], categories: builtins.list[Category], counts: dict[int, int]
+) -> int:
+    """The most used category that can take the others in; else the most used one."""
+    ranked = sorted(group, key=lambda c: (-counts.get(c.id, 0), c.id))
+    accepted = (
+        keeper
+        for keeper in ranked
+        if CategoryMerge.refusal(keeper, [c for c in group if c is not keeper], categories) is None
+    )
+    return next(accepted, ranked[0]).id
 
 
 def levenshtein(a: str, b: str) -> int:
@@ -668,7 +616,7 @@ def _close_names(
 ) -> builtins.list[builtins.list[int]]:
     """Ids of payees whose normalised names are a few edits apart, group by group."""
     names = [(payee_id, name) for payee_id, name in names if len(name) >= 3]
-    letters = {payee_id: _letters(name) for payee_id, name in names}
+    letters = {payee_id: letters_of(name) for payee_id, name in names}
     limit = max_distance or PAYEE_LEVENSHTEIN_LONG_THRESHOLD
     grouped: set[int] = set()
     clusters: builtins.list[builtins.list[int]] = []
@@ -687,7 +635,7 @@ def _close_names(
     return clusters
 
 
-def _letters(name: str) -> int:
+def letters_of(name: str) -> int:
     """Which characters *name* has, one bit each."""
     mask = 0
     for char in name:
@@ -768,6 +716,8 @@ __all__ = [
     "PayeeGroupItem",
     "TxGroup",
     "TxGroupItem",
+    "duplicate_window_days",
+    "letters_of",
     "levenshtein",
     "normalise_name",
     "payee_max_distance",

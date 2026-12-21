@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import datetime
 from decimal import Decimal
+from itertools import product
+from typing import Any
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,8 +20,20 @@ from kaleta.schemas.category import CategoryCreate
 from kaleta.schemas.payee import PayeeCreate
 from kaleta.schemas.payee_identity import PayeeIdentityCreate, PayeeMergeReason
 from kaleta.schemas.transaction import TransactionCreate
-from kaleta.services import AccountService, CategoryService, PayeeService, TransactionService
-from kaleta.services.payee_merge_service import PayeeMergeService, similarity
+from kaleta.services import (
+    AccountService,
+    CategoryService,
+    PayeeService,
+    TransactionService,
+    payee_merge_service,
+)
+from kaleta.services.dedupe_service import letters_of, normalise_name
+from kaleta.services.payee_merge_service import (
+    PayeeMergeService,
+    _Candidate,
+    _scored_pairs,
+    similarity,
+)
 
 
 async def _payee(session: AsyncSession, name: str) -> int:
@@ -47,6 +61,20 @@ async def _give_transactions(session: AsyncSession, payee_id: int, count: int) -
         )
 
 
+def _candidate(payee_id: int, name: str, spellings: tuple[str, ...]) -> _Candidate:
+    norm = [normalise_name(text) for text in (name, *spellings)]
+    return _Candidate(
+        id=payee_id,
+        name=name,
+        norm_name=norm[0],
+        norm_spellings=tuple(dict.fromkeys(norm)),
+        merchant_keys=frozenset(text.split()[0] for text in norm),
+        tx_count=0,
+        created_at=datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+        letters=letters_of(norm[0]),
+    )
+
+
 class TestSimilarity:
     def test_one_edit_in_twenty_characters(self) -> None:
         assert similarity("rossmann drogeria 12", "rossmann drogeria 13") == 0.95
@@ -56,6 +84,21 @@ class TestSimilarity:
 
     def test_empty_is_zero(self) -> None:
         assert similarity("", "lidl") == 0.0
+
+
+class TestQuickCheck:
+    def test_it_rejects_no_pair_that_would_be_proposed(self, monkeypatch: pytest.MonkeyPatch):
+        words = ["Kwiaciarnia Magnolia", "Kwiaciarnia Magnolja 2", "Apteka", "Apteka Nowa", "Żabka"]
+        spellings = [(), ("Apteka Nowa 12",), ("KWIACIARNIA",)]
+        candidates = [
+            _candidate(index, word, extra)
+            for index, (word, extra) in enumerate(product(words, spellings))
+        ]
+        everything: dict[str, Any] = {"dismissed": set(), "group_of": {}, "min_score": 0.75}
+        quick = _scored_pairs(candidates, **everything)
+        monkeypatch.setattr(payee_merge_service, "_too_far_apart", lambda *_args: False)
+        assert quick == _scored_pairs(candidates, **everything)
+        assert 0 < len(quick) < len(candidates) * (len(candidates) - 1) / 2
 
 
 class TestProposeMerges:

@@ -12,6 +12,7 @@ export function session(changes: Partial<Session> = {}): Session {
     dark_mode: true,
     sidebar_mini: false,
     payee_dedupe_max_distance: 2,
+    housekeeping_duplicate_days: 365,
     csrf_token: 'token-1',
     locked: false,
     ...changes,

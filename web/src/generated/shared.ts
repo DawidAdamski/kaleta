@@ -209,6 +209,7 @@ export const tabBar = [
 
 export const portedPaths = [
   "/categories",
+  "/housekeeping",
   "/institutions",
   "/payees",
   "/rules",

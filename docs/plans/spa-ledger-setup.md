@@ -188,4 +188,57 @@ For the owner, what differs from the old page:
 
 ### Housekeeping notes
 
-(filled in as work progresses)
+**API.** `GET /housekeeping/transactions?days=`, `/housekeeping/payees?max_distance=`
+and `/housekeeping/categories` give `{total, groups}` with at most 100 groups, each with its
+`keeper_id`. `POST /housekeeping/transactions/merge` and `/housekeeping/categories/merge` take
+`{keep_id, merge_ids}`. `GET /payees/merges/recent` and `POST /payees/merges/{id}/undo` are for
+the automatic merges. Payees are still merged with `POST /payees/merge`. The window of the
+setting (0 means 365 days) is cleaned up in `duplicate_window_days` and given by
+`GET /session` as `housekeeping_duplicate_days`.
+
+**What the merges did wrong**, found by tests that failed on the old service
+(`tests/integration/test_dedupe_merges.py`):
+
+- Two merges at once, each keeping what the other deletes, deleted both transactions, and both
+  payees with `PayeeService.merge`. All three merges now lock their rows, lowest id first.
+- An income and an expense of one amount on one day counted as duplicates, because amounts
+  have no sign. So did the two directions of a transfer.
+- A merge did not check that the rows were still duplicates. It now refuses rows that differ
+  in account, type, direction or amount, or are more than a day apart, so that the balance
+  changes by the duplicate and nothing else. The balance itself is derived from the ledger.
+- A linked transfer leg could not be deleted (500). The other side now points at the kept row.
+  When the rows belong to two transfers, the merge is refused.
+- A duplicate took its split, tags, category, payee, notes, dismissed transfer pairs and
+  personal loan with it. The kept row now takes over what it lacks; tags are added up.
+- Categories: rules were deleted, a kept child became its own parent, the root of the
+  subscriptions could go, types could be mixed, two subcategories with one name gave a 500,
+  and saved reports and yearly plans kept the id of a category that was gone.
+
+**Decisions.**
+
+- The root of the subscriptions may be kept but not merged away. Making it the keeper without
+  asking would change what the member chose. It is the suggested keeper of its group.
+- The suggested category is the most used one whose merge would be accepted.
+- Of two budgets for one month the kept category's stays, as before and as the page says. The
+  question now also says in how many months this happens. Adding them up is the alternative.
+- A merge with any id that is gone is refused as a whole (404), and the page is read again.
+- A test compares the foreign keys to transactions and categories with a list, so a new table
+  cannot be forgotten.
+- Undo is lost once the kept payee is merged or deleted. The merge leaves the list then, and a
+  page that still has it says why.
+
+**Numbers**, on the service and an M-series laptop. "Pause" is the longest time in which the
+server answered nobody.
+
+| What | Time | Pause |
+|---|---|---|
+| 10,000 transactions of a year | 15 ms | 1 ms |
+| 10,000 on one day with one amount, all different | 85 ms | 40 ms |
+| 10,000 that are 5,000 duplicates | 140 ms | 115 ms |
+| 300 categories, 150 groups | 22 ms | 14 ms |
+| 1,000 payees, groups and proposals | 330 ms (3.7 s before) | 85 ms |
+
+**Differences from the old page.** Money out is red with a minus; it was green without one.
+Categories show their parent. Descriptions are not cut after 60 characters. The newest
+duplicates come first. The success messages can be read, because the page no longer reloads.
+Badge and buttons look as on `/payees`; on a phone the fields have a line each.
