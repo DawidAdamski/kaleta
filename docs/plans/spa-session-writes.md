@@ -171,3 +171,5 @@ None.
 - **The tests can fail.** With the origin check off 15 tests fail, with the token
   check off 13, with the family status check off 5, with activity recorded
   before the checks 3.
+- Audited before the pull request: no way past the two checks was found. Its one
+  finding in this change is fixed: a `Host` header must be `host[:port]` exactly.

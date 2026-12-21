@@ -49,6 +49,11 @@ class TestOriginAgainstHost:
     def test_the_same_host_and_port_pass(self, origin: str, host: str) -> None:
         assert _source(origin=origin, host=host).is_same_origin(None)
 
+    @pytest.mark.parametrize("extra", ["/x", "?a", "#a", "\t", " ", "\n"])
+    def test_a_host_header_with_anything_after_the_port_is_refused(self, extra: str) -> None:
+        source = _source(origin="http://kaleta.lan:8080", host=f"kaleta.lan:8080{extra}")
+        assert not source.is_same_origin(None)
+
     @pytest.mark.parametrize(
         ("origin", "host"),
         [
