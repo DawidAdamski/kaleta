@@ -8,9 +8,9 @@
 # Bump `version` and `signed` on every change.
 
 [meta]
-version = 3
+version = 4
 owner = "Dawid Adamski"
-signed = 2026-12-16
+signed = 2026-12-21
 note = "Provisional: thresholds are not calibrated yet (plan critic-calibration-set). Until a calibration report exists, every change is capped at mode B."
 
 # ── Green-washing: patterns on changed lines ─────────────────────────────
@@ -52,6 +52,37 @@ pattern = '''^\s*assert'''
 outcome = "warn"
 message = "Assertions were removed from existing tests — explain this in Implementation notes (rule 4)."
 
+# The same rules for the frontend (web/). The generated client is not written
+# by hand; `npm run generate:check` holds it to the API.
+[[green_washing]]
+id = "ts-skipped-test"
+lines = "added"
+paths = ["web/*"]
+exclude = ["web/src/generated/*"]
+# `only` skips every other test of the file; `todo` and `fails` are Vitest's
+# "not written yet" and "expected to fail".
+pattern = '''\b(it|test|describe|suite|bench)(\.\w+)*\.(skip|skipIf|runIf|only|todo|fails)\b|\b(xit|xtest|xdescribe)\(|\b(ctx|context)\.skip\(|\b(skip|only|todo|fails):\s*true\b'''
+outcome = "block"
+message = "New skipped, focused or expected-to-fail frontend test — forbidden (rule 4). Fix the root cause instead."
+
+[[green_washing]]
+id = "ts-type-escape"
+lines = "added"
+paths = ["web/*"]
+exclude = ["web/src/generated/*"]
+pattern = '''@ts-(ignore|expect-error|nocheck)|\bas any\b'''
+outcome = "warn"
+message = "New @ts-ignore, @ts-expect-error or 'as any' — justify it in Implementation notes or remove it (rule 10)."
+
+[[green_washing]]
+id = "eslint-disable"
+lines = "added"
+paths = ["web/*"]
+exclude = ["web/src/generated/*"]
+pattern = '''eslint-disable|/\*\s*eslint\s'''
+outcome = "warn"
+message = "New eslint-disable — justify it in Implementation notes or remove it (rule 4)."
+
 # ── Vetoes: mode D, escalate to the owner, no further attempts ───────────
 [vetoes]
 protected_paths = true
@@ -72,12 +103,15 @@ high = [
   "alembic/*", "alembic_public/*",
   "src/kaleta/auth/*", "src/kaleta/crypto/*", "src/kaleta/db/*",
   "src/kaleta/services/tenant*", "src/kaleta/services/household*",
+  # the browser session: who is signed in, the CSRF proof, what a refusal means
+  "web/src/api/session.ts", "web/src/stores/session.ts",
   "deploy/*", ".github/*", "Containerfile*", "docker-compose*.yml", "compose*.yml",
   ".claude/*", "scripts/harness/*", "docs/harness/*",
   "scripts/verify.sh", "scripts/review_gate.sh", "scripts/plan_goal.sh", "scripts/plan_runner.sh",
 ]
-low = ["docs/*", "src/kaleta/i18n/locales/*", "tests/*"]
-# not in high or low = medium; these paths never decide the class
+low = ["docs/*", "src/kaleta/i18n/locales/*", "tests/*", "web/tests/*"]
+# not in high or low = medium (src/kaleta/views/, the rest of web/);
+# the paths in `ignore` never decide the class
 ignore = ["docs/harness/runs/*", "docs/plans/*"]
 no_executable_criteria = "high"
 harness_plan = "high"

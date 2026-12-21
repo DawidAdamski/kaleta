@@ -59,7 +59,7 @@ the user did not pick. Once they answer, continue below with that plan id.
 5. Fill in `## Implementation notes` in the plan: decisions, resolved
    open questions, anything a reviewer must know.
 6. Run `./scripts/verify.sh` yourself (add `--e2e` if you touched
-   `src/kaleta/views/`). Fix until green.
+   `src/kaleta/views/` or `web/`). Fix until green.
 7. Run `./scripts/review_gate.sh` — an independent critic that did not
    write this code answers the questions in
    `docs/harness/critic-questions.toml`, k times. Every question with a

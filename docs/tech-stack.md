@@ -131,9 +131,10 @@ no page needs it. TypeScript stays at 5.9 because `typescript-eslint` and
 ## Development Tools
 
 Install dev tools with `uv sync --group dev` (not an optional extra). Run the full
-DoD gate with `./scripts/verify.sh` (add `--e2e` when views change). With `--e2e` it
-runs the e2e suite on four workers (`-n 4 --dist loadfile`, one app and database
-each); `KALETA_E2E_WORKERS=0` runs it serially.
+DoD gate with `./scripts/verify.sh` (add `--e2e` when views or `web/` change). It
+runs the frontend checks above too, so it needs Node. With `--e2e` it runs the e2e
+suite on four workers (`-n 4 --dist loadfile`, one app and database each);
+`KALETA_E2E_WORKERS=0` runs it serially.
 
 | Tool         | Purpose                              |
 |--------------|--------------------------------------|
