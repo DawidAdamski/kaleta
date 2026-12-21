@@ -175,6 +175,10 @@ Feature-flag mechanism separating core from commercial modules
   (`hosted-supabase-rollout`) are built; billing is not.
 - Bank connectivity (open banking / PSD2 aggregator) replacing manual
   CSV import as the primary path.
+- [Leave NiceGUI](#leave-nicegui) for a Vue SPA over the REST API, screen by screen
+  ([ADR-42](adr/042-vue-spa-replaces-nicegui.md), proposed;
+  [plan](plans/leave-nicegui.md)). The foundation and one pilot screen are
+  aimed at 0.13; the rest depends on the pilot.
 - Mobile: PWA push notifications (bill reminders from Payment
   Calendar), offline entry.
 
@@ -217,6 +221,7 @@ maps draft or shipped work to a roadmap area.
 | [Net Worth](#net-worth) | Assets and liabilities summary |
 | [Reports](#reports) | Canned and custom reports |
 | [Tags](#tags) | Transaction tags |
+| [Leave NiceGUI](#leave-nicegui) | Vue SPA over the REST API |
 | [UX](#ux) | Information architecture audits |
 | [Cross-cutting principles](#cross-cutting-principles) | Colours, dedupe philosophy |
 | [Auto dedupe suggestions](#cross-cutting-automatic-deduplication-suggestions) | Payee/category merge proposals |
@@ -279,6 +284,10 @@ Tag seed list and transaction tagging.
 
 #### Subscriptions {#subscriptions}
 Subscription detection, tracking, and grouping by purpose.
+
+#### Leave NiceGUI {#leave-nicegui}
+
+Move the UI from NiceGUI to a Vue SPA, screen by screen: [plan](plans/leave-nicegui.md).
 
 #### UX {#ux}
 Feature categorization and IA audits.

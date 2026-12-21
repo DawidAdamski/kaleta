@@ -230,6 +230,7 @@ out of sequence in the original monolithic document).
 | [039](adr/039-measurable-critic-deterministic-judge.md) | Separation of Powers in the Coding Loop: Measurable Critic, Deterministic Judge, Owner-Signed Profile | accepted |
 | [040](adr/040-investment-holdings.md) | Investment Holdings: Purchases, Hand-Entered Valuations, a Net-Worth Bucket | accepted |
 | [041](adr/041-keyless-reminders.md) | Reminders Without the Data Key: Keyless Notifications, Per-Member Delivery | accepted |
+| [042](adr/042-vue-spa-replaces-nicegui.md) | A Vue SPA Replaces NiceGUI, Screen by Screen | proposed |
 
 ## UI Colour Schema
 
