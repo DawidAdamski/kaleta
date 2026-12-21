@@ -63,7 +63,9 @@ were dismissed in Housekeeping (goes to `chores.md`).
   `src/kaleta/services/payee_service.py`, `src/kaleta/services/dedupe_service.py`,
   `src/kaleta/views/components/payee_merge.py`,
   `src/kaleta/views/settings/user_prefs.py`, `src/kaleta/i18n/locales/`,
-  `web/src/generated/`, `docs/bdd.md`
+  `web/src/generated/`, `docs/bdd.md`, `src/kaleta/auth/session.py`,
+  `src/kaleta/schemas/auth.py`, `src/kaleta/schemas/fields.py`,
+  `src/kaleta/services/payee_merge_service.py`, `src/kaleta/views/settings/constants.py`
 
 ## Open questions
 
@@ -72,4 +74,30 @@ were dismissed in Housekeeping (goes to `chores.md`).
 
 ## Implementation notes
 
-(filled in as work progresses)
+### Decisions
+
+- **One merge.** `DedupeService.merge_payees` now calls `PayeeService.merge`. Both moved
+  the same three references and the identities, but only by coincidence. A keeper that
+  does not exist was a foreign-key error (500) without a new name; now it is a 404
+  from the service before anything is written. The count is of payees that were really
+  deleted; before, `DedupeService` counted the ids it was given.
+- **`keep_id` among `merge_ids` is now 422, not 400.** The rule moved from the route to the
+  service, and `ValidationError` is a 422 everywhere. Code `validation_error`, field
+  `merge_ids`. The message is unchanged.
+- **A name in `PayeeUpdate` that is `null` is refused** like a blank one. It was a 500.
+- **The blank-name rule is in the schema**, unlike the one for tags, which is in its
+  service: `PayeeCreate` had `min_length=1` with unit tests, and the pydantic error type
+  (`string_too_short`) stays the same. The uniqueness check is in the service.
+- **`payee_max_distance` in `dedupe_service.py`** is the one rule for the stored distance.
+  `user_prefs.py`, the settings default and `GET /session` use it. A cleared field is
+  stored as 0 by Settings and reads as 1, as before.
+- **`CollapsedText`** in `schemas/fields.py` collapses before the length is checked, so
+  padding from a bank line does not make a spelling too long.
+- **A taken name can still be refused in a race** by the index alone, as a 500. That is the
+  default of the open question.
+- The two routes of merge proposals got their `message_key` too; `last-used` as well.
+
+### For whoever merges by API
+
+A merge deletes the merged payees with their contact details and notes. They are not
+copied to the kept one, on this page and in the API alike. That is how it was.
