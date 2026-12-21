@@ -1877,6 +1877,31 @@ Feature: Auto-categorisation Rules
     Given a root category "Transport" with a child "Fuel"
     When I open the category picker in the Add-rule dialog
     Then the child shows as "Transport → Fuel" and the root shows on its own
+
+  KAL-RUL-006 @automated
+  Scenario: Edit a categorisation rule
+    Given a rule mapping "LIDL" to "Groceries" with priority 10
+    When I change its pattern, its category and its priority, and switch it off
+    Then the rules list shows the new values
+
+  KAL-RUL-007 @automated
+  Scenario: Delete a categorisation rule
+    Given a rule mapping "LIDL" to "Groceries"
+    When I delete the rule and confirm
+    Then the rule is gone from the list
+    And cancelling the question deletes nothing
+
+  KAL-RUL-008 @automated
+  Scenario: A rule needs a pattern and a category
+    Given I am on the Rules page
+    When I save a rule with a blank pattern, or without a category
+    Then I see what is missing and the form stays open
+
+  KAL-RUL-009 @automated
+  Scenario: The rule with the highest priority comes first
+    Given the rules "ŻABKA" with priority 20 and "LIDL" with priority 10
+    When I give "LIDL" the priority 30
+    Then "LIDL" stands above "ŻABKA" in the rules list
 ```
 
 ---
