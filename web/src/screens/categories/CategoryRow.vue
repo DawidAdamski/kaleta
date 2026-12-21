@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import IconButton from '../../components/IconButton.vue';
 import { t } from '../../i18n';
-import type { Category } from './tree';
+import { holdsSubscriptions, type Category } from './tree';
 
 defineProps<{ category: Category; nested: boolean }>();
 defineEmits<{ add: []; edit: []; delete: [] }>();
@@ -34,7 +34,7 @@ defineEmits<{ add: []; edit: []; delete: [] }>();
       @click="$emit('edit')"
     />
     <icon-button
-      v-if="!category.is_subscriptions_root"
+      v-if="!holdsSubscriptions(category)"
       icon="delete"
       :name="t('common.delete')"
       :tooltip="false"

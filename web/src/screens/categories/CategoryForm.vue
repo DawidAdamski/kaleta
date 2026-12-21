@@ -25,13 +25,19 @@ const form = reactive({
 });
 const { clear, errorProps } = useFieldErrors(['name', 'type', 'parent_id'], open);
 
-const types = [
-  { value: 'expense', label: t('common.expense') },
-  { value: 'income', label: t('common.income') },
-];
+/** The root of the subscriptions stays an expense category at the top: the API refuses more. */
+const anchored = computed(() => props.category?.is_subscriptions_root === true);
+const types = computed(() =>
+  [
+    { value: 'expense', label: t('common.expense') },
+    { value: 'income', label: t('common.income') },
+  ].filter(({ value }) => !anchored.value || value === 'expense' || value === props.type),
+);
 /** The parent it starts with is among them, also where a new category could not go. */
 const parents = computed(() => {
-  const roots = props.roots.filter((c) => c.type === form.type && c.id !== props.category?.id);
+  const roots = anchored.value
+    ? []
+    : props.roots.filter((c) => c.type === form.type && c.id !== props.category?.id);
   const { parent } = props;
   const missing =
     parent !== null && form.type === props.type && !roots.some((c) => c.id === parent.id);
@@ -89,6 +95,7 @@ async function save(): Promise<boolean> {
     <q-select
       :model-value="form.type"
       :options="types"
+      :disable="types.length === 1"
       emit-value
       map-options
       :label="t('common.type')"
@@ -98,6 +105,7 @@ async function save(): Promise<boolean> {
     <q-select
       v-model="form.parent_id"
       :options="parents"
+      :disable="anchored && parents.length === 1"
       emit-value
       map-options
       :label="t('categories.parent')"

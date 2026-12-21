@@ -517,7 +517,9 @@ Feature: Category Management
     Given there is an expense category "Food" with linked transactions
     And I am on the Categories page
     When I click the delete button for "Food"
-    And I confirm deletion
+    Then I am told that its budgets and categorisation rules will also be deleted
+    And that the transactions stay without a category
+    And when I confirm deletion
     Then "Food" is no longer in the categories list
     And the previously linked transactions still exist with no category
 
@@ -599,6 +601,20 @@ Feature: Category Management
     When I open the Categories page
     Then I see all of them, each once
     And I can rename, move and delete them
+
+  KAL-CAT-017 @automated
+  Scenario: Two members change the tree at the same moment
+    Given there are expense categories "Jedzenie" and "Dom"
+    When one member moves "Jedzenie" under "Dom" while another moves "Dom" under "Jedzenie"
+    Then one of the moves is refused
+    And neither category is lost
+
+  KAL-CAT-018 @automated
+  Scenario: The Subscriptions root stays an expense category at the top level
+    Given the Subscriptions root category exists
+    When I edit it on the Categories page
+    Then I cannot choose a parent or the type "Income"
+    And a category that holds it, from older data, cannot be deleted
 ```
 
 ## Feature: Category templates
