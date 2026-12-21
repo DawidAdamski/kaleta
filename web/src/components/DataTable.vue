@@ -3,10 +3,11 @@
 /**
  * A list as a table: every row on the page, sorted by a click on a heading.
  *
- * The screen draws a row in the `row` slot, with a component of its own. That
- * component gets plain values, so Vue skips it while they stay the same; a
- * table of 1,000 rows depends on it. `selected` holds ids, and ids of rows that
- * are gone do not count.
+ * The screen draws a row in the `row` slot, with a component of its own. Vue skips
+ * that component while its props stay the same, so selecting, opening or sorting
+ * redraws only what changed; a table of 1,000 rows depends on it. Reading the list
+ * again gives new rows and redraws them all. `selected` holds ids, and ids of rows
+ * that are gone do not count.
  */
 import type { QTableColumn } from 'quasar';
 import { computed } from 'vue';

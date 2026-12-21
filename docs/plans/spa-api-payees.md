@@ -105,3 +105,15 @@ were dismissed in Housekeeping (goes to `chores.md`).
 
 A merge deletes the merged payees with their contact details and notes. They are not
 copied to the kept one, on this page and in the API alike. That is how it was.
+
+### After the security audit
+
+- **The look-alike search has a bound.** Names of 200 characters with the same letters
+  got past the quick check, and each pair cost the full table: 2.1 ms, or minutes for a
+  few hundred payees. A comparison now stops once the limit is passed: 300 such names take
+  0.7 s. It runs in a thread, so the server answers others meanwhile. The groups are the
+  same as before.
+- **A merge takes at most 1,000 ids**, each one the database can hold.
+- A test makes a merge fail at its last step and finds everything unchanged.
+- Not changed: merging a payee that was the keeper of an earlier automatic merge removes
+  the record that could undo that one. It did before; noted in `chores.md`.

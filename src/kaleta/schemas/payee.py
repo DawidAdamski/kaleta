@@ -42,10 +42,14 @@ class PayeeUpdate(_PayeeContact):
     )
 
 
+#: An id the database can hold; a larger one would fail there instead of here.
+_PayeeId = Annotated[int, Field(ge=1, le=2**31 - 1)]
+
+
 class PayeeMerge(BaseModel):
-    keep_id: int = Field(..., description="ID of the payee to keep")
-    merge_ids: list[int] = Field(
-        ..., min_length=1, description="IDs of payees to merge into keep_id"
+    keep_id: _PayeeId = Field(..., description="ID of the payee to keep")
+    merge_ids: list[_PayeeId] = Field(
+        ..., min_length=1, max_length=1000, description="IDs of payees to merge into keep_id"
     )
     new_name: OptionalText = Field(
         default=None,

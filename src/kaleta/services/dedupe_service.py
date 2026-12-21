@@ -15,6 +15,7 @@ delete the rest. Operations are committed atomically.
 
 from __future__ import annotations
 
+import asyncio
 import builtins
 import datetime
 import re
@@ -410,24 +411,11 @@ class DedupeService:
         # Pass 3: Levenshtein pairs among the remainder. Pre-normalise once
         # and skip the inner normalise calls — avoids O(n²) diacritics work.
         remaining = [p for p in payees if p.id not in used]
-        norm_cache: list[tuple[Payee, str]] = [(p, normalise_name(p.name)) for p in remaining]
-        norm_cache = [(p, n) for p, n in norm_cache if len(n) >= 3]
-        letters = {p.id: _letters(n) for p, n in norm_cache}
-        limit = payee_max_distance or PAYEE_LEVENSHTEIN_LONG_THRESHOLD
-        visited: set[int] = set()
-        for i, (a, na) in enumerate(norm_cache):
-            if a.id in visited:
-                continue
-            cluster = [a]
-            for b, nb in norm_cache[i + 1 :]:
-                if b.id in visited or _letters_differ(letters[a.id], letters[b.id], limit):
-                    continue
-                if _norm_levenshtein_close(na, nb, max_distance=payee_max_distance):
-                    cluster.append(b)
-            if len(cluster) >= 2:
-                for m in cluster:
-                    visited.add(m.id)
-                groups.append(_make_payee_group(cluster, counts))
+        by_id = {p.id: p for p in remaining}
+        names = [(p.id, normalise_name(p.name)) for p in remaining]
+        # Every pair is compared, so in a thread: the server answers others meanwhile.
+        clusters = await asyncio.to_thread(_close_names, names, payee_max_distance)
+        groups.extend(_make_payee_group([by_id[i] for i in ids], counts) for ids in clusters)
         return groups
 
     async def merge_payees(
@@ -633,6 +621,65 @@ def levenshtein(a: str, b: str) -> int:
     return prev[-1]
 
 
+def _shared_start(a: str, b: str) -> int:
+    """How many characters two names have in common before they first differ."""
+    pairs = enumerate(zip(a, b, strict=False))
+    return next((i for i, (ca, cb) in pairs if ca != cb), min(len(a), len(b)))
+
+
+def _within(a: str, b: str, limit: int) -> bool:
+    """Whether ``levenshtein(a, b) <= limit``, without working out a larger distance.
+
+    A path of at most *limit* edits stays that close to the diagonal, so only those
+    cells are filled, and a row that is all above the limit ends it. Long names that
+    differ early, which cost the full table, are done after a few rows.
+    """
+    if abs(len(a) - len(b)) > limit:
+        return False
+    # What both names begin and end with costs nothing.
+    start = _shared_start(a, b)
+    a, b = a[start:], b[start:]
+    end = _shared_start(a[::-1], b[::-1])
+    a, b = a[: len(a) - end], b[: len(b) - end]
+    beyond = limit + 1
+    prev = [min(j, beyond) for j in range(len(b) + 1)]
+    for i, ca in enumerate(a, start=1):
+        first, last = max(1, i - limit), min(len(b), i + limit)
+        cur = [beyond] * (len(b) + 1)
+        cur[0] = min(i, beyond)
+        for j in range(first, last + 1):
+            cost = 0 if ca == b[j - 1] else 1
+            cur[j] = min(cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost, beyond)
+        if min(cur) > limit:
+            return False
+        prev = cur
+    return prev[-1] <= limit
+
+
+def _close_names(
+    names: builtins.list[tuple[int, str]], max_distance: int | None
+) -> builtins.list[builtins.list[int]]:
+    """Ids of payees whose normalised names are a few edits apart, group by group."""
+    names = [(payee_id, name) for payee_id, name in names if len(name) >= 3]
+    letters = {payee_id: _letters(name) for payee_id, name in names}
+    limit = max_distance or PAYEE_LEVENSHTEIN_LONG_THRESHOLD
+    grouped: set[int] = set()
+    clusters: builtins.list[builtins.list[int]] = []
+    for i, (a, name_a) in enumerate(names):
+        if a in grouped:
+            continue
+        cluster = [a]
+        for b, name_b in names[i + 1 :]:
+            if b in grouped or _letters_differ(letters[a], letters[b], limit):
+                continue
+            if _norm_levenshtein_close(name_a, name_b, max_distance=max_distance):
+                cluster.append(b)
+        if len(cluster) >= 2:
+            grouped.update(cluster)
+            clusters.append(cluster)
+    return clusters
+
+
 def _letters(name: str) -> int:
     """Which characters *name* has, one bit each."""
     mask = 0
@@ -678,7 +725,7 @@ def _norm_levenshtein_close(na: str, nb: str, *, max_distance: int | None = None
     # Fast reject: very short strings rarely make meaningful pairs.
     if short_len < 3:
         return False
-    return levenshtein(na, nb) <= threshold
+    return _within(na, nb, threshold)
 
 
 def _make_payee_group(bucket: builtins.list[Payee], counts: dict[int, int]) -> PayeeGroup:
