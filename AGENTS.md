@@ -284,8 +284,8 @@ Every task, no exceptions:
 7. **Record decisions.** Non-obvious findings and resolved open
    questions go into the plan's `## Implementation notes`.
 8. **E2e is mandatory for view changes.** Any change under
-   `src/kaleta/views/` requires `./scripts/verify.sh --e2e`, not the
-   short gate.
+   `src/kaleta/views/` or `web/` requires `./scripts/verify.sh --e2e`,
+   not the short gate.
 9. **Keep diffs single-purpose.** Repo-wide formatting, lint fixes in
    unrelated files, or drive-by refactors go in a separate commit (or
    are reported for the user to commit separately) — never mixed into

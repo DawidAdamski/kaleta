@@ -3,13 +3,14 @@ plan_id: spa-foundation
 title: SPA foundation — project, shell, client and build
 area: frontend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-21
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # SPA foundation — project, shell, client and build
 
-Parent: [leave-nicegui](leave-nicegui.md). Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
+Parent: [leave-nicegui](../leave-nicegui.md). Decision: [ADR-42](../../adr/042-vue-spa-replaces-nicegui.md).
 
 
 ## Intent
@@ -151,3 +152,93 @@ versions of `glob` and `minimatch` with known advisories, in test tools only.
 page guard does not look at the family, and the login page sends a signed-in
 browser back. The SPA would go round in circles, so a second 401 in a row at the
 start shows an error instead. The guard should learn the same rule.
+
+## Implementation
+
+Landed on 2026-12-21 (PR #554).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `7c256126` | Dawid Adamski | 2026-12-21 | Merge pull request #554 from DawidAdamski/plan/spa-foundation |
+
+**Files changed:**
+- .dockerignore
+- .github/dependabot.yml
+- .github/workflows/ci.yml
+- .gitignore
+- Containerfile
+- Containerfile.full
+- docs/architecture.md
+- docs/bdd.md
+- docs/plans/README.md
+- docs/plans/spa-foundation.md
+- docs/tech-stack.md
+- pyproject.toml
+- scripts/export_web.py
+- src/kaleta/auth/middleware.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/security_headers.py
+- src/kaleta/spa.py
+- tests/e2e/spa_shell_app.py
+- tests/e2e/test_spa_shell.py
+- tests/integration/test_spa_shell.py
+- tests/unit/test_export_web.py
+- tests/unit/test_spa.py
+- web/.npmrc
+- web/.prettierignore
+- web/.prettierrc.json
+- web/eslint.config.js
+- web/index.html
+- web/package-lock.json
+- web/package.json
+- web/src/BootError.vue
+- web/src/api/client.ts
+- web/src/api/session.ts
+- web/src/app.ts
+- web/src/browser.ts
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/generated/theme.css
+- web/src/i18n.ts
+- web/src/main.ts
+- web/src/report.ts
+- web/src/router.ts
+- web/src/screens.ts
+- web/src/shell/AccountMenu.vue
+- web/src/shell/AppLink.vue
+- web/src/shell/AppShell.vue
+- web/src/shell/BugReportDialog.vue
+- web/src/shell/CommandPalette.vue
+- web/src/shell/EmptyScreen.vue
+- web/src/shell/IconButton.vue
+- web/src/shell/NavDrawer.vue
+- web/src/shell/NavEntry.vue
+- web/src/shell/NotificationBell.vue
+- web/src/shell/NotificationCard.vue
+- web/src/shell/ShellHeader.vue
+- web/src/shell/ShortcutsDialog.vue
+- web/src/shell/TabBar.vue
+- web/src/shell/githubIssue.ts
+- web/src/shell/initials.ts
+- web/src/shell/navigation.ts
+- web/src/shell/shell.css
+- web/src/shell/shortcuts.ts
+- web/src/stores/session.ts
+- web/src/stores/shell.ts
+- web/src/style.css
+- web/tests/app.test.ts
+- web/tests/screens.test.ts
+- web/tests/session.test.ts
+- web/tests/setup.ts
+- web/tests/support.ts
+- web/tests/texts.test.ts
+- web/tsconfig.json
+- web/vite.config.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |

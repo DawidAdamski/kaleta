@@ -99,8 +99,8 @@ because it was missed at least once (2026-12-14/15).
 - [ ] `uv run ruff check .` exits 0, run on its own. A pipe such as
       `| tail -1` hides the exit code, so a failing check passes the next
       `&&`. Result: …
-- [ ] `./scripts/verify.sh` (`--e2e` when `src/kaleta/views/` changed) ends
-      in `VERIFY OK` after the last code commit. Result: …
+- [ ] `./scripts/verify.sh` (`--e2e` when `src/kaleta/views/` or `web/`
+      changed) ends in `VERIFY OK` after the last code commit. Result: …
 - [ ] Every acceptance command of the plan exits 0, run exactly as written.
       An e2e subset run alone can fail where the full suite passes
       (order-dependent tests). Result: …
@@ -120,6 +120,22 @@ because it was missed at least once (2026-12-14/15).
 - [ ] No `verify.sh` or `pytest` you started is still running
       (`pgrep -fl "verify.sh|pytest"` is empty). The gate's own run replaces
       the e2e database under it. Result: …
+
+### The frontend
+
+When `web/` exists, `verify.sh` runs `scripts/harness/web_checks.sh`: `npm ci`
+from the lockfile, then the API client check, type check, lint, format check
+and component tests at the same time. It prints the output of the failed ones
+only. The client check regenerates the client and fails when it differs from
+the committed one; `npm run generate` in `web/` updates it.
+
+Node 24 or newer must be installed. Without it `verify.sh` stops at the start
+with a hint, because a skipped check would look like a pass.
+
+The profile knows the frontend too. A new skipped, focused or
+expected-to-fail test in `web/` blocks. A new `eslint-disable`, `@ts-ignore`,
+`@ts-expect-error` or `as any` is a warning to justify in the Implementation
+notes. `web/` is medium risk, the session code in it is high, its tests are low.
 
 ### E2e on four workers
 

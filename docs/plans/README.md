@@ -140,8 +140,8 @@ reserved: KAL-SPA-001–014.
 | # | Plan | Status | Effort | Depends on |
 |---|---|---|---|---|
 | 1 | [spa-screen-inventory](archive/spa-screen-inventory.md) | archived | small | — |
-| 2 | [spa-session-writes](spa-session-writes.md) | in-progress | medium | — |
-| 3 | [spa-foundation](spa-foundation.md) | in-progress | large | 2 |
+| 2 | [spa-session-writes](archive/spa-session-writes.md) | archived | medium | — |
+| 3 | [spa-foundation](archive/spa-foundation.md) | archived | large | 2 |
 | 4 | [spa-gate-checks](spa-gate-checks.md) | draft | small (`harness: true`) | 3 |
 | 5 | [spa-pilot-tags](spa-pilot-tags.md) | draft | medium | 3, 4; ends in go or no-go |
 | 6 | [spa-api-gaps](spa-api-gaps.md) | draft | large (parent) | 1, 5 |

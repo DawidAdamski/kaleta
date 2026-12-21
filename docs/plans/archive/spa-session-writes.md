@@ -3,13 +3,14 @@ plan_id: spa-session-writes
 title: Browser sessions can write through the API
 area: security
 effort: medium
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-21
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Browser sessions can write through the API
 
-Parent: [leave-nicegui](leave-nicegui.md). Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
+Parent: [leave-nicegui](../leave-nicegui.md). Decision: [ADR-42](../../adr/042-vue-spa-replaces-nicegui.md).
 
 Reviewed on 2026-12-21 by an independent agent that read the code; its
 findings are worked into this text.
@@ -68,7 +69,7 @@ CSRF defence.
 **Unchanged:** a request with a bearer token is judged by that token alone, with
 no fallback to the cookie.
 
-Not in scope: a session store without NiceGUI ([spa-session-store](spa-session-store.md)),
+Not in scope: a session store without NiceGUI ([spa-session-store](../spa-session-store.md)),
 signing in through the API, CORS, a general API rate limit.
 
 ## Rule for the SPA client
@@ -173,3 +174,43 @@ None.
   before the checks 3.
 - Audited before the pull request: no way past the two checks was found. Its one
   finding in this change is fixed: a `Host` header must be `host[:port]` exactly.
+
+## Implementation
+
+Landed on 2026-12-21 (PR #553).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `59c64235` | Dawid Adamski | 2026-12-21 | Merge pull request #553 from DawidAdamski/plan/spa-session-writes |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/README.md
+- docs/plans/leave-nicegui.md
+- docs/plans/nicegui-removal.md
+- docs/plans/spa-api-gaps.md
+- docs/plans/spa-screens-ledger.md
+- docs/plans/spa-session-store.md
+- docs/plans/spa-session-writes.md
+- docs/review-checklist.md
+- docs/security/assessment-2026-10-12.md
+- src/kaleta/api/__init__.py
+- src/kaleta/api/deps.py
+- src/kaleta/api/v1/session.py
+- src/kaleta/auth/csrf.py
+- src/kaleta/auth/session.py
+- src/kaleta/exceptions.py
+- src/kaleta/schemas/auth.py
+- tests/e2e/test_session_writes.py
+- tests/integration/browser_sessions.py
+- tests/integration/conftest.py
+- tests/integration/test_api_cookie_auth.py
+- tests/integration/test_session_writes.py
+- tests/unit/auth/test_csrf.py
+- tests/unit/auth/test_session_ttl.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
