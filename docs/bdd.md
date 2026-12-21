@@ -578,7 +578,7 @@ Feature: Tag Management
   I want to create, edit, and remove tags
   So that I can label transactions with cross-cutting topics (e.g. "vacation", "business")
 
-  KAL-TAG-001 @manual
+  KAL-TAG-001 @automated
   Scenario: Add a tag
     Given I am on the Tags page
     When I click "Add Tag"
@@ -587,7 +587,7 @@ Feature: Tag Management
     And I click "Save"
     Then I see "Vacation" in the tags list
 
-  KAL-TAG-002 @manual
+  KAL-TAG-002 @automated
   Scenario: Add a tag with all optional fields
     Given I am on the Tags page
     When I click "Add Tag"
@@ -598,7 +598,7 @@ Feature: Tag Management
     And I click "Save"
     Then I see "Business" in the tags list with the correct colour and icon
 
-  KAL-TAG-003 @manual
+  KAL-TAG-003 @automated
   Scenario: Edit a tag name
     Given there is a tag "Vacation"
     And I am on the Tags page
@@ -608,7 +608,7 @@ Feature: Tag Management
     Then I see "Holiday" in the tags list
     And I do not see "Vacation"
 
-  KAL-TAG-004 @manual
+  KAL-TAG-004 @automated
   Scenario: Edit tag colour and description
     Given there is a tag "Business"
     And I am on the Tags page
@@ -618,7 +618,7 @@ Feature: Tag Management
     And I click "Save"
     Then the tag "Business" shows the updated colour and description
 
-  KAL-TAG-005 @manual
+  KAL-TAG-005 @automated
   Scenario: Delete a tag
     Given there is a tag "OldTag"
     And I am on the Tags page
@@ -626,7 +626,7 @@ Feature: Tag Management
     And I confirm deletion
     Then "OldTag" is no longer in the tags list
 
-  KAL-TAG-006 @manual
+  KAL-TAG-006 @automated
   Scenario: Deleting a tag does not delete linked transactions
     Given there is a tag "Vacation"
     And there are transactions tagged with "Vacation"
@@ -644,7 +644,7 @@ Feature: Tag Management
     Then I see a duplicate name error
     And only one "Vacation" entry exists in the list
 
-  KAL-TAG-008 @manual
+  KAL-TAG-008 @automated
   Scenario: Cannot add a tag without a name
     Given I am on the Tags page
     When I click "Add Tag"

@@ -138,6 +138,26 @@ def get_or_seed_payee(name: str) -> int:
     return seed_payee(name)
 
 
+def list_tags() -> list[dict[str, Any]]:
+    """Every tag, as the API returns them."""
+    resp = _client.get(f"{API_BASE}/tags/")
+    resp.raise_for_status()
+    return list(resp.json())
+
+
+def seed_tag(name: str, **fields: str | None) -> int:
+    """Create a tag, with ``color``, ``icon`` and ``description`` as given; return its ID."""
+    resp = _client.post(f"{API_BASE}/tags/", json={"name": name, **fields})
+    resp.raise_for_status()
+    return int(resp.json()["id"])
+
+
+def delete_tag(tag_id: int) -> None:
+    """Delete a tag via the REST API (test cleanup)."""
+    resp = _client.delete(f"{API_BASE}/tags/{tag_id}")
+    resp.raise_for_status()
+
+
 def seed_rule(pattern: str, category_id: int, *, priority: int = 0) -> int:
     """Create a categorisation rule via the service layer; return its ID."""
     from kaleta.db import AsyncSessionFactory
@@ -200,6 +220,7 @@ def seed_transaction(
     payee_id: int | None = None,
     notes: str | None = None,
     transfer_direction: str | None = None,
+    tag_ids: list[int] | None = None,
 ) -> int:
     """Create a single transaction; returns its ID.
 
@@ -219,6 +240,8 @@ def seed_transaction(
         body["payee_id"] = payee_id
     if notes is not None:
         body["notes"] = notes
+    if tag_ids is not None:
+        body["tag_ids"] = tag_ids
     resp = _client.post(f"{API_BASE}/transactions/", json=body)
     resp.raise_for_status()
     return resp.json()["id"]
