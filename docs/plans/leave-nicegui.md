@@ -33,7 +33,8 @@ the API with parallel agents, when no code that is about to be deleted is left.
    [spa-screens-insight](spa-screens-insight.md),
    [spa-screens-import](spa-screens-import.md),
    [spa-screens-identity](spa-screens-identity.md).
-5. [nicegui-removal](nicegui-removal.md).
+5. [spa-session-store](spa-session-store.md), which may start any time after the
+   "go", then [nicegui-removal](nicegui-removal.md).
 6. [swarm-refactor](swarm-refactor.md).
 
 Release 0.13 covers steps 1 to 3. The rest follows in later releases.

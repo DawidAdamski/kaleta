@@ -135,7 +135,7 @@ KAL-API-008–009.
 
 Overall plan: [leave-nicegui](leave-nicegui.md). Decision:
 [ADR-42](../adr/042-vue-spa-replaces-nicegui.md), proposed until the pilot. BDD ids
-reserved: KAL-SPA-001–010.
+reserved: KAL-SPA-001–014.
 
 | # | Plan | Status | Effort | Depends on |
 |---|---|---|---|---|
@@ -150,8 +150,9 @@ reserved: KAL-SPA-001–010.
 | 9 | [spa-screens-insight](spa-screens-insight.md) | draft | large (parent) | 6, insight wave; 7 |
 | 10 | [spa-screens-import](spa-screens-import.md) | draft | large (parent) | 6, import wave; 7 |
 | 11 | [spa-screens-identity](spa-screens-identity.md) | draft | large (parent) | 6, identity wave; 7–10 |
-| 12 | [nicegui-removal](nicegui-removal.md) | draft | medium | 7–11 |
-| 13 | [swarm-refactor](swarm-refactor.md) | draft | large (parent) | 12 |
+| 12 | [spa-session-store](spa-session-store.md) | draft | large | 2, 5 |
+| 13 | [nicegui-removal](nicegui-removal.md) | draft | medium | 7–12 |
+| 14 | [swarm-refactor](swarm-refactor.md) | draft | large (parent) | 13 |
 
 ### Modern web — browser-side audit of 2026-12-13 (execute in this order)
 

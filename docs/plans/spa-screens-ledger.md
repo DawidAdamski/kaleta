@@ -30,6 +30,8 @@ merge or drop entries.
 ## Points to watch
 
 - `build_add_dialog` and `build_edit_dialog` in `transactions/` hold form rules. Decide per rule whether it is validation (schema) or behaviour (service).
+- The edit dialog always sends `expected_updated_at`; the API treats it as
+  optional. The SPA must send it, or two people overwrite each other silently.
 - Transactions need server-side paging and filtering, and a list that stays fast with tens of thousands of rows.
 - Enter submits a dialog today (KAL-UIX-006). Keep it.
 
