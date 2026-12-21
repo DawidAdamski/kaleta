@@ -2,7 +2,7 @@
 
 How a page moves from NiceGUI to `web/`
 ([ADR-42](../adr/042-vue-spa-replaces-nicegui.md)). Written after `/tags` and
-`/payees`. Read `web/src/screens/tags/` beside it for a list with a form, and
+`/payees`, extended after the other pages of the Setup menu. Read `web/src/screens/tags/` beside it for a list with a form, and
 `web/src/screens/payees/` for a table. One screen is one plan, one branch
 and one pull request, with these steps as its scope. The delivery cycle of
 `AGENTS.md` (retag the scenarios, archive the plan) applies as to any other plan.
@@ -21,8 +21,9 @@ screen in the next. The old page keeps working in between.
    of `/tags` was written as a grid and drew one icon per row.
 3. Try what the inventory cannot show: a refused save, an empty list, a phone
    width, the dark mode, Enter, Escape.
-4. Check who else imports the view and its components (`rg 'payee_merge' src`). What
-   another NiceGUI page still uses stays until that page is ported.
+4. Check who else imports the view, its components and its constants
+   (`rg 'views.accounts' src`, and `views/__init__.py`). What another NiceGUI page still
+   uses stays until that page is ported.
 5. Decide what happens to anything broken. The appearance does not change, so
    every difference you make on purpose goes into the plan.
 
@@ -59,6 +60,15 @@ screen in the next. The old page keeps working in between.
 - A stricter request schema binds every API client. That is right when the old form
   had the rule already, or when the value could only do harm. Say so in the plan. Do
   not make a response schema stricter.
+- For the length of a stripped text use `StringConstraints(strip_whitespace=True,
+  max_length=…)`, or `OptionalText`. A `Field(max_length=…)` on `StrippedText | None`
+  is reported as the length of a list.
+- Money in a request is `MoneyAmount`. It rounds to two places and knows the largest
+  amount the column holds.
+- A list that can be long is `{total, groups}` with a limit, and the page says what it
+  leaves out.
+- A merge or a delete that touches several rows locks them in one query, lowest id
+  first, checks them again after the lock, and refuses as a whole.
 - A field the page needs and the response lacks (a count, a list of look-alikes) is an
   addition to the response or a new route, with a service method and a test. Counts come
   with the list, never one request per row.
@@ -105,6 +115,12 @@ What is there already:
 | One line of text edited where it stands | `InlineEdit` |
 | A question that is not about deleting | `ConfirmDialog` with `title` and `action` |
 | A form whose button does not say "Save" | `FormDialog` with `action` |
+| One answer that is not a list | `useAnswer` in `api/list.ts` |
+| Category, found by typing | `CategoryPicker`, with `GET /categories/options` |
+| Amount in a form; amount to read | `AmountField`; `moneyText` in `money.ts` |
+| File to upload | `FileField` and `sendFile`; `read_body` on the server |
+| Institution's logo or initial | `InstitutionAvatar` |
+| What a page keeps for this browser | `useSessionStore().keep()` |
 | Payees that look alike, with the merge | `PayeeMergeSuggestion`, also for `/housekeeping` |
 | A refusal that needs an action, not a message | `onRefusal` in `api/session.ts` |
 | Success message | `Notify.create({ type: 'positive', message })` |
@@ -123,7 +139,10 @@ What is there already:
   show the list without it.
 - A selection holds ids. After a reload, count only those that still exist.
 - A 404 on a save means the item is gone: close the form and read the list again, as
-  `TagForm.vue` does.
+  `TagForm.vue` does. When a field claimed the refusal, something the item refers to is
+  gone, and the form stays open (`CategoryForm.vue`).
+- After a save of two calls, keep what the server returned in the form, so that saving
+  again changes the item and does not create a second one (`InstitutionForm.vue`).
 - All texts come from `t()`, with keys in `src/kaleta/i18n/locales/en.json` and
   `pl.json`. A key missing in `en.json` is a compile error. Add the lines by hand: a
   script that rewrites the file changes all of it. NiceGUI's own hard-coded texts need
@@ -144,6 +163,14 @@ What is there already:
   count come from `common.`.
 - The page's policy allows no inline script or style. `:style` bindings are fine.
 - Links to other pages use `AppLink`, which knows whether a page is ported.
+
+### Money and files
+
+- Money is text all the way, as the API sends it. Nothing is added up in TypeScript.
+- On an edit, send an amount only when `sameAmount` says that the member changed it.
+  Otherwise a balance that moved meanwhile is written back.
+- A preview of a file is a `data:` address; the page's policy blocks `blob:`. What a
+  file is gets read from its first bytes, on the server.
 
 ### A table
 
@@ -184,6 +211,8 @@ slot, and draws the row with a component of its own.
   `[data-testid="spa-shell"]` or for the content.
 - Add the page to `PAGES` in `tests/e2e/test_accessibility.py`, desktop and phone,
   and check its dialogs.
+- In a component test, spy on `Notify.create` after mounting. A toast does not show up
+  in the document there.
 - Component tests (`web/tests/`) are for what the browser tests cannot reach
   easily: a list that fails to load, a held key, a form opened twice. Answers that
   arrive in another order are a `Promise` in `mockFetch`.
@@ -212,6 +241,6 @@ it can wait:
   when it opens a page of the SPA;
 - a problem report can only become a GitHub issue.
 
-There is no pattern yet for a table with paging or filters, charts, uploads,
-amounts in a form, or a page that several members edit at once. The first screen
+There is no pattern yet for a table with paging or filters, charts, or a page that
+several members edit at once. The first screen
 of each kind sets it, and adds it here.
