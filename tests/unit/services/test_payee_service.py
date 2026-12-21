@@ -9,7 +9,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.exceptions import ConflictError
+from kaleta.exceptions import ConflictError, NotFoundError
 from kaleta.models.account import AccountType
 from kaleta.models.category import CategoryType
 from kaleta.models.transaction import TransactionType, TransferDirection
@@ -320,13 +320,13 @@ class TestPayeeMerge:
         with pytest.raises(ConflictError):
             await payee_svc.merge(keep_id, [merge_id], new_name="Lidl")
 
-    async def test_merge_nonexistent_ids_skipped(self, session: AsyncSession):
-        """Merge IDs that don't exist contribute 0 to the deleted count."""
+    async def test_merge_nonexistent_ids_refused(self, session: AsyncSession):
+        """An id that is gone means that the caller saw an old list."""
         payee_svc = PayeeService(session)
         keep_id = await _make_payee(session, "Keep")
 
-        deleted = await payee_svc.merge(keep_id, [88888, 99999])
-        assert deleted == 0
+        with pytest.raises(NotFoundError):
+            await payee_svc.merge(keep_id, [88888, 99999])
 
     async def test_merge_transactions_without_payee_unaffected(self, session: AsyncSession):
         """Transactions with no payee (payee_id=None) are not affected by the merge."""

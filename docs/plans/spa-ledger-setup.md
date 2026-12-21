@@ -254,6 +254,21 @@ setting (0 means 365 days) is cleaned up in `duplicate_window_days` and given by
 - Of two budgets for one month the kept category's stays, as before and as the page says. The
   question now also says in how many months this happens. Adding them up is the alternative.
 - A merge with any id that is gone is refused as a whole (404), and the page is read again.
+  This holds for payees too; `POST /payees/merge` used to skip such ids.
+- Transactions that belong to different transfers, planned payments, loans or holdings are
+  different payments. They are not listed as duplicates and a merge refuses them (409).
+  KAL-DUP-002 said that the kept row's link wins; KAL-DUP-011 replaces it.
+- Descriptions are alike when more than half of the significant words of the shorter one are
+  shared. Every pair of a group must match, so an empty description cannot join two rows that
+  differ, and one general word ("Przelew") is not enough.
+- A row shows account, payee and category. The question says that these may be separate
+  payments and by how much the balance changes. A row cannot be left out of a group yet.
+- "Not the same" goes to the kept payee in a merge. An automatic merge records it in its JSON
+  snapshot (no migration), and undo gives it back. Older records can still be undone.
+- A payee that took another one in automatically is not merged away automatically while that
+  can be undone (7 days), by the same or another scan. A member may still do it by hand.
+- Lock order for payees: payees by id, all at once and with those marked as different, then
+  the record of the merge. Whoever waited looks again.
 - A test compares the foreign keys to transactions and categories with a list, so a new table
   cannot be forgotten.
 - Undo is lost once the kept payee is merged or deleted. The merge leaves the list then, and a
@@ -264,11 +279,12 @@ server answered nobody.
 
 | What | Time | Pause |
 |---|---|---|
-| 10,000 transactions of a year | 15 ms | 1 ms |
-| 10,000 on one day with one amount, all different | 85 ms | 40 ms |
-| 10,000 that are 5,000 duplicates | 140 ms | 115 ms |
-| 300 categories, 150 groups | 22 ms | 14 ms |
-| 1,000 payees, groups and proposals | 330 ms (3.7 s before) | 85 ms |
+| 10,000 transactions of a year | 30 ms | 2 ms |
+| 10,000 on one day with one amount, all different | 89 ms | 38 ms |
+| 10,000 on one day with one amount, all alike | 178 ms | 39 ms |
+| 10,000 that are 5,000 duplicates | 164 ms | 89 ms |
+| 300 categories, 150 groups | 31 ms | 20 ms |
+| 1,000 payees, groups and proposals | 427 ms (3.7 s before) | 99 ms |
 
 **Differences from the old page.** Money out is red with a minus; it was green without one.
 Categories show their parent. Descriptions are not cut after 60 characters. The newest

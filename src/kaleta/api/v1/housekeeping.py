@@ -12,6 +12,7 @@ from kaleta.api.deps import get_session
 from kaleta.schemas.housekeeping import (
     DuplicateMerge,
     DuplicateTransactionGroup,
+    DuplicateTransactionResponse,
     DuplicateTransactions,
     MergeResult,
     PayeeSuggestionsResponse,
@@ -27,6 +28,8 @@ from kaleta.services.dedupe_service import (
     PAYEE_MAX_DISTANCE_MAX,
     PAYEE_MAX_DISTANCE_MIN,
     DedupeService,
+    TxGroup,
+    TxNames,
 )
 from kaleta.services.payee_merge_service import PayeeMergeService
 
@@ -40,6 +43,29 @@ _MERGE: dict[int | str, dict[str, Any]] = {
 }
 
 router = APIRouter(prefix="/housekeeping", tags=["Housekeeping"])
+
+
+def _transaction_group(group: TxGroup, names: TxNames) -> DuplicateTransactionGroup:
+    account, currency = names.accounts[group.account_id]
+    return DuplicateTransactionGroup(
+        keeper_id=group.keeper_id,
+        account=account,
+        currency=currency,
+        balance_change=group.balance_change,
+        items=[
+            DuplicateTransactionResponse(
+                id=item.id,
+                date=item.date,
+                amount=item.amount,
+                description=item.description,
+                payee=names.payees.get(item.payee_id) if item.payee_id else None,
+                category=", ".join(names.splits.get(item.id, []))
+                if item.is_split
+                else names.categories.get(item.category_id or 0),
+            )
+            for item in group.items
+        ],
+    )
 
 
 @router.get(
@@ -60,10 +86,12 @@ async def list_duplicate_transactions(
     ),
     session: AsyncSession = Depends(get_session),
 ) -> DuplicateTransactions:
-    groups = await DedupeService(session).duplicate_transactions(window_days=days)
+    service = DedupeService(session)
+    groups = await service.duplicate_transactions(window_days=days)
+    shown = groups[:MAX_GROUPS]
+    names = await service.names_of(shown)
     return DuplicateTransactions(
-        total=len(groups),
-        groups=[DuplicateTransactionGroup.model_validate(g) for g in groups[:MAX_GROUPS]],
+        total=len(groups), groups=[_transaction_group(group, names) for group in shown]
     )
 
 

@@ -107,6 +107,23 @@ class TestHelpers:
         assert _levenshtein_close("Netflix", "Netflxx") is True
         assert _levenshtein_close("Apple", "Amazon") is False
 
+    @pytest.mark.parametrize(
+        ("one", "other", "alike"),
+        [
+            ("Zakup kartą BIEDRONKA", "Zakup kartą ORLEN", False),
+            ("PŁATNOŚĆ KARTĄ 5123 LIDL WARSZAWA", "Platnosc karta 5123 Orlen Warszawa", False),
+            ("Biedronka Rynek", "Orlen Rynek", False),
+            ("Zakup kartą", "BIEDRONKA", False),
+            ("Zakup kartą 1", "Zakup kartą 2", False),
+            ("Zakup kartą", "zakup kartą", True),
+            ("Zakup kartą BIEDRONKA 123", "Biedronka", True),
+            ("SKLEP ŻABKA Z1234 POZNAN", "Żabka Nano", True),
+        ],
+    )
+    def test_most_words_that_say_whom_must_be_shared(self, one: str, other: str, alike: bool):
+        assert _descriptions_look_alike(one, other) is alike
+        assert _descriptions_look_alike(other, one) is alike
+
     def test_descriptions_look_alike_on_shared_token(self):
         assert _descriptions_look_alike("NETFLIX /LONDON", "NETFLIX.COM") is True
         assert _descriptions_look_alike("Biedronka", "Lidl") is False

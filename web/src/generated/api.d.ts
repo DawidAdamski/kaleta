@@ -1022,7 +1022,7 @@ export interface paths {
         put?: never;
         /**
          * Merge payees
-         * @description Moves the transactions, planned transactions, subscriptions and identities of `merge_ids` to `keep_id`, then deletes the merged payees. `keep_id` must not appear in `merge_ids`. An optional `new_name` renames the kept payee in the same merge; it may reuse a merged payee's name.
+         * @description Moves the transactions, planned transactions, subscriptions and identities of `merge_ids` to `keep_id`, then deletes the merged payees. `keep_id` must not appear in `merge_ids`. An optional `new_name` renames the kept payee in the same merge; it may reuse a merged payee's name. When any of the payees is gone, nothing is merged (404).
          */
         post: operations["merge_payees_api_v1_payees_merge_post"];
         delete?: never;
@@ -2950,6 +2950,15 @@ export interface components {
              * @description The entry a merge would best keep: the oldest
              */
             keeper_id: number;
+            /** Account */
+            account: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Balance Change
+             * @description How much the account's balance changes when all but one are deleted
+             */
+            balance_change: string;
             /** Items */
             items: components["schemas"]["DuplicateTransactionResponse"][];
         };
@@ -2969,6 +2978,13 @@ export interface components {
             amount: string;
             /** Description */
             description: string;
+            /** Payee */
+            payee: string | null;
+            /**
+             * Category
+             * @description The name, with the parent's before it; of a split, those of its lines
+             */
+            category: string | null;
         };
         /** DuplicateTransactions */
         DuplicateTransactions: {

@@ -17,7 +17,7 @@ import json
 from collections.abc import Collection, Iterable
 from typing import Any
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import Row, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, aliased
 
@@ -39,6 +39,9 @@ from kaleta.models.yearly_plan import YearlyPlan
 
 #: How far apart two entries of one payment may be booked.
 DUPLICATE_TX_DATE_WINDOW = datetime.timedelta(days=1)
+
+#: What a transaction paid, by kind: a gift, a loan, one day of a plan.
+type Links = dict[str, object]
 
 #: Every column with a category in it, apart from the two that need more than a
 #: move: a budget (one a month) and a parent (never the category itself).
@@ -73,6 +76,38 @@ def _check_all_found(wanted: Collection[int], found: Collection[object]) -> None
         )
 
 
+async def loan_and_holding_links(session: AsyncSession) -> dict[int, Links]:
+    """What a loan, a repayment or a holding purchase says a transaction paid, by its id."""
+    links: dict[int, Links] = {}
+    named_by: tuple[tuple[str, InstrumentedAttribute[int | None]], ...] = (
+        ("loan", PersonalLoan.transaction_id),
+        ("loan", PersonalLoanRepayment.linked_transaction_id),
+        ("holding", HoldingPurchase.transaction_id),
+    )
+    for kind, column in named_by:
+        result = await session.execute(select(column, column.class_.id).where(column.is_not(None)))
+        for transaction_id, row_id in result.all():
+            links.setdefault(transaction_id, {})[kind] = (column.class_.__tablename__, row_id)
+    return links
+
+
+def own_links(tx: Transaction | Row[*tuple[Any, ...]]) -> Links:
+    """What the transaction itself says it paid, or which transfer it is a side of."""
+    plan = tx.planned_transaction_id
+    links: Links = {
+        "fund item": tx.irregular_item_id,
+        "gift": tx.gift_id,
+        "plan": None if plan is None else (plan, tx.planned_occurrence_date or tx.date),
+        "transfer": tx.linked_transaction_id,
+    }
+    return {kind: value for kind, value in links.items() if value is not None}
+
+
+def same_things(one: Links, other: Links) -> bool:
+    """Whether two transactions can be one payment: no kind of link that both have differs."""
+    return all(other.get(kind, value) == value for kind, value in one.items())
+
+
 class TransactionMerge:
     """One payment that is in the ledger several times becomes one row.
 
@@ -86,8 +121,8 @@ class TransactionMerge:
     async def run(self, keeper_id: int, other_ids: Iterable[int]) -> int:
         """Delete the duplicates and commit. What the kept row lacks, it takes over.
 
-        A link or a value it has is never replaced; when several duplicates offer
-        one, the lowest id wins. Returns the number of rows deleted.
+        A value it has is never replaced; when several duplicates offer one, the
+        lowest id wins. Returns the number of rows deleted.
         """
         merged_ids = _merged_ids(keeper_id, other_ids)
         if not merged_ids:
@@ -95,6 +130,7 @@ class TransactionMerge:
         keeper, duplicates = await self._lock(keeper_id, merged_ids)
         self._check_same_payment([keeper, *duplicates])
         await self._carry_transfer(keeper, duplicates)
+        await self._check_same_things([keeper, *duplicates])
         await self._carry_categories(keeper, duplicates)
         await self._carry_tags(keeper_id, merged_ids)
         await self._carry_money_links(keeper, merged_ids)
@@ -164,6 +200,23 @@ class TransactionMerge:
                 message_key="errors.housekeeping.not_duplicates",
             )
 
+    async def _check_same_things(self, rows: list[Transaction]) -> None:
+        """Refuse rows that paid two gifts, two loans or two days of a plan.
+
+        They are two payments, however alike. One of the two things would lose its
+        payment, and the balance would be wrong by it.
+        """
+        elsewhere = await loan_and_holding_links(self.session)
+        paid: Links = {}
+        for tx in rows:
+            links = {**own_links(tx), **elsewhere.get(tx.id, {})}
+            if not same_things(paid, links):
+                raise ConflictError(
+                    "The transactions are linked to different things",
+                    message_key="errors.housekeeping.different_links",
+                )
+            paid.update(links)
+
     async def _carry_transfer(self, keeper: Transaction, duplicates: list[Transaction]) -> None:
         """Keep a transfer whole: its other side points at the kept row.
 
@@ -188,7 +241,15 @@ class TransactionMerge:
                 message_key="errors.housekeeping.two_transfers",
             )
         partner = partners[0]
-        keeper.linked_transaction_id = partner.id
+        side = next(
+            tx
+            for tx in rows
+            if partner.id == tx.linked_transaction_id or tx.id == partner.linked_transaction_id
+        )
+        # The rate between the two sides belongs to the side that had the partner.
+        keeper.exchange_rate = side.exchange_rate
+        for tx in rows:
+            tx.linked_transaction_id = partner.id
         keeper.is_internal_transfer = any(tx.is_internal_transfer for tx in rows)
         partner.linked_transaction_id = keeper.id
 
@@ -225,39 +286,15 @@ class TransactionMerge:
         The database sets these links to NULL with the row, and reports would then
         count the money as spending.
         """
-        if await self._move_link(HoldingPurchase.transaction_id, keeper.id, merged_ids):
-            await self.session.flush()
-            self.session.expire(keeper, ["investment_contribution"])
-        loan_links = (PersonalLoan.transaction_id, PersonalLoanRepayment.linked_transaction_id)
-        for column in loan_links:
-            if await self._named_by(column, [keeper.id]) is not None:
-                return
-        for column in loan_links:
-            if await self._move_link(column, keeper.id, merged_ids):
-                return
-
-    async def _named_by(
-        self, column: InstrumentedAttribute[int | None], transaction_ids: list[int]
-    ) -> int | None:
-        """The first transaction of ``transaction_ids`` that a row names in ``column``."""
-        result = await self.session.execute(
-            select(column).where(column.in_(transaction_ids)).order_by(column).limit(1)
-        )
-        return result.scalar_one_or_none()
-
-    async def _move_link(
-        self, column: InstrumentedAttribute[int | None], keeper_id: int, merged_ids: list[int]
-    ) -> bool:
-        """Point the first link to a duplicate at the kept row, unless it has one."""
-        if await self._named_by(column, [keeper_id]) is not None:
-            return False
-        source = await self._named_by(column, merged_ids)
-        if source is None:
-            return False
-        await self.session.execute(
-            update(column.class_).where(column == source).values({column.key: keeper_id})
-        )
-        return True
+        for column in (
+            HoldingPurchase.transaction_id,
+            PersonalLoan.transaction_id,
+            PersonalLoanRepayment.linked_transaction_id,
+        ):
+            await self.session.execute(
+                update(column.class_).where(column.in_(merged_ids)).values({column.key: keeper.id})
+            )
+        self.session.expire(keeper, ["investment_contribution"])
 
     async def _carry_dismissed_transfers(self, keeper_id: int, merged_ids: list[int]) -> None:
         """ "These two are no transfer" stays true for the row that is kept."""
@@ -464,4 +501,12 @@ class CategoryMerge:
                     setattr(plan, field, json.dumps(lines))
 
 
-__all__ = ["DUPLICATE_TX_DATE_WINDOW", "CategoryMerge", "TransactionMerge"]
+__all__ = [
+    "DUPLICATE_TX_DATE_WINDOW",
+    "CategoryMerge",
+    "Links",
+    "TransactionMerge",
+    "loan_and_holding_links",
+    "own_links",
+    "same_things",
+]

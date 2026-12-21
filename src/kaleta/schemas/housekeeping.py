@@ -28,20 +28,25 @@ class MergeResult(BaseModel):
 
 
 class DuplicateTransactionResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     id: int
     date: datetime.date
     amount: Decimal = Field(description="Money in is positive, money out negative")
     description: str
+    payee: str | None
+    category: str | None = Field(
+        description="The name, with the parent's before it; of a split, those of its lines"
+    )
 
 
 class DuplicateTransactionGroup(BaseModel):
     """Entries of what looks like one payment, the oldest first."""
 
-    model_config = ConfigDict(from_attributes=True)
-
     keeper_id: int = Field(description="The entry a merge would best keep: the oldest")
+    account: str
+    currency: str
+    balance_change: Decimal = Field(
+        description="How much the account's balance changes when all but one are deleted"
+    )
     items: list[DuplicateTransactionResponse]
 
 

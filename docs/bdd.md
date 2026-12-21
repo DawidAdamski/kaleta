@@ -912,6 +912,14 @@ Feature: Payee Management
     Given "Żabka" and "Żabka Nano" look alike
     When I say in Housekeeping that they are not the same
     Then neither page suggests merging them
+
+  KAL-PAY-014 @automated
+  Scenario: A merge with a payee that is gone does nothing
+    Given I chose the payees "Lidl" and "LIDL" to merge
+    And somebody deleted "LIDL" in the meantime
+    When I confirm the merge
+    Then I am told that something changed and nothing was merged
+    And the list is read again
 ```
 
 ## Feature: Payee Identities
@@ -1032,6 +1040,23 @@ Feature: Payee Identities
     When I open the Housekeeping page
     Then the "Similar payees" section lists the pair with its confidence
     And "Not the same" dismisses it for good
+
+  KAL-PID-016 @automated
+  Scenario: Every automatic merge can be undone for 7 days
+    Given a merge scan merged "Rossmann 1" into "Rossmann 12"
+    And "Rossmann 12" looks like "Rossmann 1234" too
+    When that scan goes on, or another scan runs within 7 days
+    Then "Rossmann 12" is not merged automatically
+    And I can still undo the merge of "Rossmann 1"
+    And two scans at the same moment record a merge once
+
+  KAL-PID-017 @automated
+  Scenario: "Not the same" survives a merge and its undo
+    Given I said that "Rossmann 13" and "Rossmann 14" are not the same
+    When "Rossmann 13" is merged into "Rossmann 12", by me or by a scan
+    Then "Rossmann 12" and "Rossmann 14" count as not the same
+    When I undo an automatic merge
+    Then it is "Rossmann 13" again that is not the same as "Rossmann 14"
 ```
 
 ---
@@ -5616,7 +5641,8 @@ Feature: Housekeeping — Duplicate transactions
     And the kept transaction posts that planned occurrence
     And the duplicate is removed
 
-  KAL-DUP-002 @automated
+  KAL-DUP-002 @removed
+    # Replaced by KAL-DUP-011: two rows that settle different things are two payments.
   Scenario: A merge never overwrites a link the keeper already has
     Given two duplicate transactions each booked against a different irregular-fund item
     When I merge them
@@ -5683,6 +5709,30 @@ Feature: Housekeeping — Duplicate transactions
     Given 101 groups of categories have one name each
     When I open the Housekeeping page
     Then I see 100 of them and how many there are
+
+  KAL-DUP-011 @automated
+  Scenario: Payments of two different things are not duplicates
+    Given two repayments of 50.00 on one day, each of another loan
+    When I open the Housekeeping page
+    Then they are not listed as duplicates
+    And merging them is refused, as it is for two gifts, two fund items, two holding
+      purchases, two planned payments and two transfers
+
+  KAL-DUP-012 @automated
+  Scenario: A payment without a description joins no two shops
+    Given payments of 50.00 on one day described as "", "BIEDRONKA" and "LIDL"
+    And payments of 20.00 on one day described as "Zakup kartą BIEDRONKA" and "Zakup kartą ORLEN"
+    When I open the Housekeeping page
+    Then no group has both "BIEDRONKA" and "LIDL"
+    And the payments of 20.00 are not listed
+
+  KAL-DUP-013 @automated
+  Scenario: What a merge of transactions does is told before
+    Given a payment of 41.50 is in an account twice
+    When I open the Housekeeping page
+    Then each of the two shows its account, payee and category
+    And when I merge them I read that they may be separate payments
+    And that the balance of the account will change by 41.50
 ```
 
 ## Feature: Housekeeping — Integrity

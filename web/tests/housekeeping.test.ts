@@ -21,9 +21,26 @@ const twice = {
   groups: [
     {
       keeper_id: 4,
+      account: 'Konto',
+      currency: 'EUR',
+      balance_change: '1234.50',
       items: [
-        { id: 4, date: '2026-12-01', amount: '-1234.50', description: 'Pasibus' },
-        { id: 9, date: '2026-12-02', amount: '-1234.50', description: '' },
+        {
+          id: 4,
+          date: '2026-12-01',
+          amount: '-1234.50',
+          description: 'Pasibus',
+          payee: 'Pasibus Rynek',
+          category: 'Dom → Obiady',
+        },
+        {
+          id: 9,
+          date: '2026-12-02',
+          amount: '-1234.50',
+          description: '',
+          payee: null,
+          category: null,
+        },
       ],
     },
   ],
@@ -117,7 +134,15 @@ test('money out has its sign and colour, and a missing description a dash', asyn
     '-1,234.50',
     '-1,234.50',
   ]);
-  expect(screen.findAll('.duplicate-text').map((cell) => cell.text())).toEqual(['Pasibus', '—']);
+  expect(screen.findAll('.duplicate-text').map((cell) => cell.text())).toEqual([
+    'PasibusKonto · Pasibus Rynek · Dom → Obiady',
+    '—Konto',
+  ]);
+  await click('.merge-group .q-btn');
+  expect(document.querySelector('.q-dialog')?.textContent).toContain(
+    'These may be separate payments: please check them. ' +
+      'The balance of “Konto” will change by +1,234.50 EUR.',
+  );
   screen.unmount();
 });
 
@@ -150,6 +175,24 @@ test('after a refusal the page says why and reads everything again', async () =>
   await click('.q-dialog .bg-negative');
   expect(toasts()).toContain('nothing was merged');
   expect(screen.text()).toContain('No duplicate transactions detected.');
+  screen.unmount();
+});
+
+test('payees are read again when one of them is gone', async () => {
+  const items = [
+    { id: 1, name: 'Lidl', transaction_count: 2 },
+    { id: 2, name: 'LIDL', transaction_count: 0 },
+  ];
+  const alike = { total: 1, groups: [{ keeper_id: 1, items }], proposals: [] };
+  const gone = { message_key: 'errors.housekeeping.rows_gone' };
+  const { screen } = await open({
+    [PAYEES]: [Response.json(alike), Response.json({ ...none, proposals: [] })],
+    '/api/v1/payees/merge': refusal(404, 'not_found', gone),
+  });
+  await click('[data-merge-suggestion] .bg-primary');
+  await click('.q-dialog .bg-negative');
+  expect(toasts()).toContain('nothing was merged');
+  expect(screen.find('[data-merge-suggestion]').exists()).toBe(false);
   screen.unmount();
 });
 

@@ -275,6 +275,20 @@ def test_merge_selected_payees(
             delete_transaction(transaction)
 
 
+def test_a_merge_with_a_payee_that_is_gone(page: Page, base_url: str) -> None:
+    """Covers: KAL-PAY-014"""
+    names = ["ORLEN SA", "ORLEN STACJA 401"]
+    ids = [seed_payee(name) for name in names]
+    payees = PayeesPage(page, base_url)
+    expect(payees.row(names[1])).to_have_count(1)
+    delete_payee(ids[1])
+    payees.merge(names, keep=names[0])
+
+    expect(page.get_by_text("nothing was merged")).to_be_visible()
+    expect(payees.row(names[1])).to_have_count(0)
+    assert _our_payees() == [names[0]]
+
+
 def test_a_payee_needs_a_name(page: Page, base_url: str) -> None:
     """Covers: KAL-PAY-009"""
     before = list_payees()
