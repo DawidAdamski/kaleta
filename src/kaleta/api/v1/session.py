@@ -45,7 +45,8 @@ async def browser_session(
     status_code=204,
     summary="Save how this browser shows Kaleta",
     description=(
-        "Dark mode and the collapsed sidebar, kept with this browser's session. "
+        "Dark mode, the collapsed sidebar, and the grouping and folded groups of the "
+        "accounts page, kept with this browser's session. "
         "Works while the family is locked."
     ),
 )
@@ -54,7 +55,12 @@ async def save_preferences(
     _user_id: int = Depends(get_browser_user_id),
     _session: AsyncSession = Depends(get_session),
 ) -> None:
-    save_display_preferences(dark_mode=data.dark_mode, sidebar_mini=data.sidebar_mini)
+    save_display_preferences(
+        dark_mode=data.dark_mode,
+        sidebar_mini=data.sidebar_mini,
+        accounts_group_by=data.accounts_group_by,
+        accounts_collapsed=data.accounts_collapsed,
+    )
 
 
 @router.delete(

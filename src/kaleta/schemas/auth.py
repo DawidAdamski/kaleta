@@ -4,10 +4,16 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
+from kaleta.schemas.account import ACCOUNT_GROUP_KEY, AccountGrouping
+
 __all__ = ["BrowserSessionResponse", "DisplayPreferencesUpdate", "MfaStatusResponse"]
+
+AccountGroupKey = Annotated[str, Field(pattern=ACCOUNT_GROUP_KEY)]
+MAX_COLLAPSED_GROUPS = 1000
 
 
 class MfaStatusResponse(BaseModel):
@@ -40,6 +46,11 @@ class BrowserSessionResponse(BaseModel):
     language: str = Field(description="Interface language chosen in this browser, e.g. `en`")
     dark_mode: bool = Field(description="Whether this browser uses the dark theme")
     sidebar_mini: bool = Field(description="Whether the sidebar is collapsed to icons")
+    accounts_group_by: AccountGrouping = Field(description="How the accounts page groups its list")
+    accounts_collapsed: list[str] = Field(
+        description="The folded groups of the accounts page, as `type:<type>`, "
+        "`institution:<id>` or `institution:none`"
+    )
     payee_dedupe_max_distance: int = Field(
         description="How far apart look-alike payee names may be, 1 to 5; "
         "for `max_distance` of `GET /payees/look-alikes`"
@@ -60,4 +71,13 @@ class DisplayPreferencesUpdate(BaseModel):
     dark_mode: StrictBool | None = Field(default=None, description="Use the dark theme")
     sidebar_mini: StrictBool | None = Field(
         default=None, description="Collapse the sidebar to icons"
+    )
+    accounts_group_by: AccountGrouping | None = Field(
+        default=None, description="Group the accounts page by type or institution"
+    )
+    accounts_collapsed: list[AccountGroupKey] | None = Field(
+        default=None,
+        max_length=MAX_COLLAPSED_GROUPS,
+        description="Every folded group of the accounts page: `type:<type>`, "
+        "`institution:<id>` or `institution:none`",
     )

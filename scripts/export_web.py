@@ -25,6 +25,7 @@ from pathlib import Path
 os.environ.setdefault("KALETA_DEBUG", "true")
 
 from kaleta.api.docs import build_api_spec
+from kaleta.schemas.account import ACCOUNT_CURRENCIES, DEFAULT_ACCOUNT_CURRENCY
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.spa import PORTED_PATHS
 from kaleta.views.layout import (
@@ -70,6 +71,10 @@ def shared_ts() -> str:
             _const("navExact", sorted(_NAV_EXACT)),
             _const("tabBar", tabs),
             _const("portedPaths", list(PORTED_PATHS)),
+            _const(
+                "accountCurrencies",
+                {"default": DEFAULT_ACCOUNT_CURRENCY, "offered": ACCOUNT_CURRENCIES},
+            ),
             _const("tagDefaults", {"color": DEFAULT_TAG_COLOR, "icon": DEFAULT_TAG_ICON}),
         )
     )

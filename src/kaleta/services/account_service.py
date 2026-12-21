@@ -11,22 +11,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from kaleta.db.types import ACCOUNT_SUFFIX_DIGITS, account_suffix_index, digits_only
-from kaleta.exceptions import ConflictError
+from kaleta.exceptions import ConflictError, ValidationError
 from kaleta.models.account import Account
 from kaleta.models.import_run import ImportRun
+from kaleta.models.institution import Institution
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
 from kaleta.schemas.account import (
     AccountActivityResponse,
     AccountCreate,
+    AccountOrder,
     AccountResponse,
     AccountUpdate,
 )
+from kaleta.schemas.fields import AMOUNT_TOO_LARGE_KEY, MAX_AMOUNT
 from kaleta.services.text_order import by_name, text_key
 
 # Days without a new transaction before the coverage panel marks an account stale.
 STALE_ACTIVITY_DAYS = 35
 
 _CENT = Decimal("0.01")
+
+#: The fields where null in an update means "none"; elsewhere it changes nothing.
+_CAN_BE_CLEARED = frozenset({"institution_id", "external_account_number"})
 
 
 def signed_ledger_amount() -> ColumnElement[Decimal]:
@@ -161,7 +167,9 @@ class AccountService:
             return None
         return AccountActivityResponse.from_account(account, await self.balance(account_id))
 
-    async def list_with_activity(self) -> builtins.list[AccountActivityResponse]:
+    async def list_with_activity(
+        self, order: AccountOrder = AccountOrder.NAME
+    ) -> builtins.list[AccountActivityResponse]:
         """List accounts with newest transaction date and last import (no N+1)."""
         newest_tx = (
             select(
@@ -209,6 +217,9 @@ class AccountService:
         balances = await self.balances()
         rows: builtins.list[AccountActivityResponse] = []
         ordered = sorted(result.all(), key=lambda row: text_key(row[0].name))
+        if order is AccountOrder.ACTIVITY:
+            # Stable, so the name still decides between equal dates.
+            ordered.sort(key=lambda row: row[1] or date.min)
         for account, newest_date, last_at, last_filename in ordered:
             rows.append(
                 AccountActivityResponse.from_account(
@@ -229,7 +240,19 @@ class AccountService:
         )
         return result.scalar_one_or_none()
 
+    async def _check_institution(self, institution_id: int | None) -> None:
+        """The form may name an institution that somebody has deleted since."""
+        if institution_id is None:
+            return
+        if await self.session.get(Institution, institution_id) is None:
+            raise ValidationError(
+                f"Institution {institution_id} does not exist",
+                message_key="errors.account.institution_gone",
+                field="institution_id",
+            )
+
     async def create(self, data: AccountCreate) -> Account:
+        await self._check_institution(data.institution_id)
         values = data.model_dump(exclude={"balance"})
         account = Account(**values, opening_balance=data.balance)
         self.session.add(account)
@@ -242,11 +265,19 @@ class AccountService:
         if account is None:
             return None
         updates = data.model_dump(exclude_unset=True, exclude={"balance"})
-        for field, value in updates.items():
-            setattr(account, field, value)
+        await self._check_institution(updates.get("institution_id"))
+        opening = account.opening_balance
         if data.balance is not None:
             ledger = (await self.ledger_sums([account_id])).get(account_id, Decimal("0"))
-            account.opening_balance = data.balance - ledger
+            opening = data.balance - ledger
+            if abs(opening) > MAX_AMOUNT:
+                raise ValidationError(
+                    "The amount is too large", message_key=AMOUNT_TOO_LARGE_KEY, field="balance"
+                )
+        for field, value in updates.items():
+            if value is not None or field in _CAN_BE_CLEARED:
+                setattr(account, field, value)
+        account.opening_balance = opening
         await self.session.commit()
         await self.session.refresh(account)
         return account

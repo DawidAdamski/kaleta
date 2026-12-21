@@ -212,6 +212,23 @@ export const portedPaths = [
   "/tags"
 ] as const;
 
+export const accountCurrencies = {
+  "default": "PLN",
+  "offered": [
+    "PLN",
+    "EUR",
+    "USD",
+    "GBP",
+    "CHF",
+    "JPY",
+    "CZK",
+    "HUF",
+    "NOK",
+    "SEK",
+    "DKK"
+  ]
+} as const;
+
 export const tagDefaults = {
   "color": "#42A5F5",
   "icon": "label"

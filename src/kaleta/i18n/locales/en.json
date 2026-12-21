@@ -133,9 +133,11 @@
   },
   "errors": {
     "field": {
+      "amount_too_large": "This amount is too large.",
       "blank": "This must not be blank.",
       "color": "Write the color as # and six digits, for example #42A5F5.",
       "icon": "An icon name has only letters, digits, _ and -, for example credit_card.",
+      "number": "Write a number, for example 1234.56.",
       "too_long": "At most {max_length} characters."
     },
     "session": {
@@ -275,7 +277,9 @@
       "year_required": "At least one year must be selected"
     },
     "account": {
-      "ambiguous_external_number": "More than one account matches that account number."
+      "ambiguous_external_number": "More than one account matches that account number.",
+      "institution_gone": "This institution no longer exists. Choose another one.",
+      "not_found": "This account no longer exists."
     },
     "household": {
       "member_no_key_to_seal": "A member of this household has no key set up to seal the new one to.",

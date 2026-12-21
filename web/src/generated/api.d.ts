@@ -47,7 +47,7 @@ export interface paths {
         head?: never;
         /**
          * Save how this browser shows Kaleta
-         * @description Dark mode and the collapsed sidebar, kept with this browser's session. Works while the family is locked.
+         * @description Dark mode, the collapsed sidebar, and the grouping and folded groups of the accounts page, kept with this browser's session. Works while the family is locked.
          */
         patch: operations["save_preferences_api_v1_session_patch"];
         trace?: never;
@@ -59,12 +59,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List all accounts */
+        /**
+         * List all accounts
+         * @description Every account with its balance, its newest transaction date and its last import. By name, or with `order=activity` the ones to look at first: no transactions, then the oldest newest transaction, then the name.
+         */
         get: operations["list_accounts_api_v1_accounts__get"];
         put?: never;
         /**
          * Create an account
-         * @description Creates a new account. `currency` must be a 3-letter ISO 4217 code (e.g. `PLN`, `EUR`). `balance` is the balance today; with no transactions yet it is also the opening balance. Afterwards the balance follows the account's transactions. `institution_id` is optional — link to an existing institution.
+         * @description Creates a new account. `currency` must be a 3-letter ISO 4217 code (e.g. `PLN`, `EUR`). `balance` is the balance today; with no transactions yet it is also the opening balance. Afterwards the balance follows the account's transactions. It is rounded to two places. `institution_id` is optional and must exist.
          */
         post: operations["create_account_api_v1_accounts__post"];
         delete?: never;
@@ -84,7 +87,7 @@ export interface paths {
         get: operations["get_account_api_v1_accounts__account_id__get"];
         /**
          * Update an account
-         * @description Partially updates an account. Only fields included in the request body are changed. `balance` sets the current balance: the opening balance moves so that it plus the account's transactions lands on it; no transaction is changed.
+         * @description Partially updates an account. Only fields included in the request body are changed. `balance` sets the current balance: the opening balance moves so that it plus the account's transactions lands on it; no transaction is changed. Leave it out unless it is meant to change: a transaction added meanwhile would stop counting. `institution_id: null` clears the institution.
          */
         put: operations["update_account_api_v1_accounts__account_id__put"];
         post?: never;
@@ -1994,6 +1997,44 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccountActivityResponse
+         * @description Account plus coverage fields for import / accounts UI.
+         */
+        AccountActivityResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            type: components["schemas"]["AccountType"];
+            /** Currency */
+            currency: string;
+            /** Institution Id */
+            institution_id?: number | null;
+            /** Balance */
+            balance: string;
+            /** External Account Number */
+            external_account_number?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Newest Transaction Date
+             * @description The date of the account's newest transaction
+             */
+            newest_transaction_date?: string | null;
+            /** Last Import At */
+            last_import_at?: string | null;
+            /** Last Import Filename */
+            last_import_filename?: string | null;
+        };
         /** AccountCreate */
         AccountCreate: {
             /** Name */
@@ -2014,27 +2055,29 @@ export interface components {
             balance: number | string;
         };
         /**
+         * AccountOrder
+         * @enum {string}
+         */
+        AccountOrder: "name" | "activity";
+        /**
          * AccountResponse
          * @description An account with its derived current balance.
          *
          *     ``balance`` is not a column: it is required here, with no default, so an
          *     ORM row validated without one fails loudly instead of reading as zero.
-         *     Build it with :meth:`from_account`.
+         *     Build it with :meth:`from_account`. No rules of the forms above: an old row
+         *     stays readable.
          */
         AccountResponse: {
+            /** Id */
+            id: number;
             /** Name */
             name: string;
-            /** @default checking */
             type: components["schemas"]["AccountType"];
-            /**
-             * Currency
-             * @default PLN
-             */
+            /** Currency */
             currency: string;
             /** Institution Id */
             institution_id?: number | null;
-            /** Id */
-            id: number;
             /** Balance */
             balance: string;
             /** External Account Number */
@@ -2055,7 +2098,10 @@ export interface components {
          * @enum {string}
          */
         AccountType: "checking" | "savings" | "cash" | "credit";
-        /** AccountUpdate */
+        /**
+         * AccountUpdate
+         * @description What is left out stays. So does what is null, except the institution and the number.
+         */
         AccountUpdate: {
             /** Name */
             name?: string | null;
@@ -2104,6 +2150,17 @@ export interface components {
              * @description Whether the sidebar is collapsed to icons
              */
             sidebar_mini: boolean;
+            /**
+             * Accounts Group By
+             * @description How the accounts page groups its list
+             * @enum {string}
+             */
+            accounts_group_by: "type" | "institution";
+            /**
+             * Accounts Collapsed
+             * @description The folded groups of the accounts page, as `type:<type>`, `institution:<id>` or `institution:none`
+             */
+            accounts_collapsed: string[];
             /**
              * Payee Dedupe Max Distance
              * @description How far apart look-alike payee names may be, 1 to 5; for `max_distance` of `GET /payees/look-alikes`
@@ -2572,6 +2629,16 @@ export interface components {
              * @description Collapse the sidebar to icons
              */
             sidebar_mini?: boolean | null;
+            /**
+             * Accounts Group By
+             * @description Group the accounts page by type or institution
+             */
+            accounts_group_by?: ("type" | "institution") | null;
+            /**
+             * Accounts Collapsed
+             * @description Every folded group of the accounts page: `type:<type>`, `institution:<id>` or `institution:none`
+             */
+            accounts_collapsed?: string[] | null;
         };
         /** ForecastKpisResponse */
         ForecastKpisResponse: {
@@ -4830,7 +4897,10 @@ export interface operations {
     };
     list_accounts_api_v1_accounts__get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `name` or `activity` */
+                order?: components["schemas"]["AccountOrder"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4843,7 +4913,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AccountResponse"][];
+                    "application/json": components["schemas"]["AccountActivityResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

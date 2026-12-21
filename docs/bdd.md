@@ -395,6 +395,16 @@ Feature: Account Management
     When I open the Accounts page
     Then the account without transactions comes first, then the one used in
       January, then the one used in June
+
+  KAL-ACC-015 @automated
+  Scenario: An amount is read as it was written, or refused
+    Given I am adding an account
+    When I type the balance "1.234,50"
+    Then the account is saved with 1234.50
+    When I type the balance "1 234.50" or "1234,5"
+    Then it is saved with the same 1234.50
+    When I type "1,234" with Kaleta in English, which may mean two amounts
+    Then the balance says to write a number, and nothing is saved
 ```
 
 ## Feature: Category Management

@@ -133,9 +133,11 @@
   },
   "errors": {
     "field": {
+      "amount_too_large": "Ta kwota jest za duża.",
       "blank": "To pole nie może być puste.",
       "color": "Zapisz kolor jako # i sześć znaków, na przykład #42A5F5.",
       "icon": "Nazwa ikony ma tylko litery, cyfry oraz znaki _ i -, na przykład credit_card.",
+      "number": "Wpisz liczbę, na przykład 1234,56.",
       "too_long": "Najwyżej {max_length} znaków."
     },
     "session": {
@@ -275,7 +277,9 @@
       "year_required": "Należy wybrać co najmniej jeden rok"
     },
     "account": {
-      "ambiguous_external_number": "Więcej niż jedno konto pasuje do tego numeru konta."
+      "ambiguous_external_number": "Więcej niż jedno konto pasuje do tego numeru konta.",
+      "institution_gone": "Ta instytucja już nie istnieje. Wybierz inną.",
+      "not_found": "To konto już nie istnieje."
     },
     "household": {
       "member_no_key_to_seal": "Jeden z członków gospodarstwa nie ma ustawionego klucza, do którego można zapieczętować nowy.",

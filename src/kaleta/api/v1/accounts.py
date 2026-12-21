@@ -3,12 +3,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import get_session
-from kaleta.exceptions import KaletaError
-from kaleta.schemas.account import AccountCreate, AccountResponse, AccountUpdate
+from kaleta.exceptions import KaletaError, NotFoundError
+from kaleta.schemas.account import (
+    AccountActivityResponse,
+    AccountCreate,
+    AccountOrder,
+    AccountResponse,
+    AccountUpdate,
+)
 from kaleta.services.account_service import AccountService
 
 _404: dict[int | str, dict[str, Any]] = {404: {"description": "Account not found"}}
@@ -16,9 +22,25 @@ _404: dict[int | str, dict[str, Any]] = {404: {"description": "Account not found
 router = APIRouter(prefix="/accounts", tags=["Accounts"])
 
 
-@router.get("/", response_model=list[AccountResponse], summary="List all accounts")
-async def list_accounts(session: AsyncSession = Depends(get_session)) -> list[AccountResponse]:
-    return await AccountService(session).list_responses()
+def _not_found() -> NotFoundError:
+    return NotFoundError("Account not found", message_key="errors.account.not_found")
+
+
+@router.get(
+    "/",
+    response_model=list[AccountActivityResponse],
+    summary="List all accounts",
+    description=(
+        "Every account with its balance, its newest transaction date and its last import. "
+        "By name, or with `order=activity` the ones to look at first: no transactions, then "
+        "the oldest newest transaction, then the name."
+    ),
+)
+async def list_accounts(
+    order: AccountOrder = Query(default=AccountOrder.NAME, description="`name` or `activity`"),
+    session: AsyncSession = Depends(get_session),
+) -> list[AccountActivityResponse]:
+    return await AccountService(session).list_with_activity(order)
 
 
 @router.post(
@@ -30,7 +52,7 @@ async def list_accounts(session: AsyncSession = Depends(get_session)) -> list[Ac
         "Creates a new account. `currency` must be a 3-letter ISO 4217 code (e.g. `PLN`, `EUR`). "
         "`balance` is the balance today; with no transactions yet it is also the opening "
         "balance. Afterwards the balance follows the account's transactions. "
-        "`institution_id` is optional — link to an existing institution."
+        "It is rounded to two places. `institution_id` is optional and must exist."
     ),
 )
 async def create_account(
@@ -57,7 +79,7 @@ async def get_account(
 ) -> AccountResponse:
     account = await AccountService(session).get_response(account_id)
     if account is None:
-        raise HTTPException(status_code=404, detail="Account not found")
+        raise _not_found()
     return account
 
 
@@ -68,7 +90,9 @@ async def get_account(
     description=(
         "Partially updates an account. Only fields included in the request body are changed. "
         "`balance` sets the current balance: the opening balance moves so that it plus the "
-        "account's transactions lands on it; no transaction is changed."
+        "account's transactions lands on it; no transaction is changed. Leave it out unless "
+        "it is meant to change: a transaction added meanwhile would stop counting. "
+        "`institution_id: null` clears the institution."
     ),
     responses=_404,
 )
@@ -79,11 +103,11 @@ async def update_account(
 ) -> AccountResponse:
     svc = AccountService(session)
     if not await svc.get(account_id):
-        raise HTTPException(status_code=404, detail="Account not found")
+        raise _not_found()
     await svc.update(account_id, data)
     response = await svc.get_response(account_id)
     if response is None:
-        raise HTTPException(status_code=404, detail="Account not found")
+        raise _not_found()
     return response
 
 
@@ -94,5 +118,5 @@ async def delete_account(
 ) -> None:
     svc = AccountService(session)
     if not await svc.get(account_id):
-        raise HTTPException(status_code=404, detail="Account not found")
+        raise _not_found()
     await svc.delete(account_id)

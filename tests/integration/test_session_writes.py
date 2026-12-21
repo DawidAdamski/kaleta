@@ -429,6 +429,8 @@ async def test_the_session_says_who_it_is_and_how_to_look(laptop: Browser, famil
         "language": "pl",
         "dark_mode": True,
         "sidebar_mini": True,
+        "accounts_group_by": "type",
+        "accounts_collapsed": [],
         "payee_dedupe_max_distance": 2,
         "locked": False,
     }

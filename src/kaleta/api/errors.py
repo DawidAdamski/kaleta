@@ -22,7 +22,12 @@ log = logging.getLogger(__name__)
 
 
 #: Pydantic's own refusals a member can cause in a form, by its error type.
-_VALIDATION_KEYS = {"string_too_long": "errors.field.too_long"}
+_VALIDATION_KEYS = {
+    "string_too_long": "errors.field.too_long",
+    "decimal_parsing": "errors.field.number",
+    "decimal_type": "errors.field.number",
+    "finite_number": "errors.field.number",
+}
 
 
 @dataclass(frozen=True)
