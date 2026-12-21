@@ -9,7 +9,7 @@ defineProps<{ label: string; open: boolean }>();
     flat
     dense
     no-caps
-    size="sm"
+    class="spa-text-cell"
     :label="label"
     :icon-right="open ? 'expand_less' : 'expand_more'"
     :aria-expanded="open"

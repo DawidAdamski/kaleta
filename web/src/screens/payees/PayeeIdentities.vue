@@ -60,7 +60,7 @@ async function remove(identityId: number): Promise<void> {
           data-identity
         >
           <button type="button" class="k-plain-button" data-identity-pattern>
-            <span class="identity-pattern">{{ identity.pattern }}</span>
+            <span class="spa-text-cell">{{ identity.pattern }}</span>
             <inline-edit
               field="pattern"
               :label="t('payees.identity_new_label')"
@@ -84,7 +84,7 @@ async function remove(identityId: number): Promise<void> {
             flat
             dense
             no-caps
-            size="sm"
+            class="spa-text-cell"
             icon="add"
             color="primary"
             :label="t('payees.identity_add')"
@@ -103,10 +103,3 @@ async function remove(identityId: number): Promise<void> {
     </q-td>
   </q-tr>
 </template>
-
-<style scoped>
-.identity-pattern {
-  font-size: 14px;
-  line-height: 20px;
-}
-</style>

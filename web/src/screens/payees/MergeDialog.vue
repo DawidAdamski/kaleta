@@ -49,14 +49,13 @@ async function merge(): Promise<boolean> {
 <template>
   <form-dialog
     v-model="open"
-    restyled
     :width="440"
     :title="t('payees.merge_title')"
     :action="{ label: t('payees.merge_confirm'), icon: 'merge' }"
     :save="merge"
     @reset="reset"
   >
-    <div class="merge-hint k-muted">{{ t('payees.merge_hint') }}</div>
+    <div class="spa-text-body k-muted">{{ t('payees.merge_hint') }}</div>
     <q-select
       v-model="keepId"
       emit-value
@@ -76,10 +75,6 @@ async function merge(): Promise<boolean> {
 </template>
 
 <style scoped>
-.merge-hint {
-  font-size: 14px;
-  line-height: 20px;
-}
 .merge-name {
   margin-bottom: 4px;
 }

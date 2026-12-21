@@ -23,8 +23,8 @@ const open = defineModel<boolean>({ required: true });
       class="spa-confirm-card"
       :class="{ 'spa-confirm-card--titled': title, 'spa-confirm-card--wide': wide }"
     >
-      <h2 v-if="title" class="spa-confirm-title">{{ title }}</h2>
-      <div :class="title ? 'spa-confirm-body k-muted' : 'spa-confirm-question'">
+      <h2 v-if="title" class="spa-text-heading">{{ title }}</h2>
+      <div :class="title ? 'spa-confirm-body spa-text-body k-muted' : 'spa-text-body'">
         {{ question }}
       </div>
       <div class="spa-dialog-actions">
@@ -57,20 +57,7 @@ const open = defineModel<boolean>({ required: true });
   gap: 12px;
   width: 440px;
 }
-.spa-confirm-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 28px;
-  letter-spacing: normal;
-}
-.spa-confirm-question {
-  font-size: 16px;
-  line-height: 24px;
-}
 .spa-confirm-body {
   margin-bottom: 4px;
-  font-size: 14px;
-  line-height: 20px;
 }
 </style>

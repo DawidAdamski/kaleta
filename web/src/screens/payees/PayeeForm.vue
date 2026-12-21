@@ -67,7 +67,6 @@ async function save(): Promise<boolean> {
 <template>
   <form-dialog
     v-model="open"
-    restyled
     :title="payee === null ? t('payees.add') : t('payees.edit')"
     :save="save"
     @reset="reset"

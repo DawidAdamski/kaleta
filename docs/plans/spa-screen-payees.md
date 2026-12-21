@@ -196,6 +196,15 @@ live updates are still unproven; `/transactions` has all of them.
 - The drawer is the SPA's, with the gaps listed in the
   [guide](../architecture/porting-a-screen.md).
 
+After the owner's try ("the font looks odd, it is not always the same"):
+
+- **One scale of text sizes for the new screens** (`spa-text-*` in `shell.css`), with a test
+  that no component sets its own. The font was one, but this page used it in eight sizes: the
+  row toggle and the merge buttons at 10px next to text of 13.5px. The title of `/tags` is
+  now like the others, its dialogs too, and its colour codes use the app's own monospace font.
+- The font is preloaded, so that no text is drawn in another one first.
+- On a phone the fields of a merge suggestion take a line each; they were too narrow to read.
+
 Kept as they were, and in [`chores.md`](chores.md): the order of Polish names, labels
 overlapped by placeholders in dark mode, buttons out of sight beside long notes, merges
 that delete contact details without saying so, and "1 transactions".

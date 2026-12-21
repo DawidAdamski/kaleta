@@ -46,8 +46,8 @@ async function merge(): Promise<void> {
 <template>
   <div class="suggestion" data-merge-suggestion>
     <div v-for="payee in group.items" :key="payee.id" class="suggestion-row">
-      <div class="suggestion-name">{{ payee.name }}</div>
-      <div class="suggestion-count k-muted">
+      <div class="suggestion-name spa-text-body">{{ payee.name }}</div>
+      <div class="suggestion-count spa-text-small k-muted">
         {{ t('housekeeping.transaction_count', { count: payee.transaction_count }) }}
       </div>
     </div>
@@ -75,7 +75,6 @@ async function merge(): Promise<void> {
       <q-btn
         unelevated
         color="primary"
-        size="sm"
         icon="merge_type"
         :label="t('housekeeping.merge')"
         @click="asking = true"
@@ -106,20 +105,21 @@ async function merge(): Promise<void> {
 }
 .suggestion-name {
   flex: 1;
-  font-size: 14px;
-  line-height: 20px;
   overflow-wrap: anywhere;
 }
 .suggestion-count {
   width: 128px;
-  font-size: 12px;
-  line-height: 16px;
   text-align: right;
 }
 .suggestion-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-top: 8px;
+}
+/* On a phone each field gets a line of its own, wide enough to read. */
+.suggestion-controls > .q-field {
+  min-width: 200px;
 }
 </style>

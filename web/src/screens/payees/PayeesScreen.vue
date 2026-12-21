@@ -89,7 +89,9 @@ async function afterMerge(): Promise<void> {
   <template v-else-if="payees !== null && ready">
     <merge-suggestions v-if="groups?.length" :groups="groups" @changed="afterMerge" />
     <div v-if="chosen.length >= 2" class="k-selection-bar payees-selection">
-      <div class="spa-grow">{{ t('payees.selected_count', { count: chosen.length }) }}</div>
+      <div class="spa-grow spa-text-body">
+        {{ t('payees.selected_count', { count: chosen.length }) }}
+      </div>
       <q-btn
         dense
         color="primary"
@@ -132,7 +134,5 @@ async function afterMerge(): Promise<void> {
   gap: 8px;
   padding: 8px 4px;
   border-radius: 4px;
-  font-size: 14px;
-  line-height: 20px;
 }
 </style>

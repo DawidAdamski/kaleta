@@ -134,9 +134,11 @@ What is there already:
   column adds a 16px gap of its own.
 - `:error` of a Quasar field must be `true` or `null`. `false` keeps an empty line
   under the field.
-- Two looks are in use for titles. `PageTitle` and `FormDialog` draw them as the old page
-  did: `plain` for a page title that is small and bold, `restyled` for a dialog whose
-  NiceGUI version uses `DIALOG_TITLE`.
+- Text comes in the sizes of `shell.css`: `spa-text-title`, `-heading`, `-subheading`,
+  `-body`, `-small`, and `-cell` in a table row. A component sets no font, size or weight
+  of its own; `web/tests/type.test.ts` checks it. The old pages differ among themselves
+  here (a title of 24px bold or 32px light, 10px buttons in a row of 13.5px). Do not copy
+  that. Figures and codes use `k-mono`.
 - A component built on a Quasar one that says something itself (rows selected, a
   checkbox's name) speaks the member's language only when it is told to.
   `quasarLanguage` in `i18n.ts` loads Quasar's own texts; the name of the row and the
