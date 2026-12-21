@@ -18,6 +18,7 @@ can be undone for :data:`UNDO_WINDOW`.
 
 from __future__ import annotations
 
+import asyncio
 import builtins
 import datetime
 import functools
@@ -38,7 +39,13 @@ from kaleta.models.planned_transaction import PlannedTransaction
 from kaleta.models.subscription import Subscription
 from kaleta.models.transaction import Transaction
 from kaleta.schemas.payee_identity import PayeeMergeReason
-from kaleta.services.dedupe_service import DedupeService, levenshtein, normalise_name
+from kaleta.services.dedupe_service import (
+    DedupeService,
+    PayeeGroup,
+    letters_of,
+    levenshtein,
+    normalise_name,
+)
 from kaleta.services.payee_service import PayeeService, payee_not_found
 
 # ── Tunables ──────────────────────────────────────────────────────────────────
@@ -96,6 +103,12 @@ class MergeProposal:
 
 
 @dataclass(frozen=True)
+class PayeeSuggestions:
+    groups: builtins.list[PayeeGroup]
+    proposals: builtins.list[MergeProposal]
+
+
+@dataclass(frozen=True)
 class AutoMergeEntry:
     """A logged automatic merge, as the "Recently merged" list shows it."""
 
@@ -122,6 +135,8 @@ class _Candidate:
     merchant_keys: frozenset[str]
     tx_count: int
     created_at: datetime.datetime
+    #: Which characters the normalised name has, one bit each.
+    letters: int
 
     def keeper_rank(self) -> tuple[int, datetime.datetime, int]:
         """Sorts the payee a merge should keep first: most used, then oldest."""
@@ -152,32 +167,23 @@ class PayeeMergeService:
         candidates = await self._candidates()
         dismissed = await self._dismissed_pairs()
         group_of = {pid: index for index, ids in enumerate(grouped) for pid in ids}
-        proposals: builtins.list[MergeProposal] = []
-        for i, a in enumerate(candidates):
-            for b in candidates[i + 1 :]:
-                if _pair(a.id, b.id) in dismissed:
-                    continue
-                if a.id in group_of and group_of[a.id] == group_of.get(b.id):
-                    continue
-                scored = _score(a, b, min_score)
-                if scored is None:
-                    continue
-                score, reason = scored
-                keep, other = sorted((a, b), key=_Candidate.keeper_rank)
-                proposals.append(
-                    MergeProposal(
-                        left_id=keep.id,
-                        left_name=keep.name,
-                        right_id=other.id,
-                        right_name=other.name,
-                        score=round(score, 4),
-                        reason=reason,
-                        left_tx_count=keep.tx_count,
-                        right_tx_count=other.tx_count,
-                    )
-                )
-        proposals.sort(key=lambda p: (-p.score, p.left_name, p.right_name))
-        return proposals
+        # Every pair is compared, so in a thread: the server answers others meanwhile.
+        return await asyncio.to_thread(
+            _scored_pairs, candidates, dismissed=dismissed, group_of=group_of, min_score=min_score
+        )
+
+    async def suggestions(self, *, payee_max_distance: int) -> PayeeSuggestions:
+        """What the Housekeeping page offers: the look-alikes, and the proposals beside them.
+
+        A pair that is in a group already is not proposed as well.
+        """
+        groups = await DedupeService(self.session).similar_payees(
+            payee_max_distance=payee_max_distance
+        )
+        proposals = await self.propose_merges(
+            grouped=[[item.id for item in group.items] for group in groups]
+        )
+        return PayeeSuggestions(groups=groups, proposals=proposals)
 
     async def dismiss(self, left_id: int, right_id: int) -> None:
         """Stop proposing this pair. Dismissing twice is harmless."""
@@ -241,7 +247,7 @@ class PayeeMergeService:
         result = await self.session.execute(
             select(PayeeAutoMerge, Payee.name)
             .join(Payee, Payee.id == PayeeAutoMerge.keeper_id)
-            .where(PayeeAutoMerge.undone_at.is_(None))
+            .where(PayeeAutoMerge.undone_at.is_(None), PayeeAutoMerge.created_at >= cutoff)
             .order_by(PayeeAutoMerge.id.desc())
         )
         return [
@@ -254,7 +260,6 @@ class PayeeMergeService:
                 merged_at=record.created_at,
             )
             for record, keeper_name in result.all()
-            if record.created_at >= cutoff
         ]
 
     async def undo(self, record_id: int, *, now: datetime.datetime | None = None) -> Payee:
@@ -267,10 +272,15 @@ class PayeeMergeService:
         scores the same as before, and the next scan must not merge it again.
         """
         moment = now or datetime.datetime.now(datetime.UTC)
-        record = await self.session.get(PayeeAutoMerge, record_id)
+        # Locked, so that a second click waits and then finds it undone. The record
+        # goes with its keeper: once that is merged or deleted, there is no undo.
+        record = await self.session.get(
+            PayeeAutoMerge, record_id, with_for_update=True, populate_existing=True
+        )
         if record is None or record.undone_at is not None:
             raise NotFoundError(
-                "Automatic merge not found",
+                "This merge can no longer be undone. It was undone already, "
+                "or the payee it went into is gone.",
                 message_key="errors.payee.merge_not_found",
             )
         if moment - record.created_at > UNDO_WINDOW:
@@ -399,6 +409,7 @@ class PayeeMergeService:
                     merchant_keys=frozenset(s.split()[0] for s in norm_spellings),
                     tx_count=counts.get(payee.id, 0),
                     created_at=payee.created_at,
+                    letters=letters_of(norm_name),
                 )
             )
         return candidates
@@ -454,10 +465,63 @@ def _best_similarity(a: tuple[str, ...], b: tuple[str, ...], floor: float) -> fl
     return best
 
 
+def _scored_pairs(
+    candidates: builtins.list[_Candidate],
+    *,
+    dismissed: set[tuple[int, int]],
+    group_of: dict[int, int],
+    min_score: float,
+) -> builtins.list[MergeProposal]:
+    """The pairs that are neither dismissed nor in one group, best first."""
+    proposals: builtins.list[MergeProposal] = []
+    for i, a in enumerate(candidates):
+        for b in candidates[i + 1 :]:
+            if _pair(a.id, b.id) in dismissed:
+                continue
+            if a.id in group_of and group_of[a.id] == group_of.get(b.id):
+                continue
+            scored = _score(a, b, min_score)
+            if scored is None:
+                continue
+            score, reason = scored
+            keep, other = sorted((a, b), key=_Candidate.keeper_rank)
+            proposals.append(
+                MergeProposal(
+                    left_id=keep.id,
+                    left_name=keep.name,
+                    right_id=other.id,
+                    right_name=other.name,
+                    score=round(score, 4),
+                    reason=reason,
+                    left_tx_count=keep.tx_count,
+                    right_tx_count=other.tx_count,
+                )
+            )
+    proposals.sort(key=lambda p: (-p.score, p.left_name, p.right_name))
+    return proposals
+
+
+def _too_far_apart(a: _Candidate, b: _Candidate, wanted: float) -> bool:
+    """Whether the letters alone show that names and spellings cannot score *wanted*.
+
+    Each letter one name has and the other lacks costs an edit. A few operations on
+    integers, which settle nearly every pair before anything is counted.
+    """
+    lacking = max(
+        (a.letters & ~b.letters).bit_count(),
+        (b.letters & ~a.letters).bit_count(),
+    )
+    name = 1.0 - lacking / max(len(a.norm_name), len(b.norm_name), 1)
+    only_names = a.norm_spellings == (a.norm_name,) and b.norm_spellings == (b.norm_name,)
+    return WEIGHT_NAME * name + WEIGHT_IDENTITY * (name if only_names else 1.0) < wanted - 1e-9
+
+
 def _score(a: _Candidate, b: _Candidate, min_score: float) -> tuple[float, PayeeMergeReason] | None:
     keys_union = a.merchant_keys | b.merchant_keys
     merchant = len(a.merchant_keys & b.merchant_keys) / len(keys_union) if keys_union else 0.0
     merchant_part = WEIGHT_MERCHANT_KEY * merchant
+    if _too_far_apart(a, b, min_score - merchant_part):
+        return None
     # Identity similarity is at least the name similarity (the name is one of
     # the spellings), so the name ceiling bounds the whole score.
     name_ceiling = _similarity_ceiling(a.norm_name, b.norm_name)
@@ -499,5 +563,6 @@ __all__ = [
     "MergeProposal",
     "MergeScanResult",
     "PayeeMergeService",
+    "PayeeSuggestions",
     "similarity",
 ]

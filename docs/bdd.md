@@ -893,6 +893,7 @@ Feature: Payee Identities
     Then "Rossmann Drogeria 13" exists again with its identity and its transaction
     And the next merge scan neither merges nor proposes that pair again
     And a merge older than 7 days can no longer be undone
+    And neither can one whose kept payee has been merged or deleted since
 
   KAL-PID-013 @automated
   Scenario: A spelling belongs to one payee only
@@ -5477,13 +5478,50 @@ Feature: Housekeeping — Duplicate transactions
     Then only the second one is left
     And the balance of the account is -41.50
 
+  KAL-DUP-005 @automated
+  Scenario: Duplicates of a transfer
+    Given the outgoing side of a transfer is in an account twice, and only one is linked
+    When I merge the two, keeping the one that is not linked
+    Then it is linked with the incoming side, and both balances are right
+    But two whole transfers are not merged by one side
+
+  KAL-DUP-006 @automated
+  Scenario: The kept transaction takes over what it lacks
+    Given the kept transaction has no category, payee or note
+    And its duplicate has a split, a payee, a note, a tag and a personal loan
+    When I merge them
+    Then the kept transaction has all of them
+
   KAL-DUP-007 @automated
   Scenario: Merging categories moves what named the merged one
     Given the categories "Ogród" and "ogrod" have the same type
-    And "ogrod" has a transaction
+    And "ogrod" has a transaction, a categorisation rule and a budget
     When I merge them in Housekeeping, keeping "Ogród"
     Then "ogrod" is gone
-    And the transaction is in "Ogród"
+    And the transaction, the rule and the budget belong to "Ogród"
+    And of two budgets for one month the one of "Ogród" is left
+
+  KAL-DUP-008 @automated
+  Scenario: Categories that cannot be merged stay as they are
+    Given two categories with one name
+    When I merge them in a way that would mix income with spending, remove the root of the
+      subscriptions, give one category two subcategories with one name, or make a third level
+    Then I am told what to do instead
+    And no category has changed
+
+  KAL-DUP-009 @automated
+  Scenario: A merge from an old page deletes nothing
+    Given two transactions are listed as duplicates in Housekeeping
+    And somebody has merged, deleted or changed one of them since
+    When I merge them
+    Then I am told that nothing was merged
+    And the list is read again
+
+  KAL-DUP-010 @automated
+  Scenario: More duplicates than one page shows
+    Given 101 groups of categories have one name each
+    When I open the Housekeeping page
+    Then I see 100 of them and how many there are
 ```
 
 ## Feature: Housekeeping — Integrity

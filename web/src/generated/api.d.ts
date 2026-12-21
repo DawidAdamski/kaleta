@@ -772,6 +772,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payees/merges/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List automatic merges that can be undone
+         * @description Payees the merge scan merged by itself in the last 7 days, newest first, at most 100. A merge is no longer listed once its kept payee was merged or deleted.
+         */
+        get: operations["list_recent_merges_api_v1_payees_merges_recent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payees/merges/{merge_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo an automatic merge
+         * @description Brings the merged payee back with its identities, transactions, planned transactions and subscriptions. The pair is dismissed, so that no scan merges it again.
+         */
+        post: operations["undo_merge_api_v1_payees_merges__merge_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payees/merges/proposals/dismiss": {
         parameters: {
             query?: never;
@@ -914,6 +954,106 @@ export interface paths {
          * @description The last identity of a payee cannot be deleted — delete the payee instead.
          */
         delete: operations["delete_identity_api_v1_payees__payee_id__identities__identity_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/housekeeping/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List duplicate transactions
+         * @description Transactions of one account with the same amount in the same direction, a day apart at most, whose descriptions look alike. The newest groups first.
+         */
+        get: operations["list_duplicate_transactions_api_v1_housekeeping_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/housekeeping/transactions/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge duplicate transactions
+         * @description Deletes `merge_ids`. The kept transaction takes over what it lacks: category or split, payee, notes, tags, the other side of a transfer, and links to plans, funds, gifts, loans and holdings. Refused when the rows are not entries of one payment (any more), or belong to two transfers.
+         */
+        post: operations["merge_transactions_api_v1_housekeeping_transactions_merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/housekeeping/payees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List payees worth merging
+         * @description Groups of look-alike payees, and the pairs a merge scan scores as one merchant that are in none of the groups. Merge them with `POST /payees/merge`.
+         */
+        get: operations["list_payee_suggestions_api_v1_housekeeping_payees_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/housekeeping/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List redundant categories
+         * @description Categories of one type whose names are the same but for case and accents.
+         */
+        get: operations["list_redundant_categories_api_v1_housekeeping_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/housekeeping/categories/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge categories
+         * @description Moves everything that names one of `merge_ids` to `keep_id`, then deletes them: transactions, plans, subscriptions, funds, rules, subcategories, budgets, saved reports and yearly plans. Of several budgets for one month the kept category's stays. Refused for categories of two types, for the root of the subscriptions among `merge_ids`, for subcategories with one name, and when a third level would appear.
+         */
+        post: operations["merge_categories_api_v1_housekeeping_categories_merge_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2110,6 +2250,11 @@ export interface components {
              */
             payee_dedupe_max_distance: number;
             /**
+             * Housekeeping Duplicate Days
+             * @description How many days back to look for duplicate transactions; for `days` of `GET /housekeeping/transactions`
+             */
+            housekeeping_duplicate_days: number;
+            /**
              * Locked
              * @description True while the data passphrase is needed; data routes then answer 423
              */
@@ -2572,6 +2717,59 @@ export interface components {
              * @description Collapse the sidebar to icons
              */
             sidebar_mini?: boolean | null;
+        };
+        /** DuplicateMerge */
+        DuplicateMerge: {
+            /**
+             * Keep Id
+             * @description The row to keep
+             */
+            keep_id: number;
+            /**
+             * Merge Ids
+             * @description The rows to merge into it and delete
+             */
+            merge_ids: number[];
+        };
+        /**
+         * DuplicateTransactionGroup
+         * @description Entries of what looks like one payment, the oldest first.
+         */
+        DuplicateTransactionGroup: {
+            /**
+             * Keeper Id
+             * @description The entry a merge would best keep: the oldest
+             */
+            keeper_id: number;
+            /** Items */
+            items: components["schemas"]["DuplicateTransactionResponse"][];
+        };
+        /** DuplicateTransactionResponse */
+        DuplicateTransactionResponse: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Amount
+             * @description Money in is positive, money out negative
+             */
+            amount: string;
+            /** Description */
+            description: string;
+        };
+        /** DuplicateTransactions */
+        DuplicateTransactions: {
+            /**
+             * Total
+             * @description How many groups there are; `groups` has the first 100
+             */
+            total: number;
+            /** Groups */
+            groups: components["schemas"]["DuplicateTransactionGroup"][];
         };
         /** ForecastKpisResponse */
         ForecastKpisResponse: {
@@ -3295,6 +3493,14 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** MergeResult */
+        MergeResult: {
+            /**
+             * Deleted
+             * @description How many rows are gone
+             */
+            deleted: number;
+        };
         /**
          * MfaStatusResponse
          * @description Whether the signed-in user has a second factor, and how healthy it is.
@@ -3447,6 +3653,27 @@ export interface components {
             page_size: number;
             /** Pages */
             pages: number;
+        };
+        /**
+         * PayeeAutoMergeResponse
+         * @description A payee that was merged automatically and can still be brought back.
+         */
+        PayeeAutoMergeResponse: {
+            /** Id */
+            id: number;
+            /** Keeper Id */
+            keeper_id: number;
+            /** Keeper Name */
+            keeper_name: string;
+            /** Merged Name */
+            merged_name: string;
+            /** Score */
+            score: number;
+            /**
+             * Merged At
+             * Format: date-time
+             */
+            merged_at: string;
         };
         /** PayeeCreate */
         PayeeCreate: {
@@ -3623,6 +3850,16 @@ export interface components {
             /** Score */
             score: number;
             reason: components["schemas"]["PayeeMergeReason"];
+            /**
+             * Left Tx Count
+             * @description How many transactions name the left payee
+             */
+            left_tx_count: number;
+            /**
+             * Right Tx Count
+             * @description How many transactions name the right payee
+             */
+            right_tx_count: number;
         };
         /**
          * PayeeMergeReason
@@ -3663,6 +3900,24 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * PayeeSuggestionsResponse
+         * @description Payees that look alike, and pairs that are likely one merchant.
+         */
+        PayeeSuggestionsResponse: {
+            /**
+             * Total
+             * @description How many groups and proposals there are; at most 100 of each are given
+             */
+            total: number;
+            /** Groups */
+            groups: components["schemas"]["PayeeGroupResponse"][];
+            /**
+             * Proposals
+             * @description Best first, without the pairs that are in one of the groups
+             */
+            proposals: components["schemas"]["PayeeMergeProposalResponse"][];
         };
         /** PayeeUpdate */
         PayeeUpdate: {
@@ -3970,6 +4225,46 @@ export interface components {
          * @enum {string}
          */
         RecurrenceFrequency: "once" | "daily" | "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+        /** RedundantCategories */
+        RedundantCategories: {
+            /**
+             * Total
+             * @description How many groups there are; `groups` has the first 100
+             */
+            total: number;
+            /** Groups */
+            groups: components["schemas"]["RedundantCategoryGroup"][];
+        };
+        /**
+         * RedundantCategoryGroup
+         * @description Categories of one type with the same name.
+         */
+        RedundantCategoryGroup: {
+            /**
+             * Keeper Id
+             * @description The category a merge would best keep: the most used one that can be kept
+             */
+            keeper_id: number;
+            /**
+             * Shared Budget Months
+             * @description Months in which more than one of them has a budget. A merge leaves one.
+             */
+            shared_budget_months: number;
+            /** Items */
+            items: components["schemas"]["RedundantCategoryResponse"][];
+        };
+        /** RedundantCategoryResponse */
+        RedundantCategoryResponse: {
+            /** Id */
+            id: number;
+            /**
+             * Label
+             * @description The name, with the parent's before it: "Fuel → Toyota"
+             */
+            label: string;
+            /** Transaction Count */
+            transaction_count: number;
+        };
         /** RepaymentCreate */
         RepaymentCreate: {
             /** Amount */
@@ -6898,6 +7193,71 @@ export interface operations {
             };
         };
     };
+    list_recent_merges_api_v1_payees_merges_recent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayeeAutoMergeResponse"][];
+                };
+            };
+        };
+    };
+    undo_merge_api_v1_payees_merges__merge_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merge_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayeeResponse"];
+                };
+            };
+            /** @description Undone already, or its kept payee is gone */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Older than 7 days, or another payee has that name now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dismiss_merge_proposal_api_v1_payees_merges_proposals_dismiss_post: {
         parameters: {
             query?: never;
@@ -7351,6 +7711,180 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_duplicate_transactions_api_v1_housekeeping_transactions_get: {
+        parameters: {
+            query?: {
+                /** @description How many days back to look; 0 means the default */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateTransactions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_transactions_api_v1_housekeeping_transactions_merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeResult"];
+                };
+            };
+            /** @description One of the rows no longer exists; nothing was merged */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The rows cannot be merged; the message says why */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description keep_id in merge_ids */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_payee_suggestions_api_v1_housekeeping_payees_get: {
+        parameters: {
+            query?: {
+                /** @description How many letters two names of a group may differ by */
+                max_distance?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayeeSuggestionsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_redundant_categories_api_v1_housekeeping_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedundantCategories"];
+                };
+            };
+        };
+    };
+    merge_categories_api_v1_housekeeping_categories_merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeResult"];
+                };
+            };
+            /** @description One of the rows no longer exists; nothing was merged */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The rows cannot be merged; the message says why */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description keep_id in merge_ids */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

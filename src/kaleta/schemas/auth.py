@@ -44,6 +44,10 @@ class BrowserSessionResponse(BaseModel):
         description="How far apart look-alike payee names may be, 1 to 5; "
         "for `max_distance` of `GET /payees/look-alikes`"
     )
+    housekeeping_duplicate_days: int = Field(
+        description="How many days back to look for duplicate transactions; "
+        "for `days` of `GET /housekeeping/transactions`"
+    )
     locked: bool = Field(
         description="True while the data passphrase is needed; data routes then answer 423"
     )
