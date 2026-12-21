@@ -47,6 +47,8 @@ both.
   the role check where a role applies.
 - One request per screen load where practical. No endpoint that returns a whole
   table when the screen shows a page of it.
+- Confirmation steps that only a view applies today move too, such as the MFA
+  step before a household changes its owner (`views/settings/household_tab.py`).
 - Additive changes only: self-hosters already script against `/api/v1`.
 
 Not in scope: endpoints no screen needs; GraphQL.

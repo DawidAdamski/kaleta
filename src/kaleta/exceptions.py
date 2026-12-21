@@ -94,6 +94,15 @@ class UnauthorizedError(KaletaError):
     code = "unauthorized"
 
 
+class ForbiddenError(KaletaError):
+    """Signed in, but this request may not do what it asks.
+
+    ``cross_origin`` and ``csrf_failed`` say which proof a cookie write lacks.
+    """
+
+    code = "forbidden"
+
+
 class EmailNotVerifiedError(UnauthorizedError):
     """The password was right, but the e-mail address has not been confirmed yet."""
 
@@ -127,6 +136,8 @@ def kaleta_error_http_status(exc: KaletaError) -> int:
     """Map domain errors to HTTP status codes (shared by API handlers and event capture)."""
     if isinstance(exc, UnauthorizedError):
         return 401
+    if isinstance(exc, ForbiddenError):
+        return 403
     if isinstance(exc, TenantLockedError):
         return 423
     if isinstance(exc, NotFoundError):

@@ -3955,13 +3955,14 @@ Feature: Single-user authentication
     Then I am redirected to the login page
 
   KAL-AUTH-010 @automated
-  Scenario: API cookie auth is read-only
+  Scenario: A cookie write without the CSRF proof is refused
     Given I am authenticated via the UI session cookie
     When I GET "/api/v1/accounts/"
     Then the response status is 200
     When I POST "/api/v1/accounts/" with a valid body using only the session cookie
-    Then the response status is 401
-    And the JSON body reports unauthorized
+    Then the response status is 403
+    And the error code is "csrf_failed"
+    And no account was created
     When I POST "/api/v1/accounts/" with a bearer token
     Then the response status is 201
 
@@ -5902,6 +5903,75 @@ Feature: Public API
     And an unknown price id is 404 for PATCH and DELETE
     And a PATCH without unit_price is 422
 ```
+
+## Feature: Browser sessions write through the API
+
+```gherkin
+Feature: A page writes through the API with its session
+  As a member who works in the browser
+  I want Kaleta's own pages to save my changes with the session I signed in with
+  So that no page holds an API token, and no other site can write for me
+
+  KAL-SPA-001 @automated
+  Scenario: A same-origin write with the token succeeds
+    Given I am signed in and my data is unlocked
+    And the page read its CSRF token from "/api/v1/session"
+    When the page POSTs an account with the token in "X-Kaleta-CSRF"
+    Then the response status is 201 and the account is saved
+    And PUT, PATCH and DELETE work the same way
+
+  KAL-SPA-002 @automated
+  Scenario: A write without the session's own token is refused
+    Given I am signed in and my data is unlocked
+    When a write comes with no token, a wrong one, another session's,
+      or one from before I signed in again
+    Then the response status is 403 and the error code is "csrf_failed"
+    And nothing is saved
+
+  KAL-SPA-003 @automated
+  Scenario: A cross-site write is refused even with a valid cookie and token
+    Given I am signed in and my data is unlocked
+    When a write with my valid token comes from a page of another origin
+    Then the response status is 403 and the error code is "cross_origin"
+    And nothing is saved
+
+  KAL-SPA-004 @automated
+  Scenario: An expired or revoked session cannot write
+    Given the page read its CSRF token while I was signed in
+    When my session has expired or was signed out everywhere
+    And the page sends a write with that token
+    Then the response status is 401 and nothing is saved
+
+  KAL-SPA-011 @automated
+  Scenario: A locked family cannot write, and the session says it is locked
+    Given I am signed in and my data is locked
+    When the page reads "/api/v1/session"
+    Then the response status is 200 with "locked" true and my language
+    When the page sends a write with a valid token
+    Then the response status is 423 and nothing is saved
+
+  KAL-SPA-012 @automated
+  Scenario: A member who must change their password cannot write
+    Given I signed in with a password the administrator set
+    When a write with a valid token comes before I choose my own password
+    Then the response status is 401 and nothing is saved
+
+  KAL-SPA-013 @automated
+  Scenario: A session of a family that is not active is refused
+    Given I am signed in
+    When my family is suspended, being re-keyed, being deleted or gone
+    Then my session's reads and writes are answered with 401
+    And nothing is saved
+
+  KAL-SPA-014 @automated
+  Scenario: A refused write does not keep the session alive
+    Given I was last active 11 hours ago and the idle limit is 12 hours
+    When a write is refused for its origin, its token or a locked family
+    Then my last activity is still 11 hours ago
+    But a write that is accepted counts as activity
+```
+
+---
 
 ## Feature: Build version
 

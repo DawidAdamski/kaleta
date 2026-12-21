@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-__all__ = ["MfaStatusResponse"]
+__all__ = ["BrowserSessionResponse", "MfaStatusResponse"]
 
 
 class MfaStatusResponse(BaseModel):
@@ -24,4 +24,25 @@ class MfaStatusResponse(BaseModel):
     )
     recovery_codes_remaining: int = Field(
         description="How many one-time recovery codes are still unused"
+    )
+
+
+class BrowserSessionResponse(BaseModel):
+    """The browser session a page runs in: who it is, how to look, how to write."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    member_user_id: int = Field(
+        description="The signed-in member's user id, unique only within the family"
+    )
+    username: str = Field(description="The name the member signed in with")
+    family_id: int = Field(description="The family this session works in")
+    language: str = Field(description="Interface language chosen in this browser, e.g. `en`")
+    dark_mode: bool = Field(description="Whether this browser uses the dark theme")
+    sidebar_mini: bool = Field(description="Whether the sidebar is collapsed to icons")
+    locked: bool = Field(
+        description="True while the data passphrase is needed; data routes then answer 423"
+    )
+    csrf_token: str = Field(
+        description="Send as `X-Kaleta-CSRF` with every POST, PUT, PATCH and DELETE"
     )

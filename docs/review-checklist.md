@@ -68,7 +68,8 @@ vacuum. The PR description must link the plan file in `docs/plans/`
 
 - [ ] New API routes sit under the auth-gated `v1_router` (or their
       public exposure is justified); state-changing calls require a
-      bearer token, not just a cookie session.
+      bearer token, or a cookie session with the origin and CSRF proof
+      that `get_current_user_id` checks.
 - [ ] New queries respect family/schema isolation — no `public()`
       session for family data, no raw SQL with user-controlled input
       (schema identifiers stay regex-validated).

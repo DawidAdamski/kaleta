@@ -3,8 +3,11 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
+import pytest
 import pytest_asyncio
 from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
@@ -22,6 +25,8 @@ from kaleta.db.tenant_context import use_tenant
 from kaleta.models.user import User
 from kaleta.services.api_token_service import ApiTokenService
 from tests.conftest import SUITE_FAMILY, TEST_DATA_KEY, make_session_factory
+from tests.household_helpers import household_database
+from tests.integration.browser_sessions import World, browser_world
 
 ACCOUNT_PAYLOAD: dict[str, Any] = {
     "name": "Main Checking",
@@ -122,6 +127,21 @@ async def api_client_unauth(db_engine):
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
+
+
+@pytest_asyncio.fixture
+async def world(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, real_unlock: None
+) -> AsyncIterator[World]:
+    """Two families and real browser sessions in them (``tests.integration.browser_sessions``)."""
+    monkeypatch.setattr(settings, "public_url", None)
+    monkeypatch.setattr(settings, "session_ttl_hours", 72)
+    monkeypatch.setattr(settings, "session_idle_hours", 12)
+    async with (
+        household_database() as url,
+        browser_world(url, tmp_path, monkeypatch) as ready,
+    ):
+        yield ready
 
 
 async def create_account(client: AsyncClient, **overrides: Any) -> dict[str, Any]:

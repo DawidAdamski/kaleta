@@ -19,9 +19,8 @@ and mounts the PWA. Remove it, so that one UI stack is left.
 
 ## Scope
 
-- A `SessionStore` implementation without NiceGUI, over Redis/Valkey or files,
-  behind the protocol from `spa-session-writes`. It keeps what the current one
-  guarantees: file permissions, sweeping, and no secrets in the session.
+- Switch to the store without NiceGUI from
+  [spa-session-store](spa-session-store.md).
 - `main.py` builds a plain FastAPI app. `KALETA_MODE=api` keeps working.
 - `pwa.py`, `i18n/`, `debug_info.py` and `auth/` lose their NiceGUI imports.
 - The SPA answers every UI path, and the list of ported paths goes.

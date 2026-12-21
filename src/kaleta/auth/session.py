@@ -16,6 +16,7 @@ from nicegui import app, ui
 from nicegui.storage import request_contextvar
 from starlette.requests import Request
 
+from kaleta.auth.csrf import derive_csrf_token
 from kaleta.auth.key_share import rebuild_from_request
 from kaleta.auth.revocation_cache import revocation_cache
 from kaleta.config import settings
@@ -527,6 +528,47 @@ def storage_session_key() -> str | None:
         return None
     raw = request.session.get("id")
     return str(raw) if raw is not None else None
+
+
+def session_csrf_token() -> str | None:
+    """The CSRF token of this browser's session, or ``None`` when there is no session."""
+    session_id = storage_session_key()
+    if session_id is None:
+        return None
+    return derive_csrf_token(settings.secret_key, session_id)
+
+
+@dataclass(frozen=True)
+class BrowserSession:
+    """What a page needs to know about the session it runs in. None of it needs the data key."""
+
+    member_user_id: int
+    username: str
+    family_id: int
+    language: str
+    dark_mode: bool
+    sidebar_mini: bool
+    locked: bool
+    csrf_token: str
+
+    @classmethod
+    def current(cls) -> BrowserSession | None:
+        """The signed-in session bound to this request, or ``None``."""
+        tenant = session_tenant()
+        raw_user = app.storage.user.get(SESSION_USER_ID)
+        csrf_token = session_csrf_token()
+        if tenant is None or raw_user is None or csrf_token is None:
+            return None
+        return cls(
+            member_user_id=int(raw_user),
+            username=str(app.storage.user.get(SESSION_USERNAME, "")),
+            family_id=tenant.tenant_id,
+            language=str(app.storage.user.get("language", "en")),
+            dark_mode=bool(app.storage.user.get("dark_mode", False)),
+            sidebar_mini=bool(app.storage.user.get("sidebar_mini", False)),
+            locked=not is_unlocked(),
+            csrf_token=csrf_token,
+        )
 
 
 def session_member_ref() -> str | None:
