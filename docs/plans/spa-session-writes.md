@@ -3,7 +3,7 @@ plan_id: spa-session-writes
 title: Browser sessions can write through the API
 area: security
 effort: medium
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
@@ -140,4 +140,34 @@ None.
 
 ## Implementation notes
 
-(filled in as work progresses)
+- **KAL-AUTH-010 rewritten.** It said a cookie is read-only; this plan replaces
+  that rule, so its POST now expects 403 `csrf_failed` and no account. The
+  tests in `test_api_cookie_auth.py` moved from a replaced
+  `authenticated_user_id` to a real session (`tests/integration/browser_sessions.py`),
+  and `TestApiCookieTouch` gained the accepted write.
+- **Where the pieces live.** `auth/csrf.py` decides over header values, with no
+  request and no session. `_require_own_page` in `api/deps.py` applies it.
+  `ForbiddenError` (403) is the new exception; `errors.py` needed no change,
+  because the status map is in `exceptions.py`.
+- **Family status before revocation.** The plan lists expiry and revocation
+  first. The revocation watermark is in the family's own schema, which a deleted
+  family no longer has, so the status is read between the two. All three answer
+  the same 401. It costs one registry read per cookie request, as for a token.
+- **The data key before activity.** The plan lists them the other way round, and
+  also says a refused write is not activity. A 423 is a refusal, so the key is
+  bound first. The same now holds for a read refused with 423.
+- **`/session` counts as activity**, like every accepted read, also while locked.
+  A page that polls it keeps its session alive.
+- **`member_user_id`, not `member_id`.** The value is the user id inside the
+  family, the one other API resources carry. The household service already uses
+  `member_id` for the registry's row. Compare it together with `family_id`:
+  user ids start from 1 in every family.
+- **Ports.** A `Host` without a port gets the default port of the `Origin`'s
+  scheme, so `https://x` matches `x` and `x:443`, not `x:80`.
+- **Repeated headers.** `Sec-Fetch-Site`, `Origin`, `Host` or the token sent
+  twice is refused.
+- **The session route is mounted beside `v1_router`**, whose dependency answers
+  423 for a locked family. It has its own, `get_browser_user_id`.
+- **The tests can fail.** With the origin check off 15 tests fail, with the token
+  check off 13, with the family status check off 5, with activity recorded
+  before the checks 3.

@@ -45,6 +45,7 @@ What the app exposes (grounded in source):
   auth-gated**. State-changing calls (`POST`/`PUT`/`DELETE`) require a **bearer
   token** — cookie-session auth is accepted only for safe methods
   (`api/deps.py:143-154`), which removes the CSRF surface for writes.
+  *Changed on 2026-12-21: see [the note on session writes](#note-2026-12-21-session-writes).*
 - **Public HTTP** — `GET /api/v1/health` + alias `GET /health`
   (`api/v1/health.py:35,54`); `GET /auth/session/rotate` (nonce-guarded,
   `auth/routes.py:36`); `GET /api-docs` + `/api-docs/openapi.json`
@@ -296,3 +297,34 @@ fixes for the remaining hardening items on their own branches.
   deferred from F-8 on a report that CORP broke the NiceGUI websocket; a real-
   browser re-investigation found the whole set safe. The deeper authenticated
   schemathesis conformance fuzz stays operator-run (needs a bearer).
+
+## Note 2026-12-21: session writes
+
+The surface map above counts bearer-only writes as the CSRF defence. Since the
+plan `spa-session-writes` a session cookie may write too, because the Vue pages
+of ADR-42 hold no bearer token. The defence is now, for every cookie request
+with an unsafe method (`_require_own_page` in `api/deps.py`, decisions in
+`auth/csrf.py`):
+
+- **Origin.** `Sec-Fetch-Site` must be `same-origin`. Without that header,
+  `Origin` must be the origin of `KALETA_PUBLIC_URL` or name the host and port
+  of `Host`. Neither header, or `Origin: null`, is a refusal. `X-Forwarded-Host`
+  is never read.
+- **CSRF token.** `X-Kaleta-CSRF` must hold an HMAC-SHA256 of the session's
+  storage id under a key derived from `KALETA_SECRET_KEY`. It is served by
+  `GET /api/v1/session` (`no-store`, cookie sessions only) and changes with
+  every sign-in.
+- Both come after the checks that apply to reads as well: expiry, revocation,
+  an `ACTIVE` family, and no password change pending. A refused write does not
+  count as activity.
+
+A request with a bearer token is judged by that token alone, as before.
+
+What these checks do not cover, and what does:
+
+| Limit | What bounds it |
+|---|---|
+| The session cookie's name has no `__Host-` prefix, so a sibling subdomain can set a cookie of that name. | Give Kaleta a host whose sibling subdomains you trust. A prefixed name needs a plan of its own. |
+| Over plain HTTP the network can read the cookie; origin and token checks do not help against that. | TLS with `KALETA_SESSION_COOKIE_SECURE=true` (F-3). |
+| A revocation made by another process is seen after up to 60 seconds, now for writes too. | `TTL_SECONDS` in `auth/revocation_cache.py`; the same bound as for page loads. |
+| With Redis the whole session is written at once, so two replicas can overwrite each other's change. | Sticky sessions; the plan `spa-session-store` has to solve it. |
