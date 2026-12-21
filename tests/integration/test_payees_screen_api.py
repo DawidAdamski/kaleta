@@ -15,7 +15,9 @@ from httpx import AsyncClient, Response
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from kaleta.exceptions import ConflictError
 from kaleta.models.payee import Payee
+from kaleta.services import PayeeService
 from tests.integration.conftest import (
     create_account,
     create_category,
@@ -363,6 +365,40 @@ async def test_a_merge_that_is_refused_changes_nothing(api_client: AsyncClient) 
     assert await _names(api_client) == ["ORLEN SA", "ORLEN STACJA 401", "Pasibus"]
     kept = (await api_client.get(f"/api/v1/transactions/{transaction}")).json()
     assert kept["payee_id"] == station["id"]
+
+
+async def test_a_merge_that_fails_half_way_changes_nothing(
+    api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-PAY-007"""
+    orlen = await create_payee(api_client, name="ORLEN SA")
+    station = await create_payee(api_client, name="ORLEN STACJA 401")
+    [transaction] = await _spend(api_client, station["id"], 1)
+
+    async def _fail(_service: PayeeService, _payee_id: int, _name: str) -> None:
+        raise ConflictError("somebody was faster")
+
+    # The last step: by now the transactions are moved and the payee is deleted.
+    monkeypatch.setattr(PayeeService, "add_name_identity", _fail)
+    response = await api_client.post(
+        f"{PAYEES}/merge",
+        json={"keep_id": orlen["id"], "merge_ids": [station["id"]], "new_name": "Orlen"},
+    )
+
+    assert response.status_code == 409
+    assert await _names(api_client) == ["ORLEN SA", "ORLEN STACJA 401"]
+    kept = (await api_client.get(f"/api/v1/transactions/{transaction}")).json()
+    assert kept["payee_id"] == station["id"]
+
+
+async def test_a_merge_takes_a_bounded_list_of_real_ids(api_client: AsyncClient) -> None:
+    """Covers: KAL-PAY-007"""
+    orlen = await create_payee(api_client, name="ORLEN SA")
+    for ids in ([*range(10_000, 11_001)], [2**31], [0]):
+        response = await api_client.post(
+            f"{PAYEES}/merge", json={"keep_id": orlen["id"], "merge_ids": ids}
+        )
+        assert response.status_code == 422
 
 
 async def test_every_missing_payee_is_told_in_the_members_language(

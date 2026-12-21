@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime
 from decimal import Decimal
+from itertools import product
 
 import pytest
 from sqlalchemy import select
@@ -30,6 +31,7 @@ from kaleta.services.dedupe_service import (
     _letters,
     _letters_differ,
     _levenshtein_close,
+    _within,
     levenshtein,
     normalise_name,
 )
@@ -256,6 +258,12 @@ class TestSimilarPayees:
                     if levenshtein(a, b) <= limit:
                         assert not _letters_differ(_letters(a), _letters(b), limit), (a, b)
         assert _letters_differ(_letters("kino iskra"), _letters("netflix"), 2)
+
+    @pytest.mark.parametrize("limit", [0, 1, 2, 3, 5])
+    def test_the_bounded_distance_agrees_with_the_full_one(self, limit: int):
+        names = ["".join(letters) for n in range(6) for letters in product("ab", repeat=n)]
+        for a, b in product(names, names):
+            assert _within(a, b, limit) == (levenshtein(a, b) <= limit), (a, b)
 
     async def test_merge_payees_reassigns_transactions(self, session: AsyncSession):
         acc = await _make_account(session)
