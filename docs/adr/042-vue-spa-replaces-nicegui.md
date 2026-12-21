@@ -77,7 +77,7 @@ status: accepted
     settings), ADR-17 (PWA) and ADR-32 (views call services directly).
 
 - **Accepted** by the owner on 2026-12-21, after the pilot
-  ([spa-pilot-tags](../plans/spa-pilot-tags.md)). It met its exit criteria but one,
+  ([spa-pilot-tags](../plans/archive/spa-pilot-tags.md)). It met its exit criteria but one,
   in part: the porting guide is enough for a small screen, not yet for one with a
   table. So the first screen with a table is ported alone, before the others.
 

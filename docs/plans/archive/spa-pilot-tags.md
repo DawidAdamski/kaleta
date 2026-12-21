@@ -3,13 +3,14 @@ plan_id: spa-pilot-tags
 title: Pilot — the Tags screen in the SPA
 area: frontend
 effort: medium
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-21
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Pilot — the Tags screen in the SPA
 
-Parent: [leave-nicegui](leave-nicegui.md). Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
+Parent: [leave-nicegui](../leave-nicegui.md). Decision: [ADR-42](../../adr/042-vue-spa-replaces-nicegui.md).
 
 
 ## Intent
@@ -166,7 +167,7 @@ a tag without a colour was grey in the list and blue in its form.
 - The icon search has no "filter…" placeholder, which was English in every language
   and overlapped the label. It is empty each time it opens.
 - The drawer lacks "API Docs" and "Administration", and starts with Setup closed. See
-  the list in the [guide](../architecture/porting-a-screen.md).
+  the list in the [guide](../../architecture/porting-a-screen.md).
 
 ### Harder than expected
 
@@ -179,3 +180,92 @@ a tag without a colour was grey in the list and blue in its form.
 - **What it says about the large screens: little.** Tags has no money, table, chart,
   filter or live update. `/transactions` lists 10 API gaps and 17 rules, against 0
   and 3 here. The first screen with a table will be a second pilot in effect.
+
+## Implementation
+
+Landed on 2026-12-21 (PR #559).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `0a94d763` | Dawid Adamski | 2026-12-21 | Merge pull request #559 from DawidAdamski/plan/spa-pilot-tags |
+
+**Files changed:**
+- .github/workflows/ci.yml
+- AGENTS.md
+- docs/adr/001-nicegui-as-ui-framework.md
+- docs/adr/042-vue-spa-replaces-nicegui.md
+- docs/architecture.md
+- docs/architecture/porting-a-screen.md
+- docs/architecture/screen-inventory.md
+- docs/bdd.md
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/leave-nicegui.md
+- docs/plans/spa-pilot-tags.md
+- docs/roadmap.md
+- docs/security/assessment-2026-10-12.md
+- scripts/export_web.py
+- scripts/screen_inventory.py
+- src/kaleta/api/deps.py
+- src/kaleta/api/errors.py
+- src/kaleta/api/v1/session.py
+- src/kaleta/api/v1/tags.py
+- src/kaleta/auth/session.py
+- src/kaleta/exceptions.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/schemas/auth.py
+- src/kaleta/schemas/fields.py
+- src/kaleta/schemas/tag.py
+- src/kaleta/services/tag_service.py
+- src/kaleta/services/transaction_service.py
+- src/kaleta/spa.py
+- src/kaleta/views/tags.py
+- tests/e2e/conftest.py
+- tests/e2e/frontend.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_navigation.py
+- tests/e2e/test_spa_shell.py
+- tests/e2e/test_tags.py
+- tests/integration/test_api_rules_tags.py
+- tests/integration/test_ledger_rows.py
+- tests/integration/test_session_shell.py
+- tests/unit/harness/test_screen_inventory.py
+- tests/unit/schemas/test_tag_schema.py
+- tests/unit/services/test_tag_service.py
+- web/src/BootError.vue
+- web/src/api/list.ts
+- web/src/api/session.ts
+- web/src/components/ColorField.vue
+- web/src/components/ConfirmDialog.vue
+- web/src/components/EmptyList.vue
+- web/src/components/FormDialog.vue
+- web/src/components/IconButton.vue
+- web/src/components/IconPicker.vue
+- web/src/components/LoadFailed.vue
+- web/src/components/PageTitle.vue
+- web/src/components/fieldErrors.ts
+- web/src/components/pickableIcons.ts
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/i18n.ts
+- web/src/report.ts
+- web/src/screens.ts
+- web/src/screens/tags/TagCard.vue
+- web/src/screens/tags/TagForm.vue
+- web/src/screens/tags/TagsScreen.vue
+- web/src/shell/AccountMenu.vue
+- web/src/shell/NotificationBell.vue
+- web/src/shell/ShellHeader.vue
+- web/src/shell/shell.css
+- web/tests/app.test.ts
+- web/tests/list.test.ts
+- web/tests/tags.test.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
