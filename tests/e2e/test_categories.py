@@ -16,6 +16,7 @@ from collections.abc import Iterator
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from tests.e2e.seed_helpers import (
     delete_account,
@@ -118,9 +119,12 @@ class CategoriesPage:
         menu = self.page.locator(".q-menu")
         for page in range(40):
             menu.evaluate("(menu, page) => { menu.scrollTop = page * menu.clientHeight; }", page)
-            self.page.wait_for_timeout(100)
-            if wanted.count():
+            try:
+                # The list draws what came into sight after a scroll of its own.
+                wanted.wait_for(timeout=2000)
                 break
+            except PlaywrightTimeoutError:
+                continue
         wanted.click()
         expect(self.page.get_by_role("option")).to_have_count(0)
 
