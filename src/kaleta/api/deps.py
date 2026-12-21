@@ -210,6 +210,7 @@ def _require_own_page(request: Request) -> None:
         raise ForbiddenError(
             f"The {CSRF_HEADER} header does not match this session. Read /api/v1/session again.",
             code="csrf_failed",
+            message_key="errors.session.csrf_failed",
         )
 
 

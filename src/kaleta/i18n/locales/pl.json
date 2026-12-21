@@ -130,7 +130,11 @@
       "color": "Zapisz kolor jako # i sześć znaków, na przykład #42A5F5.",
       "too_long": "Najwyżej {max_length} znaków."
     },
+    "session": {
+      "csrf_failed": "Sesja zmieniła się od otwarcia tej strony. Spróbuj ponownie."
+    },
     "tag": {
+      "not_found": "Tego tagu już nie ma.",
       "name_taken": "Tag \"{name}\" już istnieje."
     },
     "payee": {

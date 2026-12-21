@@ -130,7 +130,11 @@
       "color": "Write the color as # and six digits, for example #42A5F5.",
       "too_long": "At most {max_length} characters."
     },
+    "session": {
+      "csrf_failed": "Your session has changed since this page opened. Please try again."
+    },
     "tag": {
+      "not_found": "This tag no longer exists.",
       "name_taken": "A tag named \"{name}\" already exists."
     },
     "payee": {
