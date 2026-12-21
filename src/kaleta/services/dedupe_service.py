@@ -426,54 +426,9 @@ class DedupeService:
         other_ids: builtins.list[int],
         new_name: str | None = None,
     ) -> int:
-        """Reassign every FK reference to keeper, delete the other payees.
-
-        ``new_name`` renames the keeper in the same commit ("LIDL SP. Z O.O."
-        and "Lidl 1234 Warszawa" become "Lidl"). It may reuse a merged
-        payee's name; a name held by a payee outside the merge is a conflict.
-        Blank means keep the keeper's current name.
-        """
+        """:meth:`PayeeService.merge` for a group that includes the keeper."""
         victims = [oid for oid in other_ids if oid != keeper_id]
-        if not victims:
-            return 0
-        name = (new_name or "").strip()
-        keeper: Payee | None = None
-        if name:
-            keeper = await PayeeService(self.session).check_merge_name(
-                name, keeper_id=keeper_id, merged_ids=victims
-            )
-        # Reassign Transaction.payee_id
-        await self.session.execute(
-            update(Transaction).where(Transaction.payee_id.in_(victims)).values(payee_id=keeper_id)
-        )
-        # Reassign Subscription.payee_id
-        await self.session.execute(
-            update(Subscription)
-            .where(Subscription.payee_id.in_(victims))
-            .values(payee_id=keeper_id)
-        )
-        # Reassign PlannedTransaction.payee_id — the plan's payment matching
-        # (price drift) follows the payee, so it must survive the merge.
-        await self.session.execute(
-            update(PlannedTransaction)
-            .where(PlannedTransaction.payee_id.in_(victims))
-            .values(payee_id=keeper_id)
-        )
-        # The keeper answers to every spelling the merged payees did.
-        payee_svc = PayeeService(self.session)
-        await payee_svc.absorb_identities(keeper_id, victims)
-        # Delete the victim payees. DismissedCandidate.payee_id → CASCADE.
-        result = await self.session.execute(select(Payee).where(Payee.id.in_(victims)))
-        for p in result.scalars().all():
-            await self.session.delete(p)
-        if keeper is not None and keeper.name != name:
-            # Flush the deletes first: the unit of work runs updates before
-            # deletes, so taking a merged payee's name would trip UNIQUE.
-            await self.session.flush()
-            keeper.name = name
-            await payee_svc.add_name_identity(keeper_id, name)
-        await self.session.commit()
-        return len(victims)
+        return await PayeeService(self.session).merge(keeper_id, victims, new_name=new_name)
 
     # ── Redundant categories ──────────────────────────────────────────────
 

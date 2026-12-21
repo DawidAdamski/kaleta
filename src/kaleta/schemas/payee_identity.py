@@ -4,36 +4,21 @@ from __future__ import annotations
 import enum
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
-
-def _clean_pattern(value: str) -> str:
-    cleaned = " ".join(value.split())
-    if not cleaned:
-        raise ValueError("pattern must not be blank")
-    return cleaned
+from kaleta.schemas.fields import CollapsedText
 
 
 class PayeeIdentityCreate(BaseModel):
     """A spelling of a payee's name, as bank data writes it (literal, not a regex)."""
 
-    pattern: str = Field(..., min_length=1, max_length=200)
+    pattern: CollapsedText = Field(..., max_length=200)
     case_sensitive: bool = False
-
-    @field_validator("pattern")
-    @classmethod
-    def _clean(cls, value: str) -> str:
-        return _clean_pattern(value)
 
 
 class PayeeIdentityUpdate(BaseModel):
-    pattern: str | None = Field(default=None, min_length=1, max_length=200)
+    pattern: CollapsedText | None = Field(default=None, max_length=200)
     case_sensitive: bool | None = None
-
-    @field_validator("pattern")
-    @classmethod
-    def _clean(cls, value: str | None) -> str | None:
-        return None if value is None else _clean_pattern(value)
 
 
 class PayeeIdentityResponse(BaseModel):
