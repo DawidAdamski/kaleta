@@ -2,14 +2,16 @@
 from __future__ import annotations
 
 import builtins
+import zlib
 from collections.abc import Iterable, Iterator
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import LoaderOption
 
+from kaleta.db.tenant_context import current_tenant
 from kaleta.db.types import exact_index
 from kaleta.exceptions import ConflictError, KaletaError, NotFoundError, ValidationError
 from kaleta.models.category import Category, CategoryType
@@ -60,6 +62,22 @@ SUBSCRIPTION_PURPOSE_CHILDREN: tuple[str, ...] = (
     "Cloud & backup",
     "Other",
 )
+
+
+async def lock_category_tree(session: AsyncSession) -> None:
+    """Let nobody else change the family's category tree until ``session`` commits.
+
+    What a rule of the tree reads (a parent, the subcategories, the names) is then still
+    true when the change is written. The advisory lock is for writers that add a category,
+    since a new row cannot be locked before it is there. The rows, lowest id first, are for
+    ``CategoryMerge``, which locks those it merges in that order. ``key_share``: money may
+    be booked on a category meanwhile, which is no change of the tree.
+    """
+    ctx = current_tenant()
+    family_key = zlib.crc32((ctx.schema if ctx is not None else "public").encode()) & 0x7FFFFFFF
+    # The second key is an account's id for an import, and those start at 1.
+    await session.execute(select(func.pg_advisory_xact_lock(family_key, 0)))
+    await session.execute(select(Category.id).order_by(Category.id).with_for_update(key_share=True))
 
 
 class CategoryTree:
@@ -159,24 +177,39 @@ class CategoryService:
         return CategoryTree((await self.session.execute(select(Category))).scalars())
 
     async def _get_to_change(self, category_id: int) -> Category | None:
-        """``get``, for a write: a category of a loop comes out of it first, as a root.
+        """``get``, for a write: nobody else changes the tree until this session commits.
 
-        The page shows it as one, and SQLAlchemy can write no row that waits for itself.
+        A category of a loop comes out of it first, as a root. The page shows it as one,
+        and SQLAlchemy can write no row that waits for itself.
         """
-        category = await self.get(category_id)
-        above, seen = category.parent_id if category is not None else None, set[int]()
-        while above is not None and above != category_id and above not in seen:
-            seen.add(above)
-            above = await self.session.scalar(
-                select(Category.parent_id).where(Category.id == above)
-            )
-        if above != category_id:
+        await lock_category_tree(self.session)
+        category = await self._read_again(category_id)
+        if category is None or not await self._is_below(category_id, category_id):
             return category
         await self.session.execute(
             update(Category).where(Category.id == category_id).values(parent_id=None)
         )
-        self.session.expire_all()
-        return await self.get(category_id)
+        return await self._read_again(category_id)
+
+    async def _read_again(self, category_id: int) -> Category | None:
+        """``get`` past what this session remembers, which may be from before the lock."""
+        result = await self.session.execute(
+            select(Category)
+            .options(_category_tree_load_options())
+            .execution_options(populate_existing=True)
+        )
+        return next((c for c in result.scalars() if c.id == category_id), None)
+
+    async def _is_below(self, category_id: int, top_id: int) -> bool:
+        """Whether a category hangs from ``top_id``, however deep. In a loop it does from itself."""
+        rows = await self.session.execute(select(Category.id, Category.parent_id))
+        parents = {row.id: row.parent_id for row in rows}
+        above = parents.get(category_id)
+        seen: set[int] = set()
+        while above is not None and above != top_id and above not in seen:
+            seen.add(above)
+            above = parents.get(above)
+        return above == top_id
 
     async def get(self, category_id: int) -> Category | None:
         result = await self.session.execute(
@@ -273,7 +306,7 @@ class CategoryService:
             raise self._name_exists(name)
 
     async def _commit(self, *, name: str, parent_id: int | None) -> None:
-        """Commit one category. Another member may have written since the checks above."""
+        """Commit one category, and say it in our words when the database refuses."""
         try:
             await self.session.commit()
         except IntegrityError as exc:
@@ -283,6 +316,7 @@ class CategoryService:
             raise self._name_exists(name) from exc
 
     async def create(self, data: CategoryCreate) -> Category:
+        await lock_category_tree(self.session)
         if data.parent_id is not None:
             parent = await self._parent(data.parent_id)
             await self._assert_may_hang_under(parent, None)

@@ -13,14 +13,12 @@ from __future__ import annotations
 
 import builtins
 import tomllib
-import zlib
 from functools import lru_cache
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.db.tenant_context import current_tenant
 from kaleta.db.types import exact_index
 from kaleta.exceptions import NotFoundError
 from kaleta.models.category import Category, CategoryType
@@ -32,7 +30,7 @@ from kaleta.schemas.category_template import (
     TemplatePreviewRow,
     TemplateSelection,
 )
-from kaleta.services.category_service import CategoryService
+from kaleta.services.category_service import CategoryService, lock_category_tree
 
 _TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "data" / "category_templates"
 
@@ -144,7 +142,7 @@ class CategoryTemplateService:
         same root missing.
         """
         picked = [(self.get(selection.key), selection) for selection in selections]
-        await self._wait_for_my_turn()
+        await lock_category_tree(self.session)
         created = 0
         for template, selection in picked:
             suffix = self._suffix(template, selection)
@@ -159,13 +157,6 @@ class CategoryTemplateService:
         if created:
             await self.session.commit()
         return TemplateApplyResult(keys=[s.key for s in selections], created=created)
-
-    async def _wait_for_my_turn(self) -> None:
-        """Hold an advisory lock on the family's templates until the transaction ends."""
-        ctx = current_tenant()
-        family_key = zlib.crc32((ctx.schema if ctx is not None else "public").encode()) & 0x7FFFFFFF
-        # The second key is an account's id for an import, and those start at 1.
-        await self.session.execute(select(func.pg_advisory_xact_lock(family_key, 0)))
 
     # ── Matching helpers ──────────────────────────────────────────────────
 

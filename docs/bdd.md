@@ -599,6 +599,13 @@ Feature: Category Management
     When I open the Categories page
     Then I see all of them, each once
     And I can rename, move and delete them
+
+  KAL-CAT-017 @automated
+  Scenario: Two members change the tree at the same moment
+    Given there are expense categories "Jedzenie" and "Dom"
+    When one member moves "Jedzenie" under "Dom" while another moves "Dom" under "Jedzenie"
+    Then one of the moves is refused
+    And neither category is lost
 ```
 
 ## Feature: Category templates
