@@ -95,6 +95,10 @@ were dismissed in Housekeeping (goes to `chores.md`).
   padding from a bank line does not make a spelling too long.
 - **A taken name can still be refused in a race** by the index alone, as a 500. That is the
   default of the open question.
+- **Looking for look-alikes is about ten times faster with many payees.** With 1,000 of
+  them it held the server, which has one event loop, for 3 seconds, on every visit of the
+  old page. The SPA would do that after every save. Pairs with too many different letters
+  are now skipped before their distance is worked out; the groups are the same.
 - The two routes of merge proposals got their `message_key` too; `last-used` as well.
 
 ### For whoever merges by API

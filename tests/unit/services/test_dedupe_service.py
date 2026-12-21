@@ -27,6 +27,8 @@ from kaleta.services import (
 from kaleta.services.dedupe_service import (
     _core_tokens,
     _descriptions_look_alike,
+    _letters,
+    _letters_differ,
     _levenshtein_close,
     levenshtein,
     normalise_name,
@@ -241,6 +243,19 @@ class TestSimilarPayees:
         loose = await DedupeService(session).similar_payees(payee_max_distance=3)
         assert len(strict) == 0
         assert len(loose) == 1
+
+    def test_the_quick_check_rejects_no_close_pair(self):
+        """Every pair within the distance passes it; only pairs beyond are left out."""
+        names = [
+            "piekarnia nowak", "piekarnia nowik", "piekarnia noak", "piekarnia wonak",
+            "netflix", "netflaz", "netflixx", "kino iskra", "kino malwa", "zabka z5977",
+        ]  # fmt: skip
+        for limit in (1, 2, 3, 5):
+            for a in names:
+                for b in names:
+                    if levenshtein(a, b) <= limit:
+                        assert not _letters_differ(_letters(a), _letters(b), limit), (a, b)
+        assert _letters_differ(_letters("kino iskra"), _letters("netflix"), 2)
 
     async def test_merge_payees_reassigns_transactions(self, session: AsyncSession):
         acc = await _make_account(session)
