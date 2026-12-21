@@ -266,9 +266,15 @@
       "not_found": "Subscription id={sub_id} not found"
     },
     "category": {
-      "parent_not_found": "Parent category id={parent_id} not found",
-      "type_must_match_parent": "Category type '{category_type}' must match parent type '{parent_type}'",
-      "name_exists": "Category name '{name}' already exists under the same parent",
+      "not_found": "This category no longer exists.",
+      "own_parent": "A category cannot be its own parent.",
+      "has_subcategories": "This category has subcategories, so it cannot become a subcategory.",
+      "parent_is_subcategory": "\"{name}\" is a subcategory, so it cannot have subcategories.",
+      "subcategories_have_other_type": "The subcategories have the other type. Change this category's type back.",
+      "template_not_found": "This template no longer exists.",
+      "parent_not_found": "The chosen parent category no longer exists.",
+      "type_must_match_parent": "A subcategory of \"{parent}\" has the same type as that category.",
+      "name_exists": "There is already a category named \"{name}\" here.",
       "subscriptions_root_protected": "The Subscriptions category is used by the subscriptions tracker and cannot be deleted."
     },
     "budget": {
@@ -1295,6 +1301,7 @@
     "template_preview_title": "Preview changes",
     "template_will_add": "Will add {count} categories",
     "template_nothing_to_add": "Everything from the chosen templates already exists.",
+    "template_exists": "Already exists",
     "template_pick_one": "Tick at least one template.",
     "template_copy_name": "Name (e.g. Skoda)",
     "template_apply": "Apply",

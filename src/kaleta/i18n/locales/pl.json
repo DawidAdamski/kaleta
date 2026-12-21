@@ -266,9 +266,15 @@
       "not_found": "Nie znaleziono subskrypcji id={sub_id}"
     },
     "category": {
-      "parent_not_found": "Nie znaleziono kategorii nadrzędnej id={parent_id}",
-      "type_must_match_parent": "Typ kategorii „{category_type}” musi być zgodny z typem kategorii nadrzędnej „{parent_type}”",
-      "name_exists": "Kategoria o nazwie „{name}” już istnieje w tej samej kategorii nadrzędnej",
+      "not_found": "Tej kategorii już nie ma.",
+      "own_parent": "Kategoria nie może być swoją własną kategorią nadrzędną.",
+      "has_subcategories": "Ta kategoria ma podkategorie, więc nie może zostać podkategorią.",
+      "parent_is_subcategory": "„{name}” to podkategoria, więc nie może mieć podkategorii.",
+      "subcategories_have_other_type": "Podkategorie mają drugi typ. Przywróć poprzedni typ tej kategorii.",
+      "template_not_found": "Tego szablonu już nie ma.",
+      "parent_not_found": "Wybranej kategorii nadrzędnej już nie ma.",
+      "type_must_match_parent": "Podkategoria kategorii „{parent}” ma ten sam typ co ta kategoria.",
+      "name_exists": "Jest tu już kategoria o nazwie „{name}”.",
       "subscriptions_root_protected": "Kategoria Subskrypcje jest używana przez tracker subskrypcji i nie można jej usunąć."
     },
     "budget": {
@@ -1278,7 +1284,7 @@
     "none_parent": "— Brak (poziom główny) —",
     "delete_confirm": "Usunąć kategorię \"{name}\"?",
     "delete_warning": "Transakcje z tą kategorią staną się bez kategorii.",
-    "delete_subcategory_warning": "Jego podkategorie również zostaną usunięte.",
+    "delete_subcategory_warning": "Jej podkategorie również zostaną usunięte.",
     "created": "Kategoria utworzona.",
     "updated": "Kategoria zaktualizowana.",
     "deleted": "Kategoria usunięta.",
@@ -1295,6 +1301,7 @@
     "template_preview_title": "Podgląd zmian",
     "template_will_add": "Doda {count} kategorii",
     "template_nothing_to_add": "Wszystko z wybranych szablonów już istnieje.",
+    "template_exists": "Już istnieje",
     "template_pick_one": "Zaznacz przynajmniej jeden szablon.",
     "template_copy_name": "Nazwa (np. Skoda)",
     "template_apply": "Zastosuj",

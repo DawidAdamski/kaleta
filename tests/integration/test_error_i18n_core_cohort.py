@@ -51,11 +51,14 @@ _CORE_COHORT: dict[str, dict[str, object]] = {
     "errors.subscription.planned_needs_name": {},
     "errors.subscription.planned_needs_positive_amount": {},
     "errors.subscription.not_found": {"sub_id": 7},
-    "errors.category.parent_not_found": {"parent_id": 999_999},
-    "errors.category.type_must_match_parent": {
-        "category_type": "expense",
-        "parent_type": "income",
-    },
+    "errors.category.parent_not_found": {},
+    "errors.category.not_found": {},
+    "errors.category.own_parent": {},
+    "errors.category.has_subcategories": {},
+    "errors.category.parent_is_subcategory": {"name": "Groceries"},
+    "errors.category.subcategories_have_other_type": {},
+    "errors.category.template_not_found": {},
+    "errors.category.type_must_match_parent": {"parent": "Food"},
     "errors.category.name_exists": {"name": "Food"},
     "errors.category.subscriptions_root_protected": {},
     "errors.budget.year_required": {},
@@ -138,7 +141,7 @@ class TestMigratedCohortRaisesCarryWorkingKeys:
                 CategoryCreate(name="Orphan", type=CategoryType.EXPENSE, parent_id=999_999)
             )
         _assert_localizes(missing.value, "errors.category.parent_not_found")
-        assert missing.value.message == "Parent category id=999999 not found"
+        assert missing.value.message == "The chosen parent category no longer exists."
 
     async def test_budget_no_year_carries_its_key(self, session: AsyncSession) -> None:
         svc = BudgetService(session)

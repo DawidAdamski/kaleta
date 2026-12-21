@@ -194,9 +194,29 @@ export interface paths {
         put?: never;
         /**
          * Create a category
-         * @description Creates a new category. Set `parent_id` to nest it under an existing category. `type` must match the parent's type when `parent_id` is provided.
+         * @description Creates a new category. Set `parent_id` to nest it under an existing category. `type` must match the parent's type when `parent_id` is provided, and the parent must be a top-level category: the tree has two levels.
          */
         post: operations["create_category_api_v1_categories__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The category tree
+         * @description The top-level categories with their subcategories in `children`, each category once and each level by name. Income and expense come in one list; see `type`.
+         */
+        get: operations["category_tree_api_v1_categories_tree_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -214,12 +234,75 @@ export interface paths {
         get: operations["get_category_api_v1_categories__category_id__get"];
         /**
          * Update a category
-         * @description Partially updates a category. Only fields included in the request body are changed.
+         * @description Partially updates a category. Only fields included in the request body are changed. A category with subcategories cannot move under another one, and its type changes only when they have the new type already.
          */
         put: operations["update_category_api_v1_categories__category_id__put"];
         post?: never;
-        /** Delete a category */
+        /**
+         * Delete a category
+         * @description Deletes a category with its subcategories, their budgets and their categorisation rules. The transactions stay, without a category. The root of the subscriptions (`is_subscriptions_root`) cannot be deleted.
+         */
         delete: operations["delete_category_api_v1_categories__category_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/category-templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List category templates
+         * @description Every template, in the order a picker shows them. Names are in the language of this browser session, and in English for a bearer token.
+         */
+        get: operations["list_category_templates_api_v1_category_templates__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/category-templates/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview category templates
+         * @description What applying the picked templates would add, and what is there already. Changes nothing. Names are in the language of this browser session, and in English for a bearer token.
+         */
+        post: operations["preview_category_templates_api_v1_category_templates_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/category-templates/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply category templates
+         * @description Adds the categories of the picked templates that are missing, all or none. Doing it again adds nothing. Names are in the language of this browser session, and in English for a bearer token.
+         */
+        post: operations["apply_category_templates_api_v1_category_templates_apply_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2423,13 +2506,13 @@ export interface components {
         };
         /** CategoryResponse */
         CategoryResponse: {
+            /** Id */
+            id: number;
             /** Name */
             name: string;
             type: components["schemas"]["CategoryType"];
             /** Parent Id */
             parent_id?: number | null;
-            /** Id */
-            id: number;
             /**
              * Created At
              * Format: date-time
@@ -2459,6 +2542,20 @@ export interface components {
             amount: string;
             /** Share Pct */
             share_pct: string;
+        };
+        /**
+         * CategoryTemplateResponse
+         * @description A template as a picker offers it, in the member's language.
+         */
+        CategoryTemplateResponse: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Repeatable */
+            repeatable: boolean;
         };
         /**
          * CategoryType
@@ -4326,6 +4423,63 @@ export interface components {
             description?: string | null;
         };
         /**
+         * TemplateApplyResult
+         * @description How many categories were actually created (idempotent — a re-run adds 0).
+         */
+        TemplateApplyResult: {
+            /** Keys */
+            keys: string[];
+            /** Created */
+            created: number;
+        };
+        /**
+         * TemplatePreviewResult
+         * @description What applying the chosen templates (in order) would add to the tree.
+         */
+        TemplatePreviewResult: {
+            /** Keys */
+            keys: string[];
+            /** Rows */
+            rows: components["schemas"]["TemplatePreviewRow"][];
+            /**
+             * To Add
+             * @description How many of the rows an apply would create
+             */
+            readonly to_add: number;
+        };
+        /**
+         * TemplatePreviewRow
+         * @description One line of a preview: a category the apply would add, or that already exists.
+         */
+        TemplatePreviewRow: {
+            /** Label */
+            label: string;
+            type: components["schemas"]["CategoryType"];
+            /** Exists */
+            exists: boolean;
+        };
+        /**
+         * TemplateSelection
+         * @description One picked template, with a per-copy name for a repeatable one.
+         *
+         *     ``copy_name`` distinguishes copies — "Skoda", "Toyota" for two cars — and is
+         *     ignored for a template that is not ``repeatable``.
+         */
+        TemplateSelection: {
+            /** Key */
+            key: string;
+            /** Copy Name */
+            copy_name?: string | null;
+        };
+        /**
+         * TemplateSelections
+         * @description What a member ticked. One template may come more than once, each copy named.
+         */
+        TemplateSelections: {
+            /** Selections */
+            selections: components["schemas"]["TemplateSelection"][];
+        };
+        /**
          * TransactionBulkCategory
          * @description One category for many rows, applied to all of them or to none.
          */
@@ -5276,6 +5430,20 @@ export interface operations {
                     "application/json": components["schemas"]["CategoryResponse"];
                 };
             };
+            /** @description Category not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken there, or the type does not fit the tree */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -5283,6 +5451,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    category_tree_api_v1_categories_tree_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryResponse"][];
                 };
             };
         };
@@ -5356,6 +5544,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The name is taken there, or the type does not fit the tree */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -5386,6 +5581,113 @@ export interface operations {
                 content?: never;
             };
             /** @description Category not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The category is the root of the subscriptions */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_category_templates_api_v1_category_templates__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryTemplateResponse"][];
+                };
+            };
+        };
+    };
+    preview_category_templates_api_v1_category_templates_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateSelections"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplatePreviewResult"];
+                };
+            };
+            /** @description No template has that key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_category_templates_api_v1_category_templates_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateSelections"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateApplyResult"];
+                };
+            };
+            /** @description No template has that key */
             404: {
                 headers: {
                     [name: string]: unknown;
