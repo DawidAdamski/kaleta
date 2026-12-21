@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import SplitResult, urlsplit
@@ -27,6 +28,9 @@ CSRF_HEADER = "X-Kaleta-CSRF"
 #: Keeps this key apart from every other one derived from ``KALETA_SECRET_KEY``.
 _CSRF_KEY_INFO = b"kaleta/session-csrf/v1"
 _DEFAULT_PORTS = {"http": 80, "https": 443}
+#: ``host[:port]`` and nothing else. ``urlsplit`` alone would drop a path, a
+#: query or a tab after it and compare the rest.
+_HOST_HEADER = re.compile(r"(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9._-]+)(:[0-9]{1,5})?")
 
 
 @dataclass(frozen=True)
@@ -71,7 +75,7 @@ class RequestSource:
         The scheme is not compared: behind a proxy that ends TLS the app sees
         ``http``. It only fills in the port a ``Host`` without one leaves out.
         """
-        if len(self.host) != 1:
+        if len(self.host) != 1 or _HOST_HEADER.fullmatch(self.host[0]) is None:
             return False
         host = _split(f"{origin.scheme}://{self.host[0]}")
         return host is not None and _origin_of(host) == origin
