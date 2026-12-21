@@ -3,15 +3,16 @@ plan_id: spa-api-payees
 title: The API covers the payees screen
 area: api
 effort: medium
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-21
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # The API covers the payees screen
 
-Parent: [spa-api-gaps](spa-api-gaps.md). Followed by
-[spa-screen-payees](spa-screen-payees.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
+Parent: [spa-api-gaps](../spa-api-gaps.md). Followed by
+[spa-screen-payees](../spa-screen-payees.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md).
 
 ## Intent
 
@@ -129,3 +130,48 @@ These go beyond the scope above:
 - **Payees marked as not the same are not suggested again**, on either page.
 - **A merge says that contact details and notes are lost**, on `/housekeeping` too.
 - **In the dark theme a placeholder no longer lies over its label.**
+
+## Implementation
+
+Landed on 2026-12-21 (PR #561).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `d450e2fc` | Dawid Adamski | 2026-12-21 | Merge pull request #561 from DawidAdamski/plan/spa-api-payees |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/spa-api-payees.md
+- docs/plans/spa-screen-payees.md
+- src/kaleta/api/v1/payees.py
+- src/kaleta/auth/session.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/schemas/auth.py
+- src/kaleta/schemas/fields.py
+- src/kaleta/schemas/payee.py
+- src/kaleta/schemas/payee_identity.py
+- src/kaleta/services/dedupe_service.py
+- src/kaleta/services/payee_merge_service.py
+- src/kaleta/services/payee_service.py
+- src/kaleta/services/text_order.py
+- src/kaleta/views/components/payee_merge.py
+- src/kaleta/views/housekeeping.py
+- src/kaleta/views/settings/constants.py
+- src/kaleta/views/settings/user_prefs.py
+- src/kaleta/views/theme.py
+- tests/integration/test_payees_screen_api.py
+- tests/integration/test_session_writes.py
+- tests/unit/services/test_dedupe_service.py
+- tests/unit/services/test_text_order.py
+- web/src/generated/api.d.ts
+- web/src/generated/theme.css
+- web/tests/support.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
