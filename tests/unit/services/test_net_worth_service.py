@@ -136,7 +136,7 @@ def svc(session: AsyncSession) -> NetWorthService:
 
 
 class TestAccountSnapshotProperties:
-    """Classification is kind-based: checking/savings/cash → asset, credit → liability."""
+    """Checking/savings/cash → asset; credit → liability, unless it is overpaid."""
 
     def _snap(
         self,
@@ -198,6 +198,13 @@ class TestAccountSnapshotProperties:
 
     def test_liability_value_zero_when_credit_balance_is_zero(self):
         snap = self._snap(Decimal("0.00"), AccountType.CREDIT)
+        assert snap.liability_value == Decimal("0")
+        assert snap.is_asset is False
+
+    def test_overpaid_credit_counts_as_an_asset(self):
+        snap = self._snap(Decimal("25.00"), AccountType.CREDIT)
+        assert snap.is_asset is True
+        assert snap.asset_value == Decimal("25.00")
         assert snap.liability_value == Decimal("0")
 
 
@@ -288,6 +295,19 @@ class TestNetWorthSummaryAggregates:
         )
         assert summary.total_assets == Decimal("-150.00")
         assert summary.total_liabilities == Decimal("0")
+
+    def test_overpaid_card_is_held_and_another_card_is_still_owed(self):
+        # The overpayment must not shrink what the second card owes.
+        summary = self._summary(
+            [
+                (Decimal("1000.00"), AccountType.CHECKING),
+                (Decimal("25.00"), AccountType.CREDIT),
+                (Decimal("-300.00"), AccountType.CREDIT),
+            ]
+        )
+        assert summary.total_assets == Decimal("1025.00")
+        assert summary.total_liabilities == Decimal("300.00")
+        assert summary.net_worth == Decimal("725.00")
 
     def test_monthly_change_none_when_prev_month_is_none(self):
         summary = self._summary([(Decimal("500.00"), AccountType.CHECKING)])
@@ -401,6 +421,19 @@ class TestBalanceSheetSplit:
         assert split.physical == 75.0
         assert split.liabilities == 25.0
         assert split.accounts + split.physical + split.liabilities == 100.0
+
+    def test_an_overpaid_card_widens_the_accounts_segment(self):
+        summary = self._summary(
+            [
+                (Decimal("575.00"), AccountType.CHECKING),
+                (Decimal("25.00"), AccountType.CREDIT),
+                (Decimal("-200.00"), AccountType.CREDIT),
+            ],
+            physical=[Decimal("200.00")],
+        )
+        split = balance_sheet_split(summary)
+        assert split is not None
+        assert (split.accounts, split.physical, split.liabilities) == (60.0, 20.0, 20.0)
 
     def test_one_side_alone_takes_the_whole_bar(self):
         summary = self._summary([(Decimal("1200.00"), AccountType.CHECKING)])
@@ -991,15 +1024,17 @@ class TestMonthlySplit:
             session, balance=Decimal("-200.00"), account_type=AccountType.CREDIT, name="Card"
         )
         cat_id = await _make_category(session, cat_type=CategoryType.EXPENSE)
-        # Add an expense on the credit card this month → balance was worse in the past.
-        # Amount=300 expense means account was +300 last month → -500 before the expense.
+        # -200 today, after a 300 expense this month: the card ended last
+        # month overpaid by 100.
         await _make_transaction(
             session, credit_id, cat_id, Decimal("300.00"), TransactionType.EXPENSE, date=TODAY
         )
         await _settle_balance(session, credit_id, Decimal("-200.00"))
         summary = await svc.get_summary(history_months=2)
-        # Current: -200 balance → liabilities 200. Prior month: -200 + 300 = +100
-        # balance, so liabilities were -100 (i.e. the card was in credit). The
-        # liability_value is -balance, so it's -100 historically.
+        # The overpaid month holds an asset; it does not owe a negative amount.
+        assert summary.history[-1].total_assets == Decimal("0.00")
         assert summary.history[-1].total_liabilities == Decimal("200.00")
-        assert summary.history[-2].total_liabilities == Decimal("-100.00")
+        assert summary.history[-1].net_worth == Decimal("-200.00")
+        assert summary.history[-2].total_assets == Decimal("100.00")
+        assert summary.history[-2].total_liabilities == Decimal("0.00")
+        assert summary.history[-2].net_worth == Decimal("100.00")

@@ -3,7 +3,7 @@ plan_id: net-worth-chart-negative-liabilities
 title: Net Worth chart does not dive when a card is overpaid
 area: net-worth
 effort: small
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md
 ---
 
@@ -62,5 +62,28 @@ invented.
   encoded the bug; say so in Implementation notes.
 
 ## Implementation notes
+
+- **One rule, applied at each month's end.** `counts_as_asset(type, balance)`
+  replaces `is_asset_kind` / `is_liability_kind`, which had no other callers.
+  `AccountSnapshot.is_asset` and `_monthly_history` both use it, so
+  `account_assets`, `total_liabilities` and `balance_sheet_split` follow
+  without a change of their own. A credit account at exactly 0.00 stays a
+  liability.
+- **`is_asset` changes, not only `asset_value` / `liability_value`.** The Net
+  Worth page and the net worth statement choose a row's side with `is_asset`.
+  Had only the values changed, the page would list the overpaid card under
+  Liabilities as -25.00, below a total that leaves it out. The card now moves
+  to the Assets table, and the statement and its CSV call it an asset. No view
+  file changed.
+- **An existing test encoded the bug.**
+  `test_monthly_history_liabilities_tracked_separately` (a service test, not a
+  view test) expected `-100.00` liabilities for an overpaid month. It now
+  expects 0.00 liabilities, 100.00 assets and the same net worth, 100.00.
+- **Other callers.** `GET /api/v1/net-worth/` returns the same totals, so its
+  `total_assets` and `total_liabilities` change with the split. The dashboard
+  widgets read net worth only and do not change.
+- **Left for a view change.** The docstring of `sheet_balance` in
+  `views/net_worth.py` still describes an overpaid card as a liability row.
+  The page no longer passes it one.
 
 ## Implementation (filled by plan-archiver)
