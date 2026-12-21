@@ -3,14 +3,15 @@ plan_id: spa-gate-checks
 title: The gate checks the frontend too
 area: harness
 effort: small
-status: in-progress
+status: archived
+archived_at: 2026-12-21
 harness: true
-roadmap_ref: ../roadmap.md#leave-nicegui
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # The gate checks the frontend too
 
-Parent: [leave-nicegui](leave-nicegui.md). Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
+Parent: [leave-nicegui](../leave-nicegui.md). Decision: [ADR-42](../../adr/042-vue-spa-replaces-nicegui.md).
 
 
 ## Intent
@@ -95,3 +96,33 @@ In a scratch clone with the real npm packages, `web_checks.sh` passed in 11
 seconds. With a changed `api.d.ts`, a type error, an `as any`, a badly
 formatted file and a failing test planted, it exited 1 and named all five
 checks.
+
+## Implementation
+
+Landed on 2026-12-21 (PR #557).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `d9850611` | Dawid Adamski | 2026-12-21 | Merge pull request #557 from DawidAdamski/plan/spa-gate-checks |
+
+**Files changed:**
+- .claude/commands/implement-plan.md
+- AGENTS.md
+- CONTRIBUTING.md
+- docs/goal-mode.md
+- docs/harness/profile.toml
+- docs/harness/runs/spa-gate-checks.jsonl
+- docs/plans/chores.md
+- docs/plans/spa-gate-checks.md
+- docs/tech-stack.md
+- scripts/harness/gate.py
+- scripts/harness/tests/test_judge.py
+- scripts/harness/tests/test_web_checks.py
+- scripts/harness/web_checks.sh
+- scripts/verify.sh
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
