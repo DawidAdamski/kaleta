@@ -3,13 +3,14 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import get_browser_user_id, get_session
-from kaleta.auth.session import BrowserSession
+from kaleta.auth.session import BrowserSession, save_display_preferences, sign_out_request
 from kaleta.exceptions import UnauthorizedError
-from kaleta.schemas.auth import BrowserSessionResponse
+from kaleta.schemas.auth import BrowserSessionResponse, DisplayPreferencesUpdate
+from kaleta.services.auth_service import AuthService
 
 router = APIRouter(prefix="/session", tags=["Auth"])
 
@@ -31,7 +32,46 @@ async def browser_session(
 ) -> BrowserSessionResponse:
     # The CSRF token is in the body, so no cache may keep it.
     response.headers["Cache-Control"] = "no-store"
+    return BrowserSessionResponse.model_validate(_current())
+
+
+@router.patch(
+    "",
+    status_code=204,
+    summary="Save how this browser shows Kaleta",
+    description=(
+        "Dark mode and the collapsed sidebar, kept with this browser's session. "
+        "Works while the family is locked."
+    ),
+)
+async def save_preferences(
+    data: DisplayPreferencesUpdate,
+    _user_id: int = Depends(get_browser_user_id),
+    _session: AsyncSession = Depends(get_session),
+) -> None:
+    save_display_preferences(dark_mode=data.dark_mode, sidebar_mini=data.sidebar_mini)
+
+
+@router.delete(
+    "",
+    status_code=204,
+    summary="Sign out",
+    description=(
+        "Records the sign-out, ends this browser's session, forgets its unlock and "
+        "answers with a cookie for a new session id. Works while the family is locked."
+    ),
+)
+async def sign_out(
+    request: Request,
+    _user_id: int = Depends(get_browser_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    await AuthService(session).record_logout(username=_current().username or None)
+    await sign_out_request(request)
+
+
+def _current() -> BrowserSession:
     current = BrowserSession.current()
     if current is None:
         raise UnauthorizedError("Authentication required")
-    return BrowserSessionResponse.model_validate(current)
+    return current
