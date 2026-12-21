@@ -110,7 +110,24 @@ cannot avoid are listed in the notes for the owner.
 
 ### Institutions notes
 
-(filled in as work progresses)
+- **The upload pattern.** The body is the file itself, not multipart. `read_body`
+  (`api/body.py`, shared with `POST /imports`) stops at the limit. In the SPA,
+  `FileField` lets a member choose or drop a file and refuses what its name or size
+  rules out; `sendFile` puts it into a call of the shared client, so the CSRF proof
+  and the handling of refusals are those of every call.
+- **What a logo is** comes from its first bytes, not from a name or a declared type.
+  A JPEG called `logo.png` works and is stored as a JPEG.
+- **Two requests, one form.** The logo is sent after the rest. When it is refused, the
+  form stays open as an edit of the saved institution.
+- **Stricter for API clients:** a blank name, a name that exists (exact match, as the
+  unique index has it), a colour that is not hex, a null type. Blank texts become null.
+- **Differences from the old page:** one column on a phone instead of three that
+  overlap; a long name wraps; an institution without a colour is `#1976d2` in the list
+  too, as in its form (it was grey); the upload is a button with the formats and the
+  limit under it, in place of NiceGUI's upload box; "Remove logo" is there only with a
+  logo; the website has the accent colour, because the light blue was too pale.
+- The website stays text. It may hold anything, so it must not become a link without a
+  check for `http` and `https`.
 
 ### Categories notes
 
@@ -118,7 +135,30 @@ cannot avoid are listed in the notes for the owner.
 
 ### Rules notes
 
-(filled in as work progresses)
+- The order matters: an import takes the first active rule that matches, by the highest
+  priority and then the oldest. The list has the same order. It can be changed only
+  through the priority, as before. Two rules may share a pattern.
+- A pattern is plain text that is looked for without regard to case. There are no regular
+  expressions.
+- `GET /api/v1/categories/options` has one line per category, in the order of a picker.
+  A field on `CategoryResponse` lost: that list nests the children and so has each of them
+  twice, in no picker order. `CategoryService.build_option_labels` stays the one source,
+  and now sorts by the Polish alphabet, on the NiceGUI pages that use it too.
+- Stricter requests: a priority is a whole number with at most nine digits, and an id
+  fits its column. Both were a 500 before. A blank pattern and a missing category are
+  refused by the schema.
+- A missing category and a missing rule are both a 404. Only the first names a field, and
+  the form stays open on it.
+- `CategoryPicker` takes the options from the screen, so that a form with several pickers
+  reads them once. The filter ignores case but not accents, as NiceGUI's did.
+
+For the owner, what differs from the old page:
+
+- The category is found by typing. A long label does not wrap in the closed field.
+- Enter saves the form.
+- Refusals stand at their field instead of in a toast.
+- A rule that was deleted meanwhile is reported, where the old page said "Rule deleted.".
+- The title and the headings of the table look as on `/payees`.
 
 ### Housekeeping notes
 

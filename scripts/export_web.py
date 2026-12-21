@@ -26,7 +26,9 @@ os.environ.setdefault("KALETA_DEBUG", "true")
 
 from kaleta.api.docs import build_api_spec
 from kaleta.schemas.account import ACCOUNT_CURRENCIES, DEFAULT_ACCOUNT_CURRENCY
+from kaleta.schemas.institution import DEFAULT_INSTITUTION_COLOR, InstitutionType
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
+from kaleta.services.institution_service import LOGO_FORMATS, LOGO_MIME_BY_SUFFIX, MAX_LOGO_BYTES
 from kaleta.spa import PORTED_PATHS
 from kaleta.views.layout import (
     _DEFAULT_COLLAPSED,
@@ -76,6 +78,19 @@ def shared_ts() -> str:
                 {"default": DEFAULT_ACCOUNT_CURRENCY, "offered": ACCOUNT_CURRENCIES},
             ),
             _const("tagDefaults", {"color": DEFAULT_TAG_COLOR, "icon": DEFAULT_TAG_ICON}),
+            _const("institutionTypes", [kind.value for kind in InstitutionType]),
+            _const(
+                "institutionDefaults",
+                {"color": DEFAULT_INSTITUTION_COLOR, "type": InstitutionType.BANK.value},
+            ),
+            _const(
+                "logoFile",
+                {
+                    "suffixes": list(LOGO_MIME_BY_SUFFIX),
+                    "formats": LOGO_FORMATS,
+                    "maxBytes": MAX_LOGO_BYTES,
+                },
+            ),
         )
     )
 

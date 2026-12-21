@@ -18,7 +18,9 @@ defineEmits<{ edit: []; delete: [] }>();
 <template>
   <div role="row" class="account-row account-line spa-text-body">
     <div role="cell" class="account-name">
-      <institution-avatar :institution="institution" />
+      <institution-avatar v-if="institution" :institution="institution" small />
+      <!-- The space stays, so that the names are in line. -->
+      <div v-else class="account-no-avatar" />
       <span class="spa-strong">{{ account.name }}</span>
     </div>
     <div role="cell" class="account-detail k-muted">{{ detail }}</div>
@@ -64,6 +66,10 @@ defineEmits<{ edit: []; delete: [] }>();
 .account-detail {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.account-no-avatar {
+  flex: none;
+  width: 24px;
 }
 .account-actions {
   display: flex;

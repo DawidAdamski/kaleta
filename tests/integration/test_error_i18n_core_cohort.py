@@ -43,7 +43,7 @@ _LOCALES = pathlib.Path(kaleta.i18n.__file__).parent / "locales"
 #: Every core-cohort key with a representative set of params — the
 #: placeholder names must match what the raise sites pass.
 _CORE_COHORT: dict[str, dict[str, object]] = {
-    "errors.rule.pattern_empty": {},
+    "errors.rule.priority": {},
     "errors.rule.only_contains_mode": {},
     "errors.rule.rule_not_found": {"rule_id": 999_999},
     "errors.rule.category_not_found": {"category_id": 42},

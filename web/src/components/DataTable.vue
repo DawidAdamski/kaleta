@@ -7,7 +7,7 @@
  * that component while its props stay the same, so selecting, opening or sorting
  * redraws only what changed; a table of 1,000 rows depends on it. Reading the list
  * again gives new rows and redraws them all. `selected` holds ids, and ids of rows
- * that are gone do not count.
+ * that are gone do not count; a screen that does not bind it gets no checkboxes.
  */
 import type { QTableColumn } from 'quasar';
 import { computed } from 'vue';
@@ -23,7 +23,7 @@ defineSlots<{
     toggle: () => void;
   }): unknown;
 }>();
-const selected = defineModel<readonly number[]>('selected', { required: true });
+const selected = defineModel<readonly number[]>('selected');
 
 /** The order of `text_key` in `services/text_order.py`, whatever language the page is in. */
 const alphabet = new Intl.Collator('pl');
@@ -38,7 +38,7 @@ function compare(a: unknown, b: unknown): number {
 const sortedColumns = computed(() => props.columns.map((column) => ({ sort: compare, ...column })));
 const ALL_ROWS = { rowsPerPage: 0 };
 const selectedRows = computed(() => {
-  const ids = new Set(selected.value);
+  const ids = new Set(selected.value ?? []);
   return props.rows.filter((row) => ids.has(row.id));
 });
 
@@ -57,7 +57,7 @@ function selectedText(count: number): string {
     flat
     bordered
     row-key="id"
-    selection="multiple"
+    :selection="selected === undefined ? 'none' : 'multiple'"
     hide-pagination
     :rows="rows"
     :columns="sortedColumns"

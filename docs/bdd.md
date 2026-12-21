@@ -204,7 +204,7 @@ Feature: Institution Management
     And I click "Save"
     Then I see "PKO Bank Polski" in the institutions list
 
-  KAL-INS-002 @manual
+  KAL-INS-002 @automated
   Scenario: Add an institution with optional fields
     Given I am on the Institutions page
     When I click "Add Institution"
@@ -234,7 +234,7 @@ Feature: Institution Management
     And I confirm deletion
     Then "Old Bank" is no longer in the institutions list
 
-  KAL-INS-005 @manual
+  KAL-INS-005 @automated
   Scenario: Delete an institution that has linked accounts
     Given there is an institution "PKO BP" with at least one linked account
     And I am on the Institutions page
@@ -252,7 +252,7 @@ Feature: Institution Management
     Then I see a validation error
     And no institution is created
 
-  KAL-INS-007 @manual
+  KAL-INS-007 @automated
   Scenario: Cannot add two institutions with the same name
     Given there is an institution "mBank"
     And I am on the Institutions page
@@ -260,7 +260,7 @@ Feature: Institution Management
     Then I see a duplicate name error
     And only one "mBank" entry exists in the list
 
-  KAL-INS-008 @manual
+  KAL-INS-008 @automated
   Scenario: Institution type defaults to Bank
     Given I am on the Institutions page
     When I click "Add Institution"
@@ -281,6 +281,42 @@ Feature: Institution Management
     When the application is restarted and its session storage is gone
     Then the logo is still served for "Revolut"
     And its bytes come from the database, not a file on disk
+
+  KAL-INS-011 @automated
+  Scenario: Replace and remove an institution's logo
+    Given an institution "Revolut" with an uploaded logo
+    And I am on the Institutions page
+    When I click the edit button for "Revolut"
+    And I upload another image as the logo
+    And I click "Save"
+    Then the list shows the new logo at once
+    When I edit "Revolut" again, remove the logo and save
+    Then the list shows the first letter of its name instead
+
+  KAL-INS-012 @automated
+  Scenario: A file that cannot be a logo is refused before it is sent
+    Given I am on the Institutions page
+    When I click "Add Institution"
+    And I choose a text file as the logo
+    Then I see at the logo which formats can be used
+    When I choose an image larger than 2 MB
+    Then I see at the logo that the limit is 2 MB
+
+  KAL-INS-013 @automated
+  Scenario: A logo refused by the server does not lose the institution
+    Given I am on the Institutions page
+    When I add "Revolut" with a file that is an image only by its name
+    Then "Revolut" is saved without a logo
+    And the form stays open on it, with the refusal at the logo
+    When I choose a real image and click "Save"
+    Then there is one "Revolut", with its logo
+
+  KAL-INS-014 @automated
+  Scenario: An institution without a colour looks the same in the list and in its form
+    Given there is an institution "Plain Bank" without a colour
+    When I am on the Institutions page
+    Then its letter stands on blue
+    And its edit form shows that blue
 ```
 
 ## Feature: Account Management
@@ -1910,6 +1946,50 @@ Feature: Auto-categorisation Rules
     Given a root category "Transport" with a child "Fuel"
     When I open the category picker in the Add-rule dialog
     Then the child shows as "Transport → Fuel" and the root shows on its own
+
+  KAL-RUL-006 @automated
+  Scenario: Edit a categorisation rule
+    Given a rule mapping "LIDL" to "Groceries" with priority 10
+    When I change its pattern, its category and its priority, and switch it off
+    Then the rules list shows the new values
+
+  KAL-RUL-007 @automated
+  Scenario: Delete a categorisation rule
+    Given a rule mapping "LIDL" to "Groceries"
+    When I delete the rule and confirm
+    Then the rule is gone from the list
+    And cancelling the question deletes nothing
+
+  KAL-RUL-008 @automated
+  Scenario: A rule needs a pattern and a category
+    Given I am on the Rules page
+    When I save a rule with a blank pattern, or without a category
+    Then I see what is missing and the form stays open
+
+  KAL-RUL-009 @automated
+  Scenario: The rule with the highest priority comes first
+    Given the rules "ŻABKA" with priority 20 and "LIDL" with priority 10
+    When I give "LIDL" the priority 30
+    Then "LIDL" stands above "ŻABKA" in the rules list
+
+  KAL-RUL-010 @automated
+  Scenario: An API client reads the lines of a category picker
+    Given the root categories "Żywność" and "Łazienka", and "Transport" with the children "Ubezpieczenie" and "Ćwiczenia"
+    When an API client sends GET /api/v1/categories/options
+    Then the lines come by the Polish alphabet, each root before its own children
+    And a child comes as "Transport → Ćwiczenia"
+
+  KAL-RUL-011 @automated
+  Scenario: Find a category by typing a part of its name
+    Given a root category "Transport" with a child "Fuel"
+    When I type "fuel" in the category picker of a rule
+    Then only "Transport → Fuel" is offered, and the keyboard can pick it
+
+  KAL-RUL-012 @automated
+  Scenario: Change a rule that somebody else has deleted
+    Given the Rules page shows a rule that was deleted meanwhile
+    When I save a change to it
+    Then the form closes and the rule is gone from the list
 ```
 
 ---

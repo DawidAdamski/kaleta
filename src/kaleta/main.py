@@ -143,7 +143,6 @@ def _register_views() -> None:
         gifts,
         housekeeping,
         import_view,
-        institutions,
         investments,
         irregular_fund,
         join,
@@ -158,7 +157,6 @@ def _register_views() -> None:
         reports,
         reports_canned,
         reset_password,
-        rules,
         safety_funds,
         settings,
         subscriptions,
@@ -181,7 +179,6 @@ def _register_views() -> None:
     admin.register()
     dashboard.register()
     transactions.register()
-    institutions.register()
     investments.register()
     categories.register()
     budgets.register()
@@ -204,7 +201,6 @@ def _register_views() -> None:
     credit_calculator.register()
     credit.register()
     housekeeping.register()
-    rules.register()
     wizard.register()
     wizard_salary.register()
     wizard_scenarios.register()

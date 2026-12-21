@@ -13,6 +13,9 @@ from kaleta.db.blind_index import BlindIndexSpec
 from kaleta.db.types import EncryptedText, exact_index
 from kaleta.models.mixins import TimestampMixin
 
+#: Two institutions of a family never have the same name.
+NAME_CONSTRAINT = "uq_institutions_name_bidx"
+
 
 class InstitutionType(enum.StrEnum):
     BANK = "bank"
@@ -25,7 +28,7 @@ class InstitutionType(enum.StrEnum):
 
 class Institution(TimestampMixin, Base):
     __tablename__ = "institutions"
-    __table_args__ = (UniqueConstraint("name_bidx", name="uq_institutions_name_bidx"),)
+    __table_args__ = (UniqueConstraint("name_bidx", name=NAME_CONSTRAINT),)
     __blind_indexes__: ClassVar[BlindIndexSpec] = {"name_bidx": ("name", exact_index)}
 
     id: Mapped[int] = mapped_column(primary_key=True)

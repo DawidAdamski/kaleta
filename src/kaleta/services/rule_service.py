@@ -52,12 +52,6 @@ class RuleService:
         return result.scalar_one_or_none()
 
     async def create(self, data: CategorisationRuleCreate) -> CategorisationRule:
-        pattern = data.pattern.strip()
-        if not pattern:
-            raise ValidationError(
-                "Rule pattern must not be empty.",
-                message_key="errors.rule.pattern_empty",
-            )
         await self._require_category(data.category_id)
         if data.match_mode is not RuleMatchMode.CONTAINS:
             raise ValidationError(
@@ -65,7 +59,7 @@ class RuleService:
                 message_key="errors.rule.only_contains_mode",
             )
         rule = CategorisationRule(
-            pattern=pattern,
+            pattern=data.pattern,
             match_mode=data.match_mode,
             category_id=data.category_id,
             is_active=data.is_active,
@@ -76,33 +70,21 @@ class RuleService:
         loaded = await self.get(rule.id)
         if loaded is None:
             raise RuntimeError(f"Categorisation rule {rule.id} missing right after commit.")
-        logger.info("Created categorisation rule id=%s pattern=%r", loaded.id, loaded.pattern)
+        logger.info("Created categorisation rule id=%s", loaded.id)
         return loaded
 
     async def update(self, rule_id: int, data: CategorisationRuleUpdate) -> CategorisationRule:
         rule = await self.get(rule_id)
         if rule is None:
-            raise NotFoundError(
-                f"Categorisation rule {rule_id} not found.",
-                message_key="errors.rule.rule_not_found",
-                params={"rule_id": rule_id},
-            )
+            raise self.not_found(rule_id)
         updates = data.model_dump(exclude_unset=True)
         cleared = sorted(
             field
-            for field in ("category_id", "match_mode", "is_active", "priority")
+            for field in ("pattern", "category_id", "match_mode", "is_active", "priority")
             if field in updates and updates[field] is None
         )
         if cleared:
             raise ValidationError(f"These fields cannot be null: {', '.join(cleared)}.")
-        if "pattern" in updates:
-            pattern = (updates["pattern"] or "").strip()
-            if not pattern:
-                raise ValidationError(
-                    "Rule pattern must not be empty.",
-                    message_key="errors.rule.pattern_empty",
-                )
-            updates["pattern"] = pattern
         if "category_id" in updates and updates["category_id"] is not None:
             await self._require_category(updates["category_id"])
         if (
@@ -121,6 +103,14 @@ class RuleService:
         if loaded is None:
             raise RuntimeError(f"Categorisation rule {rule_id} missing right after update.")
         return loaded
+
+    @staticmethod
+    def not_found(rule_id: int) -> NotFoundError:
+        return NotFoundError(
+            f"Categorisation rule {rule_id} not found.",
+            message_key="errors.rule.rule_not_found",
+            params={"rule_id": rule_id},
+        )
 
     async def delete(self, rule_id: int) -> bool:
         rule = await self.session.get(CategorisationRule, rule_id)
@@ -218,6 +208,7 @@ class RuleService:
                 f"Category {category_id} not found.",
                 message_key="errors.rule.category_not_found",
                 params={"category_id": category_id},
+                field="category_id",
             )
         return category
 

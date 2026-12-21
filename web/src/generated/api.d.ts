@@ -130,7 +130,7 @@ export interface paths {
         put?: never;
         /**
          * Create an institution
-         * @description Creates a new institution (bank, brokerage, etc.). `color` accepts a hex color code (e.g. `#FF5733`). `website` is optional and must be at most 200 characters.
+         * @description Creates a new institution (bank, brokerage, etc.). The name is stripped, must not be blank, and must not be another institution's. `color` accepts a hex color code (e.g. `#FF5733`). `website` is optional and must be at most 200 characters.
          */
         post: operations["create_institution_api_v1_institutions__post"];
         delete?: never;
@@ -150,11 +150,14 @@ export interface paths {
         get: operations["get_institution_api_v1_institutions__institution_id__get"];
         /**
          * Update an institution
-         * @description Partially updates an institution. Only fields included in the request body are changed.
+         * @description Partially updates an institution. Only fields included in the request body are changed. `null` clears the color, website or description.
          */
         put: operations["update_institution_api_v1_institutions__institution_id__put"];
         post?: never;
-        /** Delete an institution */
+        /**
+         * Delete an institution
+         * @description Accounts linked to it stay, without an institution.
+         */
         delete: operations["delete_institution_api_v1_institutions__institution_id__delete"];
         options?: never;
         head?: never;
@@ -174,9 +177,17 @@ export interface paths {
          *     data key, so the deferred, encrypted blob decrypts for this request only.
          */
         get: operations["get_institution_logo_api_v1_institutions__institution_id__logo_get"];
-        put?: never;
+        /**
+         * Upload or replace an institution's logo
+         * @description Send the image itself as the body, not multipart. What it is gets read from its first bytes, not from `Content-Type` or a file name: SVG, PNG, JPEG or WebP, at most 2 MB.
+         */
+        put: operations["set_institution_logo_api_v1_institutions__institution_id__logo_put"];
         post?: never;
-        delete?: never;
+        /**
+         * Remove an institution's logo
+         * @description Also succeeds when there is no logo.
+         */
+        delete: operations["delete_institution_logo_api_v1_institutions__institution_id__logo_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -200,6 +211,26 @@ export interface paths {
          * @description Creates a new category. Set `parent_id` to nest it under an existing category. `type` must match the parent's type when `parent_id` is provided.
          */
         post: operations["create_category_api_v1_categories__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List categories for a picker
+         * @description Every category as one line, in the order to show them: a root category by its name, followed by its children as `Parent → Child`.
+         */
+        get: operations["list_category_options_api_v1_categories_options_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2478,6 +2509,20 @@ export interface components {
             /** Parent Id */
             parent_id?: number | null;
         };
+        /**
+         * CategoryOption
+         * @description One line of a category picker.
+         */
+        CategoryOption: {
+            /** Id */
+            id: number;
+            /**
+             * Label
+             * @description "Parent → Child", or the name of a root category
+             */
+            label: string;
+            type: components["schemas"]["CategoryType"];
+        };
         /** CategoryResponse */
         CategoryResponse: {
             /** Name */
@@ -3040,19 +3085,21 @@ export interface components {
         };
         /** InstitutionCreate */
         InstitutionCreate: {
-            /** Name */
-            name: string;
-            /** @default bank */
-            type: components["schemas"]["InstitutionType"];
             /** Color */
             color?: string | null;
             /** Website */
             website?: string | null;
             /** Description */
             description?: string | null;
+            /** Name */
+            name: string;
+            /** @default bank */
+            type: components["schemas"]["InstitutionType"];
         };
         /** InstitutionResponse */
         InstitutionResponse: {
+            /** Id */
+            id: number;
             /** Name */
             name: string;
             /** @default bank */
@@ -3063,8 +3110,6 @@ export interface components {
             website?: string | null;
             /** Description */
             description?: string | null;
-            /** Id */
-            id: number;
             /**
              * Has Logo
              * @default false
@@ -3088,15 +3133,15 @@ export interface components {
         InstitutionType: "bank" | "fintech" | "credit_union" | "broker" | "insurance" | "other";
         /** InstitutionUpdate */
         InstitutionUpdate: {
-            /** Name */
-            name?: string | null;
-            type?: components["schemas"]["InstitutionType"] | null;
             /** Color */
             color?: string | null;
             /** Website */
             website?: string | null;
             /** Description */
             description?: string | null;
+            /** Name */
+            name?: string | null;
+            type?: components["schemas"]["InstitutionType"] | null;
         };
         /**
          * InstrumentKind
@@ -5138,6 +5183,13 @@ export interface operations {
                     "application/json": components["schemas"]["InstitutionResponse"];
                 };
             };
+            /** @description Another institution has that name */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -5213,6 +5265,13 @@ export interface operations {
             };
             /** @description Institution not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another institution has that name */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5301,6 +5360,92 @@ export interface operations {
             };
         };
     };
+    set_institution_logo_api_v1_institutions__institution_id__logo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                institution_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/svg+xml": unknown;
+                "image/png": unknown;
+                "image/jpeg": unknown;
+                "image/webp": unknown;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstitutionResponse"];
+                };
+            };
+            /** @description Institution not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Larger than 2 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an image of a supported format */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_institution_logo_api_v1_institutions__institution_id__logo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                institution_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Institution not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_categories_api_v1_categories__get: {
         parameters: {
             query?: {
@@ -5353,6 +5498,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_category_options_api_v1_categories_options_get: {
+        parameters: {
+            query?: {
+                /** @description Filter by category type */
+                type?: components["schemas"]["CategoryType"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOption"][];
                 };
             };
             /** @description Validation Error */

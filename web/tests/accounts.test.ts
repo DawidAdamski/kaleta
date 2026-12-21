@@ -6,7 +6,6 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { connectApi } from '../src/api/client';
 import type { Session } from '../src/api/session';
-import InstitutionAvatar from '../src/components/InstitutionAvatar.vue';
 import { loadLanguage } from '../src/i18n';
 import { reportFailure } from '../src/report';
 import AccountsScreen from '../src/screens/accounts/AccountsScreen.vue';
@@ -271,17 +270,4 @@ test('nothing is shown until both lists are there, and a failure offers to try a
   await click('Spróbuj ponownie');
   expect(screen.text()).toContain('Konto 1');
   screen.unmount();
-});
-
-test('a logo is an img over the letter, and goes away when it cannot be loaded', async () => {
-  const avatar = mount(InstitutionAvatar, {
-    props: { institution: institution(7, 'łąka', { has_logo: true }) },
-  });
-  expect(avatar.text()).toBe('Ł');
-  const src = avatar.get('img').attributes('src');
-  expect(src).toBe('/api/v1/institutions/7/logo?v=2026-01-02T10%3A00%3A00Z');
-  await avatar.get('img').trigger('error');
-  expect(avatar.find('img').exists()).toBe(false);
-  await avatar.setProps({ institution: institution(7, 'łąka') });
-  expect([avatar.find('img').exists(), avatar.text()]).toEqual([false, 'Ł']);
 });

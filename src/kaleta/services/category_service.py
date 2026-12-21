@@ -11,7 +11,12 @@ from sqlalchemy.orm.interfaces import LoaderOption
 from kaleta.db.types import exact_index
 from kaleta.exceptions import ConflictError, KaletaError, NotFoundError
 from kaleta.models.category import Category, CategoryType
-from kaleta.schemas.category import CategoryCreate, CategoryResponse, CategoryUpdate
+from kaleta.schemas.category import (
+    CategoryCreate,
+    CategoryOption,
+    CategoryResponse,
+    CategoryUpdate,
+)
 from kaleta.seeders.catalog import SUBSCRIPTION_CHILDREN as SUBSCRIPTION_PURPOSE_CHILDREN_PL
 from kaleta.services.text_order import by_name
 
@@ -220,19 +225,23 @@ class CategoryService:
         """Build ``{id: label}`` with hierarchical labels like ``Fuel → Toyota``."""
         cats_by_id = {c.id: c for c in categories}
         result: dict[int, str] = {}
-        roots = sorted(
-            [c for c in categories if c.parent_id is None or c.parent_id not in cats_by_id],
-            key=lambda c: c.name,
+        roots = by_name(
+            c for c in categories if c.parent_id is None or c.parent_id not in cats_by_id
         )
         for root in roots:
             result[root.id] = root.name
-            children = sorted(
-                [c for c in categories if c.parent_id == root.id],
-                key=lambda c: c.name,
-            )
-            for child in children:
+            for child in by_name(c for c in categories if c.parent_id == root.id):
                 result[child.id] = f"{root.name} \u2192 {child.name}"
         return result
+
+    async def list_options(self, type: CategoryType | None = None) -> builtins.list[CategoryOption]:
+        """The lines of a category picker: each root, followed by its children."""
+        categories = await self.list(type=type)
+        types = {category.id: category.type for category in categories}
+        labels = self.build_option_labels(categories)
+        return [
+            CategoryOption(id=id_, label=label, type=types[id_]) for id_, label in labels.items()
+        ]
 
     # ── Subscriptions-tree helpers ────────────────────────────────────────
 

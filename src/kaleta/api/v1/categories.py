@@ -8,7 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import get_session
 from kaleta.models.category import CategoryType
-from kaleta.schemas.category import CategoryCreate, CategoryResponse, CategoryUpdate
+from kaleta.schemas.category import (
+    CategoryCreate,
+    CategoryOption,
+    CategoryResponse,
+    CategoryUpdate,
+)
 from kaleta.services.category_service import CategoryService
 
 _404: dict[int | str, dict[str, Any]] = {404: {"description": "Category not found"}}
@@ -48,6 +53,22 @@ async def create_category(
     session: AsyncSession = Depends(get_session),
 ) -> CategoryResponse:
     return CategoryResponse.model_validate(await CategoryService(session).create(data))
+
+
+@router.get(
+    "/options",
+    response_model=list[CategoryOption],
+    summary="List categories for a picker",
+    description=(
+        "Every category as one line, in the order to show them: a root category by its name, "
+        "followed by its children as `Parent → Child`."
+    ),
+)
+async def list_category_options(
+    type: CategoryType | None = Query(None, description="Filter by category type"),
+    session: AsyncSession = Depends(get_session),
+) -> list[CategoryOption]:
+    return await CategoryService(session).list_options(type=type)
 
 
 @router.get(

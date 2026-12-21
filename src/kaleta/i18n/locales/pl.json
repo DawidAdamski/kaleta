@@ -74,6 +74,7 @@
     "remove": "Usuń",
     "pick_icon": "Wybierz ikonę",
     "pick_color": "Wybierz kolor",
+    "file_hint": "{formats}, do {limit} MB",
     "search_icon": "Szukaj ikon",
     "select_row": "Zaznacz: {name}",
     "one_row_selected": "Zaznaczono 1 pozycję.",
@@ -137,6 +138,8 @@
       "blank": "To pole nie może być puste.",
       "color": "Zapisz kolor jako # i sześć znaków, na przykład #42A5F5.",
       "icon": "Nazwa ikony ma tylko litery, cyfry oraz znaki _ i -, na przykład credit_card.",
+      "file_format": "Tego rodzaju pliku nie można tu użyć. Wybierz jeden z: {formats}.",
+      "file_too_large": "Ten plik jest za duży. Limit to {limit} MB.",
       "number": "Wpisz liczbę, na przykład 1234,56.",
       "too_long": "Najwyżej {max_length} znaków."
     },
@@ -146,6 +149,10 @@
     "tag": {
       "not_found": "Tego tagu już nie ma.",
       "name_taken": "Tag \"{name}\" już istnieje."
+    },
+    "institution": {
+      "not_found": "Tej instytucji już nie ma.",
+      "name_taken": "Instytucja o nazwie \"{name}\" już istnieje."
     },
     "payee": {
       "identity_taken": "„{pattern}” jest już wariantem nazwy odbiorcy „{owner}”",
@@ -254,10 +261,10 @@
       "only_expense_is_payment": "Płatnością jest tylko wydatek opłacony z konta funduszu."
     },
     "rule": {
-      "pattern_empty": "Wzorzec reguły nie może być pusty.",
+      "priority": "Wpisz liczbę całkowitą, najwyżej dziewięć cyfr.",
       "only_contains_mode": "Obsługiwany jest tylko tryb dopasowania „zawiera”.",
       "rule_not_found": "Nie znaleziono reguły kategoryzacji {rule_id}.",
-      "category_not_found": "Nie znaleziono kategorii {category_id}."
+      "category_not_found": "Tej kategorii już nie ma. Wybierz inną."
     },
     "subscription": {
       "cadence_range": "Częstotliwość musi wynosić od {min} do {max} dni.",
@@ -1249,7 +1256,8 @@
     "title": "Instytucje",
     "add": "Dodaj instytucję",
     "edit": "Edytuj instytucję",
-    "no_institutions": "Brak instytucji. Dodaj pierwszą.",
+    "no_institutions": "Brak instytucji.",
+    "no_institutions_hint": "Dodaj pierwszą.",
     "color": "Kolor (hex)",
     "website": "Strona www",
     "bank": "Bank",
@@ -1263,13 +1271,9 @@
     "updated": "Instytucja zaktualizowana.",
     "deleted": "Instytucja usunięta.",
     "name_required": "Nazwa jest wymagana.",
-    "pick_color": "Wybierz kolor",
     "logo": "Logo",
     "upload_logo": "Wgraj logo",
-    "remove_logo": "Usuń logo",
-    "logo_hint": "SVG, PNG, JPG lub WEBP",
-    "logo_invalid_format": "Nieobsługiwany format logo. Użyj SVG, PNG, JPG lub WEBP.",
-    "logo_too_large": "To logo jest za duże. Limit to 2 MB."
+    "remove_logo": "Usuń logo"
   },
   "categories": {
     "title": "Kategorie",

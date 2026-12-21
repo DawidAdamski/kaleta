@@ -151,7 +151,6 @@ kaleta/
 │       ├── budgets.py
 │       ├── import_view.py
 │       ├── forecast.py      # Account balance forecast page (/forecast)
-│       ├── institutions.py  # Institutions CRUD page (/institutions)
 │       ├── net_worth.py     # Net Worth summary page (/net-worth)
 │       ├── planned_transactions.py  # Planned/recurring transactions page (/planned)
 │       ├── credit_calculator.py     # Loan amortization calculator (/credit-calculator)

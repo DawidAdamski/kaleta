@@ -1,12 +1,15 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup lang="ts">
 /** The title over a screen's content, with the screen's main action beside it. */
-defineProps<{ title: string }>();
+defineProps<{ title: string; subtitle?: string }>();
 </script>
 
 <template>
   <div class="spa-title-row">
-    <h2 class="k-page-title spa-text-title">{{ title }}</h2>
+    <div>
+      <h2 class="k-page-title spa-text-title">{{ title }}</h2>
+      <div v-if="subtitle" class="spa-text-body k-muted">{{ subtitle }}</div>
+    </div>
     <slot />
   </div>
 </template>

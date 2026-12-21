@@ -15,6 +15,19 @@ export const api = createClient<paths>({
   fetch: (request) => globalThis.fetch(request),
 });
 
+/**
+ * For a call whose body is a file: `api.PUT(path, { params, ...sendFile(file) })`. The
+ * file goes as it is, not as JSON and not multipart, through the same middleware as
+ * every other call. What it really is, the API reads from its bytes.
+ */
+export function sendFile(file: File) {
+  return {
+    body: file,
+    bodySerializer: (body: unknown) => body as File,
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+  };
+}
+
 export function connectApi(host: SessionHost): void {
   api.use(sessionMiddleware(host));
 }

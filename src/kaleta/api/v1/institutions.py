@@ -3,16 +3,35 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.api.body import read_body
 from kaleta.api.deps import get_session
+from kaleta.exceptions import NotFoundError
+from kaleta.models.institution import Institution
 from kaleta.schemas.institution import InstitutionCreate, InstitutionResponse, InstitutionUpdate
-from kaleta.services.institution_service import InstitutionService
+from kaleta.services.institution_service import (
+    LOGO_MIME_BY_SUFFIX,
+    MAX_LOGO_BYTES,
+    InstitutionService,
+    logo_too_large,
+)
 
 _404: dict[int | str, dict[str, Any]] = {404: {"description": "Institution not found"}}
+_409: dict[int | str, dict[str, Any]] = {409: {"description": "Another institution has that name"}}
 
 router = APIRouter(prefix="/institutions", tags=["Institutions"])
+
+
+def _not_found() -> NotFoundError:
+    return NotFoundError("Institution not found", message_key="errors.institution.not_found")
+
+
+def _found(institution: Institution | None) -> InstitutionResponse:
+    if institution is None:
+        raise _not_found()
+    return InstitutionResponse.model_validate(institution)
 
 
 @router.get("/", response_model=list[InstitutionResponse], summary="List all institutions")
@@ -29,10 +48,12 @@ async def list_institutions(
     status_code=201,
     summary="Create an institution",
     description=(
-        "Creates a new institution (bank, brokerage, etc.). "
+        "Creates a new institution (bank, brokerage, etc.). The name is stripped, must not "
+        "be blank, and must not be another institution's. "
         "`color` accepts a hex color code (e.g. `#FF5733`). "
         "`website` is optional and must be at most 200 characters."
     ),
+    responses=_409,
 )
 async def create_institution(
     data: InstitutionCreate,
@@ -51,10 +72,7 @@ async def get_institution(
     institution_id: int,
     session: AsyncSession = Depends(get_session),
 ) -> InstitutionResponse:
-    institution = await InstitutionService(session).get(institution_id)
-    if not institution:
-        raise HTTPException(status_code=404, detail="Institution not found")
-    return InstitutionResponse.model_validate(institution)
+    return _found(await InstitutionService(session).get(institution_id))
 
 
 @router.get(
@@ -72,7 +90,7 @@ async def get_institution_logo(
     """
     logo = await InstitutionService(session).get_logo(institution_id)
     if logo is None:
-        raise HTTPException(status_code=404, detail="Institution not found")
+        raise _not_found()
     content, mime = logo
     return Response(
         content=content,
@@ -84,6 +102,7 @@ async def get_institution_logo(
             # top-level navigation cannot run inline script against another
             # family member, even under a permissive page CSP.
             "Content-Security-Policy": "sandbox; default-src 'none'",
+            "X-Content-Type-Options": "nosniff",
             "Content-Disposition": "inline",
         },
     )
@@ -94,29 +113,74 @@ async def get_institution_logo(
     response_model=InstitutionResponse,
     summary="Update an institution",
     description=(
-        "Partially updates an institution. Only fields included in the request body are changed."
+        "Partially updates an institution. Only fields included in the request body are changed. "
+        "`null` clears the color, website or description."
     ),
-    responses=_404,
+    responses={**_404, **_409},
 )
 async def update_institution(
     institution_id: int,
     data: InstitutionUpdate,
     session: AsyncSession = Depends(get_session),
 ) -> InstitutionResponse:
-    updated = await InstitutionService(session).update(institution_id, data)
-    if updated is None:
-        raise HTTPException(status_code=404, detail="Institution not found")
-    return InstitutionResponse.model_validate(updated)
+    return _found(await InstitutionService(session).update(institution_id, data))
+
+
+@router.put(
+    "/{institution_id}/logo",
+    response_model=InstitutionResponse,
+    summary="Upload or replace an institution's logo",
+    description=(
+        "Send the image itself as the body, not multipart. What it is gets read from its "
+        "first bytes, not from `Content-Type` or a file name: SVG, PNG, JPEG or WebP, "
+        "at most 2 MB."
+    ),
+    responses={
+        **_404,
+        413: {"description": "Larger than 2 MB"},
+        422: {"description": "Not an image of a supported format"},
+    },
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {mime: {} for mime in dict.fromkeys(LOGO_MIME_BY_SUFFIX.values())},
+        }
+    },
+)
+async def set_institution_logo(
+    institution_id: int,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+) -> InstitutionResponse:
+    content = await read_body(request, MAX_LOGO_BYTES, logo_too_large())
+    return _found(await InstitutionService(session).set_logo(institution_id, content))
 
 
 @router.delete(
-    "/{institution_id}", status_code=204, summary="Delete an institution", responses=_404
+    "/{institution_id}/logo",
+    status_code=204,
+    summary="Remove an institution's logo",
+    description="Also succeeds when there is no logo.",
+    responses=_404,
+)
+async def delete_institution_logo(
+    institution_id: int,
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    if not await InstitutionService(session).clear_logo(institution_id):
+        raise _not_found()
+
+
+@router.delete(
+    "/{institution_id}",
+    status_code=204,
+    summary="Delete an institution",
+    description="Accounts linked to it stay, without an institution.",
+    responses=_404,
 )
 async def delete_institution(
     institution_id: int,
     session: AsyncSession = Depends(get_session),
 ) -> None:
-    svc = InstitutionService(session)
-    if not await svc.get(institution_id):
-        raise HTTPException(status_code=404, detail="Institution not found")
-    await svc.delete(institution_id)
+    if not await InstitutionService(session).delete(institution_id):
+        raise _not_found()
