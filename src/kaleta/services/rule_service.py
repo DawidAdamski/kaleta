@@ -70,7 +70,7 @@ class RuleService:
         loaded = await self.get(rule.id)
         if loaded is None:
             raise RuntimeError(f"Categorisation rule {rule.id} missing right after commit.")
-        logger.info("Created categorisation rule id=%s pattern=%r", loaded.id, loaded.pattern)
+        logger.info("Created categorisation rule id=%s", loaded.id)
         return loaded
 
     async def update(self, rule_id: int, data: CategorisationRuleUpdate) -> CategorisationRule:
