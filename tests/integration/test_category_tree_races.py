@@ -178,3 +178,25 @@ async def test_a_merge_at_the_same_time_ends(
         assert "ok" in ends
         left = [name for name, _parent in await _tree(connections)]
         assert len({f"Ogród {turn}", f"OGRÓD {turn}"} & set(left)) == 1
+
+
+async def test_a_subcategory_added_during_a_merge_makes_no_third_level(
+    connections: async_sessionmaker[AsyncSession],
+) -> None:
+    """Covers: KAL-CAT-017 — the kept category is under "Dom", the merged one is a root."""
+    for turn in range(ROUNDS):
+        home = await _add(connections, f"Dom {turn}")
+        keep = await _add(connections, f"Ogród {turn}", home)
+        merged = await _add(connections, f"OGRÓD {turn}")
+
+        async def _merge(
+            own: AsyncSession, keep: int = keep, merged: int = merged, turn: int = turn
+        ) -> object:
+            # The new subcategory has to be written, and not committed, when this starts.
+            await asyncio.sleep(turn / 1000)
+            return await DedupeService(own).merge_categories(keeper_id=keep, other_ids=[merged])
+
+        ends = await _at_once(connections, _merge, _create(f"Sadzonki {turn}", merged))
+        assert "ok" in ends
+        parents = dict(await _tree(connections))
+        assert not [name for name, parent in parents.items() if parent and parents[parent]]

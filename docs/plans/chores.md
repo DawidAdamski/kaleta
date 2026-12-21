@@ -1022,3 +1022,4 @@ check it still reproduces before acting on it.
 - [ ] **A save that fails because the network is down says "Kaleta could not load".** `reportFailure` uses `common.load_failed` for every call. Give writes a text of their own. Found 2026-12-21 in `plan/spa-ledger-setup`.
 - [ ] **"ORLEN SA" is not offered beside "ORLEN STACJA 401".** The payee detector knows the legal form "S.A." and not "SA". Found 2026-12-21 in `plan/spa-ledger-setup`.
 - [ ] **Two first visits to `/subscriptions` at once may make two subscription roots.** `CategoryService.ensure_subscriptions_root_and_children` reads and then writes without `lock_category_tree`, and it commits in between. Read in the code, not reproduced. Found 2026-12-21 in `plan/spa-ledger-setup`.
+- [ ] **Dismissed recurring charges are lost with a merged payee.** `DismissedCandidate.payee_id` cascades, so a charge the member dismissed may be offered again for the kept payee. Found 2026-12-21 in `plan/spa-ledger-setup`.

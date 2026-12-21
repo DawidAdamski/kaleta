@@ -36,6 +36,7 @@ from kaleta.models.subscription import Subscription
 from kaleta.models.tag import transaction_tags
 from kaleta.models.transaction import Transaction, TransactionSplit
 from kaleta.models.yearly_plan import YearlyPlan
+from kaleta.services.category_service import lock_category_tree
 
 #: How far apart two entries of one payment may be booked.
 DUPLICATE_TX_DATE_WINDOW = datetime.timedelta(days=1)
@@ -363,6 +364,7 @@ class CategoryMerge:
         merged_ids = _merged_ids(keeper_id, other_ids)
         if not merged_ids:
             return 0
+        await lock_category_tree(self.session)
         ids = [keeper_id, *merged_ids]
         result = await self.session.execute(
             select(Category)
