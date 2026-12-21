@@ -207,6 +207,21 @@ a `KALETA_HARNESS_MAINTAINER=1 claude` session.
 | 1 | [e2e-order-independence](archive/e2e-order-independence.md) | archived | medium | — |
 | 2 | [verify-parallel-e2e](archive/verify-parallel-e2e.md) | archived | small | 1 |
 
+### Bugs from the 2026-12-17 self-hosted check (any order)
+
+Reported by the owner on a 0.12.0 instance; causes 1, 2, 4 and 5 confirmed
+with read-only queries against that instance, 3 and 6 from the code. BDD ids
+reserved: KAL-CRD-009–010, KAL-SUB-012–013, KAL-WAC-006–007, KAL-DSH-013–015.
+
+| # | Plan | Status | Effort | Depends on |
+|---|---|---|---|---|
+| 1 | [credit-card-existing-account](credit-card-existing-account.md) | draft | medium | — |
+| 2 | [subscription-charge-matching](subscription-charge-matching.md) | draft | medium | — |
+| 3 | [wizard-action-items-explained](wizard-action-items-explained.md) | draft | medium | — (ship after 2 reads better) |
+| 4 | [net-worth-chart-negative-liabilities](net-worth-chart-negative-liabilities.md) | draft | small | — |
+| 5 | [net-worth-investments-placement](net-worth-investments-placement.md) | draft | small | — |
+| 6 | [dashboard-first-load-speed](dashboard-first-load-speed.md) | draft | medium | — (measure first) |
+
 ### Restyle — sand palette (design handoff, execute in this order)
 
 Spec: [`docs/design/restyle/README.md`](../design/restyle/README.md) and the
