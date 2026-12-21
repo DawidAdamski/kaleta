@@ -19,7 +19,7 @@ from typing import Any
 
 from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from kaleta.exceptions import ConflictError, KaletaError, NotFoundError, ValidationError
 from kaleta.models.budget import Budget
@@ -127,15 +127,26 @@ class TransactionMerge:
     async def _lock(
         self, keeper_id: int, merged_ids: list[int]
     ) -> tuple[Transaction, list[Transaction]]:
+        """Lock the rows, and the other sides of their transfers, lowest id first.
+
+        In one query: merging both sides of a transfer at the same time would
+        otherwise make each wait for the other.
+        """
         ids = [keeper_id, *merged_ids]
+        partner = aliased(Transaction)
+        partners = select(partner.linked_transaction_id).where(partner.id.in_(ids))
         result = await self.session.execute(
             select(Transaction)
-            .where(Transaction.id.in_(ids))
+            .where(
+                Transaction.id.in_(ids)
+                | Transaction.id.in_(partners)
+                | Transaction.linked_transaction_id.in_(ids)
+            )
             .order_by(Transaction.id)
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        rows = {tx.id: tx for tx in result.scalars()}
+        rows = {tx.id: tx for tx in result.scalars() if tx.id in ids}
         _check_all_found(ids, rows)
         return rows[keeper_id], [rows[tx_id] for tx_id in merged_ids]
 

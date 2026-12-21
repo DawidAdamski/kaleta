@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import Table, delete, insert, select
+from sqlalchemy import Table, delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -416,14 +416,13 @@ async def connections() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     await engine.dispose()
 
 
-async def _merge_both_ways(
+async def _merge_at_once(
     connections: async_sessionmaker[AsyncSession],
     merge: Callable[[AsyncSession, int, int], Awaitable[int]],
-    first: int,
-    second: int,
+    *merges: tuple[int, int],
 ) -> list[str]:
-    """Two merges at once, each keeping what the other deletes; how each one ended."""
-    ready = asyncio.Barrier(2)
+    """Merges at once, each a kept row and the one it deletes; how each one ended."""
+    ready = asyncio.Barrier(len(merges))
 
     async def _run(keep: int, other: int) -> str:
         async with connections() as own:
@@ -434,7 +433,17 @@ async def _merge_both_ways(
             except KaletaError as exc:
                 return type(exc).__name__
 
-    return sorted(await asyncio.gather(_run(first, second), _run(second, first)))
+    return sorted(await asyncio.gather(*(_run(keep, other) for keep, other in merges)))
+
+
+async def _merge_both_ways(
+    connections: async_sessionmaker[AsyncSession],
+    merge: Callable[[AsyncSession, int, int], Awaitable[int]],
+    first: int,
+    second: int,
+) -> list[str]:
+    """Two merges at once, each keeping what the other deletes; how each one ended."""
+    return await _merge_at_once(connections, merge, (first, second), (second, first))
 
 
 async def test_two_merges_at_once_leave_one_transaction(
@@ -460,6 +469,49 @@ async def test_two_merges_at_once_leave_one_transaction(
         async with connections() as cleanup:
             await cleanup.execute(delete(Transaction).where(Transaction.account_id == account))
             await cleanup.execute(delete(Account).where(Account.id == account))
+            await cleanup.commit()
+
+
+async def test_both_sides_of_a_transfer_are_merged_at_once(
+    connections: async_sessionmaker[AsyncSession],
+) -> None:
+    """Covers: KAL-DUP-009 — each merge needs the other's kept row, and none waits forever."""
+    async with connections() as setup:
+        out_of = await _account(setup, "Konto wyścigu")
+        into = await _account(setup, "Oszczędności wyścigu")
+        outgoing = await _leg(setup, out_of, TransferDirection.OUT)
+        incoming = await _leg(setup, into, TransferDirection.IN)
+        await _link(setup, outgoing, incoming)
+        extra = [
+            await _leg(setup, out_of, TransferDirection.OUT),
+            await _leg(setup, into, TransferDirection.IN),
+        ]
+    accounts = (out_of, into)
+    try:
+        ends = await _merge_at_once(
+            connections,
+            lambda own, keep, other: DedupeService(own).merge_transactions(
+                keeper_id=keep, other_ids=[other]
+            ),
+            (outgoing, extra[0]),
+            (incoming, extra[1]),
+        )
+        assert ends == ["1", "1"]
+        async with connections() as after:
+            left = await after.execute(
+                select(Transaction.id, Transaction.linked_transaction_id)
+                .where(Transaction.account_id.in_(accounts))
+                .order_by(Transaction.id)
+            )
+            assert [tuple(row) for row in left] == [(outgoing, incoming), (incoming, outgoing)]
+    finally:
+        async with connections() as cleanup:
+            legs = Transaction.account_id.in_(accounts)
+            await cleanup.execute(
+                update(Transaction).where(legs).values(linked_transaction_id=None)
+            )
+            await cleanup.execute(delete(Transaction).where(legs))
+            await cleanup.execute(delete(Account).where(Account.id.in_(accounts)))
             await cleanup.commit()
 
 
