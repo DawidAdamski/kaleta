@@ -3,7 +3,7 @@ plan_id: spa-gate-checks
 title: The gate checks the frontend too
 area: harness
 effort: small
-status: draft
+status: in-progress
 harness: true
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
@@ -54,4 +54,44 @@ This plan changes the harness (ADR-39): implement it in a
 
 ## Implementation notes
 
-(filled in as work progresses)
+### Decisions
+
+- **Missing Node (open question): the default.** `verify.sh` stops at its
+  start, before the database and the other checks, with a hint. npm refuses a
+  Node that is too old itself, because `web/.npmrc` sets `engine-strict`.
+- **The checks live in `scripts/harness/web_checks.sh`**, which `verify.sh`
+  calls twice: `--tools` at the start, the checks before the test suites. The
+  folder is protected already, and a script of its own can be tested with a
+  stand-in for npm.
+- **"Regenerates the API client and fails if it differs"** is the existing
+  `npm run generate:check`, the same command as in CI. It writes nothing under
+  `src/`.
+- **Forced e2e.** `verify.sh` asked `git diff HEAD`, which does not list new
+  files, and a new screen is a new file. It asks `git status` now, for
+  `src/kaleta/views/` as well. The gate compares with the merge base, as
+  before.
+- **Outcomes of the new rules** follow their Python twins: a skipped test
+  blocks as `pytest.skip` does; `@ts-ignore`, `@ts-expect-error` and `as any`
+  warn as `type: ignore` does. `eslint-disable` has no twin and warns.
+  Included as the same thing in another spelling: `.only`, `.todo`, `.fails`,
+  `.skipIf`, `.runIf`, `xit`, `@ts-nocheck` and an inline `/* eslint … */`.
+  The generated client is excluded.
+- **Risk class.** `web/` is medium, as the views are. The two session files
+  are high, as `src/kaleta/auth/` is. `web/tests/` is low, as `tests/` is.
+- `AGENTS.md` (rule 8), `CONTRIBUTING.md`, `docs/tech-stack.md` and
+  `/implement-plan` say the same as the gate. They are not in the touchpoints.
+
+### For the owner
+
+- The profile is version 4 with `signed = 2026-12-21`. That date is a
+  proposal: the owner reads the change and signs it by merging.
+- `plan_runner.sh` does not allow its headless session to run `npm`. The gate
+  works there, but a session that writes a screen needs it. Out of scope; it is
+  in `docs/plans/chores.md`.
+
+### Checked by hand
+
+In a scratch clone with the real npm packages, `web_checks.sh` passed in 11
+seconds. With a changed `api.d.ts`, a type error, an `as any`, a badly
+formatted file and a failing test planted, it exited 1 and named all five
+checks.
