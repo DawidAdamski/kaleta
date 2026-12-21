@@ -101,6 +101,33 @@ from the SQLite era: a native enum would need a migration per new value).
 |------------|---------|---------|---------------------|----------------------------------------------|
 | SortableJS | 1.15.2  | MIT     | jsDelivr CDN (head) | Drag-and-drop widget reorder on the dashboard |
 
+## Single-page app
+
+The UI moves from NiceGUI to `web/` one screen at a time
+([ADR-42](adr/042-vue-spa-replaces-nicegui.md)). Exact versions are in
+`web/package.json` and `web/package-lock.json`.
+
+| Component | Technology | Purpose |
+|-----------|------------|---------|
+| Framework | Vue 3 (runtime-only build), Vue Router, Pinia | Screens, routes, shared state |
+| Components | Quasar 2, Material Icons Outlined from `@quasar/extras` | The same components and icons NiceGUI uses |
+| API client | `openapi-fetch`, types from `openapi-typescript` | `/api/v1`, checked by the compiler |
+| Build | Vite, TypeScript 5.9 in strict mode | Hashed files in `src/kaleta/web_dist/` (git-ignored) |
+| Checks | vue-tsc, ESLint, Prettier, Vitest with happy-dom | Complexity 10, depth 3, 60 lines per function |
+
+```bash
+cd web
+npm ci
+npm run build           # what the app serves; `npm run dev` rebuilds on every change
+npm run generate        # after a change to the API, theme.py, the navigation or the ported paths
+npm run generate:check && npm run typecheck && npm run lint && npm run format:check && npm test
+```
+
+Node is needed to build and test the frontend, not to run Kaleta: the container
+image holds the built files only, and a checkout without a build runs as long as
+no page needs it. TypeScript stays at 5.9 because `typescript-eslint` and
+`openapi-typescript` do not support version 7 yet.
+
 ## Development Tools
 
 Install dev tools with `uv sync --group dev` (not an optional extra). Run the full

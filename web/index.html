@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kaleta</title>
+    <!-- The tags of kaleta.pwa.pwa_head; tests/unit/test_spa.py compares them. -->
+    <link rel="manifest" href="/manifest.json" vite-ignore />
+    <link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg" vite-ignore />
+    <meta name="theme-color" content="#F3EFE7" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Kaleta" />
+    <link rel="apple-touch-icon" href="/static/icons/icon-180.png" vite-ignore />
+  </head>
+  <!-- kaleta.spa.shell_html fills in the language, the colour above and the mode. -->
+  <body>
+    <div id="app" data-spa></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

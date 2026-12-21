@@ -21,6 +21,7 @@ from typing import Any
 from starlette.datastructures import MutableHeaders
 
 from kaleta.config import settings
+from kaleta.spa import is_spa_path
 
 Scope = MutableMapping[str, Any]
 Receive = Callable[[], Awaitable[MutableMapping[str, Any]]]
@@ -47,6 +48,26 @@ _CSP_DIRECTIVES = (
 )
 _CSP = "; ".join(_CSP_DIRECTIVES)
 
+# The single-page app (ADR-42) needs none of those exceptions: its scripts and
+# styles are files, Vue runs without its template compiler, and it holds no
+# websocket. Styles set from a script go through the CSSOM, which a policy does
+# not restrict, so `style-src` stays strict as well.
+_SPA_CSP_DIRECTIVES = (
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "connect-src 'self'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "manifest-src 'self'",
+    "worker-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+)
+_SPA_CSP = "; ".join(_SPA_CSP_DIRECTIVES)
+
 # Powerful browser features the app never uses — denied outright.
 _PERMISSIONS_POLICY = ", ".join(
     f"{feature}=()"
@@ -62,9 +83,9 @@ _PERMISSIONS_POLICY = ", ".join(
     )
 )
 
-# Static headers set on every response regardless of configuration.
+# Static headers set on every response regardless of configuration. The policy
+# is not among them: it depends on which of the two UIs answers the path.
 _STATIC_HEADERS: tuple[tuple[str, str], ...] = (
-    ("content-security-policy", _CSP),
     ("x-frame-options", "DENY"),
     ("x-content-type-options", "nosniff"),
     ("referrer-policy", "strict-origin-when-cross-origin"),
@@ -101,9 +122,12 @@ class SecurityHeadersMiddleware:
             await self.app(scope, receive, send)
             return
 
+        policy = _SPA_CSP if is_spa_path(scope["path"]) else _CSP
+
         async def send_wrapper(message: MutableMapping[str, Any]) -> None:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
+                headers["content-security-policy"] = policy
                 for name, value in _STATIC_HEADERS:
                     headers[name] = value
                 if "cache-control" in headers:

@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/** Texts from the app's own locale files. There is no second set of keys. */
+import type en from '../../src/kaleta/i18n/locales/en.json';
+
+interface Catalog {
+  readonly [key: string]: string | Catalog;
+}
+
+type Leaves<T, Prefix extends string = ''> = {
+  [K in keyof T & string]: T[K] extends string ? `${Prefix}${K}` : Leaves<T[K], `${Prefix}${K}.`>;
+}[keyof T & string];
+
+/** Every key of `en.json`: a key that does not exist is a compile error. */
+export type MessageKey = Leaves<typeof en>;
+
+const LOCALES = '../../src/kaleta/i18n/locales';
+// Each language is a file of its own, loaded only when it is the member's.
+const loaders = import.meta.glob<Catalog>('../../src/kaleta/i18n/locales/*.json', {
+  import: 'default',
+});
+
+let catalog: Catalog = {};
+
+/** Load a language; one that is not shipped becomes English, as on the server. */
+export async function loadLanguage(language: string): Promise<void> {
+  const load = loaders[`${LOCALES}/${language}.json`] ?? loaders[`${LOCALES}/en.json`];
+  if (load === undefined) throw new Error('No locale files in this build');
+  catalog = await load();
+}
+
+/** The text for `key`, with `{name}` replaced from `params`. */
+export function t(key: MessageKey, params: Readonly<Record<string, string | number>> = {}): string {
+  let node: string | Catalog | undefined = catalog;
+  for (const part of key.split('.')) {
+    node = typeof node === 'object' ? node[part] : undefined;
+  }
+  if (typeof node !== 'string') return key;
+  return node.replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match));
+}

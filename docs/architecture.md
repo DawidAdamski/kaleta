@@ -161,6 +161,7 @@ kaleta/
 │       ├── settings/                # Settings page (/settings) — one module per tab
 │       ├── login_mfa.py             # TOTP challenge page (/login/mfa); public route, guards itself
 │       └── wizard.py                # Onboarding wizard (/wizard)
+├── web/                     # Single-page app (Vue, ADR-42); builds into src/kaleta/web_dist/
 ├── tests/
 │   ├── conftest.py          # The suite's PostgreSQL family (scripts/test_db.sh)
 │   ├── unit/
@@ -180,6 +181,19 @@ kaleta/
 ├── docker-compose.yml
 └── README.md
 ```
+
+## Two UIs side by side
+
+While screens move to the single-page app (ADR-42), `src/kaleta/spa.py` holds the
+one list of ported paths, `PORTED_PATHS`. The server answers those with the SPA's
+page, behind the same `AuthMiddleware` as the NiceGUI pages, and with a stricter
+content security policy (`security_headers.py`). Every other path is a NiceGUI
+page. A link from one half to the other is an ordinary page load.
+
+`scripts/export_web.py` hands the frontend what Python owns: the theme, the
+navigation, the ported paths and the OpenAPI document. The build reads the locale
+files itself. `web/src/api/session.ts` is the one place that knows the session,
+sends the CSRF token and decides what a refusal means.
 
 ## Architecture Decision Records
 
