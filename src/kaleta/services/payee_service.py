@@ -16,9 +16,14 @@ from kaleta.models.subscription import Subscription
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.payee import PayeeCreate, PayeeLastUsed, PayeeUpdate
 from kaleta.schemas.payee_identity import PayeeIdentityCreate, PayeeIdentityUpdate
+from kaleta.services.text_order import by_name, text_key
 
 #: Mirrors ``Payee.name``'s column width and the schemas' ``max_length``.
 PAYEE_NAME_MAX_LENGTH = 200
+
+
+def payee_not_found() -> NotFoundError:
+    return NotFoundError("Payee not found", message_key="errors.payee.not_found")
 
 
 class PayeeService:
@@ -28,7 +33,7 @@ class PayeeService:
     async def list(self) -> builtins.list[Payee]:
         # Sorted here, not in SQL: the name is ciphertext in the database.
         result = await self.session.execute(select(Payee))
-        return sorted(result.scalars().all(), key=lambda p: p.name.casefold())
+        return by_name(result.scalars().all())
 
     async def list_with_counts(self) -> builtins.list[tuple[Payee, int]]:
         """Return (payee, tx_count) tuples ordered by name."""
@@ -39,7 +44,7 @@ class PayeeService:
         )
         result = await self.session.execute(stmt)
         rows = [(row.Payee, row.tx_count) for row in result]
-        return sorted(rows, key=lambda row: row[0].name.casefold())
+        return sorted(rows, key=lambda row: text_key(row[0].name))
 
     async def identities_by_payee(self) -> dict[int, builtins.list[PayeeIdentity]]:
         """Every payee's identities, oldest first, keyed by payee id."""
@@ -55,7 +60,27 @@ class PayeeService:
         result = await self.session.execute(select(Payee).where(Payee.id == payee_id))
         return result.scalar_one_or_none()
 
+    async def _check_name_free(
+        self,
+        name: str,
+        *,
+        ignore: builtins.list[int] | None = None,
+        field: str = "name",
+    ) -> None:
+        """Refuse a name another payee has: the exact match ``uq_payees_name_bidx`` enforces."""
+        stmt = select(Payee.id).where(
+            Payee.name_bidx == exact_index(name), Payee.id.not_in(ignore or [])
+        )
+        if (await self.session.execute(stmt)).first() is not None:
+            raise ConflictError(
+                f"A payee named '{name}' already exists",
+                message_key="errors.payee.name_exists",
+                params={"name": name},
+                field=field,
+            )
+
     async def create(self, data: PayeeCreate) -> Payee:
+        await self._check_name_free(data.name)
         payee = Payee(**data.model_dump())
         self.session.add(payee)
         await self.session.commit()
@@ -67,7 +92,10 @@ class PayeeService:
         if payee is None:
             return None
         old_name = payee.name
-        for field, value in data.model_dump(exclude_unset=True).items():
+        changes = data.model_dump(exclude_unset=True)
+        if "name" in changes:
+            await self._check_name_free(changes["name"], ignore=[payee_id])
+        for field, value in changes.items():
             setattr(payee, field, value)
         if payee.name != old_name:
             await self.add_name_identity(payee.id, payee.name)
@@ -86,17 +114,29 @@ class PayeeService:
     async def merge(
         self, keep_id: int, merge_ids: builtins.list[int], *, new_name: str | None = None
     ) -> int:
-        """Reassign all transactions from *merge_ids* to *keep_id*, then delete merged payees.
+        """Move everything that names one of *merge_ids* to *keep_id*, then delete them.
 
-        ``new_name`` renames the kept payee in the same commit; blank keeps its
-        name. Returns the number of deleted payees.
+        That is their transactions, planned transactions, subscriptions and
+        identities. ``new_name`` renames the kept payee in the same commit
+        ("LIDL SP. Z O.O." and "Lidl 1234 Warszawa" become "Lidl"); blank keeps
+        its name. It may be a merged payee's name, not that of a payee outside
+        the merge. Returns the number of deleted payees. The only manual merge:
+        ``DedupeService.merge_payees`` is this one.
         """
         if not merge_ids:
             return 0
+        if keep_id in merge_ids:
+            raise ValidationError(
+                "keep_id must not be in merge_ids",
+                message_key="errors.payee.keeper_in_merge",
+                field="merge_ids",
+            )
+        keeper = await self.get(keep_id)
+        if keeper is None:
+            raise payee_not_found()
         name = (new_name or "").strip()
-        keeper: Payee | None = None
         if name:
-            keeper = await self.check_merge_name(name, keeper_id=keep_id, merged_ids=merge_ids)
+            await self._check_merge_name(name, ids=[keep_id, *merge_ids])
         await self.session.execute(
             update(Transaction).where(Transaction.payee_id.in_(merge_ids)).values(payee_id=keep_id)
         )
@@ -111,42 +151,33 @@ class PayeeService:
             .values(payee_id=keep_id)
         )
         await self.absorb_identities(keep_id, merge_ids)
-        deleted = 0
-        for pid in merge_ids:
-            payee = await self.get(pid)
-            if payee is not None:
-                await self.session.delete(payee)
-                deleted += 1
-        if keeper is not None and keeper.name != name:
+        merged = await self.session.execute(select(Payee).where(Payee.id.in_(merge_ids)))
+        payees = merged.scalars().all()
+        for payee in payees:
+            await self.session.delete(payee)
+        if name and keeper.name != name:
             # Flush the deletes first: the unit of work runs updates before
             # deletes, so taking a merged payee's name would trip UNIQUE.
             await self.session.flush()
             keeper.name = name
             await self.add_name_identity(keep_id, name)
         await self.session.commit()
-        return deleted
+        return len(payees)
 
-    async def check_merge_name(
-        self, name: str, *, keeper_id: int, merged_ids: builtins.list[int]
-    ) -> Payee:
-        """Validate a merge's new name before anything is written; return the keeper.
+    async def _check_merge_name(self, name: str, *, ids: builtins.list[int]) -> None:
+        """Refuse a merge's new name before anything is written.
 
-        The name may be one a merged payee holds — that payee is about to go.
-        A payee outside the merge holding it is a conflict (names are unique).
+        One of the merged payees (*ids*) may hold it, because that payee is
+        about to go.
         """
         if len(name) > PAYEE_NAME_MAX_LENGTH:
-            raise ValidationError(f"Payee name is longer than {PAYEE_NAME_MAX_LENGTH} characters")
-        keeper = await self.get(keeper_id)
-        if keeper is None:
-            raise NotFoundError("Payee not found")
-        clash = await self.session.execute(
-            select(Payee.id).where(
-                Payee.name_bidx == exact_index(name), Payee.id.not_in([keeper_id, *merged_ids])
+            raise ValidationError(
+                f"Payee name is longer than {PAYEE_NAME_MAX_LENGTH} characters",
+                message_key="errors.field.too_long",
+                params={"max_length": PAYEE_NAME_MAX_LENGTH},
+                field="new_name",
             )
-        )
-        if clash.first() is not None:
-            raise ConflictError(f"A payee named '{name}' already exists")
-        return keeper
+        await self._check_name_free(name, ignore=ids, field="new_name")
 
     async def match_or_create_from_name(self, name: str) -> Payee:
         """The payee a raw payee name belongs to; created when nothing matches.
@@ -214,7 +245,7 @@ class PayeeService:
 
     async def list_identities(self, payee_id: int) -> builtins.list[PayeeIdentity]:
         if await self.get(payee_id) is None:
-            raise NotFoundError("Payee not found")
+            raise payee_not_found()
         result = await self.session.execute(
             select(PayeeIdentity)
             .where(PayeeIdentity.payee_id == payee_id)
@@ -229,7 +260,7 @@ class PayeeService:
         name must lead to one payee.
         """
         if await self.get(payee_id) is None:
-            raise NotFoundError("Payee not found")
+            raise payee_not_found()
         await self._check_spelling_free(data.pattern, payee_id=payee_id)
         identity = PayeeIdentity(
             payee_id=payee_id, pattern=data.pattern, case_sensitive=data.case_sensitive
@@ -264,6 +295,7 @@ class PayeeService:
             raise ConflictError(
                 "A payee needs at least one identity; delete the payee instead",
                 code="last_identity",
+                message_key="errors.payee.last_identity",
             )
         await self.session.delete(identity)
         await self.session.commit()
@@ -307,7 +339,9 @@ class PayeeService:
     async def _get_identity(self, payee_id: int, identity_id: int) -> PayeeIdentity:
         identity = await self.session.get(PayeeIdentity, identity_id)
         if identity is None or identity.payee_id != payee_id:
-            raise NotFoundError("Payee identity not found")
+            raise NotFoundError(
+                "Payee identity not found", message_key="errors.payee.identity_not_found"
+            )
         return identity
 
     async def _check_spelling_free(
@@ -324,6 +358,7 @@ class PayeeService:
                 f"This payee already has the identity '{clash.pattern}'",
                 message_key="errors.payee.identity_already_owned",
                 params={"pattern": clash.pattern},
+                field="pattern",
             )
         owner = await self.get(clash.payee_id)
         owner_name = owner.name if owner is not None else str(clash.payee_id)
@@ -331,6 +366,7 @@ class PayeeService:
             f"'{pattern}' is already an identity of payee '{owner_name}'",
             message_key="errors.payee.identity_taken",
             params={"pattern": pattern, "owner": owner_name},
+            field="pattern",
         )
 
     async def add_name_identity(self, payee_id: int, name: str) -> None:

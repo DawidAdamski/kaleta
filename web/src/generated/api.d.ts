@@ -735,7 +735,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List all payees */
+        /**
+         * List all payees
+         * @description Every payee by name, with its number of transactions and its identities.
+         */
         get: operations["list_payees_api_v1_payees__get"];
         put?: never;
         /**
@@ -783,6 +786,26 @@ export interface paths {
          * @description Stops proposing this pair, whichever way round it is given.
          */
         post: operations["dismiss_merge_proposal_api_v1_payees_merges_proposals_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payees/look-alikes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List payees that look alike
+         * @description Groups of payees whose names look like one merchant, each with the payee a merge would best keep. `max_distance` is how many letters two names may differ by.
+         */
+        get: operations["list_look_alikes_api_v1_payees_look_alikes_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -842,7 +865,7 @@ export interface paths {
         put?: never;
         /**
          * Merge payees
-         * @description Reassigns all transactions from `merge_ids` to `keep_id`, then deletes the merged payees. `keep_id` must not appear in `merge_ids`. An optional `new_name` renames the kept payee in the same merge; it may reuse a merged payee's name.
+         * @description Moves the transactions, planned transactions, subscriptions and identities of `merge_ids` to `keep_id`, then deletes the merged payees. `keep_id` must not appear in `merge_ids`. An optional `new_name` renames the kept payee in the same merge; it may reuse a merged payee's name.
          */
         post: operations["merge_payees_api_v1_payees_merge_post"];
         delete?: never;
@@ -2081,6 +2104,11 @@ export interface components {
              * @description Whether the sidebar is collapsed to icons
              */
             sidebar_mini: boolean;
+            /**
+             * Payee Dedupe Max Distance
+             * @description How far apart look-alike payee names may be, 1 to 5; for `max_distance` of `GET /payees/look-alikes`
+             */
+            payee_dedupe_max_distance: number;
             /**
              * Locked
              * @description True while the data passphrase is needed; data routes then answer 423
@@ -3422,8 +3450,6 @@ export interface components {
         };
         /** PayeeCreate */
         PayeeCreate: {
-            /** Name */
-            name: string;
             /** Website */
             website?: string | null;
             /** Address */
@@ -3438,6 +3464,30 @@ export interface components {
             phone?: string | null;
             /** Notes */
             notes?: string | null;
+            /** Name */
+            name: string;
+        };
+        /** PayeeGroupItemResponse */
+        PayeeGroupItemResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Transaction Count */
+            transaction_count: number;
+        };
+        /**
+         * PayeeGroupResponse
+         * @description Payees that look like one merchant, and which of them a merge would best keep.
+         */
+        PayeeGroupResponse: {
+            /**
+             * Keeper Id
+             * @description The payee with the most transactions, the lowest id on a tie
+             */
+            keeper_id: number;
+            /** Items */
+            items: components["schemas"]["PayeeGroupItemResponse"][];
         };
         /**
          * PayeeIdentityCreate
@@ -3484,6 +3534,50 @@ export interface components {
             category_id?: number | null;
             /** Tag Ids */
             tag_ids?: number[];
+        };
+        /**
+         * PayeeListItemResponse
+         * @description A payee in the list, with what a row shows about it.
+         */
+        PayeeListItemResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Website */
+            website: string | null;
+            /** Address */
+            address: string | null;
+            /** City */
+            city: string | null;
+            /** Country */
+            country: string | null;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Transaction Count
+             * @description How many transactions name this payee
+             */
+            transaction_count: number;
+            /**
+             * Identities
+             * @description The spellings bank data uses for it, oldest first
+             */
+            identities: components["schemas"]["PayeeIdentityResponse"][];
         };
         /** PayeeMerge */
         PayeeMerge: {
@@ -3536,26 +3630,29 @@ export interface components {
          * @enum {string}
          */
         PayeeMergeReason: "name" | "identity" | "merchant_key";
-        /** PayeeResponse */
+        /**
+         * PayeeResponse
+         * @description A stored payee. No rules of the forms above: an old row stays readable.
+         */
         PayeeResponse: {
+            /** Id */
+            id: number;
             /** Name */
             name: string;
             /** Website */
-            website?: string | null;
+            website: string | null;
             /** Address */
-            address?: string | null;
+            address: string | null;
             /** City */
-            city?: string | null;
+            city: string | null;
             /** Country */
-            country?: string | null;
+            country: string | null;
             /** Email */
-            email?: string | null;
+            email: string | null;
             /** Phone */
-            phone?: string | null;
+            phone: string | null;
             /** Notes */
-            notes?: string | null;
-            /** Id */
-            id: number;
+            notes: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3569,8 +3666,6 @@ export interface components {
         };
         /** PayeeUpdate */
         PayeeUpdate: {
-            /** Name */
-            name?: string | null;
             /** Website */
             website?: string | null;
             /** Address */
@@ -3585,6 +3680,8 @@ export interface components {
             phone?: string | null;
             /** Notes */
             notes?: string | null;
+            /** Name */
+            name?: string | null;
         };
         /** PersonalLoanCreate */
         PersonalLoanCreate: {
@@ -6736,7 +6833,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PayeeResponse"][];
+                    "application/json": components["schemas"]["PayeeListItemResponse"][];
                 };
             };
         };
@@ -6762,6 +6859,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PayeeResponse"];
                 };
+            };
+            /** @description Another payee has that name */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -6830,6 +6934,37 @@ export interface operations {
             };
         };
     };
+    list_look_alikes_api_v1_payees_look_alikes_get: {
+        parameters: {
+            query?: {
+                max_distance?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayeeGroupResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_payee_api_v1_payees__payee_id__get: {
         parameters: {
             query?: never;
@@ -6894,6 +7029,13 @@ export interface operations {
             };
             /** @description Payee not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another payee has that name */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7008,13 +7150,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description keep_id in merge_ids or not found */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description Payee not found */
             404: {
                 headers: {
@@ -7029,14 +7164,12 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description keep_id in merge_ids */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };

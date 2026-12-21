@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime
 from decimal import Decimal
+from itertools import product
 
 import pytest
 from sqlalchemy import select
@@ -27,10 +28,14 @@ from kaleta.services import (
 from kaleta.services.dedupe_service import (
     _core_tokens,
     _descriptions_look_alike,
+    _letters,
+    _letters_differ,
     _levenshtein_close,
+    _within,
     levenshtein,
     normalise_name,
 )
+from kaleta.services.payee_merge_service import PayeeMergeService
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -241,6 +246,41 @@ class TestSimilarPayees:
         loose = await DedupeService(session).similar_payees(payee_max_distance=3)
         assert len(strict) == 0
         assert len(loose) == 1
+
+    async def test_payees_marked_as_different_share_no_group(self, session: AsyncSession):
+        """Covers: KAL-PAY-013"""
+        names = ("Żabka", "Żabka Z5977", "Żabka Nano")
+        shop, branch, nano = [await _make_payee(session, name) for name in names]
+        await PayeeMergeService(session).dismiss(nano.id, shop.id)
+
+        [group] = await DedupeService(session).similar_payees()
+        assert {item.name for item in group.items} == {"Żabka", "Żabka Z5977"}
+
+        await PayeeMergeService(session).dismiss(shop.id, branch.id)
+        [group] = await DedupeService(session).similar_payees()
+        assert {item.name for item in group.items} == {"Żabka Nano", "Żabka Z5977"}
+
+        await PayeeMergeService(session).dismiss(nano.id, branch.id)
+        assert await DedupeService(session).similar_payees() == []
+
+    def test_the_quick_check_rejects_no_close_pair(self):
+        """Every pair within the distance passes it; only pairs beyond are left out."""
+        names = [
+            "piekarnia nowak", "piekarnia nowik", "piekarnia noak", "piekarnia wonak",
+            "netflix", "netflaz", "netflixx", "kino iskra", "kino malwa", "zabka z5977",
+        ]  # fmt: skip
+        for limit in (1, 2, 3, 5):
+            for a in names:
+                for b in names:
+                    if levenshtein(a, b) <= limit:
+                        assert not _letters_differ(_letters(a), _letters(b), limit), (a, b)
+        assert _letters_differ(_letters("kino iskra"), _letters("netflix"), 2)
+
+    @pytest.mark.parametrize("limit", [0, 1, 2, 3, 5])
+    def test_the_bounded_distance_agrees_with_the_full_one(self, limit: int):
+        names = ["".join(letters) for n in range(6) for letters in product("ab", repeat=n)]
+        for a, b in product(names, names):
+            assert _within(a, b, limit) == (levenshtein(a, b) <= limit), (a, b)
 
     async def test_merge_payees_reassigns_transactions(self, session: AsyncSession):
         acc = await _make_account(session)

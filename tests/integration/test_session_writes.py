@@ -429,6 +429,7 @@ async def test_the_session_says_who_it_is_and_how_to_look(laptop: Browser, famil
         "language": "pl",
         "dark_mode": True,
         "sidebar_mini": True,
+        "payee_dedupe_max_distance": 2,
         "locked": False,
     }
 
@@ -437,6 +438,19 @@ async def test_a_browser_with_no_preferences_gets_the_defaults(laptop: Browser) 
     """Covers: KAL-SPA-001"""
     body = (await laptop.http.get(SESSION)).json()
     assert (body["language"], body["dark_mode"], body["sidebar_mini"]) == ("en", False, False)
+
+
+@pytest.mark.parametrize(
+    ("stored", "given"),
+    [(1, 1), (5, 5), (4.0, 4), ("3", 3), (0, 1), (9, 5), (None, 2), ("near", 2), (float("inf"), 2)],
+)
+async def test_the_distance_of_look_alike_payees_is_cleaned_up(
+    laptop: Browser, stored: object, given: int
+) -> None:
+    """Covers: KAL-PAY-012 — whatever this browser had stored."""
+    laptop.bucket["payee_dedupe_max_distance"] = stored
+    body = (await laptop.http.get(SESSION)).json()
+    assert body["payee_dedupe_max_distance"] == given
 
 
 async def test_nobody_signed_in_gets_no_session(world: World) -> None:

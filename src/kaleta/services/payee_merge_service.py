@@ -39,7 +39,7 @@ from kaleta.models.subscription import Subscription
 from kaleta.models.transaction import Transaction
 from kaleta.schemas.payee_identity import PayeeMergeReason
 from kaleta.services.dedupe_service import DedupeService, levenshtein, normalise_name
-from kaleta.services.payee_service import PayeeService
+from kaleta.services.payee_service import PayeeService, payee_not_found
 
 # ── Tunables ──────────────────────────────────────────────────────────────────
 
@@ -182,10 +182,13 @@ class PayeeMergeService:
     async def dismiss(self, left_id: int, right_id: int) -> None:
         """Stop proposing this pair. Dismissing twice is harmless."""
         if left_id == right_id:
-            raise ValidationError("A payee cannot be paired with itself")
+            raise ValidationError(
+                "A payee cannot be paired with itself",
+                message_key="errors.payee.paired_with_itself",
+            )
         for payee_id in (left_id, right_id):
             if await self.session.get(Payee, payee_id) is None:
-                raise NotFoundError("Payee not found")
+                raise payee_not_found()
         first, second = _pair(left_id, right_id)
         existing = await self.session.execute(
             select(DismissedPayeeMerge.id).where(
@@ -325,7 +328,7 @@ class PayeeMergeService:
         """Merge *merged_id* into *keeper_id*, logging what undo needs. Commits."""
         merged = await self.session.get(Payee, merged_id)
         if merged is None:
-            raise NotFoundError("Payee not found")
+            raise payee_not_found()
         fields: dict[str, str | int | None] = {
             field: getattr(merged, field) for field in _PAYEE_FIELDS
         }

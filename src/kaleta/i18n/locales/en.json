@@ -127,6 +127,7 @@
   },
   "errors": {
     "field": {
+      "blank": "This must not be blank.",
       "color": "Write the color as # and six digits, for example #42A5F5.",
       "icon": "An icon name has only letters, digits, _ and -, for example credit_card.",
       "too_long": "At most {max_length} characters."
@@ -143,7 +144,13 @@
       "identity_already_owned": "This payee already has the identity '{pattern}'",
       "merge_not_found": "Automatic merge not found",
       "merge_undo_expired": "This merge is older than {days} days and can no longer be undone",
-      "name_exists": "A payee named '{name}' already exists"
+      "name_exists": "A payee named '{name}' already exists",
+      "not_found": "This payee no longer exists.",
+      "identity_not_found": "This identity no longer exists.",
+      "last_identity": "A payee needs at least one identity. Delete the payee instead.",
+      "keeper_in_merge": "The payee to keep cannot be one of the payees to merge.",
+      "paired_with_itself": "A payee cannot be paired with itself.",
+      "never_used": "This payee has no transactions to learn from yet."
     },
     "transaction": {
       "transfer_needs_two_rows": "A transfer needs two different transactions.",
@@ -1581,6 +1588,7 @@
     "merge": "Merge",
     "merge_title": "Merge Payees",
     "merge_hint": "All transactions from the other payees will be reassigned to the one you keep. The rest will be deleted.",
+    "merge_loses_details": "The contact details and notes of the removed payees will be lost.",
     "merge_keep": "Keep this payee",
     "merge_keep_required": "Select which payee to keep.",
     "merge_confirm": "Merge",

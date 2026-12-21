@@ -15,6 +15,7 @@ delete the rest. Operations are committed atomically.
 
 from __future__ import annotations
 
+import asyncio
 import builtins
 import datetime
 import re
@@ -31,6 +32,7 @@ from kaleta.models.category import Category
 from kaleta.models.holding import HoldingPurchase
 from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.payee import Payee
+from kaleta.models.payee_merge import DismissedPayeeMerge
 from kaleta.models.planned_transaction import PlannedTransaction
 from kaleta.models.reserve_fund import ReserveFund
 from kaleta.models.subscription import Subscription
@@ -47,6 +49,10 @@ DUPLICATE_TX_SCAN_DAYS = 365
 PAYEE_LEVENSHTEIN_SHORT_NAME_MAX = 10
 PAYEE_LEVENSHTEIN_SHORT_THRESHOLD = 2
 PAYEE_LEVENSHTEIN_LONG_THRESHOLD = 3
+# The member's own limit on the distance (Settings → Features) and its default.
+PAYEE_MAX_DISTANCE_MIN = 1
+PAYEE_MAX_DISTANCE_MAX = 5
+DEFAULT_PAYEE_MAX_DISTANCE = 2
 # A core name shorter than this is too generic to group on ("ab", "sa").
 PAYEE_CORE_MIN_LENGTH = 3
 # A core may absorb longer names it is a whole-token prefix of ("lidl" takes
@@ -148,6 +154,11 @@ class PayeeGroupItem:
 @dataclass(frozen=True)
 class PayeeGroup:
     items: tuple[PayeeGroupItem, ...]
+
+    @property
+    def keeper_id(self) -> int:
+        """Whom a merge should keep: most transactions, the lowest id on a tie."""
+        return max(self.items, key=lambda item: (item.transaction_count, -item.id)).id
 
 
 @dataclass(frozen=True)
@@ -348,7 +359,14 @@ class DedupeService:
         *,
         payee_max_distance: int | None = None,
     ) -> builtins.list[PayeeGroup]:
-        """Find payees whose names collide on normalisation or close Levenshtein."""
+        """Find payees whose names collide on normalisation or close Levenshtein.
+
+        Two payees the user has marked as not the same never share a group.
+        """
+        apart_result = await self.session.execute(
+            select(DismissedPayeeMerge.first_payee_id, DismissedPayeeMerge.second_payee_id)
+        )
+        apart = {frozenset(pair) for pair in apart_result.tuples()}
         # Counts per payee_id for display + keeper-suggestion.
         count_result = await self.session.execute(
             select(Transaction.payee_id, func.count(Transaction.id)).group_by(Transaction.payee_id)
@@ -370,11 +388,9 @@ class DedupeService:
         used: set[int] = set()
         groups: list[PayeeGroup] = []
         for bucket in norm_buckets.values():
-            if len(bucket) < 2:
-                continue
-            groups.append(_make_payee_group(bucket, counts))
-            for p in bucket:
-                used.add(p.id)
+            for group in _kept_apart(bucket, apart):
+                groups.append(_make_payee_group(group, counts))
+                used.update(p.id for p in group)
 
         # Pass 2: shared core name, or one core a whole-token prefix of another.
         # "LIDL SP. Z O.O." and "Lidl 1234 Warszawa" both reduce to "lidl" —
@@ -393,30 +409,20 @@ class DedupeService:
                     continue
                 if core_b == core_a or (prefix_ok and core_b[: len(core_a)] == core_a):
                     cluster.append(b)
-            if len(cluster) >= 2:
-                for m in cluster:
-                    used.add(m.id)
-                groups.append(_make_payee_group(cluster, counts))
+            for group in _kept_apart(cluster, apart):
+                groups.append(_make_payee_group(group, counts))
+                used.update(p.id for p in group)
 
         # Pass 3: Levenshtein pairs among the remainder. Pre-normalise once
         # and skip the inner normalise calls — avoids O(n²) diacritics work.
         remaining = [p for p in payees if p.id not in used]
-        norm_cache: list[tuple[Payee, str]] = [(p, normalise_name(p.name)) for p in remaining]
-        norm_cache = [(p, n) for p, n in norm_cache if len(n) >= 3]
-        visited: set[int] = set()
-        for i, (a, na) in enumerate(norm_cache):
-            if a.id in visited:
-                continue
-            cluster = [a]
-            for b, nb in norm_cache[i + 1 :]:
-                if b.id in visited:
-                    continue
-                if _norm_levenshtein_close(na, nb, max_distance=payee_max_distance):
-                    cluster.append(b)
-            if len(cluster) >= 2:
-                for m in cluster:
-                    visited.add(m.id)
-                groups.append(_make_payee_group(cluster, counts))
+        by_id = {p.id: p for p in remaining}
+        names = [(p.id, normalise_name(p.name)) for p in remaining]
+        # Every pair is compared, so in a thread: the server answers others meanwhile.
+        clusters = await asyncio.to_thread(_close_names, names, payee_max_distance)
+        for ids in clusters:
+            kept = _kept_apart([by_id[i] for i in ids], apart)
+            groups.extend(_make_payee_group(group, counts) for group in kept)
         return groups
 
     async def merge_payees(
@@ -426,54 +432,9 @@ class DedupeService:
         other_ids: builtins.list[int],
         new_name: str | None = None,
     ) -> int:
-        """Reassign every FK reference to keeper, delete the other payees.
-
-        ``new_name`` renames the keeper in the same commit ("LIDL SP. Z O.O."
-        and "Lidl 1234 Warszawa" become "Lidl"). It may reuse a merged
-        payee's name; a name held by a payee outside the merge is a conflict.
-        Blank means keep the keeper's current name.
-        """
+        """:meth:`PayeeService.merge` for a group that includes the keeper."""
         victims = [oid for oid in other_ids if oid != keeper_id]
-        if not victims:
-            return 0
-        name = (new_name or "").strip()
-        keeper: Payee | None = None
-        if name:
-            keeper = await PayeeService(self.session).check_merge_name(
-                name, keeper_id=keeper_id, merged_ids=victims
-            )
-        # Reassign Transaction.payee_id
-        await self.session.execute(
-            update(Transaction).where(Transaction.payee_id.in_(victims)).values(payee_id=keeper_id)
-        )
-        # Reassign Subscription.payee_id
-        await self.session.execute(
-            update(Subscription)
-            .where(Subscription.payee_id.in_(victims))
-            .values(payee_id=keeper_id)
-        )
-        # Reassign PlannedTransaction.payee_id — the plan's payment matching
-        # (price drift) follows the payee, so it must survive the merge.
-        await self.session.execute(
-            update(PlannedTransaction)
-            .where(PlannedTransaction.payee_id.in_(victims))
-            .values(payee_id=keeper_id)
-        )
-        # The keeper answers to every spelling the merged payees did.
-        payee_svc = PayeeService(self.session)
-        await payee_svc.absorb_identities(keeper_id, victims)
-        # Delete the victim payees. DismissedCandidate.payee_id → CASCADE.
-        result = await self.session.execute(select(Payee).where(Payee.id.in_(victims)))
-        for p in result.scalars().all():
-            await self.session.delete(p)
-        if keeper is not None and keeper.name != name:
-            # Flush the deletes first: the unit of work runs updates before
-            # deletes, so taking a merged payee's name would trip UNIQUE.
-            await self.session.flush()
-            keeper.name = name
-            await payee_svc.add_name_identity(keeper_id, name)
-        await self.session.commit()
-        return len(victims)
+        return await PayeeService(self.session).merge(keeper_id, victims, new_name=new_name)
 
     # ── Redundant categories ──────────────────────────────────────────────
 
@@ -590,6 +551,17 @@ class DedupeService:
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
 
+def payee_max_distance(stored: object) -> int:
+    """The distance a member chose, as it was kept; the default when that is no number."""
+    if not isinstance(stored, (int, float, str)):
+        return DEFAULT_PAYEE_MAX_DISTANCE
+    try:
+        distance = int(stored)
+    except (ValueError, OverflowError):
+        return DEFAULT_PAYEE_MAX_DISTANCE
+    return max(PAYEE_MAX_DISTANCE_MIN, min(PAYEE_MAX_DISTANCE_MAX, distance))
+
+
 def normalise_name(name: str) -> str:
     """Strip diacritics, punctuation, collapse whitespace, lowercase."""
     if not name:
@@ -656,6 +628,82 @@ def levenshtein(a: str, b: str) -> int:
     return prev[-1]
 
 
+def _shared_start(a: str, b: str) -> int:
+    """How many characters two names have in common before they first differ."""
+    pairs = enumerate(zip(a, b, strict=False))
+    return next((i for i, (ca, cb) in pairs if ca != cb), min(len(a), len(b)))
+
+
+def _within(a: str, b: str, limit: int) -> bool:
+    """Whether ``levenshtein(a, b) <= limit``, without working out a larger distance.
+
+    A path of at most *limit* edits stays that close to the diagonal, so only those
+    cells are filled, and a row that is all above the limit ends it. Long names that
+    differ early, which cost the full table, are done after a few rows.
+    """
+    if abs(len(a) - len(b)) > limit:
+        return False
+    # What both names begin and end with costs nothing.
+    start = _shared_start(a, b)
+    a, b = a[start:], b[start:]
+    end = _shared_start(a[::-1], b[::-1])
+    a, b = a[: len(a) - end], b[: len(b) - end]
+    beyond = limit + 1
+    prev = [min(j, beyond) for j in range(len(b) + 1)]
+    for i, ca in enumerate(a, start=1):
+        first, last = max(1, i - limit), min(len(b), i + limit)
+        cur = [beyond] * (len(b) + 1)
+        cur[0] = min(i, beyond)
+        for j in range(first, last + 1):
+            cost = 0 if ca == b[j - 1] else 1
+            cur[j] = min(cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost, beyond)
+        if min(cur) > limit:
+            return False
+        prev = cur
+    return prev[-1] <= limit
+
+
+def _close_names(
+    names: builtins.list[tuple[int, str]], max_distance: int | None
+) -> builtins.list[builtins.list[int]]:
+    """Ids of payees whose normalised names are a few edits apart, group by group."""
+    names = [(payee_id, name) for payee_id, name in names if len(name) >= 3]
+    letters = {payee_id: _letters(name) for payee_id, name in names}
+    limit = max_distance or PAYEE_LEVENSHTEIN_LONG_THRESHOLD
+    grouped: set[int] = set()
+    clusters: builtins.list[builtins.list[int]] = []
+    for i, (a, name_a) in enumerate(names):
+        if a in grouped:
+            continue
+        cluster = [a]
+        for b, name_b in names[i + 1 :]:
+            if b in grouped or _letters_differ(letters[a], letters[b], limit):
+                continue
+            if _norm_levenshtein_close(name_a, name_b, max_distance=max_distance):
+                cluster.append(b)
+        if len(cluster) >= 2:
+            grouped.update(cluster)
+            clusters.append(cluster)
+    return clusters
+
+
+def _letters(name: str) -> int:
+    """Which characters *name* has, one bit each."""
+    mask = 0
+    for char in name:
+        mask |= 1 << ord(char)
+    return mask
+
+
+def _letters_differ(a: int, b: int, limit: int) -> bool:
+    """One name has more than *limit* characters the other lacks: too far apart to compare.
+
+    Each of them costs an edit, so this rejects no pair the distance would
+    accept. It takes 1,000 payees from three seconds to a fraction of one.
+    """
+    return (a & ~b).bit_count() > limit or (b & ~a).bit_count() > limit
+
+
 def _levenshtein_close(a: str, b: str) -> bool:
     """True when two payee names are close enough to be considered similar.
 
@@ -684,7 +732,22 @@ def _norm_levenshtein_close(na: str, nb: str, *, max_distance: int | None = None
     # Fast reject: very short strings rarely make meaningful pairs.
     if short_len < 3:
         return False
-    return levenshtein(na, nb) <= threshold
+    return _within(na, nb, threshold)
+
+
+def _kept_apart(
+    cluster: builtins.list[Payee], apart: set[frozenset[int]]
+) -> builtins.list[builtins.list[Payee]]:
+    """*cluster* in groups of two or more that hold no pair from *apart*."""
+    groups: builtins.list[builtins.list[Payee]] = []
+    for payee in cluster:
+        for group in groups:
+            if not any(frozenset((payee.id, other.id)) in apart for other in group):
+                group.append(payee)
+                break
+        else:
+            groups.append([payee])
+    return [group for group in groups if len(group) >= 2]
 
 
 def _make_payee_group(bucket: builtins.list[Payee], counts: dict[int, int]) -> PayeeGroup:
@@ -695,6 +758,9 @@ def _make_payee_group(bucket: builtins.list[Payee], counts: dict[int, int]) -> P
 
 
 __all__ = [
+    "DEFAULT_PAYEE_MAX_DISTANCE",
+    "PAYEE_MAX_DISTANCE_MAX",
+    "PAYEE_MAX_DISTANCE_MIN",
     "CategoryGroup",
     "CategoryGroupItem",
     "DedupeService",
@@ -704,4 +770,5 @@ __all__ = [
     "TxGroupItem",
     "levenshtein",
     "normalise_name",
+    "payee_max_distance",
 ]

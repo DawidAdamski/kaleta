@@ -772,6 +772,29 @@ Feature: Payee Management
     When I try to add another payee named "Biedronka"
     Then I see a duplicate name error
     And only one "Biedronka" entry exists in the list
+
+  KAL-PAY-011 @automated
+  Scenario: An API client reads the payees with their counts and identities
+    Given the payee "Lidl" has 2 transactions and the identities "Lidl" and "LIDL POZNAN"
+    And the payee "Biedronka" has no transactions
+    When an API client sends GET /api/v1/payees/
+    Then "Lidl" comes with a transaction count of 2 and both identities
+    And "Biedronka" comes with a transaction count of 0 and the identity "Biedronka"
+    And the number of database queries does not grow with the number of payees
+
+  KAL-PAY-012 @automated
+  Scenario: An API client reads the look-alike payees and whom to keep
+    Given the payee "LIDL SP. Z O.O." has no transactions
+    And the payee "Lidl 1234 Warszawa" has 1 transaction
+    When an API client sends GET /api/v1/payees/look-alikes
+    Then the two payees come in one group with "Lidl 1234 Warszawa" as the suggested keeper
+    And with as many transactions on both sides, the older payee is suggested
+
+  KAL-PAY-013 @automated
+  Scenario: Payees marked as different are not suggested again
+    Given "Żabka" and "Żabka Nano" look alike
+    When I say in Housekeeping that they are not the same
+    Then neither page suggests merging them
 ```
 
 ## Feature: Payee Identities

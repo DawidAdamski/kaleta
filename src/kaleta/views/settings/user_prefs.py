@@ -9,6 +9,7 @@ from decimal import Decimal
 from nicegui import app
 
 from kaleta.core.weeks import WeekStartMode, coerce_mode
+from kaleta.services.dedupe_service import payee_max_distance
 from kaleta.services.payee_merge_service import (
     AUTO_MERGE_THRESHOLD_MAX,
     AUTO_MERGE_THRESHOLD_MIN,
@@ -21,7 +22,6 @@ from kaleta.views.settings.constants import (
     DEFAULT_IMPORT_SKIP_DUPLICATES,
     DEFAULT_NUMBER_FORMAT,
     DEFAULT_PAYEE_AUTOMERGE_ENABLED,
-    DEFAULT_PAYEE_DEDUPE_MAX_DISTANCE,
     DEFAULT_TRANSACTIONS_GROUPING,
     DEFAULT_TRANSACTIONS_PAGE_SIZE,
     DEFAULT_TRANSACTIONS_UPCOMING_DAYS,
@@ -112,11 +112,7 @@ def get_transfer_amount_tolerance() -> Decimal:
 
 
 def get_payee_dedupe_max_distance() -> int:
-    raw = app.storage.user.get("payee_dedupe_max_distance", DEFAULT_PAYEE_DEDUPE_MAX_DISTANCE)
-    try:
-        return max(1, min(5, int(raw)))
-    except (TypeError, ValueError):
-        return DEFAULT_PAYEE_DEDUPE_MAX_DISTANCE
+    return payee_max_distance(app.storage.user.get("payee_dedupe_max_distance"))
 
 
 def get_payee_automerge_enabled() -> bool:

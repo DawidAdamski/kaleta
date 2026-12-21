@@ -27,6 +27,18 @@ def _stripped(value: object) -> object:
     return value.strip() if isinstance(value, str) else value
 
 
+def _collapsed(value: object) -> object:
+    return " ".join(value.split()) if isinstance(value, str) else value
+
+
+def _not_blank(value: str) -> str:
+    if not value:
+        raise PydanticCustomError(
+            "blank", "The text must not be blank", {"message_key": "errors.field.blank"}
+        )
+    return value
+
+
 def _hex_color(value: str | None) -> str | None:
     if value is None:
         return None
@@ -55,6 +67,9 @@ StrippedText = Annotated[str, BeforeValidator(_stripped)]
 
 #: Optional text: stripped, and blank means none. Its length is checked after that.
 OptionalText = Annotated[str | None, BeforeValidator(_blank_is_null)]
+
+#: Text that must be there, with every run of space in it one space: a spelling in bank data.
+CollapsedText = Annotated[str, BeforeValidator(_collapsed), AfterValidator(_not_blank)]
 
 #: Optional ``#rgb`` or ``#rrggbb``. An opacity after it is dropped.
 HexColor = Annotated[str | None, BeforeValidator(_blank_is_null), AfterValidator(_hex_color)]

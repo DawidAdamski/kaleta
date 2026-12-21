@@ -22,6 +22,7 @@ from kaleta.auth.revocation_cache import revocation_cache
 from kaleta.config import settings
 from kaleta.crypto import key_ring, tenant_member_ref
 from kaleta.db.tenant_context import TenantContext, set_tenant
+from kaleta.services.dedupe_service import payee_max_distance
 
 if TYPE_CHECKING:
     from kaleta.config.settings import Settings
@@ -558,6 +559,7 @@ class BrowserSession:
     language: str
     dark_mode: bool
     sidebar_mini: bool
+    payee_dedupe_max_distance: int
     locked: bool
     csrf_token: str
 
@@ -576,6 +578,9 @@ class BrowserSession:
             language=str(app.storage.user.get("language", "en")),
             dark_mode=bool(app.storage.user.get("dark_mode", False)),
             sidebar_mini=bool(app.storage.user.get("sidebar_mini", False)),
+            payee_dedupe_max_distance=payee_max_distance(
+                app.storage.user.get("payee_dedupe_max_distance")
+            ),
             locked=not is_unlocked(),
             csrf_token=csrf_token,
         )

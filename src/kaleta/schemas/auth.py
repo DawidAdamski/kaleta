@@ -40,6 +40,10 @@ class BrowserSessionResponse(BaseModel):
     language: str = Field(description="Interface language chosen in this browser, e.g. `en`")
     dark_mode: bool = Field(description="Whether this browser uses the dark theme")
     sidebar_mini: bool = Field(description="Whether the sidebar is collapsed to icons")
+    payee_dedupe_max_distance: int = Field(
+        description="How far apart look-alike payee names may be, 1 to 5; "
+        "for `max_distance` of `GET /payees/look-alikes`"
+    )
     locked: bool = Field(
         description="True while the data passphrase is needed; data routes then answer 423"
     )
