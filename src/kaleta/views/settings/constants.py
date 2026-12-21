@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from kaleta.core.weeks import DEFAULT_WEEK_START_MODE as _DEFAULT_WEEK_START_MODE
+from kaleta.services.dedupe_service import DEFAULT_PAYEE_MAX_DISTANCE
 from kaleta.services.transaction_service import (
     DEFAULT_TRANSFER_AMOUNT_TOLERANCE,
     DEFAULT_TRANSFER_PAIRING_DAYS,
@@ -19,7 +20,7 @@ DEFAULT_PAYMENT_CALENDAR_OVERDUE_DAYS = 30
 DEFAULT_AUTO_POST_DUE_ON_STARTUP = False
 DEFAULT_NUMBER_FORMAT = "eu"
 DEFAULT_BUDGET_MONTH_START_DAY = 1
-DEFAULT_PAYEE_DEDUPE_MAX_DISTANCE = 2
+DEFAULT_PAYEE_DEDUPE_MAX_DISTANCE = DEFAULT_PAYEE_MAX_DISTANCE
 #: Auto-merging payees is opt-in: users turn it on once they trust the proposals.
 DEFAULT_PAYEE_AUTOMERGE_ENABLED = False
 DEFAULT_IMPORT_SKIP_DUPLICATES = True

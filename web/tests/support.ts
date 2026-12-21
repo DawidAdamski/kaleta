@@ -11,6 +11,7 @@ export function session(changes: Partial<Session> = {}): Session {
     language: 'pl',
     dark_mode: true,
     sidebar_mini: false,
+    payee_dedupe_max_distance: 2,
     csrf_token: 'token-1',
     locked: false,
     ...changes,

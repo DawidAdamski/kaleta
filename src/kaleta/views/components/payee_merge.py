@@ -77,9 +77,7 @@ class PayeeMergeSuggestion:
         on_dismiss: MergeAction | None = None,
     ) -> None:
         self._group = group
-        # Default keeper = highest transaction_count, tie-breaker = lowest id.
-        default_keeper = max(group.items, key=lambda x: (x.transaction_count, -x.id))
-        self._keeper_id = keeper_id if keeper_id is not None else default_keeper.id
+        self._keeper_id = keeper_id if keeper_id is not None else group.keeper_id
         self._caption = caption
         self._on_dismiss = on_dismiss
         self._render(ask_confirm)

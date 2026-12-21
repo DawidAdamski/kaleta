@@ -47,6 +47,10 @@ DUPLICATE_TX_SCAN_DAYS = 365
 PAYEE_LEVENSHTEIN_SHORT_NAME_MAX = 10
 PAYEE_LEVENSHTEIN_SHORT_THRESHOLD = 2
 PAYEE_LEVENSHTEIN_LONG_THRESHOLD = 3
+# The member's own limit on the distance (Settings → Features) and its default.
+PAYEE_MAX_DISTANCE_MIN = 1
+PAYEE_MAX_DISTANCE_MAX = 5
+DEFAULT_PAYEE_MAX_DISTANCE = 2
 # A core name shorter than this is too generic to group on ("ab", "sa").
 PAYEE_CORE_MIN_LENGTH = 3
 # A core may absorb longer names it is a whole-token prefix of ("lidl" takes
@@ -148,6 +152,11 @@ class PayeeGroupItem:
 @dataclass(frozen=True)
 class PayeeGroup:
     items: tuple[PayeeGroupItem, ...]
+
+    @property
+    def keeper_id(self) -> int:
+        """Whom a merge should keep: most transactions, the lowest id on a tie."""
+        return max(self.items, key=lambda item: (item.transaction_count, -item.id)).id
 
 
 @dataclass(frozen=True)
@@ -545,6 +554,17 @@ class DedupeService:
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
 
+def payee_max_distance(stored: object) -> int:
+    """The distance a member chose, as it was kept; the default when that is no number."""
+    if not isinstance(stored, (int, float, str)):
+        return DEFAULT_PAYEE_MAX_DISTANCE
+    try:
+        distance = int(stored)
+    except (ValueError, OverflowError):
+        return DEFAULT_PAYEE_MAX_DISTANCE
+    return max(PAYEE_MAX_DISTANCE_MIN, min(PAYEE_MAX_DISTANCE_MAX, distance))
+
+
 def normalise_name(name: str) -> str:
     """Strip diacritics, punctuation, collapse whitespace, lowercase."""
     if not name:
@@ -650,6 +670,9 @@ def _make_payee_group(bucket: builtins.list[Payee], counts: dict[int, int]) -> P
 
 
 __all__ = [
+    "DEFAULT_PAYEE_MAX_DISTANCE",
+    "PAYEE_MAX_DISTANCE_MAX",
+    "PAYEE_MAX_DISTANCE_MIN",
     "CategoryGroup",
     "CategoryGroupItem",
     "DedupeService",
@@ -659,4 +682,5 @@ __all__ = [
     "TxGroupItem",
     "levenshtein",
     "normalise_name",
+    "payee_max_distance",
 ]
