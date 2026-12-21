@@ -139,7 +139,7 @@ reserved: KAL-SPA-001–010.
 
 | # | Plan | Status | Effort | Depends on |
 |---|---|---|---|---|
-| 1 | [spa-screen-inventory](spa-screen-inventory.md) | draft | small | — |
+| 1 | [spa-screen-inventory](archive/spa-screen-inventory.md) | archived | small | — |
 | 2 | [spa-session-writes](spa-session-writes.md) | draft | medium | — |
 | 3 | [spa-foundation](spa-foundation.md) | draft | large | 2 |
 | 4 | [spa-gate-checks](spa-gate-checks.md) | draft | small (`harness: true`) | 3 |
