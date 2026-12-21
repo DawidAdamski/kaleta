@@ -3,8 +3,9 @@ plan_id: net-worth-chart-negative-liabilities
 title: Net Worth chart does not dive when a card is overpaid
 area: net-worth
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md
+status: archived
+archived_at: 2026-12-21
+roadmap_ref: ../../roadmap.md
 ---
 
 # Net Worth chart does not dive when a card is overpaid
@@ -87,3 +88,24 @@ invented.
   The page no longer passes it one.
 
 ## Implementation (filled by plan-archiver)
+
+## Implementation
+
+Landed on 2026-12-21 (PR #548).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `35137c0c` | Dawid Adamski | 2026-12-21 | Merge pull request #548 from DawidAdamski/plan/net-worth-chart-negative-liabilities |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/net-worth-chart-negative-liabilities.md
+- src/kaleta/services/net_worth_service.py
+- tests/integration/test_net_worth_history.py
+- tests/unit/services/test_net_worth_service.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
