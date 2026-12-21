@@ -6177,6 +6177,14 @@ Feature: Dashboard Customization
     Then that "Needs attention" banner item carries role "button" and is in the tab order
     And pressing Enter on it opens the same focused page a click opens
     And Space opens it too, because the row promises both keys a button does
+
+  KAL-DSH-015 @automated
+  Scenario: An overpaid credit card counts as an asset for that month
+    Given a credit card that ended March overpaid by 25.00 PLN
+    When I open Net Worth
+    Then March's liabilities are 0.00
+    And March's assets include the 25.00
+    And net worth for March is unchanged
 ```
 
 ## Feature: Wizard Action Items

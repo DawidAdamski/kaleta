@@ -23,12 +23,14 @@ from kaleta.services.text_order import by_name
 _LIABILITY_TYPES: frozenset[AccountType] = frozenset({AccountType.CREDIT})
 
 
-def is_liability_kind(account_type: AccountType) -> bool:
-    return account_type in _LIABILITY_TYPES
+def counts_as_asset(account_type: AccountType, balance: Decimal) -> bool:
+    """Which side of the balance sheet an account is on while it holds ``balance``.
 
-
-def is_asset_kind(account_type: AccountType) -> bool:
-    return account_type not in _LIABILITY_TYPES
+    The kind decides, with one exception: an overpaid liability-kind account
+    owes nothing and is money held. As a negative liability it would break the
+    stacked chart, which draws negative values on a stack of their own.
+    """
+    return account_type not in _LIABILITY_TYPES or balance > 0
 
 
 @dataclass
@@ -45,12 +47,12 @@ class AccountSnapshot:
 
     @property
     def is_asset(self) -> bool:
-        """Kind-based classification: checking/savings/cash → asset, credit → liability.
+        """Checking/savings/cash → asset; credit → liability, unless it is overpaid.
 
         Overdrawn asset-kind accounts (e.g. checking with negative balance) still
         count as assets — the negative value is reflected in the Assets total.
         """
-        return is_asset_kind(self.type)
+        return counts_as_asset(self.type, self.balance_in_default)
 
     @property
     def asset_value(self) -> Decimal:
@@ -374,7 +376,7 @@ class NetWorthService:
         default_currency: str,
         holdings: list[Holding] | None = None,
     ) -> list[MonthlyNetWorth]:
-        """Walk each account backwards month-by-month, classifying by kind.
+        """Walk each account backwards month-by-month, classifying it at each month's end.
 
         Gives us a per-month split of total_assets vs total_liabilities so the
         trend chart can stack them. Physical assets are treated as constant
@@ -435,10 +437,10 @@ class NetWorthService:
             )
             liabilities_total = Decimal("0")
             for acc_id, bal in balances.items():
-                if is_liability_kind(kinds[acc_id]):
-                    liabilities_total += -bal  # liabilities display as positive
-                else:
+                if counts_as_asset(kinds[acc_id], bal):
                     assets_total += bal
+                else:
+                    liabilities_total += -bal  # liabilities display as positive
 
             net = assets_total - liabilities_total
             snapshots.insert(
