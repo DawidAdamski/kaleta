@@ -131,6 +131,28 @@ KAL-API-008–009.
 
 1–4 are independent; 1 and 2 go before 5 so the extraction moves fixed logic.
 
+### Leave NiceGUI — Vue SPA, screen by screen (execute in this order)
+
+Overall plan: [leave-nicegui](leave-nicegui.md). Decision:
+[ADR-42](../adr/042-vue-spa-replaces-nicegui.md), proposed until the pilot. BDD ids
+reserved: KAL-SPA-001–010.
+
+| # | Plan | Status | Effort | Depends on |
+|---|---|---|---|---|
+| 1 | [spa-screen-inventory](spa-screen-inventory.md) | draft | small | — |
+| 2 | [spa-session-writes](spa-session-writes.md) | draft | medium | — |
+| 3 | [spa-foundation](spa-foundation.md) | draft | large | 2 |
+| 4 | [spa-gate-checks](spa-gate-checks.md) | draft | small (`harness: true`) | 3 |
+| 5 | [spa-pilot-tags](spa-pilot-tags.md) | draft | medium | 3, 4; ends in go or no-go |
+| 6 | [spa-api-gaps](spa-api-gaps.md) | draft | large (parent) | 1, 5 |
+| 7 | [spa-screens-ledger](spa-screens-ledger.md) | draft | large (parent) | 6, ledger wave |
+| 8 | [spa-screens-planning](spa-screens-planning.md) | draft | large (parent) | 6, planning wave; 7 |
+| 9 | [spa-screens-insight](spa-screens-insight.md) | draft | large (parent) | 6, insight wave; 7 |
+| 10 | [spa-screens-import](spa-screens-import.md) | draft | large (parent) | 6, import wave; 7 |
+| 11 | [spa-screens-identity](spa-screens-identity.md) | draft | large (parent) | 6, identity wave; 7–10 |
+| 12 | [nicegui-removal](nicegui-removal.md) | draft | medium | 7–11 |
+| 13 | [swarm-refactor](swarm-refactor.md) | draft | large (parent) | 12 |
+
 ### Modern web — browser-side audit of 2026-12-13 (execute in this order)
 
 Findings and evidence: [modern-web-audit](../ux/modern-web-audit.md). Drafted with the
