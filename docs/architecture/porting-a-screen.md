@@ -70,8 +70,9 @@ screen in the next. The old page keeps working in between.
   something.
 - Every handler under `api/v1` depends on `get_session`; a test checks it.
 
-A value that only decides how something looks (the grey of a tag without a colour,
-the colour a new form starts with) may stay in the component. Say so in the plan.
+A value that only decides how something looks may stay in the component. When a NiceGUI
+page shows the same thing, keep it in Python and export it through
+`scripts/export_web.py`, as `tagDefaults` does. Say so in the plan.
 
 ## 4. The screen
 
@@ -80,9 +81,7 @@ the colour a new form starts with) may stay in the component. Say so in the plan
 2. Its path, title and loader in `web/src/screens.ts`, and its path in
    `PORTED_PATHS` in `src/kaleta/spa.py`, both written `/funds/{fund_id}`.
 3. Remove the view's `register()` from `src/kaleta/main.py`. Delete the view in the
-   last commit, after step 5, which still needs it. (`/tags` is the exception: its
-   view waits for the owner's decision, in `KEPT_VIEWS` of
-   `scripts/screen_inventory.py`. No other screen uses that list.)
+   last commit, after step 5, which still needs it.
 4. `npm run generate`, then mark the row `ported` in the
    [inventory](screen-inventory.md).
 

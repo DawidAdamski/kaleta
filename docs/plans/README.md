@@ -143,7 +143,7 @@ reserved: KAL-SPA-001–014.
 | 2 | [spa-session-writes](archive/spa-session-writes.md) | archived | medium | — |
 | 3 | [spa-foundation](archive/spa-foundation.md) | archived | large | 2 |
 | 4 | [spa-gate-checks](archive/spa-gate-checks.md) | archived | small (`harness: true`) | 3 |
-| 5 | [spa-pilot-tags](spa-pilot-tags.md) | draft | medium | 3, 4; ends in go or no-go |
+| 5 | [spa-pilot-tags](spa-pilot-tags.md) | in-progress | medium | 3, 4; ends in go or no-go |
 | 6 | [spa-api-gaps](spa-api-gaps.md) | draft | large (parent) | 1, 5 |
 | 7 | [spa-screens-ledger](spa-screens-ledger.md) | draft | large (parent) | 6, ledger wave |
 | 8 | [spa-screens-planning](spa-screens-planning.md) | draft | large (parent) | 6, planning wave; 7 |

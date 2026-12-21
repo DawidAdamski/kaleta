@@ -3,13 +3,13 @@ plan_id: leave-nicegui
 title: Leave NiceGUI — overall plan
 area: architecture
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
 # Leave NiceGUI — overall plan
 
-Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md) (proposed). This is
+Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md). This is
 the parent plan. It sets the order, the rules and the end condition; the work
 happens in the plans below. Do not arm it with `/implement-plan`.
 
@@ -26,16 +26,20 @@ the API with parallel agents, when no code that is about to be deleted is left.
 2. [spa-foundation](archive/spa-foundation.md), then
    [spa-gate-checks](archive/spa-gate-checks.md).
 3. [spa-pilot-tags](spa-pilot-tags.md), which ends in a **go or no-go
-   decision by the owner**. Nothing below starts before a "go".
-4. For each group, its wave of [spa-api-gaps](spa-api-gaps.md) and then its
+   decision by the owner**. The owner said "go" on 2026-12-21.
+4. One screen with a table, alone. It sets the pattern for tables, paging and
+   filters and adds it to the
+   [porting guide](../architecture/porting-a-screen.md). No other screen starts
+   before it is merged.
+5. For each group, its wave of [spa-api-gaps](spa-api-gaps.md) and then its
    screens: [spa-screens-ledger](spa-screens-ledger.md),
    [spa-screens-planning](spa-screens-planning.md),
    [spa-screens-insight](spa-screens-insight.md),
    [spa-screens-import](spa-screens-import.md),
    [spa-screens-identity](spa-screens-identity.md).
-5. [spa-session-store](spa-session-store.md), which may start any time after the
+6. [spa-session-store](spa-session-store.md), which may start any time after the
    "go", then [nicegui-removal](nicegui-removal.md).
-6. [swarm-refactor](swarm-refactor.md).
+7. [swarm-refactor](swarm-refactor.md).
 
 Release 0.13 covers steps 1 to 3. The rest follows in later releases.
 

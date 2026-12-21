@@ -1,7 +1,7 @@
 ---
 adr_id: "042"
 title: "A Vue SPA Replaces NiceGUI, Screen by Screen"
-status: proposed
+status: accepted
 ---
 
 # ADR-42: A Vue SPA Replaces NiceGUI, Screen by Screen
@@ -73,11 +73,16 @@ status: proposed
     checks that views apply today.
   - `auth/`, `i18n/`, `pwa.py` and `main.py` import NiceGUI and have to be
     freed from it before the dependency can go.
-  - When accepted, this ADR supersedes ADR-1 and amends ADR-9 (per-user
+  - This ADR supersedes ADR-1 and amends ADR-9 (per-user
     settings), ADR-17 (PWA) and ADR-32 (views call services directly).
 
-- **What would reverse it**: the pilot
-  ([spa-pilot-tags](../plans/spa-pilot-tags.md)) misses its exit criteria.
+- **Accepted** by the owner on 2026-12-21, after the pilot
+  ([spa-pilot-tags](../plans/spa-pilot-tags.md)). It met its exit criteria but one,
+  in part: the porting guide is enough for a small screen, not yet for one with a
+  table. So the first screen with a table is ported alone, before the others.
+
+- **What would reverse it**: that first screen with a table shows that the large
+  screens cost far more than they give.
   Then the shell and the pilot screen are removed; the API and session work
   stays useful on its own.
 

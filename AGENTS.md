@@ -7,7 +7,7 @@ It handles budgeting, transactions, financial planning, savings, and investments
 ## Tech Stack
 - **Language**: Python 3.13+
 - **Package Manager**: uv (NOT pip)
-- **UI**: NiceGUI 4.x (wraps FastAPI/Starlette)
+- **UI**: moving from NiceGUI 4.x to a Vue 3 + Quasar SPA in `web/`, screen by screen (ADR-42)
 - **API**: FastAPI (exposed via NiceGUI, also standalone)
 - **ORM**: SQLAlchemy 2.0 (async-ready)
 - **Validation**: Pydantic v2 (schemas separate from models)
@@ -39,13 +39,14 @@ src/kaleta/
 ├── schemas/             # Pydantic request/response schemas
 ├── services/            # Business logic (no HTTP concerns)
 ├── api/                 # REST API routes (versioned under api/v1/)
-├── views/               # NiceGUI UI pages
+├── views/               # NiceGUI UI pages not ported yet (frozen)
 ├── auth/                # Identity backends, sessions, MFA
 ├── crypto/              # Field encryption and key handling
 ├── seeders/             # Example data
 ├── i18n/                # Translations (en.json, pl.json)
 ├── observability/       # Error-event context, redaction, version info
 └── cli/                 # kaleta-admin (instance administration)
+web/                     # Vue SPA (ADR-42); builds into src/kaleta/web_dist/
 alembic/                 # Per-family schema migrations
 alembic_public/          # Registry (public schema) migrations
 tests/
@@ -74,6 +75,9 @@ The authoritative layer order is the `layers` contract in
 
 ### Patterns
 - Services contain business logic; views and API routes stay thin
+- NiceGUI views (`src/kaleta/views/`) are frozen: bug fixes only, no refactoring. A new
+  feature goes into a service and the API first. To port a screen, follow
+  `docs/architecture/porting-a-screen.md`
 - Pydantic schemas are separate from SQLAlchemy models (never use ORM models in API responses)
 - Use dependency injection for database sessions
 - All database operations go through services, never directly in views or API routes

@@ -176,9 +176,9 @@ Feature-flag mechanism separating core from commercial modules
 - Bank connectivity (open banking / PSD2 aggregator) replacing manual
   CSV import as the primary path.
 - [Leave NiceGUI](#leave-nicegui) for a Vue SPA over the REST API, screen by screen
-  ([ADR-42](adr/042-vue-spa-replaces-nicegui.md), proposed;
-  [plan](plans/leave-nicegui.md)). The foundation and one pilot screen are
-  aimed at 0.13; the rest depends on the pilot.
+  ([ADR-42](adr/042-vue-spa-replaces-nicegui.md);
+  [plan](plans/leave-nicegui.md)). The foundation and the first screen, Tags,
+  are in 0.13; the other screens follow.
 - Mobile: PWA push notifications (bill reminders from Payment
   Calendar), offline entry.
 

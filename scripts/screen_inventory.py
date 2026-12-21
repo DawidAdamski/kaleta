@@ -22,10 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src" / "kaleta"
 INVENTORY = ROOT / "docs" / "architecture" / "screen-inventory.md"
 
-#: Views that nothing registers any more, kept until the owner decides about the
-#: pilot (docs/plans/spa-pilot-tags.md). The app does not serve their pages.
-KEPT_VIEWS = frozenset({SOURCE / "views" / "tags.py"})
-
 VERDICTS = frozenset({"port", "merge", "drop"})
 STATES = frozenset({"nicegui", "ported", "gone"})
 #: | `/path` | [group](screens/group.md#anchor) | size | gaps | rules | artboard | verdict | state |
@@ -56,8 +52,6 @@ class PageFinder:
         """Page path → the file that registers it, relative to the repository."""
         found: dict[str, str] = {}
         for file, tree in self._trees.items():
-            if file in KEPT_VIEWS:
-                continue
             for node in ast.walk(tree):
                 if self._is_page_call(node):
                     found[self._resolve(node.args[0], file)] = str(file.relative_to(ROOT))
