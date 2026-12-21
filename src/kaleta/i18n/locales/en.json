@@ -126,6 +126,13 @@
     "month_of_12": "December"
   },
   "errors": {
+    "field": {
+      "color": "Write the color as # and six digits, for example #42A5F5.",
+      "too_long": "At most {max_length} characters."
+    },
+    "tag": {
+      "name_taken": "A tag named \"{name}\" already exists."
+    },
     "payee": {
       "identity_taken": "'{pattern}' is already an identity of payee '{owner}'",
       "identity_already_owned": "This payee already has the identity '{pattern}'",
@@ -629,6 +636,7 @@
     "no_tags": "No tags yet.",
     "no_tags_hint": "Click \"Add Tag\" to create your first tag.",
     "pick_icon": "Pick icon",
+    "pick_color": "Pick color",
     "search_icon": "Search icons"
   },
   "rules": {

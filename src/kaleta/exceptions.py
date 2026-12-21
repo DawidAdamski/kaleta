@@ -15,6 +15,9 @@ class KaletaError(Exception):
     ``message`` otherwise (see ``views.error_handling._notify_with_event``).
     Localization is opt-in per raise site, so un-migrated raises are
     unaffected.
+
+    ``field`` names the request field the error is about, so that a form can
+    show it there instead of in a toast.
     """
 
     code: str = "kaleta_error"
@@ -26,10 +29,12 @@ class KaletaError(Exception):
         code: str | None = None,
         message_key: str | None = None,
         params: dict[str, object] | None = None,
+        field: str | None = None,
     ) -> None:
         self.message = message
         self.message_key = message_key
         self.params = params
+        self.field = field
         if code is not None:
             self.code = code
         super().__init__(message)

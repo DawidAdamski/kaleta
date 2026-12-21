@@ -5726,6 +5726,9 @@ Feature: Public API
     Then the response is 201 and GET /api/v1/tags lists "Wakacje"
     And a second tag named "Wakacje" is refused with 409
     And a tag named "   " is refused with 422
+    And a tag "Urlop" with color "red" is refused with 422
+    And each of these refusals names its field and the key of its translation
+    And a tag sent with an empty color, icon or description is stored without them
     When I PUT the name "Urlop 2026" to that tag
     Then GET /api/v1/tags/{id} returns the name "Urlop 2026" and the color "#2E7D32"
     And a PUT with name null is refused with 422

@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
@@ -19,10 +21,68 @@ from kaleta.exceptions import (
 log = logging.getLogger(__name__)
 
 
-def error_envelope(*, code: str, message: str, event_id: str | None = None) -> dict[str, Any]:
+#: Pydantic's own refusals a member can cause in a form, by its error type.
+_VALIDATION_KEYS = {"string_too_long": "errors.field.too_long"}
+
+
+@dataclass(frozen=True)
+class ErrorDetails:
+    """What a page of ours needs to show an error well; other clients may ignore it.
+
+    ``message`` stays English. ``message_key`` with ``params`` is the same text in
+    the locale files, and ``field`` the request field it is about.
+    """
+
+    message_key: str | None = None
+    params: Mapping[str, object] | None = None
+    field: str | None = None
+
+    @classmethod
+    def of(cls, exc: KaletaError) -> ErrorDetails:
+        return cls(exc.message_key, exc.params, exc.field)
+
+    @classmethod
+    def of_validation(cls, error: Mapping[str, Any]) -> ErrorDetails:
+        """From one entry of a ``RequestValidationError``: ``type``, ``loc`` and ``ctx``."""
+        context: Mapping[str, object] = error.get("ctx") or {}
+        key = context.get("message_key") or _VALIDATION_KEYS.get(str(error.get("type")))
+        if key is None:
+            return cls(field=cls._field_at(error))
+        params = {name: value for name, value in context.items() if name != "message_key"}
+        return cls(str(key), params, cls._field_at(error))
+
+    @staticmethod
+    def _field_at(error: Mapping[str, Any]) -> str | None:
+        """A top-level field of the body. Deeper ones belong to no single input."""
+        match tuple(error.get("loc") or ()):
+            case ("body", str(field)):
+                return field
+            case _:
+                return None
+
+    def as_body(self) -> dict[str, Any]:
+        body: dict[str, Any] = {}
+        if self.message_key:
+            body["message_key"] = self.message_key
+            # Text: they only fill the placeholders, and may be dates or amounts.
+            body["params"] = {name: str(value) for name, value in (self.params or {}).items()}
+        if self.field:
+            body["field"] = self.field
+        return body
+
+
+def error_envelope(
+    *,
+    code: str,
+    message: str,
+    event_id: str | None = None,
+    details: ErrorDetails | None = None,
+) -> dict[str, Any]:
     body: dict[str, Any] = {"code": code, "message": message}
     if event_id:
         body["event_id"] = event_id
+    if details is not None:
+        body.update(details.as_body())
     return {"error": body}
 
 
@@ -69,7 +129,12 @@ async def kaleta_error_handler(request: Request, exc: KaletaError) -> JSONRespon
         )
     return JSONResponse(
         status_code=status,
-        content=error_envelope(code=exc.code, message=exc.message, event_id=event_id),
+        content=error_envelope(
+            code=exc.code,
+            message=exc.message,
+            event_id=event_id,
+            details=ErrorDetails.of(exc),
+        ),
     )
 
 
@@ -111,6 +176,7 @@ async def validation_error_handler(_request: Request, exc: RequestValidationErro
         content=error_envelope(
             code="validation_error",
             message=errors[0]["msg"] if errors else "Request validation failed",
+            details=ErrorDetails.of_validation(errors[0]) if errors else None,
         ),
     )
 
