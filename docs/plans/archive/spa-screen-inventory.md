@@ -3,13 +3,14 @@ plan_id: spa-screen-inventory
 title: Screen inventory — what to port, merge or drop
 area: architecture
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-21
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Screen inventory — what to port, merge or drop
 
-Parent: [leave-nicegui](leave-nicegui.md). Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
+Parent: [leave-nicegui](../leave-nicegui.md). Decision: [ADR-42](../../adr/042-vue-spa-replaces-nicegui.md).
 
 
 ## Intent
@@ -72,3 +73,30 @@ Only the coordinator writes the table.
 - Bugs found on the way are in `chores.md`.
 - `tests/unit/harness/test_screen_inventory.py` runs the check, so a new page
   without a row fails the suite.
+
+## Implementation
+
+Landed on 2026-12-21 (PR #549).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `e71dfbe8` | Dawid Adamski | 2026-12-21 | Merge pull request #549 from DawidAdamski/plan/spa-screen-inventory |
+
+**Files changed:**
+- docs/architecture/screen-inventory.md
+- docs/architecture/screens/identity.md
+- docs/architecture/screens/import.md
+- docs/architecture/screens/insight.md
+- docs/architecture/screens/ledger.md
+- docs/architecture/screens/planning.md
+- docs/architecture/screens/shared.md
+- docs/plans/chores.md
+- docs/plans/spa-screen-inventory.md
+- scripts/screen_inventory.py
+- tests/unit/harness/test_screen_inventory.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
