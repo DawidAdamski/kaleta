@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic_core import PydanticCustomError
 
 from kaleta.models.category import CategoryType
 
 __all__ = [
-    "CategoryBase",
+    "CATEGORY_NAME_MAX",
     "CategoryCreate",
     "CategoryOption",
     "CategoryResponse",
@@ -17,26 +19,45 @@ __all__ = [
 ]
 
 
-class CategoryBase(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100)
+#: As long as a category's name may be. A template adds the copy's name to its own.
+CATEGORY_NAME_MAX = 100
+
+
+def _named(value: str) -> str:
+    if not value:
+        raise PydanticCustomError(
+            "blank", "A category needs a name", {"message_key": "categories.name_required"}
+        )
+    return value
+
+
+_Name = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=CATEGORY_NAME_MAX),
+    AfterValidator(_named),
+]
+_CategoryId = Annotated[int, Field(ge=1, le=2**31 - 1)]
+
+
+class CategoryCreate(BaseModel):
+    name: _Name
     type: CategoryType
-    parent_id: int | None = None
-
-
-class CategoryCreate(CategoryBase):
-    pass
+    parent_id: _CategoryId | None = None
 
 
 class CategoryUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=100)
+    name: _Name | None = None
     type: CategoryType | None = None
-    parent_id: int | None = None
+    parent_id: _CategoryId | None = None
 
 
-class CategoryResponse(CategoryBase):
+class CategoryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    name: str
+    type: CategoryType
+    parent_id: int | None = None
     created_at: datetime
     updated_at: datetime
     #: The one flagged root of the subscriptions tree — the subscriptions

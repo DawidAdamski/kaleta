@@ -77,6 +77,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/wizard", DESKTOP, '[data-section="setup"]'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/transactions", PHONE, f'main >> text="{PURCHASE}"'),
+    ("/categories", PHONE, f'main >> text="{CATEGORY}"'),
     ("/institutions", PHONE, f'main >> text="{INSTITUTION}"'),
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
@@ -94,7 +95,6 @@ _CHORE_CHECKBOX = "docs/plans/chores.md: row checkbox has no name"
 #: (path, width, axe rule id) -> the plan or chore that fixes it.
 KNOWN: dict[tuple[str, int, str], str] = {
     ("/budgets", DESKTOP, "color-contrast"): _CHORE_TABS,
-    ("/categories", DESKTOP, "color-contrast"): _CHORE_ACCENT,
     ("/reports", DESKTOP, "color-contrast"): _CHORE_ACCENT,
     ("/", PHONE, "aria-prohibited-attr"): _CHORE_SPLIT,
     ("/net-worth", DESKTOP, "aria-prohibited-attr"): _CHORE_SPLIT,
@@ -219,6 +219,31 @@ def test_the_tag_dialogs_have_no_accessibility_problem(
     card.get_by_role("button", name="Delete").click()
     expect(page.get_by_role("dialog")).to_be_visible()
     _check(page, "/tags", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_category_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the form with an error in it, the templates and their preview."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/categories")
+    _wait_until_finished(page, page.locator(f'main >> text="{CATEGORY}"'))
+
+    page.get_by_role("button", name="Add Category").click()
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_text("Name is required.")).to_be_visible()
+    _check(page, "/categories", width, within=".q-dialog")
+    page.get_by_role("button", name="Cancel").click()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+    page.get_by_role("button", name="Load template").click()
+    page.get_by_role("checkbox", name="Single", exact=True).click()
+    _check(page, "/categories", width, within=".q-dialog")
+    page.get_by_role("button", name="Preview").click()
+    expect(page.get_by_role("dialog")).to_have_count(1)
+    expect(page.get_by_text("Preview changes")).to_be_visible()
+    _check(page, "/categories", width, within=".q-dialog")
 
 
 @pytest.mark.parametrize("width", [DESKTOP, PHONE])

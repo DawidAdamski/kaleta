@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import get_session
-from kaleta.models.category import CategoryType
+from kaleta.exceptions import NotFoundError
+from kaleta.models.category import Category, CategoryType
 from kaleta.schemas.category import (
     CategoryCreate,
     CategoryOption,
@@ -17,8 +18,17 @@ from kaleta.schemas.category import (
 from kaleta.services.category_service import CategoryService
 
 _404: dict[int | str, dict[str, Any]] = {404: {"description": "Category not found"}}
+_409: dict[int | str, dict[str, Any]] = {
+    409: {"description": "The name is taken there, or the type does not fit the tree"}
+}
 
 router = APIRouter(prefix="/categories", tags=["Categories"])
+
+
+def _found(category: Category | None) -> Category:
+    if category is None:
+        raise NotFoundError("Category not found", message_key="errors.category.not_found")
+    return category
 
 
 @router.get(
@@ -34,8 +44,20 @@ async def list_categories(
     type: CategoryType | None = Query(None, description="Filter by category type"),
     session: AsyncSession = Depends(get_session),
 ) -> list[CategoryResponse]:
-    categories = await CategoryService(session).list(type=type)
-    return [CategoryResponse.model_validate(category) for category in categories]
+    return await CategoryService(session).list_flat(type=type)
+
+
+@router.get(
+    "/tree",
+    response_model=list[CategoryResponse],
+    summary="The category tree",
+    description=(
+        "The top-level categories with their subcategories in `children`, each category "
+        "once and each level by name. Income and expense come in one list; see `type`."
+    ),
+)
+async def category_tree(session: AsyncSession = Depends(get_session)) -> list[CategoryResponse]:
+    return await CategoryService(session).list_tree()
 
 
 @router.post(
@@ -45,14 +67,17 @@ async def list_categories(
     summary="Create a category",
     description=(
         "Creates a new category. Set `parent_id` to nest it under an existing category. "
-        "`type` must match the parent's type when `parent_id` is provided."
+        "`type` must match the parent's type when `parent_id` is provided, and the parent "
+        "must be a top-level category: the tree has two levels."
     ),
+    responses={**_404, **_409},
 )
 async def create_category(
     data: CategoryCreate,
     session: AsyncSession = Depends(get_session),
 ) -> CategoryResponse:
-    return CategoryResponse.model_validate(await CategoryService(session).create(data))
+    service = CategoryService(session)
+    return await service.describe(await service.create(data))
 
 
 @router.get(
@@ -81,10 +106,8 @@ async def get_category(
     category_id: int,
     session: AsyncSession = Depends(get_session),
 ) -> CategoryResponse:
-    category = await CategoryService(session).get(category_id)
-    if not category:
-        raise HTTPException(status_code=404, detail="Category not found")
-    return CategoryResponse.model_validate(category)
+    service = CategoryService(session)
+    return await service.describe(_found(await service.get(category_id)))
 
 
 @router.put(
@@ -92,27 +115,36 @@ async def get_category(
     response_model=CategoryResponse,
     summary="Update a category",
     description=(
-        "Partially updates a category. Only fields included in the request body are changed."
+        "Partially updates a category. Only fields included in the request body are changed. "
+        "A category with subcategories cannot move under another one, and its type changes "
+        "only when they have the new type already."
     ),
-    responses=_404,
+    responses={**_404, **_409},
 )
 async def update_category(
     category_id: int,
     data: CategoryUpdate,
     session: AsyncSession = Depends(get_session),
 ) -> CategoryResponse:
-    updated = await CategoryService(session).update(category_id, data)
-    if updated is None:
-        raise HTTPException(status_code=404, detail="Category not found")
-    return CategoryResponse.model_validate(updated)
+    service = CategoryService(session)
+    return await service.describe(_found(await service.update(category_id, data)))
 
 
-@router.delete("/{category_id}", status_code=204, summary="Delete a category", responses=_404)
+@router.delete(
+    "/{category_id}",
+    status_code=204,
+    summary="Delete a category",
+    description=(
+        "Deletes a category with its subcategories, their budgets and their categorisation "
+        "rules. The transactions stay, without a category. The root of the subscriptions "
+        "(`is_subscriptions_root`) cannot be deleted."
+    ),
+    responses={**_404, 409: {"description": "The category is the root of the subscriptions"}},
+)
 async def delete_category(
     category_id: int,
     session: AsyncSession = Depends(get_session),
 ) -> None:
-    svc = CategoryService(session)
-    if not await svc.get(category_id):
-        raise HTTPException(status_code=404, detail="Category not found")
-    await svc.delete(category_id)
+    service = CategoryService(session)
+    _found(await service.get(category_id))
+    await service.delete(category_id)

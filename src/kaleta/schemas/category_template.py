@@ -9,18 +9,27 @@ picks the language, the way the Subscriptions tree does.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import AfterValidator, BaseModel, Field, computed_field
+from pydantic_core import PydanticCustomError
 
 from kaleta.schemas.category import CategoryType
+from kaleta.schemas.fields import OptionalText
 
 __all__ = [
     "CategoryTemplate",
+    "CategoryTemplateResponse",
     "TemplateApplyResult",
     "TemplateGroup",
     "TemplatePreviewResult",
     "TemplatePreviewRow",
     "TemplateSelection",
+    "TemplateSelections",
 ]
+
+#: Room for the longest name of a repeatable template and ": " within a category's name.
+COPY_NAME_MAX = 60
 
 
 class TemplateSelection(BaseModel):
@@ -30,8 +39,24 @@ class TemplateSelection(BaseModel):
     ignored for a template that is not ``repeatable``.
     """
 
-    key: str
-    copy_name: str | None = None
+    key: str = Field(max_length=50)
+    copy_name: OptionalText = Field(default=None, max_length=COPY_NAME_MAX)
+
+
+def _picked(selections: list[TemplateSelection]) -> list[TemplateSelection]:
+    if not selections:
+        raise PydanticCustomError(
+            "nothing_picked",
+            "At least one template must be picked",
+            {"message_key": "categories.template_pick_one"},
+        )
+    return selections
+
+
+class TemplateSelections(BaseModel):
+    """What a member ticked. One template may come more than once, each copy named."""
+
+    selections: Annotated[list[TemplateSelection], Field(max_length=20), AfterValidator(_picked)]
 
 
 class TemplateGroup(BaseModel):
@@ -73,6 +98,16 @@ class CategoryTemplate(BaseModel):
         return self.subscriptions if language.startswith("pl") else self.subscriptions_en
 
 
+class CategoryTemplateResponse(BaseModel):
+    """A template as a picker offers it, in the member's language."""
+
+    key: str
+    name: str
+    description: str
+    #: Whether it takes a name for each copy.
+    repeatable: bool
+
+
 class TemplatePreviewRow(BaseModel):
     """One line of a preview: a category the apply would add, or that already exists."""
 
@@ -88,6 +123,7 @@ class TemplatePreviewResult(BaseModel):
     keys: list[str]
     rows: list[TemplatePreviewRow]
 
+    @computed_field(description="How many of the rows an apply would create")  # type: ignore[prop-decorator]
     @property
     def to_add(self) -> int:
         return sum(1 for r in self.rows if not r.exists)

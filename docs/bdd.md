@@ -426,7 +426,7 @@ Feature: Category Management
     And I click "Save"
     Then I see "Food" in the expense categories list
 
-  KAL-CAT-002 @manual
+  KAL-CAT-002 @automated
   Scenario: Add a subcategory under an existing parent
     Given there is an expense category "Food"
     And I am on the Categories page
@@ -446,7 +446,7 @@ Feature: Category Management
     Then I see "Groceries & Food" in the expense categories list
     And I do not see "Food" as a root category
 
-  KAL-CAT-004 @manual
+  KAL-CAT-004 @automated
   Scenario: Edit a category moves it to a different parent
     Given there is an expense category "Food"
     And there is an expense category "Shopping"
@@ -459,7 +459,7 @@ Feature: Category Management
     And I do not see "Food → Groceries"
     And all transactions previously in "Food → Groceries" are now in "Shopping → Groceries"
 
-  KAL-CAT-005 @manual
+  KAL-CAT-005 @automated
   Scenario: Promote a subcategory to root
     Given there is an expense category "Food"
     And there is a subcategory "Groceries" under "Food"
@@ -470,7 +470,7 @@ Feature: Category Management
     Then I see "Groceries" as a root expense category
     And all transactions previously in "Food → Groceries" remain linked to "Groceries"
 
-  KAL-CAT-006 @manual
+  KAL-CAT-006 @automated
   Scenario: Delete a leaf category with no transactions
     Given there is an expense category "Food"
     And there is a subcategory "Snacks" under "Food" with no transactions
@@ -488,7 +488,7 @@ Feature: Category Management
     Then "Food" is no longer in the categories list
     And the previously linked transactions still exist with no category
 
-  KAL-CAT-008 @manual
+  KAL-CAT-008 @automated
   Scenario: Delete a parent category also removes its children
     Given there is an expense category "Food"
     And there is a subcategory "Groceries" under "Food"
@@ -498,7 +498,7 @@ Feature: Category Management
     Then "Food" is no longer in the categories list
     And "Groceries" is no longer in the categories list
 
-  KAL-CAT-009 @manual
+  KAL-CAT-009 @automated
   Scenario: Two subcategories with the same name under different parents
     Given there is an expense category "Food"
     And there is an expense category "Transport"
@@ -508,7 +508,7 @@ Feature: Category Management
     Then I see "Food → Other" in the categories list
     And I see "Transport → Other" in the categories list
 
-  KAL-CAT-010 @manual
+  KAL-CAT-010 @automated
   Scenario: Cannot add two root categories with the same name
     Given there is an expense category "Food"
     And I am on the Categories page
@@ -548,6 +548,24 @@ Feature: Category Management
     And the root and its subtree are unchanged
     And an ordinary category can still be deleted
     # The Categories view also hides the delete button on that root.
+
+  KAL-CAT-015 @automated
+  Scenario: The tree keeps two levels and one type per branch
+    Given there is an expense category "Food" with the subcategory "Groceries"
+    And there is an expense category "Shopping"
+    When I try to move "Food" under "Shopping", or anything under "Groceries"
+    Then the form says at "Parent category" why it cannot be done
+    And when I try to make "Food" an income category
+    Then the form says at "Type" that its subcategories have the other type
+    And the tree is unchanged
+
+  KAL-CAT-016 @automated
+  Scenario: A tree from before that rule can be read and put right
+    Given "Bread" is under "Groceries", which is under "Food"
+    And "Lost" is its own parent
+    When I open the Categories page
+    Then I see all of them, each once
+    And I can rename, move and delete them
 ```
 
 ## Feature: Category templates
@@ -604,6 +622,20 @@ Feature: Category templates
     Given I am on the Categories page
     When I open the template picker, tick "Single", preview and apply
     Then the categories from the Single template appear in the tree
+
+  KAL-CTP-008 @automated
+  Scenario: Templates are in the language of my pages
+    Given my pages are in Polish
+    When I apply the "Car" template for "Skoda"
+    Then the tree has "Samochód: Skoda"
+
+  KAL-CTP-009 @automated
+  Scenario: A selection is applied as a whole or not at all
+    Given I am on the Categories page
+    When I ask for a preview with no template ticked
+    Then I am told to tick at least one
+    And when applying a template fails half-way
+    Then no category of it is added
 ```
 
 ## Feature: Tag Management

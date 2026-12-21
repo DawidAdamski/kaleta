@@ -24,7 +24,7 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 |---|---|---|---|---|---|---|---|
 | `/accounts` | [ledger](screens/ledger.md#page-accounts) | M | 3 | 5 | — | port | nicegui |
 | `/institutions` | [ledger](screens/ledger.md#page-institutions) | M | 3 | 5 | — | port | ported |
-| `/categories` | [ledger](screens/ledger.md#page-categories) | M | 5 | 5 | — | port | nicegui |
+| `/categories` | [ledger](screens/ledger.md#page-categories) | M | 5 | 5 | — | port | ported |
 | `/tags` | [ledger](screens/ledger.md#page-tags) | S | 0 | 0 | — | port | ported |
 | `/payees` | [ledger](screens/ledger.md#page-payees) | L | 5 | 5 | — | port | ported |
 | `/rules` | [ledger](screens/ledger.md#page-rules) | S | 1 | 0 | — | port | ported |
