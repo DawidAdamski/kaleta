@@ -26,6 +26,7 @@ from kaleta.auth.session import (
 )
 from kaleta.auth.unlock import UNLOCK_EXEMPT_PATHS, install_unlock_resolver, unlock_redirect
 from kaleta.db.tenant_context import install_tenant_resolver, set_tenant
+from kaleta.spa import ASSETS_URL
 
 log = logging.getLogger(__name__)
 
@@ -52,6 +53,8 @@ _PUBLIC_UI_PATHS: frozenset[str] = frozenset(
 _PUBLIC_PREFIXES: tuple[str, ...] = (
     "/_nicegui",
     "/static/",
+    # The SPA's scripts and styles; the pages that load them stay guarded.
+    f"{ASSETS_URL}/",
     "/api/v1/",
     "/api-docs",
 )
