@@ -1024,6 +1024,23 @@ Feature: Payee Identities
     When I open the Housekeeping page
     Then the "Similar payees" section lists the pair with its confidence
     And "Not the same" dismisses it for good
+
+  KAL-PID-016 @automated
+  Scenario: Every automatic merge can be undone for 7 days
+    Given a merge scan merged "Rossmann 1" into "Rossmann 12"
+    And "Rossmann 12" looks like "Rossmann 1234" too
+    When that scan goes on, or another scan runs within 7 days
+    Then "Rossmann 12" is not merged automatically
+    And I can still undo the merge of "Rossmann 1"
+    And two scans at the same moment record a merge once
+
+  KAL-PID-017 @automated
+  Scenario: "Not the same" survives a merge and its undo
+    Given I said that "Rossmann 13" and "Rossmann 14" are not the same
+    When "Rossmann 13" is merged into "Rossmann 12", by me or by a scan
+    Then "Rossmann 12" and "Rossmann 14" count as not the same
+    When I undo an automatic merge
+    Then it is "Rossmann 13" again that is not the same as "Rossmann 14"
 ```
 
 ---
