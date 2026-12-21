@@ -104,6 +104,26 @@ cannot avoid are listed in the notes for the owner.
 
 ## Implementation notes
 
+### How it was built
+
+Five agents built the screens side by side, one worktree and one database each, and the
+branches were merged here. Two independent reviews (correctness and security) followed
+before the trial. The correctness review reproduced ten defects in the merges, several
+older than this plan; all are fixed with a test that failed first, apart from the three
+in `chores.md`. The merge of categories now takes the tree lock of `CategoryService`, so
+that a subcategory added meanwhile cannot become a third level.
+
+- A logo that was opened at its own address ran under the page's policy, because the
+  middleware replaced the policy of the route. A response with a policy of its own keeps
+  it now (`security_headers.py`).
+- On a phone the last column of a table, with its buttons, stays in sight
+  (`DataTable`), which also settles the chore about `/payees`.
+- Decisions left for the owner: whether merging two categories with a budget in the same
+  month keeps the kept one's (as today) or adds them up, and whether a member may leave
+  one row out of a group of duplicates.
+- The browser tests of `./scripts/verify.sh --e2e` grew from 402 in 3 min 22 s (the
+  payees screen) to 454 in 3 min 50 s, about 14% longer for five screens.
+
 ### Accounts notes
 
 - **Order.** `GET /accounts/` keeps its order by name for other clients and takes
