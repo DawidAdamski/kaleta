@@ -16,6 +16,7 @@ from kaleta.models.subscription import Subscription
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.payee import PayeeCreate, PayeeLastUsed, PayeeUpdate
 from kaleta.schemas.payee_identity import PayeeIdentityCreate, PayeeIdentityUpdate
+from kaleta.services.text_order import by_name, text_key
 
 #: Mirrors ``Payee.name``'s column width and the schemas' ``max_length``.
 PAYEE_NAME_MAX_LENGTH = 200
@@ -32,7 +33,7 @@ class PayeeService:
     async def list(self) -> builtins.list[Payee]:
         # Sorted here, not in SQL: the name is ciphertext in the database.
         result = await self.session.execute(select(Payee))
-        return sorted(result.scalars().all(), key=lambda p: p.name.casefold())
+        return by_name(result.scalars().all())
 
     async def list_with_counts(self) -> builtins.list[tuple[Payee, int]]:
         """Return (payee, tx_count) tuples ordered by name."""
@@ -43,7 +44,7 @@ class PayeeService:
         )
         result = await self.session.execute(stmt)
         rows = [(row.Payee, row.tx_count) for row in result]
-        return sorted(rows, key=lambda row: row[0].name.casefold())
+        return sorted(rows, key=lambda row: text_key(row[0].name))
 
     async def identities_by_payee(self) -> dict[int, builtins.list[PayeeIdentity]]:
         """Every payee's identities, oldest first, keyed by payee id."""

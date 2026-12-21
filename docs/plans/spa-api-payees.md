@@ -55,6 +55,7 @@ were dismissed in Housekeeping (goes to `chores.md`).
 
 - KAL-PAY-011: an API client reads the payees with their counts and identities.
 - KAL-PAY-012: an API client reads the look-alike payees and the suggested keeper.
+- KAL-PAY-013: payees marked as different are not suggested again.
 
 ## Touchpoints
 
@@ -117,3 +118,14 @@ copied to the kept one, on this page and in the API alike. That is how it was.
 - A test makes a merge fail at its last step and finds everything unchanged.
 - Not changed: merging a payee that was the keeper of an earlier automatic merge removes
   the record that could undo that one. It did before; noted in `chores.md`.
+
+### Asked for by the owner after trying the page
+
+These go beyond the scope above:
+
+- **Names follow the Polish alphabet**, in every list the services sort by name: Ćwiartka
+  after Cukiernia, Żabka after Zoo. Python has no such order without a library, so
+  `text_key` spells out the nine letters. The database cannot do it; names are encrypted.
+- **Payees marked as not the same are not suggested again**, on either page.
+- **A merge says that contact details and notes are lost**, on `/housekeeping` too.
+- **In the dark theme a placeholder no longer lies over its label.**

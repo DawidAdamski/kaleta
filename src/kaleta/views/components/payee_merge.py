@@ -20,6 +20,8 @@ from kaleta.views.error_handling import handle_kaleta_error
 from kaleta.views.theme import BODY_MUTED
 
 MergeAction = Callable[[], Awaitable[None]]
+#: How many rows go, what to do, and what else the question has to say.
+AskConfirm = Callable[[int, MergeAction, str], None]
 
 
 class MergeConfirmDialog:
@@ -39,9 +41,10 @@ class MergeConfirmDialog:
                     on_click=self._run,
                 ).props("color=negative unelevated")
 
-    def ask(self, count: int, action: MergeAction) -> None:
+    def ask(self, count: int, action: MergeAction, note: str = "") -> None:
         self._action = action
-        self._body.set_text(t("housekeeping.merge_confirm_body", count=count))
+        question = t("housekeeping.merge_confirm_body", count=count)
+        self._body.set_text(f"{note} {question}".strip())
         self._dialog.open()
 
     async def _run(self) -> None:
@@ -70,7 +73,7 @@ class PayeeMergeSuggestion:
     def __init__(
         self,
         group: PayeeGroup,
-        ask_confirm: Callable[[int, MergeAction], None],
+        ask_confirm: AskConfirm,
         *,
         keeper_id: int | None = None,
         caption: str | None = None,
@@ -82,7 +85,7 @@ class PayeeMergeSuggestion:
         self._on_dismiss = on_dismiss
         self._render(ask_confirm)
 
-    def _render(self, ask_confirm: Callable[[int, MergeAction], None]) -> None:
+    def _render(self, ask_confirm: AskConfirm) -> None:
         keeper_options: dict[int, str] = {
             item.id: f"{item.name} ({item.transaction_count})" for item in self._group.items
         }
@@ -126,7 +129,9 @@ class PayeeMergeSuggestion:
                 ui.button(
                     t("housekeeping.merge"),
                     icon="merge_type",
-                    on_click=lambda _e: ask_confirm(delete_count, self._merge),
+                    on_click=lambda _e: ask_confirm(
+                        delete_count, self._merge, t("payees.merge_loses_details")
+                    ),
                 ).props("color=primary unelevated size=sm")
                 if self._on_dismiss is not None:
                     ui.button(

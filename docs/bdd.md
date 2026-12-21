@@ -789,6 +789,12 @@ Feature: Payee Management
     When an API client sends GET /api/v1/payees/look-alikes
     Then the two payees come in one group with "Lidl 1234 Warszawa" as the suggested keeper
     And with as many transactions on both sides, the older payee is suggested
+
+  KAL-PAY-013 @automated
+  Scenario: Payees marked as different are not suggested again
+    Given "Żabka" and "Żabka Nano" look alike
+    When I say in Housekeeping that they are not the same
+    Then neither page suggests merging them
 ```
 
 ## Feature: Payee Identities

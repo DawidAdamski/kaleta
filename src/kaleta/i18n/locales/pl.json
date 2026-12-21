@@ -1588,6 +1588,7 @@
     "merge": "Scal",
     "merge_title": "Scalanie odbiorców",
     "merge_hint": "Wszystkie transakcje pozostałych odbiorców zostaną przepisane na wybranego. Reszta zostanie usunięta.",
+    "merge_loses_details": "Dane kontaktowe i notatki usuniętych odbiorców przepadną.",
     "merge_keep": "Zachowaj tego odbiorcę",
     "merge_keep_required": "Wybierz odbiorcę do zachowania.",
     "merge_confirm": "Scal",

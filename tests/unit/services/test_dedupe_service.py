@@ -35,6 +35,7 @@ from kaleta.services.dedupe_service import (
     levenshtein,
     normalise_name,
 )
+from kaleta.services.payee_merge_service import PayeeMergeService
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -245,6 +246,22 @@ class TestSimilarPayees:
         loose = await DedupeService(session).similar_payees(payee_max_distance=3)
         assert len(strict) == 0
         assert len(loose) == 1
+
+    async def test_payees_marked_as_different_share_no_group(self, session: AsyncSession):
+        """Covers: KAL-PAY-013"""
+        names = ("Żabka", "Żabka Z5977", "Żabka Nano")
+        shop, branch, nano = [await _make_payee(session, name) for name in names]
+        await PayeeMergeService(session).dismiss(nano.id, shop.id)
+
+        [group] = await DedupeService(session).similar_payees()
+        assert {item.name for item in group.items} == {"Żabka", "Żabka Z5977"}
+
+        await PayeeMergeService(session).dismiss(shop.id, branch.id)
+        [group] = await DedupeService(session).similar_payees()
+        assert {item.name for item in group.items} == {"Żabka Nano", "Żabka Z5977"}
+
+        await PayeeMergeService(session).dismiss(nano.id, branch.id)
+        assert await DedupeService(session).similar_payees() == []
 
     def test_the_quick_check_rejects_no_close_pair(self):
         """Every pair within the distance passes it; only pairs beyond are left out."""

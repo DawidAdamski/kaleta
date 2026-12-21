@@ -1588,6 +1588,7 @@
     "merge": "Merge",
     "merge_title": "Merge Payees",
     "merge_hint": "All transactions from the other payees will be reassigned to the one you keep. The rest will be deleted.",
+    "merge_loses_details": "The contact details and notes of the removed payees will be lost.",
     "merge_keep": "Keep this payee",
     "merge_keep_required": "Select which payee to keep.",
     "merge_confirm": "Merge",

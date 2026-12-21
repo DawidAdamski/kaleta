@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from nicegui import app, ui
@@ -22,7 +21,7 @@ from kaleta.services.payee_merge_service import (
     PayeeMergeService,
 )
 from kaleta.views.components.payee_merge import (
-    MergeAction,
+    AskConfirm,
     MergeConfirmDialog,
     PayeeMergeSuggestion,
 )
@@ -128,7 +127,7 @@ def _render_tx_section(groups: list[TxGroup], ask_confirm: Any) -> None:
 def _render_payee_section(
     groups: list[PayeeGroup],
     proposals: list[MergeProposal],
-    ask_confirm: Callable[[int, MergeAction], None],
+    ask_confirm: AskConfirm,
 ) -> None:
     with ui.card().classes(SECTION_CARD):
         _section_header(
@@ -145,9 +144,7 @@ def _render_payee_section(
             _render_proposal(proposal, ask_confirm)
 
 
-def _render_proposal(
-    proposal: MergeProposal, ask_confirm: Callable[[int, MergeAction], None]
-) -> None:
+def _render_proposal(proposal: MergeProposal, ask_confirm: AskConfirm) -> None:
     group = PayeeGroup(
         items=(
             PayeeGroupItem(proposal.left_id, proposal.left_name, proposal.left_tx_count),
