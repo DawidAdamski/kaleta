@@ -320,6 +320,11 @@ with an unsafe method (`_require_own_page` in `api/deps.py`, decisions in
 
 A request with a bearer token is judged by that token alone, as before.
 
+Two writes concern the session itself (`api/v1/session.py`), and work while the family
+is locked: `DELETE /api/v1/session` signs out, with the steps of the account menu
+(audit entry, cleared session, dropped unlock and key share, new session id), and
+`PATCH` keeps two true-or-false display preferences. Both need the two proofs.
+
 What these checks do not cover, and what does:
 
 | Limit | What bounds it |

@@ -193,7 +193,10 @@ page. A link from one half to the other is an ordinary page load.
 `scripts/export_web.py` hands the frontend what Python owns: the theme, the
 navigation, the ported paths and the OpenAPI document. The build reads the locale
 files itself. `web/src/api/session.ts` is the one place that knows the session,
-sends the CSRF token and decides what a refusal means.
+sends the CSRF token and decides what a refusal means. A refusal names its field and
+its translation when it has them, so a form can show it in place.
+
+[Porting a screen](architecture/porting-a-screen.md) says how a page moves over.
 
 ## Architecture Decision Records
 
