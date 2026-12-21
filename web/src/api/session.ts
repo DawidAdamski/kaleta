@@ -130,6 +130,25 @@ async function settle(failure: ApiFailure, host: SessionHost): Promise<void> {
   else host.report(failure);
 }
 
+/** Answers a call has dealt with itself, so that nothing else reports them. */
+const handled = new WeakSet<Response>();
+
+/**
+ * For the `middleware` of one call: a refusal with `code` calls `act` instead of
+ * being shown. For a refusal that needs an answer, not a message.
+ */
+export function onRefusal(code: string, act: () => void): Middleware {
+  return {
+    async onResponse({ response }) {
+      if (!response.ok && (await readFailure(response)).code === code) {
+        handled.add(response);
+        act();
+      }
+      return undefined;
+    },
+  };
+}
+
 /** Sends the CSRF proof with every write, and acts on every refusal, in one place. */
 export function sessionMiddleware(host: SessionHost): Middleware {
   return {
@@ -140,7 +159,7 @@ export function sessionMiddleware(host: SessionHost): Middleware {
       return request;
     },
     async onResponse({ response }) {
-      if (!response.ok) await settle(await readFailure(response), host);
+      if (!response.ok && !handled.has(response)) await settle(await readFailure(response), host);
       return undefined;
     },
     // An answer rather than an exception, so a caller has one kind of failure.

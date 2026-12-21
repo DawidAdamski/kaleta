@@ -8,7 +8,7 @@ import { ApiError, fetchSession, signInUrl, unlockUrl, type Session } from './ap
 import BootError from './BootError.vue';
 import { currentPath, leave, reload } from './browser';
 import { brand } from './generated/shared';
-import { loadLanguage } from './i18n';
+import { loadLanguage, quasarLanguage } from './i18n';
 import { reportFailure } from './report';
 import AppShell from './shell/AppShell.vue';
 import { useSessionStore } from './stores/session';
@@ -21,9 +21,11 @@ function materialOutlined(name: string): { cls: string; content: string } | unde
     : undefined;
 }
 
-function build(root: Component, dark: boolean): App {
+async function build(root: Component, language: string, dark: boolean): Promise<App> {
+  const lang = await quasarLanguage(language);
   const app = createApp(root).use(Quasar, {
     plugins: { Dark, Notify },
+    ...(lang === undefined ? {} : { lang }),
     config: {
       brand,
       dark,
@@ -63,7 +65,8 @@ async function openSession(): Promise<Session | null> {
 
 async function startShell(session: Session, router: Router): Promise<void> {
   await loadLanguage(session.language);
-  const app = build(AppShell, session.dark_mode).use(createPinia()).use(router);
+  const app = await build(AppShell, session.language, session.dark_mode);
+  app.use(createPinia()).use(router);
   const store = useSessionStore();
   store.replace(session);
   useShellStore().drawerMini = session.sidebar_mini;
@@ -81,8 +84,10 @@ async function startShell(session: Session, router: Router): Promise<void> {
 
 /** Without a session there is no shell; the server put language and mode on the page. */
 async function showBootError(): Promise<void> {
-  await loadLanguage(document.documentElement.lang);
-  build(BootError, document.body.classList.contains('body--dark')).mount('#app');
+  const language = document.documentElement.lang;
+  await loadLanguage(language);
+  const app = await build(BootError, language, document.body.classList.contains('body--dark'));
+  app.mount('#app');
 }
 
 export async function start(router: Router): Promise<void> {

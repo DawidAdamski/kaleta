@@ -43,7 +43,7 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <page-title :title="t('tags.title')">
+  <page-title plain :title="t('tags.title')">
     <q-btn color="primary" icon="add" :label="t('tags.add')" @click="openForm(null)" />
   </page-title>
   <div v-if="tags !== null && tags.length > 0" class="tags-grid">
