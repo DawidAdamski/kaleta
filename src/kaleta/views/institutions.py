@@ -13,7 +13,7 @@ from kaleta.schemas.institution import (
     InstitutionUpdate,
 )
 from kaleta.services import InstitutionService, with_session
-from kaleta.services.institution_service import MAX_LOGO_BYTES, logo_mime_for
+from kaleta.services.institution_service import MAX_LOGO_BYTES, logo_mime_of
 from kaleta.views.components.icon_button import icon_button
 from kaleta.views.components.submit_form import submit_form
 from kaleta.views.institution_avatar import institution_avatar, logo_url
@@ -122,8 +122,8 @@ def register() -> None:
                     svc = InstitutionService(session)
                     inst = await svc.create(data)
                     if add_logo_pending[0] is not None:
-                        content, filename = add_logo_pending[0]
-                        await svc.set_logo(inst.id, filename, content)
+                        content, _name = add_logo_pending[0]
+                        await svc.set_logo(inst.id, content)
                         # set_logo committed and expired the row; reload the
                         # non-deferred attrs so has_logo is accurate (async-safe).
                         await session.refresh(inst)
@@ -177,7 +177,7 @@ def register() -> None:
                     async def _add_upload(e: events.UploadEventArguments) -> None:
                         content = await e.file.read()
                         try:
-                            mime = logo_mime_for(e.file.name)
+                            mime = logo_mime_of(content)
                         except ValidationError:
                             ui.notify(t("institutions.logo_invalid_format"), type="negative")
                             return
@@ -234,8 +234,8 @@ def register() -> None:
                     if updated is None:
                         return None
                     if edit_logo_new[0] is not None:
-                        content, filename = edit_logo_new[0]
-                        await svc.set_logo(iid, filename, content)
+                        content, _name = edit_logo_new[0]
+                        await svc.set_logo(iid, content)
                     elif edit_logo_cleared[0]:
                         await svc.clear_logo(iid)
                     await session.refresh(updated)
@@ -295,7 +295,7 @@ def register() -> None:
                     async def _edit_upload(e: events.UploadEventArguments) -> None:
                         content = await e.file.read()
                         try:
-                            mime = logo_mime_for(e.file.name)
+                            mime = logo_mime_of(content)
                         except ValidationError:
                             ui.notify(t("institutions.logo_invalid_format"), type="negative")
                             return

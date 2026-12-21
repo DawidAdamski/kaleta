@@ -192,6 +192,22 @@ async def test_no_router_shows_one_tenant_the_other_tenants_rows(
             assert MARKER_A in mine.text, path
 
 
+async def test_a_logo_of_the_other_tenant_can_be_neither_read_nor_changed(
+    two_households: tuple[Household, Household],
+) -> None:
+    """Covers: KAL-TEN-002"""
+    a, b = two_households
+    logo = b'<svg xmlns="http://www.w3.org/2000/svg"/>'
+    created = await a.client.post("/api/v1/institutions/", json={"name": "Bank With Logo"})
+    url = f"/api/v1/institutions/{created.json()['id']}/logo"
+    assert (await a.client.put(url, content=logo)).status_code == 200
+
+    assert (await b.client.get(url)).status_code == 404
+    assert (await b.client.put(url, content=b"<svg/>")).status_code == 404
+    assert (await b.client.delete(url)).status_code == 404
+    assert (await a.client.get(url)).content == logo
+
+
 async def test_new_rows_are_attributed_to_the_token_owner(
     two_households: tuple[Household, Household],
 ) -> None:

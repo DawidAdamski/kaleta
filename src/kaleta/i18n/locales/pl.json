@@ -136,6 +136,8 @@
       "blank": "To pole nie może być puste.",
       "color": "Zapisz kolor jako # i sześć znaków, na przykład #42A5F5.",
       "icon": "Nazwa ikony ma tylko litery, cyfry oraz znaki _ i -, na przykład credit_card.",
+      "file_format": "Tego rodzaju pliku nie można tu użyć. Wybierz jeden z: {formats}.",
+      "file_too_large": "Ten plik jest za duży. Limit to {limit} MB.",
       "too_long": "Najwyżej {max_length} znaków."
     },
     "session": {
@@ -144,6 +146,10 @@
     "tag": {
       "not_found": "Tego tagu już nie ma.",
       "name_taken": "Tag \"{name}\" już istnieje."
+    },
+    "institution": {
+      "not_found": "Tej instytucji już nie ma.",
+      "name_taken": "Instytucja o nazwie \"{name}\" już istnieje."
     },
     "payee": {
       "identity_taken": "„{pattern}” jest już wariantem nazwy odbiorcy „{owner}”",

@@ -3,12 +3,16 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.exceptions import ConflictError, ValidationError
 from kaleta.models.institution import InstitutionType
 from kaleta.schemas.institution import InstitutionCreate, InstitutionUpdate
 from kaleta.services import InstitutionService
+from kaleta.services.institution_service import MAX_LOGO_BYTES, logo_mime_of
 
 SQL_INJECTION_NAMES = [
     "'; DROP TABLE institutions; --",
@@ -83,6 +87,83 @@ class TestInstitutionServiceCreate:
         fetched = await svc.get(institution.id)
         assert fetched is not None
         assert fetched.description == payload[:500]
+
+
+class TestNameTakenMeanwhile:
+    """Two members save the same name at once: both checks pass, the database decides."""
+
+    @pytest.fixture
+    def late_svc(
+        self, svc: InstitutionService, monkeypatch: pytest.MonkeyPatch
+    ) -> InstitutionService:
+        async def sees_nothing(*_args: object, **_kwargs: object) -> None:
+            return None
+
+        monkeypatch.setattr(svc, "_check_name_free", sees_nothing)
+        return svc
+
+    async def test_create(self, late_svc: InstitutionService):
+        await late_svc.create(InstitutionCreate(name="mBank"))
+        with pytest.raises(ConflictError) as refused:
+            await late_svc.create(InstitutionCreate(name="mBank"))
+        assert (refused.value.field, refused.value.params) == ("name", {"name": "mBank"})
+        assert [found.name for found in await late_svc.list()] == ["mBank"]
+
+    async def test_rename(self, late_svc: InstitutionService):
+        await late_svc.create(InstitutionCreate(name="mBank"))
+        other = await late_svc.create(InstitutionCreate(name="PKO BP"))
+        with pytest.raises(ConflictError) as refused:
+            await late_svc.update(other.id, InstitutionUpdate(name="mBank"))
+        assert refused.value.message_key == "errors.institution.name_taken"
+        assert [found.name for found in await late_svc.list()] == ["mBank", "PKO BP"]
+
+
+class TestLogoFormat:
+    @pytest.mark.parametrize(
+        ("content", "mime"),
+        [
+            (b"\x89PNG\r\n\x1a\n....", "image/png"),
+            (b"\xff\xd8\xff\xe0....", "image/jpeg"),
+            (b"RIFF\x10\x00\x00\x00WEBPVP8 ", "image/webp"),
+            (b"<svg/>", "image/svg+xml"),
+            (b"\xef\xbb\xbf\n <?xml version='1.0'?>\n<!-- <a> --><svg:svg >", "image/svg+xml"),
+            (
+                b'<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN">\n<svg\nid="a">',
+                "image/svg+xml",
+            ),
+            (b'<!DOCTYPE svg [ <!ENTITY a "b"> <!ENTITY c "d"> ] ><svg>', "image/svg+xml"),
+        ],
+    )
+    def test_recognised_by_its_first_bytes(self, content: bytes, mime: str):
+        assert logo_mime_of(content) == mime
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            b"",
+            b"  ",
+            b"GIF89a",
+            b"RIFF\x10\x00\x00\x00WAVEfmt ",
+            b"<html><svg></svg></html>",
+            b"<!DOCTYPE html><html><svg>",
+            b"<svgx>",
+            b"<!-- <svg>",
+            b"<?xml",
+            b"<!DOCTYPE svg [ <svg>",
+        ],
+    )
+    def test_anything_else_is_refused(self, content: bytes):
+        with pytest.raises(ValidationError) as refused:
+            logo_mime_of(content)
+        assert refused.value.field == "logo"
+
+    def test_a_long_prologue_is_read_once(self):
+        """2 MB of comments; reading the rest again for each one would take minutes."""
+        started = time.perf_counter()
+        for piece in (b"<!---->", b"<!a>", b"<??>"):
+            with pytest.raises(ValidationError):
+                logo_mime_of(piece * (MAX_LOGO_BYTES // len(piece)))
+        assert time.perf_counter() - started < 20
 
 
 class TestInstitutionServiceRead:

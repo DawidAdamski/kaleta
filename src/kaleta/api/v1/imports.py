@@ -17,6 +17,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.api.body import read_body
 from kaleta.api.deps import get_session
 from kaleta.config import settings
 from kaleta.exceptions import PayloadTooLargeError, ValidationError
@@ -27,11 +28,7 @@ from kaleta.schemas.imports import (
     ImportSkippedRow,
     TransferWindow,
 )
-from kaleta.services.import_pipeline import (
-    ImportOptions,
-    ImportPipeline,
-    upload_exceeds_limit,
-)
+from kaleta.services.import_pipeline import ImportOptions, ImportPipeline
 
 router = APIRouter(prefix="/imports", tags=["Imports"])
 
@@ -50,26 +47,10 @@ def _window(window: tuple[datetime.date, datetime.date] | None) -> TransferWindo
 
 async def _read_body(request: Request) -> bytes:
     """The request body, refused with 413 as soon as it passes the byte cap."""
-    declared = request.headers.get("content-length")
-    if declared is not None:
-        try:
-            size = int(declared)
-        except ValueError:
-            raise ValidationError("Content-Length is not a number.") from None
-        if upload_exceeds_limit(size):
-            raise PayloadTooLargeError(
-                f"The file is larger than the {settings.max_upload_bytes}-byte upload limit."
-            )
-    chunks: list[bytes] = []
-    total = 0
-    async for chunk in request.stream():
-        total += len(chunk)
-        if upload_exceeds_limit(total):
-            raise PayloadTooLargeError(
-                f"The file is larger than the {settings.max_upload_bytes}-byte upload limit."
-            )
-        chunks.append(chunk)
-    body = b"".join(chunks)
+    too_large = PayloadTooLargeError(
+        f"The file is larger than the {settings.max_upload_bytes}-byte upload limit."
+    )
+    body = await read_body(request, settings.max_upload_bytes, too_large)
     if not body:
         raise ValidationError("The request body is empty: send the statement file as the body.")
     return body

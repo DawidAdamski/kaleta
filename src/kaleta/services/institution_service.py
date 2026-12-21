@@ -2,14 +2,17 @@
 from __future__ import annotations
 
 import base64
-from pathlib import PurePosixPath
+import codecs
+import re
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from kaleta.exceptions import ValidationError
-from kaleta.models.institution import Institution
+from kaleta.db.types import exact_index
+from kaleta.exceptions import ConflictError, PayloadTooLargeError, ValidationError
+from kaleta.models.institution import NAME_CONSTRAINT, Institution
 from kaleta.schemas.institution import InstitutionCreate, InstitutionUpdate
 from kaleta.services.text_order import by_name
 
@@ -17,9 +20,8 @@ from kaleta.services.text_order import by_name
 #: upload cap so a stray large image cannot bloat the row (and its base64).
 MAX_LOGO_BYTES = 2 * 1024 * 1024
 
-#: Suffix → canonical MIME. The suffix is the trusted signal (the browser's
-#: reported type can be spoofed or empty); anything else is refused.
-_LOGO_MIME_BY_SUFFIX = {
+#: File name ending → MIME type: what a page offers to choose, and all that is stored.
+LOGO_MIME_BY_SUFFIX = {
     ".svg": "image/svg+xml",
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -27,14 +29,81 @@ _LOGO_MIME_BY_SUFFIX = {
     ".webp": "image/webp",
 }
 
+#: The same formats as a member reads them.
+LOGO_FORMATS = "SVG, PNG, JPG, WEBP"
 
-def logo_mime_for(filename: str) -> str:
-    """The canonical MIME for *filename*'s extension, or raise ``ValidationError``."""
-    suffix = PurePosixPath(filename).suffix.lower()
-    mime = _LOGO_MIME_BY_SUFFIX.get(suffix)
-    if mime is None:
-        raise ValidationError(f"Unsupported logo format: {suffix or filename}")
-    return mime
+_TEXT = re.compile(rb"\S")
+_SVG_ROOT = re.compile(rb"<(?:svg:)?svg[\s/>]")
+#: Where a DOCTYPE with declarations in brackets ends; drawing programs write those.
+_DECLARATIONS_END = re.compile(rb"\]\s*>")
+
+
+def _is_svg(content: bytes) -> bool:
+    """Is ``<svg`` the first element, after whatever XML allows before it?
+
+    Reads each byte once and parses nothing: the file comes from outside.
+    """
+    at = len(codecs.BOM_UTF8) if content.startswith(codecs.BOM_UTF8) else 0
+    while True:
+        text = _TEXT.search(content, at)
+        if text is None:
+            return False
+        at = text.start()
+        if content.startswith(b"<?", at):
+            end = content.find(b"?>", at)
+        elif content.startswith(b"<!--", at):
+            end = content.find(b"-->", at)
+        elif content.startswith(b"<!", at):
+            end = content.find(b">", at)
+            if end != -1 and content.find(b"[", at, end) != -1:
+                closing = _DECLARATIONS_END.search(content, at)
+                end = closing.end() - 1 if closing else -1
+        else:
+            return _SVG_ROOT.match(content, at) is not None
+        if end == -1:
+            return False
+        at = content.index(b">", end) + 1
+
+
+def logo_mime_of(content: bytes) -> str:
+    """The MIME type of an image, by its first bytes, or ``ValidationError``.
+
+    A file's name and the type a client sends with it are only claims; the logo is
+    served with this type.
+    """
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return LOGO_MIME_BY_SUFFIX[".png"]
+    if content.startswith(b"\xff\xd8\xff"):
+        return LOGO_MIME_BY_SUFFIX[".jpg"]
+    if content.startswith(b"RIFF") and content[8:12] == b"WEBP":
+        return LOGO_MIME_BY_SUFFIX[".webp"]
+    if _is_svg(content):
+        return LOGO_MIME_BY_SUFFIX[".svg"]
+    raise ValidationError(
+        f"The logo is not an image of a supported format: {LOGO_FORMATS}",
+        message_key="errors.field.file_format",
+        params={"formats": LOGO_FORMATS},
+        field="logo",
+    )
+
+
+def logo_too_large() -> PayloadTooLargeError:
+    limit = MAX_LOGO_BYTES // (1024 * 1024)
+    return PayloadTooLargeError(
+        f"The logo is larger than {limit} MB",
+        message_key="errors.field.file_too_large",
+        params={"limit": limit},
+        field="logo",
+    )
+
+
+def _name_taken(name: str) -> ConflictError:
+    return ConflictError(
+        f"An institution named '{name}' already exists",
+        message_key="errors.institution.name_taken",
+        params={"name": name},
+        field="name",
+    )
 
 
 class InstitutionService:
@@ -56,10 +125,29 @@ class InstitutionService:
         )
         return result.scalar_one_or_none()
 
+    async def _check_name_free(self, name: str, *, own_id: int | None = None) -> None:
+        """Refuse another institution's name: an exact match, "mBank" is not "MBANK"."""
+        stmt = select(Institution.id).where(Institution.name_bidx == exact_index(name))
+        if own_id is not None:
+            stmt = stmt.where(Institution.id != own_id)
+        if (await self.session.execute(stmt)).first() is not None:
+            raise _name_taken(name)
+
+    async def _commit(self, name: str) -> None:
+        """Commit; when somebody else took ``name`` since the check, say that."""
+        try:
+            await self.session.commit()
+        except IntegrityError as exc:
+            await self.session.rollback()
+            if NAME_CONSTRAINT not in str(exc.orig):
+                raise
+            raise _name_taken(name) from exc
+
     async def create(self, data: InstitutionCreate) -> Institution:
+        await self._check_name_free(data.name)
         institution = Institution(**data.model_dump())
         self.session.add(institution)
-        await self.session.commit()
+        await self._commit(data.name)
         await self.session.refresh(institution)
         return institution
 
@@ -67,9 +155,11 @@ class InstitutionService:
         institution = await self.get(institution_id)
         if institution is None:
             return None
+        if data.name is not None:
+            await self._check_name_free(data.name, own_id=institution_id)
         for field, value in data.model_dump(exclude_unset=True).items():
             setattr(institution, field, value)
-        await self.session.commit()
+        await self._commit(institution.name)
         await self.session.refresh(institution)
         return institution
 
@@ -81,22 +171,23 @@ class InstitutionService:
         await self.session.commit()
         return True
 
-    async def set_logo(self, institution_id: int, filename: str, content: bytes) -> bool:
+    async def set_logo(self, institution_id: int, content: bytes) -> Institution | None:
         """Store *content* as this institution's logo (encrypted base64 + plaintext mime).
 
-        Raises ``ValidationError`` for an unsupported format or an oversize
-        image. Returns ``False`` when the institution does not exist.
+        Refuses an unsupported format and an oversize image. ``None`` when the
+        institution does not exist.
         """
-        mime = logo_mime_for(filename)
         if len(content) > MAX_LOGO_BYTES:
-            raise ValidationError(f"Logo is larger than {MAX_LOGO_BYTES // (1024 * 1024)} MB")
+            raise logo_too_large()
+        mime = logo_mime_of(content)
         institution = await self.get(institution_id)
         if institution is None:
-            return False
+            return None
         institution.logo_mime = mime
         institution.logo_b64 = base64.b64encode(content).decode("ascii")
         await self.session.commit()
-        return True
+        await self.session.refresh(institution)
+        return institution
 
     async def clear_logo(self, institution_id: int) -> bool:
         """Drop the stored logo; returns ``False`` when the institution does not exist."""
