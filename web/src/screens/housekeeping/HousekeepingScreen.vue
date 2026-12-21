@@ -9,6 +9,7 @@ import PageTitle from '../../components/PageTitle.vue';
 import PayeeMergeSuggestion from '../../components/PayeeMergeSuggestion.vue';
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
+import { moneyText } from '../../money';
 import { useSessionStore } from '../../stores/session';
 import DuplicateRow from './DuplicateRow.vue';
 import HousekeepingSection from './HousekeepingSection.vue';
@@ -72,6 +73,12 @@ function nameTransaction(entry: Schemas['DuplicateTransactionResponse']): string
   return `#${entry.id} · ${entry.date} · ${entry.description || '—'}`;
 }
 
+function balanceNote(group: Schemas['DuplicateTransactionGroup']): string {
+  const change = moneyText(group.balance_change, group.currency);
+  const amount = change.startsWith('-') ? change : `+${change}`;
+  return t('housekeeping.separate_payments', { account: group.account, amount });
+}
+
 function nameCategory(category: Schemas['RedundantCategoryResponse']): string {
   return `${category.label} (${category.transaction_count})`;
 }
@@ -128,9 +135,12 @@ async function dismiss({ left_id, right_id }: Proposal): Promise<void> {
         :key="keyOf(group)"
         :group="group"
         :name-of="nameTransaction"
+        :note="balanceNote(group)"
         :merge="mergeTransactions"
       >
-        <template #row="{ item }"><duplicate-row :entry="item" /></template>
+        <template #row="{ item }"
+          ><duplicate-row :entry="item" :account="group.account"
+        /></template>
       </merge-group>
     </housekeeping-section>
     <housekeeping-section

@@ -30,11 +30,12 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.models.account import Account
 from kaleta.models.budget import Budget
 from kaleta.models.category import Category
 from kaleta.models.payee import Payee
 from kaleta.models.payee_merge import DismissedPayeeMerge
-from kaleta.models.transaction import Transaction
+from kaleta.models.transaction import Transaction, TransactionSplit
 from kaleta.services.category_service import CategoryService
 from kaleta.services.duplicate_merge import (
     DUPLICATE_TX_DATE_WINDOW,
@@ -236,18 +237,38 @@ class TxGroupItem:
     #: Money in is positive, money out negative.
     amount: Decimal
     description: str
+    payee_id: int | None
+    category_id: int | None
+    is_split: bool
 
 
 @dataclass(frozen=True)
 class TxGroup:
     """Entries of one payment, the oldest first."""
 
+    account_id: int
     items: tuple[TxGroupItem, ...]
 
     @property
     def keeper_id(self) -> int:
         """Whom a merge should keep: the oldest entry, the lowest id on a tie."""
         return self.items[0].id
+
+    @property
+    def balance_change(self) -> Decimal:
+        """How much the account's balance moves when only one entry is left."""
+        return -self.items[0].amount * (len(self.items) - 1)
+
+
+@dataclass(frozen=True)
+class TxNames:
+    """The names that the listed duplicates need, by id."""
+
+    accounts: dict[int, tuple[str, str]]
+    payees: dict[int, str]
+    categories: dict[int, str]
+    #: The category labels of a split's lines, by transaction.
+    splits: dict[int, builtins.list[str]]
 
 
 @dataclass(frozen=True)
@@ -344,6 +365,9 @@ class DedupeService:
                 Transaction.account_id,
                 Transaction.type,
                 Transaction.transfer_direction,
+                Transaction.payee_id,
+                Transaction.category_id,
+                Transaction.is_split,
                 Transaction.irregular_item_id,
                 Transaction.gift_id,
                 Transaction.planned_transaction_id,
@@ -359,7 +383,7 @@ class DedupeService:
         )
         elsewhere = await loan_and_holding_links(self.session)
         links: dict[int, Links] = {}
-        buckets: dict[tuple[object, ...], list[TxGroupItem]] = defaultdict(list)
+        buckets: dict[tuple[int, *tuple[object, ...]], list[TxGroupItem]] = defaultdict(list)
         for r in result.all():
             links[r.id] = {**own_links(r), **elsewhere.get(r.id, {})}
             buckets[(r.account_id, r.type, r.transfer_direction, r.amount)].append(
@@ -368,10 +392,44 @@ class DedupeService:
                     date=r.date,
                     amount=TransactionService.signed_amount(r.amount, r.type, r.transfer_direction),
                     description=r.description or "",
+                    payee_id=r.payee_id,
+                    category_id=r.category_id,
+                    is_split=r.is_split,
                 )
             )
         # In a thread: the server answers others meanwhile.
-        return await asyncio.to_thread(_duplicate_groups, builtins.list(buckets.values()), links)
+        return await asyncio.to_thread(
+            _duplicate_groups, [(key[0], rows) for key, rows in buckets.items()], links
+        )
+
+    async def names_of(self, groups: builtins.list[TxGroup]) -> TxNames:
+        """What to call the accounts, payees and categories of these groups."""
+        items = [item for group in groups for item in group.items]
+        account_ids = {group.account_id for group in groups}
+        payee_ids = {item.payee_id for item in items if item.payee_id is not None}
+        accounts = await self.session.execute(
+            select(Account.id, Account.name, Account.currency).where(Account.id.in_(account_ids))
+        )
+        payees = await self.session.execute(
+            select(Payee.id, Payee.name).where(Payee.id.in_(payee_ids))
+        )
+        categories = await self.session.execute(select(Category))
+        labels = CategoryService.build_option_labels(builtins.list(categories.scalars()))
+        lines = await self.session.execute(
+            select(TransactionSplit.transaction_id, TransactionSplit.category_id)
+            .where(TransactionSplit.transaction_id.in_([i.id for i in items if i.is_split]))
+            .order_by(TransactionSplit.id)
+        )
+        splits: dict[int, builtins.list[str]] = defaultdict(list)
+        for transaction_id, category_id in lines.all():
+            if category_id in labels and labels[category_id] not in splits[transaction_id]:
+                splits[transaction_id].append(labels[category_id])
+        return TxNames(
+            accounts={row.id: (row.name, row.currency) for row in accounts.all()},
+            payees={row.id: row.name for row in payees.all()},
+            categories=labels,
+            splits=splits,
+        )
 
     async def merge_transactions(self, *, keeper_id: int, other_ids: builtins.list[int]) -> int:
         """Delete the duplicates of one payment: see :class:`TransactionMerge`."""
@@ -624,20 +682,20 @@ def _descriptions_look_alike(a: str, b: str) -> bool:
 
 
 def _duplicate_groups(
-    buckets: builtins.list[builtins.list[TxGroupItem]], links: dict[int, Links]
+    buckets: builtins.list[tuple[int, builtins.list[TxGroupItem]]], links: dict[int, Links]
 ) -> builtins.list[TxGroup]:
     """The groups in rows of the same payment, bucket by bucket; the newest group first."""
     groups: builtins.list[TxGroup] = []
-    for bucket in buckets:
+    for account_id, bucket in buckets:
         rows = sorted(bucket, key=lambda row: (row.date, row.id))
-        groups.extend(_look_alike_rows(rows, links))
+        groups.extend(TxGroup(account_id, items) for items in _look_alike_rows(rows, links))
     groups.sort(key=lambda group: (group.items[0].date, group.items[0].id), reverse=True)
     return groups
 
 
 def _look_alike_rows(
     rows: builtins.list[TxGroupItem], links: dict[int, Links]
-) -> builtins.list[TxGroup]:
+) -> builtins.list[tuple[TxGroupItem, ...]]:
     """Each row with the later ones a day away at most that look like it.
 
     ``rows`` are sorted by date. An index from each word to its rows means that
@@ -650,7 +708,7 @@ def _look_alike_rows(
             rows_with[key].append(index)
     dates = [row.date for row in rows]
     grouped: set[int] = set()
-    groups: builtins.list[TxGroup] = []
+    groups: builtins.list[tuple[TxGroupItem, ...]] = []
     for index, text in enumerate(texts):
         if index in grouped:
             continue
@@ -679,7 +737,7 @@ def _look_alike_rows(
                     break
         if len(cluster) >= 2:
             grouped.update(cluster)
-            groups.append(TxGroup(items=tuple(rows[i] for i in cluster)))
+            groups.append(tuple(rows[i] for i in cluster))
     return groups
 
 
@@ -856,6 +914,7 @@ __all__ = [
     "PayeeGroupItem",
     "TxGroup",
     "TxGroupItem",
+    "TxNames",
     "duplicate_window_days",
     "letters_of",
     "levenshtein",

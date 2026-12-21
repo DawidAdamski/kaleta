@@ -21,9 +21,26 @@ const twice = {
   groups: [
     {
       keeper_id: 4,
+      account: 'Konto',
+      currency: 'EUR',
+      balance_change: '1234.50',
       items: [
-        { id: 4, date: '2026-12-01', amount: '-1234.50', description: 'Pasibus' },
-        { id: 9, date: '2026-12-02', amount: '-1234.50', description: '' },
+        {
+          id: 4,
+          date: '2026-12-01',
+          amount: '-1234.50',
+          description: 'Pasibus',
+          payee: 'Pasibus Rynek',
+          category: 'Dom → Obiady',
+        },
+        {
+          id: 9,
+          date: '2026-12-02',
+          amount: '-1234.50',
+          description: '',
+          payee: null,
+          category: null,
+        },
       ],
     },
   ],
@@ -117,7 +134,15 @@ test('money out has its sign and colour, and a missing description a dash', asyn
     '-1,234.50',
     '-1,234.50',
   ]);
-  expect(screen.findAll('.duplicate-text').map((cell) => cell.text())).toEqual(['Pasibus', '—']);
+  expect(screen.findAll('.duplicate-text').map((cell) => cell.text())).toEqual([
+    'PasibusKonto · Pasibus Rynek · Dom → Obiady',
+    '—Konto',
+  ]);
+  await click('.merge-group .q-btn');
+  expect(document.querySelector('.q-dialog')?.textContent).toContain(
+    'These may be separate payments: please check them. ' +
+      'The balance of “Konto” will change by +1,234.50 EUR.',
+  );
   screen.unmount();
 });
 

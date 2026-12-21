@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """E2E tests for the Housekeeping page: duplicates found, merged and undone.
 
-Covers: KAL-DUP-004, KAL-DUP-007, KAL-DUP-009, KAL-PAY-013, KAL-PID-007, KAL-PID-011, KAL-PID-012,
-KAL-PID-014, KAL-PID-015
+Covers: KAL-DUP-004, KAL-DUP-007, KAL-DUP-009, KAL-DUP-013, KAL-PAY-013, KAL-PID-007,
+KAL-PID-011, KAL-PID-012, KAL-PID-014, KAL-PID-015
 
 ``HousekeepingPage`` holds every selector. What a merge keeps and refuses is
 covered without a browser, in ``tests/integration/test_housekeeping_api.py``.
@@ -103,13 +103,15 @@ class HousekeepingPage:
             has=self.page.get_by_text(name, exact=True)
         )
 
-    def merge(self, group: Locator, *, keep: str | None = None) -> None:
+    def merge(
+        self, group: Locator, *, keep: str | None = None, warning: str = "cannot be undone"
+    ) -> None:
         if keep is not None:
             group.get_by_label("Keep", exact=True).click()
             self.page.get_by_role("option", name=keep).click()
         group.get_by_role("button", name="Merge", exact=True).click()
         dialog = self.page.get_by_role("dialog")
-        expect(dialog).to_contain_text("cannot be undone")
+        expect(dialog).to_contain_text(warning)
         dialog.get_by_role("button", name="Merge").click()
         expect(dialog).to_have_count(0)
 
@@ -124,7 +126,7 @@ class HousekeepingPage:
 def test_merging_duplicate_transactions_corrects_the_balance(
     page: Page, base_url: str, spend: dict[str, int]
 ) -> None:
-    """Covers: KAL-DUP-004"""
+    """Covers: KAL-DUP-004, KAL-DUP-013"""
     today = datetime.date.today()
     for description in ("Zakupy Pasibus Rynek", "Pasibus Rynek 22"):
         seed_transaction(**spend, amount=41.5, date=today, description=description)
@@ -133,7 +135,14 @@ def test_merging_duplicate_transactions_corrects_the_balance(
     housekeeping = HousekeepingPage(page, base_url)
     group = housekeeping.group("Duplicate transactions", "Pasibus Rynek 22")
     expect(group.get_by_text("41.50")).to_have_count(2)
-    housekeeping.merge(group, keep="Pasibus Rynek 22")
+    expect(
+        group.get_by_text("Housekeeping Account E2E · Housekeeping Category E2E", exact=True)
+    ).to_have_count(2)
+    housekeeping.merge(
+        group,
+        keep="Pasibus Rynek 22",
+        warning="The balance of “Housekeeping Account E2E” will change by +41.50 PLN.",
+    )
 
     housekeeping.says("Removed 1 duplicate transaction(s).")
     expect(page.get_by_text("Pasibus Rynek 22")).to_have_count(0)

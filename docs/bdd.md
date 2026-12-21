@@ -5684,6 +5684,14 @@ Feature: Housekeeping — Duplicate transactions
     When I open the Housekeeping page
     Then no group has both "BIEDRONKA" and "LIDL"
     And the payments of 20.00 are not listed
+
+  KAL-DUP-013 @automated
+  Scenario: What a merge of transactions does is told before
+    Given a payment of 41.50 is in an account twice
+    When I open the Housekeeping page
+    Then each of the two shows its account, payee and category
+    And when I merge them I read that they may be separate payments
+    And that the balance of the account will change by 41.50
 ```
 
 ## Feature: Housekeeping — Integrity

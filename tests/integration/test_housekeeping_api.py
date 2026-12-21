@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """``/api/v1/housekeeping`` and the automatic merges of ``/api/v1/payees/merges``.
 
-Covers: KAL-DUP-004, KAL-DUP-007, KAL-DUP-008, KAL-DUP-009, KAL-DUP-010, KAL-PID-012,
-KAL-PID-015
+Covers: KAL-DUP-004, KAL-DUP-007, KAL-DUP-008, KAL-DUP-009, KAL-DUP-010, KAL-DUP-013,
+KAL-PID-012, KAL-PID-015
 
 What a merge does to the rows is in ``test_dedupe_merges.py``.
 """
@@ -10,15 +10,18 @@ What a merge does to the rows is in ``test_dedupe_merges.py``.
 from __future__ import annotations
 
 import datetime
+from decimal import Decimal
 from typing import Any
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.i18n.catalog import translate
 from kaleta.models.category import Category, CategoryType
 from kaleta.models.payee import Payee
 from kaleta.models.payee_merge import PayeeAutoMerge
+from kaleta.models.transaction import Transaction, TransactionSplit
 from kaleta.services.payee_merge_service import PayeeMergeService
 from tests.integration.browser_sessions import World
 from tests.integration.conftest import (
@@ -52,7 +55,12 @@ async def test_duplicates_are_listed_and_merged(api_client: AsyncClient) -> None
     category = (await create_category(api_client))["id"]
     yesterday = (TODAY - datetime.timedelta(days=1)).isoformat()
     later = await _pay(api_client, account, category)
-    first = await _pay(api_client, account, category, date=yesterday, description="PASIBUS 22")
+    home = (await create_category(api_client, name="Dom"))["id"]
+    lunch = (await create_category(api_client, name="Obiady", parent_id=home))["id"]
+    payee = (await create_payee(api_client, name="Pasibus"))["id"]
+    first = await _pay(
+        api_client, account, lunch, date=yesterday, description="PASIBUS 22", payee_id=payee
+    )
 
     listed = (await api_client.get(f"{API}/transactions")).json()
     assert listed == {
@@ -60,18 +68,25 @@ async def test_duplicates_are_listed_and_merged(api_client: AsyncClient) -> None
         "groups": [
             {
                 "keeper_id": first,
+                "account": "Main Checking",
+                "currency": "PLN",
+                "balance_change": "41.50",
                 "items": [
                     {
                         "id": first,
                         "date": yesterday,
                         "amount": "-41.50",
                         "description": "PASIBUS 22",
+                        "payee": "Pasibus",
+                        "category": "Dom → Obiady",
                     },
                     {
                         "id": later,
                         "date": TODAY.isoformat(),
                         "amount": "-41.50",
                         "description": "Pasibus",
+                        "payee": None,
+                        "category": "Food",
                     },
                 ],
             }
@@ -88,6 +103,30 @@ async def test_duplicates_are_listed_and_merged(api_client: AsyncClient) -> None
     assert again.status_code == 404
     assert again.json()["error"]["message_key"] == "errors.housekeeping.rows_gone"
     assert (await api_client.get(f"/api/v1/transactions/{later}")).status_code == 200
+
+
+async def test_three_entries_change_the_balance_by_two(
+    api_client: AsyncClient, session: AsyncSession
+) -> None:
+    """Covers: KAL-DUP-013 — and a split shows the categories of its lines."""
+    account = (await create_account(api_client, currency="EUR"))["id"]
+    category = (await create_category(api_client, name="Premia", type="income"))["id"]
+    ids = [await _pay(api_client, account, category, type="income") for _ in range(3)]
+    split = await session.get(Transaction, ids[1])
+    assert split is not None
+    split.is_split, split.category_id = True, None
+    refund = (await create_category(api_client, name="Zwrot", type="income"))["id"]
+    for line_category in (category, refund, category):
+        line = TransactionSplit(
+            transaction_id=split.id, category_id=line_category, amount=Decimal("10.00")
+        )
+        session.add(line)
+    await session.commit()
+
+    (group,) = (await api_client.get(f"{API}/transactions")).json()["groups"]
+
+    assert (group["balance_change"], group["currency"]) == ("-83.00", "EUR")
+    assert [item["category"] for item in group["items"]] == ["Premia", "Premia, Zwrot", "Premia"]
 
 
 async def test_the_window_decides_how_far_back(api_client: AsyncClient) -> None:
@@ -148,14 +187,33 @@ async def test_redundant_categories_are_listed_and_merged(api_client: AsyncClien
     assert (await api_client.get(f"/api/v1/categories/{other['id']}")).status_code == 404
 
 
-async def test_a_refusal_is_told_in_the_members_language(api_client: AsyncClient) -> None:
+def _in_polish(error: dict[str, Any]) -> str:
+    return translate("pl", error["message_key"], **error.get("params", {}))
+
+
+async def test_a_refusal_is_told_in_the_members_language(
+    api_client: AsyncClient, session: AsyncSession
+) -> None:
     """Covers: KAL-DUP-008"""
     spending = await create_category(api_client, name="Premia")
     income = await create_category(api_client, name="premia", type="income")
     body = {"keep_id": spending["id"], "merge_ids": [income["id"]]}
     refused = await api_client.post(f"{API}/categories/merge", json=body)
     assert refused.status_code == 409
-    assert refused.json()["error"]["message_key"] == "errors.housekeeping.mixed_types"
+    error = refused.json()["error"]
+    # The page looks the key up in the member's language, as here.
+    assert _in_polish(error) == "Nie można scalić kategorii przychodów z kategorią wydatków."
+
+    root = await session.get(Category, spending["id"])
+    assert root is not None
+    root.is_subscriptions_root = True
+    await session.commit()
+    other = await create_category(api_client, name="PREMIA")
+    body = {"keep_id": other["id"], "merge_ids": [spending["id"]]}
+    refused = await api_client.post(f"{API}/categories/merge", json=body)
+    assert _in_polish(refused.json()["error"]) == (
+        "Zachowaj „Premia”. Tej kategorii potrzebuje strona Subskrypcje."
+    )
 
 
 @pytest.mark.parametrize("path", ["transactions/merge", "categories/merge"])
