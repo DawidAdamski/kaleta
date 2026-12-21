@@ -290,6 +290,7 @@
       "keeper_in_merge": "The row to keep cannot be one of the rows to merge.",
       "rows_gone": "This changed in the meantime, so nothing was merged. The list is up to date again.",
       "not_duplicates": "These transactions are no longer the same payment, so nothing was merged.",
+      "different_links": "These transactions are linked to different things, such as two loans, two gifts or two planned payments. They are separate payments, so nothing was merged.",
       "two_transfers": "These belong to two different transfers. Delete the extra transfer on the Transactions page, both of its sides.",
       "plan_day_taken": "Another transaction already pays the same plan on that day. Keep the transaction that is matched to the plan.",
       "mixed_types": "An income category and an expense category cannot be merged.",

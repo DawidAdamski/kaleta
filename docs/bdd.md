@@ -5600,7 +5600,8 @@ Feature: Housekeeping — Duplicate transactions
     And the kept transaction posts that planned occurrence
     And the duplicate is removed
 
-  KAL-DUP-002 @automated
+  KAL-DUP-002 @removed
+    # Replaced by KAL-DUP-011: two rows that settle different things are two payments.
   Scenario: A merge never overwrites a link the keeper already has
     Given two duplicate transactions each booked against a different irregular-fund item
     When I merge them
@@ -5667,6 +5668,22 @@ Feature: Housekeeping — Duplicate transactions
     Given 101 groups of categories have one name each
     When I open the Housekeeping page
     Then I see 100 of them and how many there are
+
+  KAL-DUP-011 @automated
+  Scenario: Payments of two different things are not duplicates
+    Given two repayments of 50.00 on one day, each of another loan
+    When I open the Housekeeping page
+    Then they are not listed as duplicates
+    And merging them is refused, as it is for two gifts, two fund items, two holding
+      purchases, two planned payments and two transfers
+
+  KAL-DUP-012 @automated
+  Scenario: A payment without a description joins no two shops
+    Given payments of 50.00 on one day described as "", "BIEDRONKA" and "LIDL"
+    And payments of 20.00 on one day described as "Zakup kartą BIEDRONKA" and "Zakup kartą ORLEN"
+    When I open the Housekeeping page
+    Then no group has both "BIEDRONKA" and "LIDL"
+    And the payments of 20.00 are not listed
 ```
 
 ## Feature: Housekeeping — Integrity

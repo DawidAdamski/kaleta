@@ -39,7 +39,11 @@ from kaleta.services.category_service import CategoryService
 from kaleta.services.duplicate_merge import (
     DUPLICATE_TX_DATE_WINDOW,
     CategoryMerge,
+    Links,
     TransactionMerge,
+    loan_and_holding_links,
+    own_links,
+    same_things,
 )
 from kaleta.services.payee_service import PayeeService
 from kaleta.services.text_order import by_name
@@ -134,6 +138,94 @@ _LOCATION_TOKENS: frozenset[str] = frozenset(
 )
 
 
+# Words that say how a payment was made, or are in every line of a bank, and nothing
+# about whom it went to. Two descriptions that share only these are two payments.
+_PAYMENT_WORDS: frozenset[str] = _LOCATION_TOKENS | frozenset(
+    [
+        "zakup",
+        "zakupy",
+        "zakupu",
+        "karta",
+        "karte",
+        "karty",
+        "karcie",
+        "platnosc",
+        "platnosci",
+        "transakcja",
+        "transakcje",
+        "transakcji",
+        "przelew",
+        "przelewu",
+        "przelewem",
+        "przychodzacy",
+        "wychodzacy",
+        "wlasny",
+        "wewnetrzny",
+        "zewnetrzny",
+        "krajowy",
+        "zagraniczny",
+        "ekspresowy",
+        "zlecenie",
+        "stale",
+        "polecenie",
+        "zaplata",
+        "wplata",
+        "wyplata",
+        "gotowka",
+        "gotowki",
+        "bankomat",
+        "oplata",
+        "prowizja",
+        "zwrot",
+        "blik",
+        "telefon",
+        "internet",
+        "internetowa",
+        "internetowy",
+        "online",
+        "sklep",
+        "terminal",
+        "debetowa",
+        "kredytowa",
+        "zblizeniowa",
+        "visa",
+        "mastercard",
+        "maestro",
+        "tytul",
+        "tytulem",
+        "data",
+        "dnia",
+        "numer",
+        "rachunek",
+        "rachunku",
+        "konto",
+        "konta",
+        "kwota",
+        "odbiorca",
+        "nadawca",
+        "faktura",
+        "faktury",
+        "payment",
+        "purchase",
+        "transaction",
+        "transfer",
+        "card",
+        "debit",
+        "credit",
+        "invoice",
+        "store",
+        "shop",
+        "withdrawal",
+        "deposit",
+        "incoming",
+        "outgoing",
+        "account",
+        "number",
+        "date",
+    ]
+)
+
+
 # ── Group shapes ─────────────────────────────────────────────────────────────
 
 
@@ -213,7 +305,8 @@ class DedupeService:
 
         The same amount in the same direction, with descriptions that look alike.
         Scans the last ``window_days`` days, or ``DUPLICATE_TX_SCAN_DAYS``: older
-        duplicates are rarely worth merging. The two sides of a transfer are left out.
+        duplicates are rarely worth merging. The two sides of a transfer are left out,
+        and so are rows that paid different things (two gifts, two loans).
         """
         ref = today or datetime.date.today()
         window_start = ref - datetime.timedelta(days=duplicate_window_days(window_days))
@@ -251,6 +344,11 @@ class DedupeService:
                 Transaction.account_id,
                 Transaction.type,
                 Transaction.transfer_direction,
+                Transaction.irregular_item_id,
+                Transaction.gift_id,
+                Transaction.planned_transaction_id,
+                Transaction.planned_occurrence_date,
+                Transaction.linked_transaction_id,
             )
             .join(near, near.c.id == Transaction.id)
             .where(
@@ -259,8 +357,11 @@ class DedupeService:
             .order_by(Transaction.date.desc(), Transaction.id.desc())
             .limit(DUPLICATE_TX_MAX_ROWS)
         )
+        elsewhere = await loan_and_holding_links(self.session)
+        links: dict[int, Links] = {}
         buckets: dict[tuple[object, ...], list[TxGroupItem]] = defaultdict(list)
         for r in result.all():
+            links[r.id] = {**own_links(r), **elsewhere.get(r.id, {})}
             buckets[(r.account_id, r.type, r.transfer_direction, r.amount)].append(
                 TxGroupItem(
                     id=r.id,
@@ -270,7 +371,7 @@ class DedupeService:
                 )
             )
         # In a thread: the server answers others meanwhile.
-        return await asyncio.to_thread(_duplicate_groups, builtins.list(buckets.values()))
+        return await asyncio.to_thread(_duplicate_groups, builtins.list(buckets.values()), links)
 
     async def merge_transactions(self, *, keeper_id: int, other_ids: builtins.list[int]) -> int:
         """Delete the duplicates of one payment: see :class:`TransactionMerge`."""
@@ -485,61 +586,100 @@ def _core_tokens(name: str) -> tuple[str, ...]:
     return tuple(kept)
 
 
-def _description_keys(description: str) -> frozenset[str]:
-    """What two descriptions must share to look alike: a word of 4+ letters, or all of it.
+@dataclass(frozen=True)
+class _Description:
+    """What a bank wrote about a payment, ready to be compared."""
 
-    That catches "Netflix /London" and "Netflix". Empty when there is nothing to compare.
-    """
-    name = normalise_name(description)
-    return frozenset((*(word for word in name.split() if len(word) >= 4), name)) - {""}
+    #: Normalised; empty when there was nothing.
+    name: str
+    #: The words that say who or what, not how it was paid.
+    words: frozenset[str]
+
+    @classmethod
+    def of(cls, text: str) -> _Description:
+        # The bar of an "ł" is no accent, so it has to go by itself.
+        name = normalise_name(text.replace("ł", "l").replace("Ł", "L"))
+        words = (word for word in name.split() if len(word) >= 4 and word.isalpha())
+        return cls(name, frozenset(words) - _PAYMENT_WORDS)
+
+    @property
+    def keys(self) -> tuple[str, ...]:
+        """What the index finds it by; two that look alike share one, unless one is empty."""
+        return tuple({self.name, *self.words})
+
+    def looks_like(self, other: _Description) -> bool:
+        """Nothing to compare, the same text, or most of the shorter one's words in common.
+
+        That joins "Netflix /London" and "Netflix", but not "Biedronka Rynek" and
+        "Orlen Rynek", nor two shops that both begin with "Zakup kartą".
+        """
+        if not self.name or not other.name or self.name == other.name:
+            return True
+        shared = len(self.words & other.words)
+        return shared * 2 > min(len(self.words), len(other.words))
 
 
 def _descriptions_look_alike(a: str, b: str) -> bool:
-    """Very lenient: either description is empty, or they share a key."""
-    keys_a, keys_b = _description_keys(a), _description_keys(b)
-    return not keys_a or not keys_b or not keys_a.isdisjoint(keys_b)
+    return _Description.of(a).looks_like(_Description.of(b))
 
 
-def _duplicate_groups(buckets: builtins.list[builtins.list[TxGroupItem]]) -> builtins.list[TxGroup]:
+def _duplicate_groups(
+    buckets: builtins.list[builtins.list[TxGroupItem]], links: dict[int, Links]
+) -> builtins.list[TxGroup]:
     """The groups in rows of the same payment, bucket by bucket; the newest group first."""
     groups: builtins.list[TxGroup] = []
     for bucket in buckets:
         rows = sorted(bucket, key=lambda row: (row.date, row.id))
-        groups.extend(_look_alike_rows(rows))
+        groups.extend(_look_alike_rows(rows, links))
     groups.sort(key=lambda group: (group.items[0].date, group.items[0].id), reverse=True)
     return groups
 
 
-def _look_alike_rows(rows: builtins.list[TxGroupItem]) -> builtins.list[TxGroup]:
+def _look_alike_rows(
+    rows: builtins.list[TxGroupItem], links: dict[int, Links]
+) -> builtins.list[TxGroup]:
     """Each row with the later ones a day away at most that look like it.
 
     ``rows`` are sorted by date. An index from each word to its rows means that
     only rows with a word in common are met, however many share a day.
     """
-    keys = [_description_keys(row.description) for row in rows]
+    texts = [_Description.of(row.description) for row in rows]
     rows_with: dict[str, builtins.list[int]] = defaultdict(list)
-    for index, words in enumerate(keys):
-        for word in words or ("",):
-            rows_with[word].append(index)
+    for index, text in enumerate(texts):
+        for key in text.keys:
+            rows_with[key].append(index)
     dates = [row.date for row in rows]
     grouped: set[int] = set()
     groups: builtins.list[TxGroup] = []
-    for index, words in enumerate(keys):
+    for index, text in enumerate(texts):
         if index in grouped:
             continue
         end = bisect_right(dates, dates[index] + DUPLICATE_TX_DATE_WINDOW)
-        if words:
-            near = {
+        near = (
+            {
                 other
-                for word in (*words, "")
-                for other in _between(rows_with.get(word, []), index + 1, end)
+                for key in (*text.keys, "")
+                for other in _between(rows_with.get(key, []), index + 1, end)
             }
-        else:
-            near = set(range(index + 1, end))
-        alike = sorted(near - grouped)[: DUPLICATE_TX_MAX_GROUP - 1]
-        if alike:
-            grouped.update((index, *alike))
-            groups.append(TxGroup(items=tuple(rows[i] for i in (index, *alike))))
+            if text.name
+            else set(range(index + 1, end))
+        )
+        cluster = [index]
+        paid = dict(links[rows[index].id])
+        for other in sorted(near - grouped):
+            theirs = links[rows[other].id]
+            # Like every row of the group, not only the first: one without a
+            # description would otherwise join two that differ.
+            if same_things(paid, theirs) and all(
+                texts[other].looks_like(texts[member]) for member in cluster
+            ):
+                cluster.append(other)
+                paid.update(theirs)
+                if len(cluster) == DUPLICATE_TX_MAX_GROUP:
+                    break
+        if len(cluster) >= 2:
+            grouped.update(cluster)
+            groups.append(TxGroup(items=tuple(rows[i] for i in cluster)))
     return groups
 
 

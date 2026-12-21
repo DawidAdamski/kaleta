@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """What a merge of duplicates keeps, what it refuses, and that it never deletes more.
 
-Covers: KAL-DUP-005, KAL-DUP-006, KAL-DUP-007, KAL-DUP-008, KAL-DUP-009
+Covers: KAL-DUP-005, KAL-DUP-006, KAL-DUP-007, KAL-DUP-008, KAL-DUP-009,
+KAL-DUP-011
 
 The links to funds, plans, gifts and holdings are in ``test_dedupe_merge_links.py``.
 """
@@ -28,6 +29,8 @@ from kaleta.models.budget import Budget
 from kaleta.models.categorisation_rule import CategorisationRule
 from kaleta.models.category import Category, CategoryType
 from kaleta.models.dismissed_transfer_pair import DismissedTransferPair
+from kaleta.models.gift import GiftCell, GiftOccasion, GiftPerson
+from kaleta.models.holding import Holding, HoldingPurchase, InstrumentKind
 from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.payee import Payee
 from kaleta.models.personal_loan import (
@@ -181,6 +184,16 @@ async def test_money_in_and_money_out_are_no_duplicates(session: AsyncSession) -
     assert await DedupeService(session).duplicate_transactions(today=DAY) == []
 
 
+async def test_a_row_without_a_description_joins_no_two_shops(session: AsyncSession) -> None:
+    """Covers: KAL-DUP-012"""
+    account = await _account(session)
+    ids = [await _tx(session, account, description=text) for text in ("", "BIEDRONKA", "LIDL")]
+    for text in ("Zakup kartą BIEDRONKA", "Zakup kartą ORLEN"):
+        await _tx(session, account, amount=Decimal("20.00"), description=text)
+    listed = await DedupeService(session).duplicate_transactions(today=DAY)
+    assert [[item.id for item in group.items] for group in listed] == [ids[:2]]
+
+
 # ── Merging transactions ─────────────────────────────────────────────────────
 
 
@@ -210,6 +223,26 @@ async def test_a_transfer_leg_keeps_its_other_side(session: AsyncSession) -> Non
     }
 
 
+async def test_the_rate_goes_with_the_other_side(session: AsyncSession) -> None:
+    """Covers: KAL-DUP-005 — 50.00 left in one currency and 12.50 arrived in another."""
+    checking, euros = await _account(session), await _account(session, "Euro")
+    leg = {
+        "type": TransactionType.TRANSFER,
+        "transfer_direction": TransferDirection.OUT,
+    }
+    imported = await _tx(session, checking, **leg)
+    outgoing = await _tx(
+        session, checking, is_internal_transfer=True, exchange_rate=Decimal("0.25"), **leg
+    )
+    await _link(session, outgoing, await _leg(session, euros, TransferDirection.IN))
+
+    await _merge_transactions(session, imported, outgoing)
+
+    kept = await session.get(Transaction, imported)
+    assert kept is not None
+    assert kept.exchange_rate == Decimal("0.25")
+
+
 async def test_two_transfers_are_not_merged_by_one_side(session: AsyncSession) -> None:
     """Covers: KAL-DUP-005 — the other account would keep a side without a partner."""
     checking, savings = await _account(session), await _account(session, "Oszczędności")
@@ -224,6 +257,122 @@ async def test_two_transfers_are_not_merged_by_one_side(session: AsyncSession) -
 
     assert refused.value.message_key == "errors.housekeeping.two_transfers"
     assert await _rows(session, "transactions") == before
+
+
+async def _gift(session: AsyncSession, person: str) -> int:
+    row, occasion = GiftPerson(name=person), GiftOccasion(name="Urodziny")
+    session.add_all([row, occasion])
+    await session.flush()
+    return await _add(
+        session,
+        GiftCell(year=2026, person_id=row.id, occasion_id=occasion.id, amount=Decimal("50")),
+    )
+
+
+async def _links_of_one_kind(session: AsyncSession, kind: str, rows: list[int]) -> None:
+    """Give each of two rows a link of ``kind`` of its own."""
+    account = await _account(session, "Inne")
+    kept = [await session.get(Transaction, row) for row in rows]
+    for name, row_id, row in zip(("Anna", "Ola"), rows, kept, strict=True):
+        assert row is not None
+        if kind == "gift":
+            row.gift_id = await _gift(session, name)
+        elif kind == "fund item":
+            fund = await _add(
+                session,
+                ReserveFund(name=name, kind=ReserveFundKind.IRREGULAR, target_amount=Decimal("1")),
+            )
+            item = IrregularItem(fund_id=fund, name=name, yearly_amount=Decimal("50"))
+            row.irregular_item_id = await _add(session, item)
+        elif kind == "plan":
+            plan = PlannedTransaction(
+                name=name,
+                amount=Decimal("50.00"),
+                type=TransactionType.EXPENSE,
+                account_id=account,
+                frequency=RecurrenceFrequency.MONTHLY,
+                start_date=DAY,
+            )
+            row.planned_transaction_id = await _add(session, plan)
+        elif kind == "purchase":
+            holding = Holding(name=name, kind=InstrumentKind.FUND, currency="PLN")
+            purchase = HoldingPurchase(
+                holding_id=await _add(session, holding),
+                purchased_on=DAY,
+                units=Decimal("1"),
+                unit_price=Decimal("50"),
+                transaction_id=row_id,
+            )
+            await _add(session, purchase)
+        else:
+            loan = PersonalLoan(
+                counterparty_id=await _add(session, Counterparty(name=name)),
+                direction=LoanDirection.OUTGOING,
+                principal=Decimal("50.00"),
+                currency="PLN",
+                opened_at=DAY,
+                transaction_id=row_id if kind == "loan" or name == "Anna" else None,
+            )
+            loan_id = await _add(session, loan)
+            if loan.transaction_id is None:
+                repayment = PersonalLoanRepayment(
+                    loan_id=loan_id, amount=Decimal("50"), date=DAY, linked_transaction_id=row_id
+                )
+                await _add(session, repayment)
+    await session.commit()
+
+
+@pytest.mark.parametrize(
+    "kind", ["gift", "fund item", "plan", "purchase", "loan", "loan and repayment"]
+)
+async def test_two_payments_of_two_things_are_no_duplicates(
+    session: AsyncSession, kind: str
+) -> None:
+    """Covers: KAL-DUP-011 — one of them would lose its payment, and the balance be wrong."""
+    account = await _account(session)
+    rows = [await _tx(session, account), await _tx(session, account)]
+    listed = await DedupeService(session).duplicate_transactions(today=DAY)
+    assert [[item.id for item in group.items] for group in listed] == [rows]
+    await _links_of_one_kind(session, kind, rows)
+
+    assert await DedupeService(session).duplicate_transactions(today=DAY) == []
+    for keep, other in (rows, reversed(rows)):
+        with pytest.raises(ConflictError) as refused:
+            await _merge_transactions(session, keep, other)
+        assert refused.value.message_key == "errors.housekeeping.different_links"
+    assert {row[0] for row in await _rows(session, "transactions")} == set(rows)
+
+
+async def test_two_occurrences_of_one_plan_are_two_payments(session: AsyncSession) -> None:
+    """Covers: KAL-DUP-011"""
+    account = await _account(session)
+    first = await _tx(session, account)
+    await _links_of_one_kind(session, "plan", [first, await _tx(session, account)])
+    kept = await session.get(Transaction, first)
+    assert kept is not None
+    late = await _tx(
+        session,
+        account,
+        amount=Decimal("70.00"),
+        planned_transaction_id=kept.planned_transaction_id,
+        date=DAY + datetime.timedelta(days=1),
+    )
+    kept.amount = Decimal("70.00")
+    await session.commit()
+    assert await DedupeService(session).duplicate_transactions(today=DAY) == []
+    with pytest.raises(ConflictError):
+        await _merge_transactions(session, first, late)
+
+
+async def test_a_third_row_joins_the_one_it_fits(session: AsyncSession) -> None:
+    """Covers: KAL-DUP-011 — the two gifts stay two, and the plain row has a group."""
+    account = await _account(session)
+    rows = [await _tx(session, account) for _ in range(3)]
+    await _links_of_one_kind(session, "gift", rows[:2])
+    listed = await DedupeService(session).duplicate_transactions(today=DAY)
+    assert [[item.id for item in group.items] for group in listed] == [[rows[0], rows[2]]]
+    with pytest.raises(ConflictError):
+        await _merge_transactions(session, rows[2], *rows[:2])
 
 
 @pytest.mark.parametrize(
@@ -295,7 +444,7 @@ async def test_a_bare_row_takes_over_what_the_member_added(session: AsyncSession
 
 
 async def test_what_the_kept_row_has_is_not_replaced(session: AsyncSession) -> None:
-    """Covers: KAL-DUP-002, KAL-DUP-006"""
+    """Covers: KAL-DUP-006"""
     account = await _account(session)
     food, home = await _category(session, "Jedzenie"), await _category(session, "Dom")
     keep = await _tx(session, account, category_id=food, notes="Moja")

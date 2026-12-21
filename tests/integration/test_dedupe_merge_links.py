@@ -6,7 +6,9 @@ A duplicate may be the row that carries a fund-item link
 (``planned_transaction_id``) or a gift link (``gift_id``) the keeper lacks.
 Deleting the duplicate must not drop that link.
 
-Covers: KAL-DUP-001, KAL-DUP-002, KAL-DUP-003
+Two rows that each have a link of one kind are two payments: ``test_dedupe_merges.py``.
+
+Covers: KAL-DUP-001, KAL-DUP-003
 """
 
 from __future__ import annotations
@@ -170,66 +172,6 @@ class TestMergeKeepsLinks:
         assert refreshed.planned_occurrence_date == DATE
 
 
-class TestMergeDoesNotOverwriteKeeperLink:
-    """Covers: KAL-DUP-002"""
-
-    async def test_keeper_keeps_its_own_fund_link(self, session: AsyncSession):
-        acc = await _account(session)
-        fund_id = await _fund(session)
-        keeper_item_id = await _irregular_item(session, fund_id, "Keeper item")
-        dupe_item_id = await _irregular_item(session, fund_id, "Dupe item")
-        keeper = await _tx(session, account_id=acc, irregular_item_id=keeper_item_id)
-        dupe = await _tx(session, account_id=acc, irregular_item_id=dupe_item_id)
-        keeper_id, dupe_id = keeper.id, dupe.id
-
-        deleted = await DedupeService(session).merge_transactions(
-            keeper_id=keeper_id, other_ids=[dupe_id]
-        )
-
-        assert deleted == 1
-        session.expire_all()
-        refreshed = await session.get(Transaction, keeper_id)
-        assert refreshed is not None
-        assert refreshed.irregular_item_id == keeper_item_id
-        remaining = (await session.execute(select(Transaction.id))).scalars().all()
-        assert dupe_id not in remaining
-
-
-class TestMergeTieBreakLowestId:
-    """Covers: KAL-DUP-001
-
-    When several duplicates carry conflicting links and the keeper has none,
-    the lowest-id duplicate wins (duplicates are iterated in ascending id).
-    """
-
-    async def test_lowest_id_duplicate_wins_on_conflict(self, session: AsyncSession):
-        acc = await _account(session)
-        fund_id = await _fund(session)
-        first_item_id = await _irregular_item(session, fund_id, "First dupe item")
-        second_item_id = await _irregular_item(session, fund_id, "Second dupe item")
-        # Keeper has no link; two duplicates each carry a different fund item.
-        keeper = await _tx(session, account_id=acc)
-        first_dupe = await _tx(session, account_id=acc, irregular_item_id=first_item_id)
-        second_dupe = await _tx(session, account_id=acc, irregular_item_id=second_item_id)
-        keeper_id = keeper.id
-        first_dupe_id, second_dupe_id = first_dupe.id, second_dupe.id
-        assert first_dupe_id < second_dupe_id  # created first, so lower id
-
-        deleted = await DedupeService(session).merge_transactions(
-            keeper_id=keeper_id, other_ids=[second_dupe_id, first_dupe_id]
-        )
-
-        assert deleted == 2
-        session.expire_all()
-        refreshed = await session.get(Transaction, keeper_id)
-        assert refreshed is not None
-        # Lowest-id duplicate's link wins, regardless of other_ids ordering.
-        assert refreshed.irregular_item_id == first_item_id
-        remaining = (await session.execute(select(Transaction.id))).scalars().all()
-        assert first_dupe_id not in remaining
-        assert second_dupe_id not in remaining
-
-
 class TestMergeKeepsGiftLink:
     """Covers: KAL-DUP-003"""
 
@@ -287,21 +229,3 @@ class TestMergeKeepsContributionLink:
         purchase = await session.get(HoldingPurchase, purchase_id)
         assert purchase is not None
         assert purchase.transaction_id == keeper_id
-
-    async def test_keeper_own_contribution_link_wins(self, session: AsyncSession):
-        acc = await _account(session)
-        keeper = await _tx(session, account_id=acc)
-        dupe = await _tx(session, account_id=acc)
-        keeper_id, dupe_id = keeper.id, dupe.id
-        keeper_purchase = await self._purchase(session, keeper_id)
-        dupe_purchase = await self._purchase(session, dupe_id)
-
-        await DedupeService(session).merge_transactions(keeper_id=keeper_id, other_ids=[dupe_id])
-
-        session.expire_all()
-        kept = await session.get(HoldingPurchase, keeper_purchase)
-        orphaned = await session.get(HoldingPurchase, dupe_purchase)
-        assert kept is not None
-        assert kept.transaction_id == keeper_id
-        assert orphaned is not None
-        assert orphaned.transaction_id is None
