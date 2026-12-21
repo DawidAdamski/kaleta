@@ -106,7 +106,34 @@ cannot avoid are listed in the notes for the owner.
 
 ### Accounts notes
 
-(filled in as work progresses)
+- **Order.** `GET /accounts/` keeps its order by name for other clients and takes
+  `order=activity` for this page. It now also has the newest transaction date and the
+  last import, which `/import` needs too. The number of queries does not grow.
+- **The balance on an edit** is compared to the grosz with the one the form opened with,
+  and left out when it is the same or the field is empty, as before.
+- **Money in the SPA** is `web/src/money.ts`. Amounts stay strings;
+  `Intl.NumberFormat` formats the string itself, so nothing becomes a float. Lists show
+  `1,234.50 PLN` in every language, as all pages do. A field shows the decimal sign of
+  the member's language, as the browser's number field did for a Polish browser.
+- **What a member may type** (`AmountField`): `1 234,50`, `1.234,50`, `1,234.50` and
+  `1234,5` are one amount. One comma before three digits (`1,234`) is decimal in Polish
+  and refused in English, where it may mean two amounts. One dot is always decimal, as
+  before. What is no amount goes to the API as typed, which refuses it at the field.
+- **Amounts on the server:** `MoneyAmount` in `schemas/fields.py` rounds half up and
+  refuses what `Numeric(15, 2)` cannot hold. An edit checks the opening balance too,
+  because that is what is stored.
+- **Stricter for API clients:** a blank name, an amount that is too large, and an
+  institution that does not exist (the last two were a 500). More than two decimals are
+  rounded now, not refused. A null type or currency changes nothing (was a 500).
+- **Browser state** is `accounts_group_by` and `accounts_collapsed` in
+  `/api/v1/session`, with keys such as `type:cash` and `institution:12`. Folds kept by
+  the old page under a label are dropped when they are read, so those groups open once.
+- **Currencies.** The form offers the 11 of today, from Python; `/settings` uses the same
+  list. An account in another currency keeps it: the old form turned it into PLN.
+- **Differences from the old page:** on a phone a row has the name on a line of its own,
+  in place of a name cut to five letters; a long name wraps; groups and names follow the
+  Polish alphabet; refusals are at their field; arrow keys no longer change the balance.
+- **Double click.** `ConfirmDialog` sent the deletion twice; it answers once now.
 
 ### Institutions notes
 

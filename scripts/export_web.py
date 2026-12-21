@@ -25,7 +25,7 @@ from pathlib import Path
 os.environ.setdefault("KALETA_DEBUG", "true")
 
 from kaleta.api.docs import build_api_spec
-from kaleta.schemas.account import ACCOUNT_CURRENCIES, DEFAULT_ACCOUNT_CURRENCY
+from kaleta.schemas.account import DEFAULT_ACCOUNT_CURRENCY, OFFERED_CURRENCIES
 from kaleta.schemas.institution import DEFAULT_INSTITUTION_COLOR, InstitutionType
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.services.institution_service import LOGO_FORMATS, LOGO_MIME_BY_SUFFIX, MAX_LOGO_BYTES
@@ -75,7 +75,7 @@ def shared_ts() -> str:
             _const("portedPaths", list(PORTED_PATHS)),
             _const(
                 "accountCurrencies",
-                {"default": DEFAULT_ACCOUNT_CURRENCY, "offered": ACCOUNT_CURRENCIES},
+                {"default": DEFAULT_ACCOUNT_CURRENCY, "offered": OFFERED_CURRENCIES},
             ),
             _const("tagDefaults", {"color": DEFAULT_TAG_COLOR, "icon": DEFAULT_TAG_ICON}),
             _const("institutionTypes", [kind.value for kind in InstitutionType]),

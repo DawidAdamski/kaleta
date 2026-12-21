@@ -16,9 +16,9 @@ if TYPE_CHECKING:
     from kaleta.models.account import Account
 
 __all__ = [
-    "ACCOUNT_CURRENCIES",
     "ACCOUNT_GROUP_KEY",
     "DEFAULT_ACCOUNT_CURRENCY",
+    "OFFERED_CURRENCIES",
     "AccountActivityResponse",
     "AccountCreate",
     "AccountGrouping",
@@ -29,8 +29,8 @@ __all__ = [
 ]
 
 DEFAULT_ACCOUNT_CURRENCY = "PLN"
-#: What the account form offers. The API takes any three-letter code.
-ACCOUNT_CURRENCIES: Final = (
+#: What the account form and the settings offer. The API takes any three-letter code.
+OFFERED_CURRENCIES: Final = (
     DEFAULT_ACCOUNT_CURRENCY,
     "EUR",
     "USD",

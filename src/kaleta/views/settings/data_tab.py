@@ -15,6 +15,7 @@ from nicegui import events, ui
 from kaleta.auth.login_rate_limit import RATE_LIMITER_BACKEND_ERRORS, nbp_fetch_throttle
 from kaleta.exceptions import KaletaError
 from kaleta.i18n import t
+from kaleta.schemas.account import OFFERED_CURRENCIES
 from kaleta.schemas.currency_rate import CurrencyRateCreate, CurrencyRateResponse, RateSource
 from kaleta.schemas.nbp import NbpFetchResult
 from kaleta.services import (
@@ -26,7 +27,6 @@ from kaleta.services import (
 )
 from kaleta.services.data_service import DataService
 from kaleta.services.transaction_service import TransactionService
-from kaleta.views.accounts import COMMON_CURRENCIES
 from kaleta.views.error_handling import notify_kaleta_error
 from kaleta.views.settings.delete_account_section import render_delete_account_section
 from kaleta.views.settings.example_data_section import render_example_data_section
@@ -138,11 +138,11 @@ async def render_data_tab(
         add_dlg = ui.dialog()
         with add_dlg, ui.card().classes("w-96"):
             ui.label(t("settings.add_rate")).classes("text-lg font-semibold mb-2")
-            fc_options = {c: c for c in COMMON_CURRENCIES if c != default_currency}
+            fc_options = {c: c for c in OFFERED_CURRENCIES if c != default_currency}
             dlg_from = ui.select(
                 fc_options,
                 label=t("settings.rate_from_currency"),
-                value=foreign_currencies[0] if foreign_currencies else COMMON_CURRENCIES[1],
+                value=foreign_currencies[0] if foreign_currencies else OFFERED_CURRENCIES[1],
             ).classes("w-full")
             dlg_rate = ui.number(
                 t("settings.rate_value"),

@@ -135,19 +135,6 @@ class AccountService:
         """One account's balance; zero for an account that does not exist."""
         return (await self.balances([account_id], as_of=as_of)).get(account_id, Decimal("0.00"))
 
-    @staticmethod
-    def edited_balance(opened: Decimal, entered: float | Decimal | None) -> Decimal | None:
-        """The balance an edit form should send, or ``None`` to leave it alone.
-
-        Only a figure the user actually changed is sent: resending the one
-        the form opened with would pin the balance to it even if a
-        transaction landed while the form was open.
-        """
-        if entered is None:
-            return None
-        value = Decimal(str(entered)).quantize(_CENT)
-        return None if value == opened else value
-
     async def list_responses(self) -> builtins.list[AccountResponse]:
         """Every account with its derived balance, ordered by name."""
         accounts = await self.list()
@@ -159,13 +146,6 @@ class AccountService:
         if account is None:
             return None
         return AccountResponse.from_account(account, await self.balance(account_id))
-
-    async def get_activity_row(self, account_id: int) -> AccountActivityResponse | None:
-        """One account as the accounts page lists it (balance, no coverage fields)."""
-        account = await self.get(account_id)
-        if account is None:
-            return None
-        return AccountActivityResponse.from_account(account, await self.balance(account_id))
 
     async def list_with_activity(
         self, order: AccountOrder = AccountOrder.NAME
