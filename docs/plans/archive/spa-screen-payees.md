@@ -3,15 +3,16 @@ plan_id: spa-screen-payees
 title: Port the payees screen
 area: frontend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-21
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Port the payees screen
 
-Parent: [spa-screens-ledger](spa-screens-ledger.md). Needs
-[spa-api-payees](archive/spa-api-payees.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
+Parent: [spa-screens-ledger](../spa-screens-ledger.md). Needs
+[spa-api-payees](spa-api-payees.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md).
 
 ## Intent
 
@@ -22,7 +23,7 @@ screen starts before it is merged.
 ## Scope
 
 - `/payees` as a page of the SPA, following
-  [porting-a-screen](../architecture/porting-a-screen.md): the table with sorting,
+  [porting-a-screen](../../architecture/porting-a-screen.md): the table with sorting,
   selection and a row that opens to its identities; the add and edit form; the delete
   question; merging a selection; the look-alike suggestions.
 - The table shows all payees, as today, and stays quick with 1,000 of them.
@@ -194,7 +195,7 @@ live updates are still unproven; `/transactions` has all of them.
 - Contact details are folded each time the form opens.
 - The checkboxes, the toggle and the inline editor have names for screen readers.
 - The drawer is the SPA's, with the gaps listed in the
-  [guide](../architecture/porting-a-screen.md).
+  [guide](../../architecture/porting-a-screen.md).
 
 After the owner's try ("the font looks odd, it is not always the same"):
 
@@ -208,7 +209,7 @@ After the owner's try ("the font looks odd, it is not always the same"):
 - Sorting follows the Polish alphabet, and both ways to merge say that contact details and
   notes are lost. The server's half is in `spa-api-payees`.
 
-Kept as they were, and in [`chores.md`](chores.md): buttons out of sight beside long notes,
+Kept as they were, and in [`chores.md`](../chores.md): buttons out of sight beside long notes,
 and "1 transactions".
 
 ### Existing tests that changed
@@ -219,3 +220,65 @@ and "1 transactions".
 - `test_accessibility.py` also checks `/payees` and its dialogs.
 - KAL-PAY-010 is automated: the test now also asserts the message, which the old page
   never showed.
+
+## Implementation
+
+Landed on 2026-12-21 (PR #562).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `f8d5d75d` | Dawid Adamski | 2026-12-21 | Merge pull request #562 from DawidAdamski/plan/spa-screen-payees |
+
+**Files changed:**
+- docs/architecture/porting-a-screen.md
+- docs/architecture/screen-inventory.md
+- docs/bdd.md
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/leave-nicegui.md
+- docs/plans/spa-screen-payees.md
+- docs/roadmap.md
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/spa.py
+- src/kaleta/views/payees.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_navigation.py
+- tests/e2e/test_payees.py
+- tests/e2e/test_spa_shell.py
+- web/index.html
+- web/src/api/session.ts
+- web/src/app.ts
+- web/src/components/ConfirmDialog.vue
+- web/src/components/DataTable.vue
+- web/src/components/EmptyList.vue
+- web/src/components/FormDialog.vue
+- web/src/components/IconPicker.vue
+- web/src/components/InlineEdit.vue
+- web/src/components/PageTitle.vue
+- web/src/components/PayeeMergeSuggestion.vue
+- web/src/components/RowToggle.vue
+- web/src/generated/shared.ts
+- web/src/i18n.ts
+- web/src/screens.ts
+- web/src/screens/payees/MergeDialog.vue
+- web/src/screens/payees/MergeSuggestions.vue
+- web/src/screens/payees/PayeeForm.vue
+- web/src/screens/payees/PayeeIdentities.vue
+- web/src/screens/payees/PayeeRow.vue
+- web/src/screens/payees/PayeesScreen.vue
+- web/src/screens/tags/TagCard.vue
+- web/src/screens/tags/TagForm.vue
+- web/src/shell/shell.css
+- web/tests/payees.test.ts
+- web/tests/setup.ts
+- web/tests/support.ts
+- web/tests/type.test.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
