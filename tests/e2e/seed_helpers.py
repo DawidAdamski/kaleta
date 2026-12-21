@@ -109,11 +109,17 @@ def get_or_seed_category(name: str, cat_type: str = "expense") -> int:
     return seed_category(name, cat_type=cat_type)
 
 
-def seed_payee(name: str) -> int:
-    """Create a payee; return its ID."""
-    resp = _client.post(f"{API_BASE}/payees/", json={"name": name})
+def seed_payee(name: str, **fields: str) -> int:
+    """Create a payee, with contact details and notes as given; return its ID."""
+    resp = _client.post(f"{API_BASE}/payees/", json={"name": name, **fields})
     resp.raise_for_status()
     return resp.json()["id"]
+
+
+def delete_payee(payee_id: int) -> None:
+    """Delete a payee via the REST API (test cleanup); its transactions stay."""
+    resp = _client.delete(f"{API_BASE}/payees/{payee_id}")
+    resp.raise_for_status()
 
 
 def list_payees() -> list[dict[str, Any]]:

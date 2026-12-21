@@ -41,7 +41,7 @@ the API with parallel agents, when no code that is about to be deleted is left.
    "go", then [nicegui-removal](nicegui-removal.md).
 7. [swarm-refactor](swarm-refactor.md).
 
-Release 0.13 covers steps 1 to 3. The rest follows in later releases.
+Release 0.13 waits until no screen is left on NiceGUI (the owner, 2026-12-21).
 
 ## Rules while both stacks exist
 
@@ -92,8 +92,7 @@ They sit on the unmerged branch `plan/self-hosted-check-2026-12-17`.
 
 ## Open questions
 
-None. The owner settled these on 2026-12-21: the SPA lives in `web/`, 0.13 ends
-with the pilot, the appearance stays, and the 2026-12-17 plans are split as above.
+None. The owner settled these on 2026-12-21: the SPA lives in `web/`, the appearance stays, and the 2026-12-17 plans are split as above.
 
 ## Implementation notes
 

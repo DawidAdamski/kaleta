@@ -145,7 +145,7 @@ reserved: KAL-SPA-001–014.
 | 4 | [spa-gate-checks](archive/spa-gate-checks.md) | archived | small (`harness: true`) | 3 |
 | 5 | [spa-pilot-tags](archive/spa-pilot-tags.md) | archived | medium | 3, 4; ends in go or no-go |
 | 5a | [spa-api-payees](spa-api-payees.md) | in-progress | medium | 5 |
-| 5b | [spa-screen-payees](spa-screen-payees.md) | draft | large | 5a; the first screen with a table, alone |
+| 5b | [spa-screen-payees](spa-screen-payees.md) | in-progress | large | 5a; the first screen with a table, alone |
 | 6 | [spa-api-gaps](spa-api-gaps.md) | draft | large (parent) | 1, 5 |
 | 7 | [spa-screens-ledger](spa-screens-ledger.md) | draft | large (parent) | 6, ledger wave |
 | 8 | [spa-screens-planning](spa-screens-planning.md) | draft | large (parent) | 6, planning wave; 7 |

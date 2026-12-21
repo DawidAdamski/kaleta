@@ -153,7 +153,6 @@ def _register_views() -> None:
         magic_link,
         monthly_readiness,
         net_worth,
-        payees,
         payment_calendar,
         personal_loans,
         planned_transactions,
@@ -186,7 +185,6 @@ def _register_views() -> None:
     accounts.register()
     institutions.register()
     investments.register()
-    payees.register()
     categories.register()
     budgets.register()
     budget_plan.register()

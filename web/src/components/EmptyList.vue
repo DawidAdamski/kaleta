@@ -5,9 +5,9 @@ defineProps<{ icon: string; title: string; hint: string }>();
 </script>
 
 <template>
-  <div class="spa-empty k-muted">
+  <div class="spa-empty spa-text-body k-muted">
     <q-icon :name="icon" size="4rem" />
-    <div class="spa-empty-title">{{ title }}</div>
+    <div class="spa-text-heading">{{ title }}</div>
     <div>{{ hint }}</div>
   </div>
 </template>
@@ -19,11 +19,5 @@ defineProps<{ icon: string; title: string; hint: string }>();
   align-items: center;
   gap: 12px;
   padding: 80px 0;
-  font-size: 14px;
-  line-height: 20px;
-}
-.spa-empty-title {
-  font-size: 18px;
-  line-height: 28px;
 }
 </style>

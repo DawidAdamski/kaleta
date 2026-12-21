@@ -31,7 +31,7 @@ log = logging.getLogger(__name__)
 #: may hold parameters, written as the router does: ``/funds/{fund_id}``.
 #: ``scripts/export_web.py`` hands it to the frontend, whose tests refuse a
 #: path without a screen.
-PORTED_PATHS: tuple[str, ...] = ("/tags",)
+PORTED_PATHS: tuple[str, ...] = ("/payees", "/tags")
 
 #: Where ``npm run build`` puts the frontend (``build.outDir`` in
 #: ``web/vite.config.ts``). Ignored by git; the container build copies it in.

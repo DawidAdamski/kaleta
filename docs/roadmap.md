@@ -177,8 +177,8 @@ Feature-flag mechanism separating core from commercial modules
   CSV import as the primary path.
 - [Leave NiceGUI](#leave-nicegui) for a Vue SPA over the REST API, screen by screen
   ([ADR-42](adr/042-vue-spa-replaces-nicegui.md);
-  [plan](plans/leave-nicegui.md)). The foundation and the first screen, Tags,
-  are in 0.13; the other screens follow.
+  [plan](plans/leave-nicegui.md)). Release 0.13 waits until all screens
+  have moved.
 - Mobile: PWA push notifications (bill reminders from Payment
   Calendar), offline entry.
 
