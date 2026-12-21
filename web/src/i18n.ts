@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Texts from the app's own locale files. There is no second set of keys. */
+import type { QuasarLanguage } from 'quasar';
 import type en from '../../src/kaleta/i18n/locales/en.json';
 
 interface Catalog {
@@ -18,6 +19,15 @@ const LOCALES = '../../src/kaleta/i18n/locales';
 const loaders = import.meta.glob<Catalog>('../../src/kaleta/i18n/locales/*.json', {
   import: 'default',
 });
+
+/** Quasar's own few texts, such as the name of a table's checkbox. English is built in. */
+const quasarLoaders: Readonly<Record<string, () => Promise<{ default: QuasarLanguage }>>> = {
+  pl: () => import('quasar/lang/pl.js'),
+};
+
+export async function quasarLanguage(language: string): Promise<QuasarLanguage | undefined> {
+  return (await quasarLoaders[language]?.())?.default;
+}
 
 let catalog: Catalog = {};
 

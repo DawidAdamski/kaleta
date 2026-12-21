@@ -23,7 +23,7 @@ function pick(icon: string): void {
 <template>
   <q-dialog v-model="open" :aria-label="t('tags.pick_icon')" @before-show="query = ''">
     <q-card class="spa-picker">
-      <h2 class="spa-picker-title">{{ t('tags.pick_icon') }}</h2>
+      <h2 class="spa-text-heading">{{ t('tags.pick_icon') }}</h2>
       <q-input v-model="query" clearable dense :label="t('tags.search_icon')" />
       <div class="spa-picker-grid">
         <icon-button
@@ -51,13 +51,6 @@ function pick(icon: string): void {
   width: 600px;
   padding: 16px;
 }
-.spa-picker-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 24px;
-  letter-spacing: normal;
-}
 .spa-picker-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
@@ -69,6 +62,5 @@ function pick(icon: string): void {
 .spa-picker-icon {
   width: 48px;
   height: 48px;
-  font-size: 1.4rem;
 }
 </style>

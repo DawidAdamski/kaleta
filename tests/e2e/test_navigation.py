@@ -17,7 +17,11 @@ and collapsible is KAL-NAV-007, in ``test_dashboard_desktop.py``.
 
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 from playwright.sync_api import Locator, Page, expect
+
+from kaleta.spa import is_spa_path
 
 # (group label, [(item label, path), ...]) — mirrors NAV_GROUPS in views/layout.py.
 GROUPS: list[tuple[str, list[tuple[str, str]]]] = [
@@ -121,8 +125,15 @@ def _arm_nav_probe(page: Page) -> None:
     page.evaluate(f"() => {{ window.{_NAV_PROBE} = true; }}")
 
 
+def _stays_in_the_document(page: Page, path: str) -> bool:
+    """From one page of the SPA to another, the router draws the new one in place."""
+    return is_spa_path(urlsplit(page.url).path) and is_spa_path(path)
+
+
 def _navigated(page: Page, *, timeout: float) -> None:
     """Block until the click replaced the document and the new one is live.
+
+    Not for a click from one page of the SPA to another, which loads none.
 
     The URL alone cannot say this. Dashboard routes to ``/`` from ``/``, so
     ``wait_for_url`` returns before the load even starts — and the drawer,
@@ -138,9 +149,17 @@ def _click_nav(page: Page, label: str, path: str, base_url: str) -> None:
     """Click one drawer entry and assert it lands on its page, live."""
     entry = _drawer(page).get_by_text(label, exact=True)
     expect(entry).to_be_visible(timeout=10000)
-    _arm_nav_probe(page)
-    entry.click()
-    _navigated(page, timeout=15000)
+    if _stays_in_the_document(page, path):
+        _arm_nav_probe(page)
+        entry.click()
+        expect(page.get_by_role("main").get_by_role("heading", name=label)).to_be_visible()
+        # The overlay closes by itself here too, only without a new document.
+        expect(_drawer(page)).to_be_hidden()
+        assert page.evaluate(f"() => window.{_NAV_PROBE}") is True, "the page was loaded again"
+    else:
+        _arm_nav_probe(page)
+        entry.click()
+        _navigated(page, timeout=15000)
     expect(page).to_have_url(f"{base_url}{path}", timeout=10000)
 
 

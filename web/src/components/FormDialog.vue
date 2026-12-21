@@ -4,12 +4,18 @@
  * A dialog with a form in it. Enter in a one-line field saves, once.
  *
  * `save` answers whether it worked; the dialog closes only then. `reset` comes
- * before each opening: that is when the fields get their first values.
+ * before each opening: that is when the fields get their first values. The button
+ * says "Save" unless `action` names something else.
  */
 import { ref } from 'vue';
 import { t } from '../i18n';
 
-const props = defineProps<{ title: string; save: () => Promise<boolean> }>();
+const props = defineProps<{
+  title: string;
+  save: () => Promise<boolean>;
+  width?: number;
+  action?: { readonly label: string; readonly icon: string };
+}>();
 defineEmits<{ reset: [] }>();
 const open = defineModel<boolean>({ required: true });
 const saving = ref(false);
@@ -33,14 +39,19 @@ function keepFocus(event: MouseEvent): void {
 
 <template>
   <q-dialog v-model="open" :aria-label="title" @before-show="$emit('reset')">
-    <q-card class="spa-form-card">
-      <h2 class="spa-form-title">{{ title }}</h2>
+    <q-card class="spa-form-card" :style="{ width: `${width ?? 520}px` }">
+      <h2 class="spa-text-heading">{{ title }}</h2>
       <!-- `novalidate`: the messages are Kaleta's own, translated, not the browser's. -->
       <form class="spa-form" novalidate @submit.prevent="submit" @click.capture="keepFocus">
         <slot />
         <div class="spa-dialog-actions">
           <q-btn v-close-popup flat color="primary" :label="t('common.cancel')" />
-          <q-btn color="primary" type="submit" :label="t('common.save')" />
+          <q-btn
+            color="primary"
+            type="submit"
+            :label="action?.label ?? t('common.save')"
+            :icon="action?.icon"
+          />
         </div>
       </form>
     </q-card>
@@ -52,15 +63,10 @@ function keepFocus(event: MouseEvent): void {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: 520px;
   padding: 16px;
 }
 .spa-form-title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 28px;
-  letter-spacing: normal;
 }
 .spa-form {
   display: flex;

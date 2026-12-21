@@ -69,7 +69,7 @@ async function save(): Promise<boolean> {
         @click="picking = true"
       />
     </div>
-    <div class="tag-preview">
+    <div class="tag-preview spa-text-body">
       <q-icon
         :name="form.icon.trim() || tagDefaults.icon"
         size="2rem"
@@ -101,7 +101,5 @@ async function save(): Promise<boolean> {
   align-items: center;
   gap: 12px;
   padding: 4px 0;
-  font-size: 14px;
-  line-height: 20px;
 }
 </style>

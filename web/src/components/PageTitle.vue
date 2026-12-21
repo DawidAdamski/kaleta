@@ -6,7 +6,7 @@ defineProps<{ title: string }>();
 
 <template>
   <div class="spa-title-row">
-    <h2 class="spa-title">{{ title }}</h2>
+    <h2 class="k-page-title spa-text-title">{{ title }}</h2>
     <slot />
   </div>
 </template>
@@ -21,9 +21,5 @@ defineProps<{ title: string }>();
 }
 .spa-title {
   margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 32px;
-  letter-spacing: normal;
 }
 </style>

@@ -17,12 +17,14 @@ const color = computed(() => props.tag.color ?? tagDefaults.color);
     <div class="tag-body">
       <div class="tag-name-row">
         <q-icon :name="tag.icon ?? tagDefaults.icon" size="1.6rem" :style="{ color }" />
-        <div class="tag-name">{{ tag.name }}</div>
+        <div class="tag-name spa-text-subheading">{{ tag.name }}</div>
       </div>
-      <div v-if="tag.description" class="tag-description k-muted">{{ tag.description }}</div>
+      <div v-if="tag.description" class="tag-description spa-text-body k-muted">
+        {{ tag.description }}
+      </div>
       <div class="tag-foot">
         <div class="tag-dot" :style="{ background: color }" />
-        <div class="tag-color k-muted">{{ color }}</div>
+        <div class="k-mono spa-text-small k-muted">{{ color }}</div>
         <icon-button
           icon="edit"
           :name="t('common.edit')"
@@ -66,14 +68,9 @@ const color = computed(() => props.tag.color ?? tagDefaults.color);
   gap: 12px;
 }
 .tag-name {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 24px;
   overflow-wrap: anywhere;
 }
 .tag-description {
-  font-size: 14px;
-  line-height: 1.375;
   overflow-wrap: anywhere;
 }
 .tag-foot {
@@ -87,10 +84,5 @@ const color = computed(() => props.tag.color ?? tagDefaults.color);
   width: 12px;
   height: 12px;
   border-radius: 50%;
-}
-.tag-color {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  line-height: 16px;
 }
 </style>
