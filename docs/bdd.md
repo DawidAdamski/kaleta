@@ -6661,6 +6661,41 @@ Feature: Kaleta as an installed app
 
 ---
 
+## Feature: Single-page app
+
+```gherkin
+Feature: The shell of the single-page app
+  As a member who opens a screen that moved to the new frontend
+  I want it to look and behave like the rest of Kaleta
+  So that I do not notice which half of the app I am in
+
+  KAL-SPA-005 @automated
+  Scenario: A signed-out visitor returns to the ported path after signing in
+    Given I am signed out
+    When I open a ported path
+    Then I am on the login page
+    When I sign in
+    Then I am on that path again
+
+  KAL-SPA-006 @automated
+  Scenario: The shell has my language and my theme
+    Given I chose Polish and the dark mode in Kaleta
+    When I open a ported path
+    Then its navigation is in Polish
+    And the page is dark
+
+  KAL-SPA-007 @automated
+  Scenario: A page of the single-page app runs no inline script and no eval
+    Given I am signed in
+    When I open a ported path
+    Then its content security policy allows no inline scripts and no "eval"
+    And the browser refuses both
+    And the header, the navigation and every dialog of the shell work without them
+    And a page that is not ported keeps the policy it had
+```
+
+---
+
 ## Notes for test implementation
 
 - Tests live in `tests/e2e/`

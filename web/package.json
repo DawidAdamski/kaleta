@@ -1,0 +1,57 @@
+{
+  "name": "kaleta-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Kaleta single-page app (ADR-42)",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch --mode development",
+    "generate": "uv run python ../scripts/export_web.py --openapi .cache/openapi.json && openapi-typescript .cache/openapi.json -o src/generated/api.d.ts",
+    "generate:check": "uv run python ../scripts/export_web.py --check --openapi .cache/openapi.json && openapi-typescript .cache/openapi.json -o src/generated/api.d.ts --check",
+    "typecheck": "vue-tsc --noEmit",
+    "lint": "eslint --max-warnings 0 .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@quasar/extras": "2.1.0",
+    "@vue/devtools-api": "8.2.1",
+    "openapi-fetch": "0.17.0",
+    "pinia": "4.1.1",
+    "quasar": "2.36.0",
+    "vue": "3.5.48",
+    "vue-router": "5.7.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@quasar/vite-plugin": "2.0.2",
+    "@types/node": "26.6.12",
+    "@vitejs/plugin-vue": "6.1.2",
+    "@vue/test-utils": "2.6.0",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-vue": "10.13.0",
+    "happy-dom": "21.0.4",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.5",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.4"
+  },
+  "overrides": {
+    "js-beautify": {
+      "glob": "15.0.9"
+    },
+    "editorconfig": {
+      "minimatch": "11.0.20"
+    }
+  }
+}

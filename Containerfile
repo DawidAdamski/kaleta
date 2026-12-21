@@ -1,3 +1,16 @@
+# The single-page app (ADR-42): built here, and only the result goes into the
+# image below. This stage reads the locale files as well as web/.
+FROM node:26-slim AS web
+
+WORKDIR /build/web
+
+COPY web/package.json web/package-lock.json web/.npmrc ./
+RUN npm ci
+
+COPY web/ ./
+COPY src/kaleta/i18n/locales/ /build/src/kaleta/i18n/locales/
+RUN npm run build
+
 FROM python:3.13-slim
 
 WORKDIR /app
@@ -15,6 +28,7 @@ RUN uv sync --frozen --no-dev --extra forecast --no-install-project
 
 # Copy application code
 COPY src/ src/
+COPY --from=web /build/src/kaleta/web_dist/ src/kaleta/web_dist/
 COPY alembic/ alembic/
 COPY alembic.ini ./
 # The tenant registry's migrations (every instance keeps a `public` registry).

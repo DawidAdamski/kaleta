@@ -87,6 +87,9 @@ version-file = "src/kaleta/_version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/kaleta"]
+# The built frontend (web/) is git-ignored, and hatch leaves ignored files out
+# unless they are named here.
+artifacts = ["src/kaleta/web_dist/**"]
 
 [tool.ruff]
 target-version = "py313"
@@ -205,6 +208,7 @@ layers = [
     "kaleta.views",
     "kaleta.api",
     "kaleta.auth",
+    "kaleta.spa",
     "kaleta.pwa",
     "kaleta.services",
     "kaleta.seeders",

@@ -1,0 +1,5 @@
+# What a build must not take from a working copy. The frontend's packages belong
+# to another platform, and its build is made in the image.
+web/node_modules
+web/.cache
+src/kaleta/web_dist

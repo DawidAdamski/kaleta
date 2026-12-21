@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Quasar in a layer, as NiceGUI loads it: the theme's rules win whatever their
+   specificity, which is what theme.py is written against. */
+@layer quasar;
+@import 'quasar/dist/quasar.css' layer(quasar);
+@import '@quasar/extras/material-icons-outlined/material-icons-outlined.css' layer(quasar);
+@import './generated/theme.css';
+@import './shell/shell.css';

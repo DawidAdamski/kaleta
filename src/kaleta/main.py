@@ -39,6 +39,12 @@ def _setup_pwa() -> None:
     setup()
 
 
+def _register_spa() -> None:
+    from kaleta.spa import register_spa
+
+    register_spa()
+
+
 def _register_request_context() -> None:
     """Correlate every HTTP request; NiceGUI events use the UI resolver."""
     nicegui_app.add_middleware(RequestContextMiddleware)
@@ -300,6 +306,8 @@ def run_web() -> None:
     _register_request_context()
     _register_api()
     _register_auth()
+    # Before the views: a path that moved to the SPA is the SPA's (ADR-42).
+    _register_spa()
     _register_views()
     _register_event_retention_scheduler()
     _register_subscription_settlement_scheduler()
