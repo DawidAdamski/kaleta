@@ -678,7 +678,7 @@ Feature: Payee Management
     And I click "Save"
     Then I see "Biedronka" in the payees list
 
-  KAL-PAY-002 @manual
+  KAL-PAY-002 @automated
   Scenario: Add a payee with all contact fields
     Given I am on the Payees page
     When I click "Add Payee"
@@ -704,7 +704,7 @@ Feature: Payee Management
     And I click "Save"
     Then I see "Biedronka" in the payees list
 
-  KAL-PAY-004 @manual
+  KAL-PAY-004 @automated
   Scenario: Edit payee contact details
     Given there is a payee "Biedronka" with no contact details
     And I am on the Payees page
@@ -723,7 +723,7 @@ Feature: Payee Management
     And I confirm deletion
     Then "OLD PAYEE" is no longer in the payees list
 
-  KAL-PAY-006 @manual
+  KAL-PAY-006 @automated
   Scenario: Deleting a payee does not delete linked transactions
     Given there is a payee "Biedronka" with linked transactions
     And I am on the Payees page
@@ -744,7 +744,7 @@ Feature: Payee Management
     Then only "ORLEN SA" remains in the payees list
     And all transactions previously linked to "ORLEN STACJA 401" are now linked to "ORLEN SA"
 
-  KAL-PAY-008 @manual
+  KAL-PAY-008 @automated
   Scenario: Merge three payees into one
     Given there are payees "ORLEN SA", "ORLEN STACJA 401", and "ORLEN STACJA 999"
     And all three have linked transactions
