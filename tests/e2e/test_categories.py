@@ -201,6 +201,10 @@ def test_delete(page: Page, base_url: str, account_id: int) -> None:
     categories = CategoriesPage(page, base_url)
 
     categories.ask_to_delete("KAL Snacks")
+    expect(categories.dialog).to_contain_text(
+        "Its budgets and categorisation rules will also be deleted. "
+        "Transactions stay, without a category."
+    )
     expect(categories.dialog).not_to_contain_text("subcategories")
     categories.cancel()
     categories.expect_under(FOOD, ["KAL Groceries", "KAL Snacks"])
@@ -210,7 +214,10 @@ def test_delete(page: Page, base_url: str, account_id: int) -> None:
     expect(page.get_by_text("Category deleted.")).to_be_visible()
 
     categories.ask_to_delete(FOOD)
-    expect(categories.dialog).to_contain_text("Its subcategories will also be deleted.")
+    expect(categories.dialog).to_contain_text(
+        "Its subcategories will also be deleted, with all their budgets and categorisation "
+        "rules. Transactions stay, without a category."
+    )
     categories.confirm_delete()
     categories.expect_under(FOOD, None)
     expect(categories.row("KAL Groceries")).to_have_count(0)

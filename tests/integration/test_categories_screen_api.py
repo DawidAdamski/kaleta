@@ -333,7 +333,7 @@ async def test_two_older_roots_with_one_name_do_not_break_a_save(
 
 
 async def test_a_deleted_tree_leaves_its_transactions(api_client: AsyncClient) -> None:
-    """Covers: KAL-CAT-007, KAL-CAT-008"""
+    """Covers: KAL-CAT-007, KAL-CAT-008 — what the question before it says will happen."""
     food = await _add(api_client, "Food")
     groceries = await _add(api_client, "Groceries", food)
     account = await create_account(api_client)
@@ -341,8 +341,19 @@ async def test_a_deleted_tree_leaves_its_transactions(api_client: AsyncClient) -
         await api_client.post("/api/v1/transactions/", json=transaction_payload(account["id"], c))
         for c in (food, groceries)
     ]
+    month = {"amount": "100.00", "month": 4, "year": 2026}
+    for category_id in (food, groceries):
+        budget = {"category_id": category_id, **month}
+        assert (await api_client.post("/api/v1/budgets/", json=budget)).status_code == 201
+        rule = {"pattern": f"SHOP {category_id}", "category_id": category_id}
+        added = await api_client.post("/api/v1/categorisation-rules/", json=rule)
+        assert added.status_code == 201, added.text
+
     assert (await api_client.delete(f"{CATEGORIES}/{food}")).status_code == 204
     assert await _tree(api_client) == []
+    assert (await api_client.get("/api/v1/categorisation-rules/")).json() == []
+    budgets = await api_client.get("/api/v1/budgets/", params={"month": 4, "year": 2026})
+    assert budgets.json() == []
     for transaction in spent:
         left = await api_client.get(f"/api/v1/transactions/{transaction.json()['id']}")
         assert left.status_code == 200

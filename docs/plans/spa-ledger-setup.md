@@ -179,7 +179,12 @@ cannot avoid are listed in the notes for the owner.
   second load to race with. A parent deleted meanwhile is a 404 at `parent_id`: the form
   stays open, and nothing is added as a root.
 - **Deleting, unchanged.** Transactions stay without a category; budgets and
-  categorisation rules go with it, which the question does not say.
+  categorisation rules go with it. The question says so now.
+- **At the same moment.** Every change of the tree takes `lock_category_tree` first: an
+  advisory lock of the family, then the category rows by id, which is what a merge of
+  categories locks too.
+- **The root of the subscriptions** stays an expense category at the top level. Under a
+  parent it went when that parent was deleted.
 - **Differences for the owner.** Refusals are shown at their field (the old page showed
   nothing for a taken name). A changed type clears the parent in the edit form too. The
   same name can be added twice in a row under two parents; the old form refused the

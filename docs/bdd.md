@@ -517,7 +517,9 @@ Feature: Category Management
     Given there is an expense category "Food" with linked transactions
     And I am on the Categories page
     When I click the delete button for "Food"
-    And I confirm deletion
+    Then I am told that its budgets and categorisation rules will also be deleted
+    And that the transactions stay without a category
+    And when I confirm deletion
     Then "Food" is no longer in the categories list
     And the previously linked transactions still exist with no category
 

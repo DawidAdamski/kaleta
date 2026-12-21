@@ -36,9 +36,9 @@ const picker = useTemplateRef<InstanceType<typeof TemplatePicker>>('picker');
 
 const deleteQuestion = computed(() => {
   const question = t('categories.delete_confirm', { name: doomed.value?.name ?? '' });
-  return doomed.value?.children?.length
-    ? `${question} ${t('categories.delete_subcategory_warning')}`
-    : question;
+  const nested = (doomed.value?.children ?? []).length > 0;
+  const warning = nested ? 'delete_subcategory_warning' : 'delete_warning';
+  return `${question} ${t(`categories.${warning}`)}`;
 });
 
 function openForm(about: Subject): void {
@@ -101,7 +101,7 @@ async function remove(): Promise<void> {
   </template>
   <load-failed v-else-if="failed" @retry="reload" />
   <category-form v-model="formOpen" v-bind="subject" :roots="roots ?? []" @changed="reload" />
-  <confirm-dialog v-model="deleteOpen" :question="deleteQuestion" @confirm="remove" />
+  <confirm-dialog v-model="deleteOpen" wide :question="deleteQuestion" @confirm="remove" />
   <template-picker ref="picker" @changed="reload" />
 </template>
 
