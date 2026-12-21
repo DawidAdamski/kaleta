@@ -10,7 +10,7 @@ roadmap_ref: ../roadmap.md#leave-nicegui
 # The API covers the payees screen
 
 Parent: [spa-api-gaps](spa-api-gaps.md). Followed by
-[spa-screen-payees](spa-screen-payees.md). Decision:
+[spa-screen-payees](archive/spa-screen-payees.md). Decision:
 [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
 
 ## Intent
