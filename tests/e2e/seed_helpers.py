@@ -184,6 +184,12 @@ def seed_rule(pattern: str, category_id: int, *, priority: int = 0) -> int:
     return _run_async_worker(_create)
 
 
+def delete_rule(rule_id: int) -> None:
+    """Delete a categorisation rule via the REST API."""
+    resp = _client.delete(f"{API_BASE}/categorisation-rules/{rule_id}")
+    resp.raise_for_status()
+
+
 def seed_import_rule(
     filename_pattern: str,
     account_id: int,

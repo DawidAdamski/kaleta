@@ -118,7 +118,30 @@ cannot avoid are listed in the notes for the owner.
 
 ### Rules notes
 
-(filled in as work progresses)
+- The order matters: an import takes the first active rule that matches, by the highest
+  priority and then the oldest. The list has the same order. It can be changed only
+  through the priority, as before. Two rules may share a pattern.
+- A pattern is plain text that is looked for without regard to case. There are no regular
+  expressions.
+- `GET /api/v1/categories/options` has one line per category, in the order of a picker.
+  A field on `CategoryResponse` lost: that list nests the children and so has each of them
+  twice, in no picker order. `CategoryService.build_option_labels` stays the one source,
+  and now sorts by the Polish alphabet, on the NiceGUI pages that use it too.
+- Stricter requests: a priority is a whole number with at most nine digits, and an id
+  fits its column. Both were a 500 before. A blank pattern and a missing category are
+  refused by the schema.
+- A missing category and a missing rule are both a 404. Only the first names a field, and
+  the form stays open on it.
+- `CategoryPicker` takes the options from the screen, so that a form with several pickers
+  reads them once. The filter ignores case but not accents, as NiceGUI's did.
+
+For the owner, what differs from the old page:
+
+- The category is found by typing. A long label does not wrap in the closed field.
+- Enter saves the form.
+- Refusals stand at their field instead of in a toast.
+- A rule that was deleted meanwhile is reported, where the old page said "Rule deleted.".
+- The title and the headings of the table look as on `/payees`.
 
 ### Housekeeping notes
 

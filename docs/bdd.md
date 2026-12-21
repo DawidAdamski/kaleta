@@ -1909,6 +1909,18 @@ Feature: Auto-categorisation Rules
     When an API client sends GET /api/v1/categories/options
     Then the lines come by the Polish alphabet, each root before its own children
     And a child comes as "Transport → Ćwiczenia"
+
+  KAL-RUL-011 @automated
+  Scenario: Find a category by typing a part of its name
+    Given a root category "Transport" with a child "Fuel"
+    When I type "fuel" in the category picker of a rule
+    Then only "Transport → Fuel" is offered, and the keyboard can pick it
+
+  KAL-RUL-012 @automated
+  Scenario: Change a rule that somebody else has deleted
+    Given the Rules page shows a rule that was deleted meanwhile
+    When I save a change to it
+    Then the form closes and the rule is gone from the list
 ```
 
 ---

@@ -159,7 +159,6 @@ def _register_views() -> None:
         reports,
         reports_canned,
         reset_password,
-        rules,
         safety_funds,
         settings,
         subscriptions,
@@ -206,7 +205,6 @@ def _register_views() -> None:
     credit_calculator.register()
     credit.register()
     housekeeping.register()
-    rules.register()
     wizard.register()
     wizard_salary.register()
     wizard_scenarios.register()

@@ -2,7 +2,7 @@
 """E2E tests for Feature: Auto-categorisation Rules.
 
 Covers: KAL-RUL-001, KAL-RUL-002, KAL-RUL-005, KAL-RUL-006, KAL-RUL-007, KAL-RUL-008,
-KAL-RUL-009
+KAL-RUL-009, KAL-RUL-011, KAL-RUL-012
 
 ``RulesPage`` holds every selector of ``/rules``. Each test has categories of its own;
 deleting one deletes its rules too (the foreign key cascades).
@@ -23,6 +23,7 @@ from tests.e2e.ledger import search_ledger
 from tests.e2e.pages import on_import_page
 from tests.e2e.seed_helpers import (
     delete_category,
+    delete_rule,
     get_or_seed_category,
     seed_account,
     seed_category,
@@ -178,7 +179,7 @@ def test_edit_a_rule(page: Page, base_url: str, groceries: int) -> None:
         rules.open_edit("LIDL RUL006")
         expect(rules.field("Pattern")).to_have_value("LIDL RUL006")
         expect(rules.field("Priority")).to_have_value("10")
-        expect(rules.category).to_contain_text("Groceries RUL")
+        expect(rules.field("Category")).to_have_value("Groceries RUL")
         expect(rules.active).to_be_checked()
 
         rules.field("Pattern").fill("LIDL ALKOHOLE")
@@ -228,6 +229,36 @@ def test_a_rule_needs_a_pattern_and_a_category(page: Page, base_url: str, grocer
     rules.pick_category("Groceries RUL")
     rules.save_and_close()
     expect(rules.row("LIDL RUL008")).to_have_count(1)
+
+
+def test_find_a_category_by_typing(page: Page, base_url: str) -> None:
+    """Covers: KAL-RUL-011"""
+    root_id = seed_category("Transport RUL011")
+    seed_category("Fuel RUL011", parent_id=root_id)
+    try:
+        rules = RulesPage(page, base_url)
+        rules.open_add()
+        rules.field("Pattern").fill("ORLEN RUL011")
+        rules.field("Category").press_sequentially("fuel rul011")
+        expect(page.get_by_role("option")).to_have_text(["Transport RUL011 → Fuel RUL011"])
+        page.keyboard.press("ArrowDown")
+        page.keyboard.press("Enter")
+        expect(rules.field("Category")).to_have_value("Transport RUL011 → Fuel RUL011")
+        rules.save_and_close()
+        expect(rules.row("ORLEN RUL011")).to_contain_text("Fuel RUL011")
+    finally:
+        delete_category(root_id)
+
+
+def test_saving_a_rule_that_is_gone(page: Page, base_url: str, groceries: int) -> None:
+    """Covers: KAL-RUL-012"""
+    rule_id = seed_rule("LIDL RUL012", groceries)
+    rules = RulesPage(page, base_url)
+    rules.open_edit("LIDL RUL012")
+    delete_rule(rule_id)
+    rules.save_and_close()
+    expect(page.get_by_text(f"Categorisation rule {rule_id} not found.")).to_be_visible()
+    expect(rules.row("LIDL RUL012")).to_have_count(0)
 
 
 def _import_step(page: Page, step: int) -> None:
