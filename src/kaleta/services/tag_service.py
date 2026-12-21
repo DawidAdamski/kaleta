@@ -30,12 +30,19 @@ class TagService:
         """
         cleaned = (name or "").strip()
         if not cleaned:
-            raise ValidationError("A tag needs a name.")
+            raise ValidationError(
+                "A tag needs a name.", message_key="tags.name_required", field="name"
+            )
         stmt = select(Tag.id).where(Tag.name_bidx == exact_index(cleaned))
         if own_id is not None:
             stmt = stmt.where(Tag.id != own_id)
         if (await self.session.execute(stmt)).first() is not None:
-            raise ConflictError(f"A tag named '{cleaned}' already exists")
+            raise ConflictError(
+                f"A tag named '{cleaned}' already exists",
+                message_key="errors.tag.name_taken",
+                params={"name": cleaned},
+                field="name",
+            )
         return cleaned
 
     async def create(self, data: TagCreate) -> Tag:

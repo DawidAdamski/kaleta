@@ -19,7 +19,12 @@ export type Session = Readonly<components['schemas']['BrowserSessionResponse']>;
 export interface ApiFailure {
   readonly status: number;
   readonly code: string;
+  /** English; `failureText` finds the member's language. */
   readonly message: string;
+  readonly messageKey?: string;
+  readonly params?: Readonly<Record<string, string>>;
+  /** The request field it is about, when it is about one. */
+  readonly field?: string;
   readonly eventId?: string;
 }
 
@@ -58,6 +63,17 @@ function text(value: unknown, otherwise: string): string {
   return typeof value === 'string' ? value : otherwise;
 }
 
+/** The parts only some errors have; a key without a value is left out. */
+function details(error: Record<string, unknown>): Partial<ApiFailure> {
+  const { event_id: eventId, message_key: messageKey, field, params } = error;
+  return {
+    ...(typeof eventId === 'string' ? { eventId } : {}),
+    ...(typeof messageKey === 'string' ? { messageKey } : {}),
+    ...(typeof field === 'string' ? { field } : {}),
+    ...(isRecord(params) ? { params: params as Record<string, string> } : {}),
+  };
+}
+
 async function readFailure(response: Response): Promise<ApiFailure> {
   // A copy: the caller still gets to read the body.
   const body: unknown = await response
@@ -69,7 +85,7 @@ async function readFailure(response: Response): Promise<ApiFailure> {
     status: response.status,
     code: text(error.code, 'error'),
     message: text(error.message, `HTTP ${response.status}`),
-    ...(typeof error.event_id === 'string' ? { eventId: error.event_id } : {}),
+    ...details(error),
   };
 }
 

@@ -22,7 +22,7 @@ pytestmark = pytest.mark.asyncio
 
 
 async def test_a_rows_tags_are_listed_by_name(session: AsyncSession) -> None:
-    """Covers: KAL-TXN-023"""
+    """Covers: KAL-TXN-023, KAL-TAG-009"""
     account = await AccountService(session).create(
         AccountCreate(name="Example account", type=AccountType.CHECKING)
     )
@@ -48,3 +48,5 @@ async def test_a_rows_tags_are_listed_by_name(session: AsyncSession) -> None:
     [row] = TransactionService.build_table_rows(await TransactionService(session).list(), "none")
 
     assert [tag["name"] for tag in row["tags_data"]] == ["Card", "online", "Subscription"]
+    # KAL-TAG-009: none of them has a colour of its own.
+    assert {tag["color"] for tag in row["tags_data"]} == {"#42A5F5"}

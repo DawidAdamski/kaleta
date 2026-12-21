@@ -79,6 +79,63 @@ async def test_blank_tag_name_is_422(api_client: AsyncClient) -> None:
     assert (await api_client.get(f"{TAGS}/")).json() == []
 
 
+async def test_a_tag_refusal_names_its_field_and_its_translation(api_client: AsyncClient) -> None:
+    """Covers: KAL-API-015 — a form shows it at the field, in the member's language."""
+    await _tag(api_client)
+    refused = [
+        await api_client.post(f"{TAGS}/", json=body)
+        for body in (
+            {"name": "Wakacje"},
+            {"name": " "},
+            {"name": "Urlop", "color": "red"},
+            {"name": "Urlop", "icon": "x" * 51},
+        )
+    ]
+    assert [response.json()["error"] for response in refused] == [
+        {
+            "code": "conflict",
+            "message": "A tag named 'Wakacje' already exists",
+            "message_key": "errors.tag.name_taken",
+            "params": {"name": "Wakacje"},
+            "field": "name",
+        },
+        {
+            "code": "validation_error",
+            "message": "A tag needs a name.",
+            "message_key": "tags.name_required",
+            "params": {},
+            "field": "name",
+        },
+        {
+            "code": "validation_error",
+            "message": "A color is written as # and six hexadecimal digits",
+            "message_key": "errors.field.color",
+            "params": {},
+            "field": "color",
+        },
+        {
+            "code": "validation_error",
+            "message": "String should have at most 50 characters",
+            "message_key": "errors.field.too_long",
+            "params": {"max_length": "50"},
+            "field": "icon",
+        },
+    ]
+
+
+async def test_an_empty_tag_field_is_stored_as_null(api_client: AsyncClient) -> None:
+    """Covers: KAL-API-015"""
+    body = {"name": " Wakacje ", "color": "", "icon": " ", "description": ""}
+    created = await api_client.post(f"{TAGS}/", json=body)
+    assert created.status_code == 201
+    assert {key: value for key, value in created.json().items() if key != "id"} == {
+        "name": "Wakacje",
+        "color": None,
+        "icon": None,
+        "description": None,
+    }
+
+
 async def test_null_tag_name_on_update_is_422(api_client: AsyncClient) -> None:
     """Covers: KAL-API-015"""
     tag = await _tag(api_client)

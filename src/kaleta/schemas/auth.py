@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
-__all__ = ["BrowserSessionResponse", "MfaStatusResponse"]
+__all__ = ["BrowserSessionResponse", "DisplayPreferencesUpdate", "MfaStatusResponse"]
 
 
 class MfaStatusResponse(BaseModel):
@@ -45,4 +45,15 @@ class BrowserSessionResponse(BaseModel):
     )
     csrf_token: str = Field(
         description="Send as `X-Kaleta-CSRF` with every POST, PUT, PATCH and DELETE"
+    )
+
+
+class DisplayPreferencesUpdate(BaseModel):
+    """How this browser shows Kaleta. A field left out, or null, stays as it is."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    dark_mode: StrictBool | None = Field(default=None, description="Use the dark theme")
+    sidebar_mini: StrictBool | None = Field(
+        default=None, description="Collapse the sidebar to icons"
     )

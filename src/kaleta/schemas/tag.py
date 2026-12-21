@@ -3,19 +3,26 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from kaleta.schemas.fields import HexColor, IconName, OptionalText, StrippedText
+
+#: How a tag without a colour or an icon of its own is shown, everywhere. Not stored:
+#: an API client that sends none gets none.
+DEFAULT_TAG_COLOR = "#42A5F5"
+DEFAULT_TAG_ICON = "label"
+
 
 class TagCreate(BaseModel):
-    name: str = Field(..., max_length=50)
-    color: str | None = Field(default=None, max_length=7)
-    icon: str | None = Field(default=None, max_length=50)
-    description: str | None = Field(default=None, max_length=255)
+    name: StrippedText = Field(..., max_length=50)
+    color: HexColor = None
+    icon: IconName = Field(default=None, max_length=50)
+    description: OptionalText = Field(default=None, max_length=255)
 
 
 class TagUpdate(BaseModel):
-    name: str | None = Field(default=None, max_length=50)
-    color: str | None = Field(default=None, max_length=7)
-    icon: str | None = Field(default=None, max_length=50)
-    description: str | None = Field(default=None, max_length=255)
+    name: StrippedText | None = Field(default=None, max_length=50)
+    color: HexColor = None
+    icon: IconName = Field(default=None, max_length=50)
+    description: OptionalText = Field(default=None, max_length=255)
 
 
 class TagResponse(BaseModel):

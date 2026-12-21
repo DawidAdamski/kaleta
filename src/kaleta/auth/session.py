@@ -367,6 +367,16 @@ async def rotate_session_id(request: Request) -> None:
     app.storage.user.update(snapshot)
 
 
+async def sign_out_request(request: Request) -> None:
+    """End the session and hand this browser a new storage id, in one request.
+
+    ``finish_logout`` needs a second request for the id, because it runs over
+    the websocket, where no cookie can be set. A plain request carries both.
+    """
+    logout_session()
+    await rotate_session_id(request)
+
+
 def touch_session() -> None:
     """Record activity, unless the stamp is younger than the touch interval."""
     last_seen = _stamp(app.storage.user.get(SESSION_LAST_SEEN_AT))
@@ -569,6 +579,18 @@ class BrowserSession:
             locked=not is_unlocked(),
             csrf_token=csrf_token,
         )
+
+
+def save_display_preferences(
+    *, dark_mode: bool | None = None, sidebar_mini: bool | None = None
+) -> None:
+    """Keep how this browser shows Kaleta; ``None`` leaves a preference as it is.
+
+    The keys are the ones NiceGUI's pages read and write (``views/layout.py``),
+    so both halves of the app look the same.
+    """
+    given = {"dark_mode": dark_mode, "sidebar_mini": sidebar_mini}
+    app.storage.user.update({key: value for key, value in given.items() if value is not None})
 
 
 def session_member_ref() -> str | None:

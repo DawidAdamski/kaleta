@@ -1,12 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Notify } from 'quasar';
 import { UNREACHABLE, type ApiFailure } from './api/session';
-import { t } from './i18n';
+import { claimedByForm } from './components/fieldErrors';
+import { t, translated } from './i18n';
 import { useShellStore } from './stores/shell';
 
-/** The one place a failed call becomes a toast. With an event id it stays, and can be reported. */
+/** In the member's language when the API names a translation, else its English message. */
+export function failureText(failure: ApiFailure): string {
+  if (failure.code === UNREACHABLE) return t('common.load_failed');
+  const { messageKey, params, message } = failure;
+  return (messageKey === undefined ? undefined : translated(messageKey, params)) ?? message;
+}
+
+/**
+ * The one place a failed call is shown: at its field when an open form has that
+ * field, else as a toast. With an event id it stays, and can be reported.
+ */
 export function reportFailure(failure: ApiFailure): void {
-  const message = failure.code === UNREACHABLE ? t('common.load_failed') : failure.message;
+  const message = failureText(failure);
+  if (claimedByForm(failure.field, message)) return;
   const { eventId } = failure;
   if (eventId === undefined) {
     Notify.create({ type: 'negative', message });

@@ -164,7 +164,6 @@ def _register_views() -> None:
         safety_funds,
         settings,
         subscriptions,
-        tags,
         transactions,
         unlock,
         wizard,
@@ -209,7 +208,6 @@ def _register_views() -> None:
     credit_calculator.register()
     credit.register()
     housekeeping.register()
-    tags.register()
     rules.register()
     wizard.register()
     wizard_salary.register()

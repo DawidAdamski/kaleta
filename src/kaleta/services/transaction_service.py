@@ -34,6 +34,7 @@ from kaleta.models.transaction import (
     TransactionType,
     TransferDirection,
 )
+from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.schemas.transaction import (
     TransactionCreate,
     TransactionSplitCreate,
@@ -1377,8 +1378,8 @@ class TransactionService:
                 {
                     "id": tg.id,
                     "name": tg.name,
-                    "color": tg.color or "#9E9E9E",
-                    "icon": tg.icon or "label",
+                    "color": tg.color or DEFAULT_TAG_COLOR,
+                    "icon": tg.icon or DEFAULT_TAG_ICON,
                 }
                 # The database returns them in no fixed order.
                 for tg in by_name(transaction.tags)

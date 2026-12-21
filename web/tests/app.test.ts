@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { createMemoryHistory } from 'vue-router';
 import { createAppRouter } from '../src/router';
-import { mockFetch, refusal, session } from './support';
+import { mockFetch, refusal, session, type SentRequest } from './support';
 
 const leave = vi.hoisted(() => vi.fn());
 vi.mock('../src/browser', () => ({ leave, reload: vi.fn(), currentPath: () => '/budgets' }));
@@ -115,4 +115,58 @@ test("a session that cannot be read is said so, in the page's language", async (
   vi.spyOn(console, 'error').mockReturnValue();
   await open({ '/api/v1/session': refusal(500, 'internal_error') });
   expect(find('[data-testid="boot-error"]').textContent).toContain('Nie udało się wczytać Kalety');
+});
+
+/** The last request, once the page has reacted to a click on `element`. */
+async function sentBy(sent: readonly SentRequest[], element: HTMLElement) {
+  element.click();
+  await flushPromises();
+  return sent.at(-1);
+}
+
+test('signing out ends the session, then leaves for the login page', async () => {
+  const ended = new Response(null, { status: 204 });
+  const { sent } = await open({
+    ...shellAnswers,
+    '/api/v1/session': [Response.json(session()), ended],
+  });
+  find('.k-avatar').click();
+  await flushPromises();
+  const item = [...document.querySelectorAll<HTMLElement>('.q-menu .q-item')].at(-1);
+  if (item === undefined) throw new Error('No menu');
+  expect(item.textContent).toBe('Wyloguj');
+  expect(await sentBy(sent, item)).toEqual({
+    method: 'DELETE',
+    path: '/api/v1/session',
+    csrf: 'token-1',
+  });
+  expect(leave).toHaveBeenCalledExactlyOnceWith('/login');
+});
+
+test.each(['[data-testid="dark-toggle"]', '[data-drawer-mini-toggle]'])(
+  'the choice made with %s is saved',
+  async (toggle) => {
+    const { sent } = await open(shellAnswers);
+    expect(await sentBy(sent, find(toggle))).toEqual({
+      method: 'PATCH',
+      path: '/api/v1/session',
+      csrf: 'token-1',
+    });
+  },
+);
+
+test('two quick clicks are saved one after the other, so the last one wins', async () => {
+  await open(shellAnswers);
+  const answers: (() => void)[] = [];
+  const send = vi.fn(
+    () =>
+      new Promise((resolve) => answers.push(() => resolve(new Response(null, { status: 204 })))),
+  );
+  vi.stubGlobal('fetch', send);
+  find('[data-testid="dark-toggle"]').click();
+  find('[data-testid="dark-toggle"]').click();
+  await flushPromises();
+  expect(send).toHaveBeenCalledOnce();
+  answers[0]?.();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
 });

@@ -134,7 +134,7 @@ KAL-API-008–009.
 ### Leave NiceGUI — Vue SPA, screen by screen (execute in this order)
 
 Overall plan: [leave-nicegui](leave-nicegui.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md), proposed until the pilot. BDD ids
+[ADR-42](../adr/042-vue-spa-replaces-nicegui.md), accepted after the pilot. BDD ids
 reserved: KAL-SPA-001–014.
 
 | # | Plan | Status | Effort | Depends on |
@@ -143,7 +143,7 @@ reserved: KAL-SPA-001–014.
 | 2 | [spa-session-writes](archive/spa-session-writes.md) | archived | medium | — |
 | 3 | [spa-foundation](archive/spa-foundation.md) | archived | large | 2 |
 | 4 | [spa-gate-checks](archive/spa-gate-checks.md) | archived | small (`harness: true`) | 3 |
-| 5 | [spa-pilot-tags](spa-pilot-tags.md) | draft | medium | 3, 4; ends in go or no-go |
+| 5 | [spa-pilot-tags](spa-pilot-tags.md) | in-progress | medium | 3, 4; ends in go or no-go |
 | 6 | [spa-api-gaps](spa-api-gaps.md) | draft | large (parent) | 1, 5 |
 | 7 | [spa-screens-ledger](spa-screens-ledger.md) | draft | large (parent) | 6, ledger wave |
 | 8 | [spa-screens-planning](spa-screens-planning.md) | draft | large (parent) | 6, planning wave; 7 |

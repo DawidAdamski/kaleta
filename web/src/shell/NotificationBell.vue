@@ -5,7 +5,7 @@ import { api } from '../api/client';
 import type { components } from '../generated/api';
 import { t } from '../i18n';
 import { useSessionStore } from '../stores/session';
-import IconButton from './IconButton.vue';
+import IconButton from '../components/IconButton.vue';
 import NotificationCard from './NotificationCard.vue';
 import { useOpenPage } from './navigation';
 

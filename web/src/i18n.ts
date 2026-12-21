@@ -28,12 +28,19 @@ export async function loadLanguage(language: string): Promise<void> {
   catalog = await load();
 }
 
+type Params = Readonly<Record<string, string | number>>;
+
 /** The text for `key`, with `{name}` replaced from `params`. */
-export function t(key: MessageKey, params: Readonly<Record<string, string | number>> = {}): string {
+export function t(key: MessageKey, params: Params = {}): string {
+  return translated(key, params) ?? key;
+}
+
+/** The same for a key that comes from the API, which may name one this build does not have. */
+export function translated(key: string, params: Params = {}): string | undefined {
   let node: string | Catalog | undefined = catalog;
   for (const part of key.split('.')) {
     node = typeof node === 'object' ? node[part] : undefined;
   }
-  if (typeof node !== 'string') return key;
+  if (typeof node !== 'string') return undefined;
   return node.replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match));
 }

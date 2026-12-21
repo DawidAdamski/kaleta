@@ -1,15 +1,35 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup lang="ts">
 import { useQuasar } from 'quasar';
+import { api } from '../api/client';
+import type { components } from '../generated/api';
 import { t } from '../i18n';
 import { useShellStore } from '../stores/shell';
 import AccountMenu from './AccountMenu.vue';
-import IconButton from './IconButton.vue';
+import IconButton from '../components/IconButton.vue';
 import NotificationBell from './NotificationBell.vue';
 
 defineProps<{ title: string }>();
 const $q = useQuasar();
 const shell = useShellStore();
+
+/** One write at a time, so that the last click is also the last one kept. */
+let writes: Promise<unknown> = Promise.resolve();
+
+function keep(body: components['schemas']['DisplayPreferencesUpdate']): void {
+  writes = writes.then(() => api.PATCH('/api/v1/session', { body }));
+}
+
+/** Changed on the page at once, and kept for the next one, whichever half draws it. */
+function toggleDark(): void {
+  $q.dark.toggle();
+  keep({ dark_mode: $q.dark.isActive });
+}
+
+function toggleSidebar(): void {
+  shell.drawerMini = !shell.drawerMini;
+  keep({ sidebar_mini: shell.drawerMini });
+}
 </script>
 
 <template>
@@ -30,7 +50,7 @@ const shell = useShellStore();
       :name="t('common.toggle_sidebar')"
       class="k-mini-toggle k-header-icon"
       data-drawer-mini-toggle
-      @click="shell.drawerMini = !shell.drawerMini"
+      @click="toggleSidebar"
     />
     <q-space />
     <q-btn
@@ -56,7 +76,7 @@ const shell = useShellStore();
       :name="t('common.toggle_dark')"
       class="k-header-icon"
       data-testid="dark-toggle"
-      @click="$q.dark.toggle()"
+      @click="toggleDark"
     />
     <account-menu />
   </q-header>

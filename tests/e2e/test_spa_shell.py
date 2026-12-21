@@ -4,7 +4,8 @@
 The frontend is built from ``web/`` for the run, so the test never passes on an
 old build; it needs Node.
 
-Covers: KAL-SPA-005, KAL-SPA-006, KAL-SPA-007
+Covers: KAL-SPA-005, KAL-SPA-006, KAL-SPA-007, KAL-SPA-008, KAL-SPA-015,
+KAL-SPA-016
 """
 
 from __future__ import annotations
@@ -14,7 +15,6 @@ import subprocess
 import sys
 import threading
 from collections.abc import Generator
-from pathlib import Path
 
 import pytest
 from playwright.sync_api import Browser, Page, expect
@@ -29,10 +29,12 @@ from tests.e2e.conftest import (
     _terminate_process,
     _wait_for_server,
     prepare_e2e_database,
+    session_cookie,
+    storage_id,
 )
+from tests.e2e.frontend import ensure_frontend
 from tests.suite_database import fresh_database_url
 
-WEB = PROJECT_ROOT / "web"
 SHELL_PATH = "/spa-shell-test"
 PORT = pick_free_port()
 BASE = f"http://127.0.0.1:{PORT}"
@@ -58,18 +60,10 @@ _TRY_INLINE = """() => {
 }"""
 
 
-def _build_frontend(target: Path) -> None:
-    if not (WEB / "node_modules").is_dir():
-        subprocess.run(["npm", "ci"], cwd=WEB, check=True)
-    command = ["npm", "run", "build", "--", "--outDir", str(target)]
-    subprocess.run(command, cwd=WEB, check=True)
-
-
 @pytest.fixture(scope="module")
 def spa_server(tmp_path_factory: pytest.TempPathFactory) -> Generator[str]:
-    build = tmp_path_factory.mktemp("spa_build")
+    build = ensure_frontend()
     home = tmp_path_factory.mktemp("spa_home")
-    _build_frontend(build)
     db_url = fresh_database_url("e2e_spa")
     prepare_e2e_database(db_url)
 
@@ -191,3 +185,68 @@ def test_a_screen_that_is_not_ported_is_an_ordinary_page_load(visitor: Page) -> 
     with visitor.expect_navigation(url=f"{BASE}/budgets") as navigation:
         visitor.get_by_role("link", name="Budgets").click()
     assert "'unsafe-eval'" in navigation.value.headers["content-security-policy"]
+
+
+def test_from_a_ported_screen_to_one_that_is_not_and_back(visitor: Page) -> None:
+    """Both halves are one session to the member and to the server.
+
+    Covers: KAL-SPA-008
+    """
+    _sign_in(visitor)
+    storage = storage_id(session_cookie(visitor.context))
+    add_tag = visitor.get_by_role("button", name="Add Tag")
+    # A new family's navigation starts with this group closed, on both halves.
+    visitor.get_by_role("button", name="Setup", exact=True).click()
+    visitor.get_by_role("link", name="Tags", exact=True).click()
+    expect(add_tag).to_be_visible()
+
+    with visitor.expect_navigation(url=f"{BASE}/payees"):
+        visitor.get_by_role("link", name="Payees", exact=True).click()
+    expect(visitor.get_by_role("button", name="Add Payee")).to_be_visible(timeout=15000)
+
+    visitor.wait_for_function("() => window.did_handshake === true", timeout=20000)
+    visitor.get_by_role("button", name="Setup", exact=True).click()
+    with visitor.expect_navigation(url=f"{BASE}/tags"):
+        visitor.get_by_role("link", name="Tags", exact=True).click()
+    expect(add_tag).to_be_visible(timeout=15000)
+    assert storage_id(session_cookie(visitor.context)) == storage
+
+    # The session still writes: the token the page has read is this session's.
+    add_tag.click()
+    visitor.get_by_label("Tag name").fill("Across E2E")
+    visitor.get_by_label("Tag name").press("Enter")
+    expect(visitor.get_by_text("Across E2E", exact=True)).to_be_visible()
+
+
+def test_signing_out_from_a_ported_screen(visitor: Page) -> None:
+    """Covers: KAL-SPA-015"""
+    _sign_in(visitor)
+    storage = storage_id(session_cookie(visitor.context))
+    visitor.locator(".k-avatar").click()
+    visitor.get_by_text("Log out").click()
+    visitor.wait_for_url(f"{BASE}/login", timeout=15000)
+    assert storage_id(session_cookie(visitor.context)) != storage
+
+    for path in (SHELL_PATH, "/budgets"):
+        visitor.goto(f"{BASE}{path}")
+        assert visitor.url == f"{BASE}/login?redirect_to={path}"
+
+
+def test_dark_mode_and_the_sidebar_are_kept_for_both_halves(visitor: Page) -> None:
+    """Chosen on a page of the SPA, and found on NiceGUI's pages and after a reload.
+
+    Covers: KAL-SPA-016
+    """
+    _sign_in(visitor)
+    dark, rail = visitor.locator("body.body--dark"), visitor.locator(".q-drawer--mini")
+    expect(dark).to_have_count(0)
+    expect(rail).to_have_count(0)
+    for toggle in ("[data-testid=dark-toggle]", "[data-drawer-mini-toggle]"):
+        with visitor.expect_response(f"{BASE}/api/v1/session") as saved:
+            visitor.locator(toggle).click()
+        assert saved.value.status == 204
+
+    for path in ("/budgets", SHELL_PATH):
+        visitor.goto(f"{BASE}{path}")
+        expect(dark).to_have_count(1)
+        expect(rail).to_have_count(1)

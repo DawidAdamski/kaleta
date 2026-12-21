@@ -38,10 +38,18 @@ export interface paths {
         get: operations["browser_session_api_v1_session_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Sign out
+         * @description Records the sign-out, ends this browser's session, forgets its unlock and answers with a cookie for a new session id. Works while the family is locked.
+         */
+        delete: operations["sign_out_api_v1_session_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Save how this browser shows Kaleta
+         * @description Dark mode and the collapsed sidebar, kept with this browser's session. Works while the family is locked.
+         */
+        patch: operations["save_preferences_api_v1_session_patch"];
         trace?: never;
     };
     "/api/v1/accounts/": {
@@ -2521,6 +2529,22 @@ export interface components {
              */
             readonly monthly_contribution: string;
         };
+        /**
+         * DisplayPreferencesUpdate
+         * @description How this browser shows Kaleta. A field left out, or null, stays as it is.
+         */
+        DisplayPreferencesUpdate: {
+            /**
+             * Dark Mode
+             * @description Use the dark theme
+             */
+            dark_mode?: boolean | null;
+            /**
+             * Sidebar Mini
+             * @description Collapse the sidebar to icons
+             */
+            sidebar_mini?: boolean | null;
+        };
         /** ForecastKpisResponse */
         ForecastKpisResponse: {
             /** Balance Today */
@@ -4654,6 +4678,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BrowserSessionResponse"];
+                };
+            };
+        };
+    };
+    sign_out_api_v1_session_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_preferences_api_v1_session_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisplayPreferencesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

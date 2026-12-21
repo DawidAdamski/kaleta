@@ -21,9 +21,13 @@ _422: dict[int | str, dict[str, Any]] = {422: {"description": "A blank or null n
 router = APIRouter(prefix="/tags", tags=["Tags"])
 
 
+def _not_found(tag_id: int) -> NotFoundError:
+    return NotFoundError(f"Tag {tag_id} not found", message_key="errors.tag.not_found")
+
+
 def _found(tag: Tag | None, tag_id: int) -> TagResponse:
     if tag is None:
-        raise NotFoundError(f"Tag {tag_id} not found")
+        raise _not_found(tag_id)
     return TagResponse.model_validate(tag)
 
 
@@ -71,4 +75,4 @@ async def update_tag(
 )
 async def delete_tag(tag_id: int, session: AsyncSession = Depends(get_session)) -> None:
     if not await TagService(session).delete(tag_id):
-        raise NotFoundError(f"Tag {tag_id} not found")
+        raise _not_found(tag_id)

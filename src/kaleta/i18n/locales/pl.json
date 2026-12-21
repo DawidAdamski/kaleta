@@ -126,6 +126,18 @@
     "month_of_12": "grudnia"
   },
   "errors": {
+    "field": {
+      "color": "Zapisz kolor jako # i sześć znaków, na przykład #42A5F5.",
+      "icon": "Nazwa ikony ma tylko litery, cyfry oraz znaki _ i -, na przykład credit_card.",
+      "too_long": "Najwyżej {max_length} znaków."
+    },
+    "session": {
+      "csrf_failed": "Sesja zmieniła się od otwarcia tej strony. Spróbuj ponownie."
+    },
+    "tag": {
+      "not_found": "Tego tagu już nie ma.",
+      "name_taken": "Tag \"{name}\" już istnieje."
+    },
     "payee": {
       "identity_taken": "„{pattern}” jest już wariantem nazwy odbiorcy „{owner}”",
       "identity_already_owned": "Ten odbiorca ma już wariant nazwy „{pattern}”",
@@ -629,6 +641,7 @@
     "no_tags": "Brak tagów.",
     "no_tags_hint": "Kliknij \"Dodaj tag\", aby utworzyć pierwszy tag.",
     "pick_icon": "Wybierz ikonę",
+    "pick_color": "Wybierz kolor",
     "search_icon": "Szukaj ikon"
   },
   "rules": {

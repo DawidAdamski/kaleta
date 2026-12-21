@@ -126,6 +126,18 @@
     "month_of_12": "December"
   },
   "errors": {
+    "field": {
+      "color": "Write the color as # and six digits, for example #42A5F5.",
+      "icon": "An icon name has only letters, digits, _ and -, for example credit_card.",
+      "too_long": "At most {max_length} characters."
+    },
+    "session": {
+      "csrf_failed": "Your session has changed since this page opened. Please try again."
+    },
+    "tag": {
+      "not_found": "This tag no longer exists.",
+      "name_taken": "A tag named \"{name}\" already exists."
+    },
     "payee": {
       "identity_taken": "'{pattern}' is already an identity of payee '{owner}'",
       "identity_already_owned": "This payee already has the identity '{pattern}'",
@@ -629,6 +641,7 @@
     "no_tags": "No tags yet.",
     "no_tags_hint": "Click \"Add Tag\" to create your first tag.",
     "pick_icon": "Pick icon",
+    "pick_color": "Pick color",
     "search_icon": "Search icons"
   },
   "rules": {

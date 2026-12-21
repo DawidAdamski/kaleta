@@ -193,7 +193,10 @@ page. A link from one half to the other is an ordinary page load.
 `scripts/export_web.py` hands the frontend what Python owns: the theme, the
 navigation, the ported paths and the OpenAPI document. The build reads the locale
 files itself. `web/src/api/session.ts` is the one place that knows the session,
-sends the CSRF token and decides what a refusal means.
+sends the CSRF token and decides what a refusal means. A refusal names its field and
+its translation when it has them, so a form can show it in place.
+
+[Porting a screen](architecture/porting-a-screen.md) says how a page moves over.
 
 ## Architecture Decision Records
 
@@ -203,7 +206,7 @@ out of sequence in the original monolithic document).
 
 | ADR | Title | Status |
 |-----|-------|--------|
-| [001](adr/001-nicegui-as-ui-framework.md) | NiceGUI as UI Framework | accepted |
+| [001](adr/001-nicegui-as-ui-framework.md) | NiceGUI as UI Framework | superseded by 042 |
 | [002](adr/002-sqlalchemy-20-with-dual-database-support.md) | SQLAlchemy 2.0 with Dual Database Support | superseded by 038 |
 | [003](adr/003-mvc-service-layer-separation.md) | MVC + Service Layer Separation | superseded by 032 |
 | [004](adr/004-pydantic-for-validation-settings.md) | Pydantic for Validation & Settings | accepted |
@@ -244,7 +247,7 @@ out of sequence in the original monolithic document).
 | [039](adr/039-measurable-critic-deterministic-judge.md) | Separation of Powers in the Coding Loop: Measurable Critic, Deterministic Judge, Owner-Signed Profile | accepted |
 | [040](adr/040-investment-holdings.md) | Investment Holdings: Purchases, Hand-Entered Valuations, a Net-Worth Bucket | accepted |
 | [041](adr/041-keyless-reminders.md) | Reminders Without the Data Key: Keyless Notifications, Per-Member Delivery | accepted |
-| [042](adr/042-vue-spa-replaces-nicegui.md) | A Vue SPA Replaces NiceGUI, Screen by Screen | proposed |
+| [042](adr/042-vue-spa-replaces-nicegui.md) | A Vue SPA Replaces NiceGUI, Screen by Screen | accepted |
 
 ## UI Colour Schema
 

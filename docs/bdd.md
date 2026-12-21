@@ -578,7 +578,7 @@ Feature: Tag Management
   I want to create, edit, and remove tags
   So that I can label transactions with cross-cutting topics (e.g. "vacation", "business")
 
-  KAL-TAG-001 @manual
+  KAL-TAG-001 @automated
   Scenario: Add a tag
     Given I am on the Tags page
     When I click "Add Tag"
@@ -587,7 +587,7 @@ Feature: Tag Management
     And I click "Save"
     Then I see "Vacation" in the tags list
 
-  KAL-TAG-002 @manual
+  KAL-TAG-002 @automated
   Scenario: Add a tag with all optional fields
     Given I am on the Tags page
     When I click "Add Tag"
@@ -598,7 +598,7 @@ Feature: Tag Management
     And I click "Save"
     Then I see "Business" in the tags list with the correct colour and icon
 
-  KAL-TAG-003 @manual
+  KAL-TAG-003 @automated
   Scenario: Edit a tag name
     Given there is a tag "Vacation"
     And I am on the Tags page
@@ -608,7 +608,7 @@ Feature: Tag Management
     Then I see "Holiday" in the tags list
     And I do not see "Vacation"
 
-  KAL-TAG-004 @manual
+  KAL-TAG-004 @automated
   Scenario: Edit tag colour and description
     Given there is a tag "Business"
     And I am on the Tags page
@@ -618,7 +618,7 @@ Feature: Tag Management
     And I click "Save"
     Then the tag "Business" shows the updated colour and description
 
-  KAL-TAG-005 @manual
+  KAL-TAG-005 @automated
   Scenario: Delete a tag
     Given there is a tag "OldTag"
     And I am on the Tags page
@@ -626,7 +626,7 @@ Feature: Tag Management
     And I confirm deletion
     Then "OldTag" is no longer in the tags list
 
-  KAL-TAG-006 @manual
+  KAL-TAG-006 @automated
   Scenario: Deleting a tag does not delete linked transactions
     Given there is a tag "Vacation"
     And there are transactions tagged with "Vacation"
@@ -636,7 +636,7 @@ Feature: Tag Management
     Then "Vacation" is no longer in the tags list
     And the previously tagged transactions still exist without that tag
 
-  KAL-TAG-007 @manual
+  KAL-TAG-007 @automated
   Scenario: Cannot add two tags with the same name
     Given there is a tag "Vacation"
     And I am on the Tags page
@@ -644,7 +644,7 @@ Feature: Tag Management
     Then I see a duplicate name error
     And only one "Vacation" entry exists in the list
 
-  KAL-TAG-008 @manual
+  KAL-TAG-008 @automated
   Scenario: Cannot add a tag without a name
     Given I am on the Tags page
     When I click "Add Tag"
@@ -652,6 +652,14 @@ Feature: Tag Management
     And I click "Save"
     Then I see a validation error
     And no tag is created
+
+  KAL-TAG-009 @automated
+  Scenario: A tag without a colour looks the same everywhere
+    Given there is a tag "Online" without a colour
+    When I am on the Tags page
+    Then the card of "Online" is blue, "#42A5F5"
+    And its form starts with "#42A5F5"
+    And its chip in the ledger has the same colour
 ```
 
 ## Feature: Payee Management
@@ -5726,6 +5734,9 @@ Feature: Public API
     Then the response is 201 and GET /api/v1/tags lists "Wakacje"
     And a second tag named "Wakacje" is refused with 409
     And a tag named "   " is refused with 422
+    And a tag "Urlop" with color "red" is refused with 422
+    And each of these refusals names its field and the key of its translation
+    And a tag sent with an empty color, icon or description is stored without them
     When I PUT the name "Urlop 2026" to that tag
     Then GET /api/v1/tags/{id} returns the name "Urlop 2026" and the color "#2E7D32"
     And a PUT with name null is refused with 422
@@ -6692,6 +6703,30 @@ Feature: The shell of the single-page app
     And the browser refuses both
     And the header, the navigation and every dialog of the shell work without them
     And a page that is not ported keeps the policy it had
+
+  KAL-SPA-008 @automated
+  Scenario: From a ported screen to one that is not, and back
+    Given I am signed in and I opened "Tags", which is ported
+    When I open "Payees", which is not, and then "Tags" again
+    Then I did not have to sign in again
+    And I can still add a tag
+
+  KAL-SPA-015 @automated
+  Scenario: Sign out from a ported screen
+    Given I am signed in and I opened a ported screen
+    When I choose "Log out" in the account menu
+    Then the sign-out is recorded and I am on the login page
+    And my unlock is forgotten, and its key share for this session as well
+    And this browser has a new session id, and the old one opens nothing
+    And another page cannot sign me out
+    And it works while my data is locked
+
+  KAL-SPA-016 @automated
+  Scenario: Dark mode and the collapsed sidebar are kept from a ported screen
+    Given I am signed in and I opened a ported screen
+    When I turn on the dark mode and collapse the sidebar
+    Then both are kept on the next page, ported or not
+    And a value that is not true or false is refused
 ```
 
 ---
