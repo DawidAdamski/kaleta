@@ -127,14 +127,17 @@ same work to both.
 | Every KAL-TAG scenario passes, none weakened | Yes. The tests needed no new selector. One changed: KAL-TAG-007 now also asserts the error, which the old page never showed. |
 | No business rule in TypeScript | Yes. Two display values are there: the colour and icon a new form starts with, and the grey of a tag without a colour. |
 | No slower than NiceGUI | Yes, in all six comparisons. |
-| `verify.sh --e2e` at most 10% longer | Not measured here; the full run decides. The new tests take 12 s of test time over four workers, the build under 1 s. |
-| The guide is enough for a fresh agent | Not tested. Nobody but its author has used it. |
+| `verify.sh --e2e` at most 10% longer | Yes, just: 324 s against 297 s on `main`, 9% longer, one run each on the same machine. The browser tests grew from 187 s to 208 s. |
+| The guide is enough for a fresh agent | Partly. A reviewer followed it on paper for `/payees`, an L screen, and found four contradictions and about ten open points. The contradictions and what could be answered are fixed. It fits a small screen; tables, inline editing and merging have no pattern yet. No screen has been ported with it. |
 
 ### Decisions
 
 - **Defaults stay in the form.** `#42A5F5` and `label` are what a new form shows. In
   the schema they would colour every tag an API client creates without a colour.
   Editing a tag without a colour still fills them in, as before.
+- **Icon names** have only letters, digits, `_` and `-`. The page's icon component reads
+  `img:` and `svguse:` as an address, which the page's policy stops today.
+- **A sign-out that cannot be recorded still signs out.** The failure is logged.
 - **Colour format**: `#rgb` or `#rrggbb`, and an opacity after it is cut off. A stored
   value that breaks the rule is still shown; saving its form asks for a valid one.
 - **Refusals carry `field`, `message_key` and `params`** (`api/errors.py`). The message

@@ -3,7 +3,14 @@
 How a page moves from NiceGUI to `web/`
 ([ADR-42](../adr/042-vue-spa-replaces-nicegui.md)). Written after the first one,
 `/tags`; read `web/src/screens/tags/` beside it. One screen is one plan, one branch
-and one pull request, with these steps as its scope.
+and one pull request, with these steps as its scope. The delivery cycle of
+`AGENTS.md` (retag the scenarios, archive the plan) applies as to any other plan.
+
+This guide is enough for a small screen with a list and a form. For a screen the
+[inventory](screen-inventory.md) calls L, or one with a pattern that is missing in
+[the last section](#what-the-shell-still-lacks), the plan first says how that
+pattern looks, and splits the work: API gaps and rules in one pull request, the
+screen in the next. The old page keeps working in between.
 
 ## 1. Find out what the page does
 
@@ -13,7 +20,9 @@ and one pull request, with these steps as its scope.
    of `/tags` was written as a grid and drew one icon per row.
 3. Try what the inventory cannot show: a refused save, an empty list, a phone
    width, the dark mode, Enter, Escape.
-4. Decide what happens to anything broken. The appearance does not change, so
+4. Check who else imports the view and its components (`rg 'payee_merge' src`). What
+   another NiceGUI page still uses stays until that page is ported.
+5. Decide what happens to anything broken. The appearance does not change, so
    every difference you make on purpose goes into the plan.
 
 ## 2. Tests on the old page first
@@ -25,7 +34,11 @@ and one pull request, with these steps as its scope.
   share. Avoid `.nicegui-*` classes and element order. The tag tests needed no new
   selector at all.
 - When the old page does not do what a scenario promises, leave the scenario
-  `@manual`, assert what holds, and add the missing assertion with the port.
+  `@manual`, assert what holds, and add the missing assertion with the port. Then it
+  becomes `@automated`.
+- Existing tests may find things by a data attribute. Keep that attribute on the new
+  page, so the test does not change; do not add new ones where a role or label works.
+- `scripts/spec_coverage.py` counts tests in `tests/integration` and `tests/e2e` only.
 - The suite shares one family per worker. Put back what you delete.
 
 ## 3. Rules into the service, gaps into the API
@@ -40,6 +53,18 @@ and one pull request, with these steps as its scope.
   three only when they are known.
 - In a schema validator, raise `PydanticCustomError` with a `message_key` in its
   context. `_VALIDATION_KEYS` in `api/errors.py` translates Pydantic's own errors.
+- A stricter request schema binds every API client. That is right when the old form
+  had the rule already, or when the value could only do harm. Say so in the plan. Do
+  not make a response schema stricter.
+- A field the page needs and the response lacks (a count, a list of look-alikes) is an
+  addition to the response or a new route, with a service method and a test. Counts come
+  with the list, never one request per row.
+- The inventory lists gaps as of the day it was written. Check each against the code: the
+  lost `message_key` of refusals, for one, was fixed with `/tags`.
+- What a page kept in `app.storage.user` needs a route. `PATCH /api/v1/session` takes
+  what belongs to this browser: add the key to `DisplayPreferencesUpdate`,
+  `save_display_preferences` and the answer of `GET`. The rest belongs in the user
+  preferences.
 - Totals, labels that depend on rules, and permissions come from the API. If you
   are about to write an `if` about money or dates in TypeScript, the API lacks
   something.
@@ -54,7 +79,10 @@ the colour a new form starts with) may stay in the component. Say so in the plan
    and one for each dialog.
 2. Its path, title and loader in `web/src/screens.ts`, and its path in
    `PORTED_PATHS` in `src/kaleta/spa.py`, both written `/funds/{fund_id}`.
-3. Remove the view's `register()` from `src/kaleta/main.py`, and delete the view.
+3. Remove the view's `register()` from `src/kaleta/main.py`. Delete the view in the
+   last commit, after step 5, which still needs it. (`/tags` is the exception: its
+   view waits for the owner's decision, in `KEPT_VIEWS` of
+   `scripts/screen_inventory.py`. No other screen uses that list.)
 4. `npm run generate`, then mark the row `ported` in the
    [inventory](screen-inventory.md).
 
@@ -75,7 +103,17 @@ What is there already:
 - Do not show errors yourself. A call never throws; look at `response.ok` or
   `data`. `reportFailure` has shown the refusal by then, at a field or as a toast,
   and a 401 or 423 has left the page.
-- All texts come from `t()`. NiceGUI's own hard-coded texts need a key.
+- When a refusal needs more than a message (an offer to delete instead, say), read
+  `error.error.code` of the answer and act on it. The toast is shown as well; a call
+  that must do without it needs a new option in `api/client.ts`, which nobody has
+  needed yet.
+- A 404 on a save means the item is gone: close the form and read the list again, as
+  `TagForm.vue` does.
+- All texts come from `t()`, with keys in `src/kaleta/i18n/locales/en.json` and
+  `pl.json`. A key missing in `en.json` is a compile error. Add the lines by hand: a
+  script that rewrites the file changes all of it. NiceGUI's own hard-coded texts need
+  a key. `IconPicker` and `ColorField` still use keys under `tags.`; the second
+  screen that uses them moves those to `common.`.
 - Layout goes into `<style scoped>`, colours and type into the theme's `k-` classes.
   There is no Tailwind: `gap-3` is `12px`, `p-4` is `16px`, and a NiceGUI card or
   column adds a 16px gap of its own.
@@ -97,6 +135,9 @@ What is there already:
 ## 6. Tests on the new page
 
 - Run the tests of step 2 again. Change selectors only; list any other change.
+- With the second ported screen, `_navigated` in `tests/e2e/test_navigation.py` needs a
+  change: it waits for a new document, and a click from one SPA page to another
+  loads none.
 - Look for other tests that visit the path (`rg '/tags' tests/e2e`), and for loops
   over all pages. A page of the SPA never sets `window.did_handshake`; wait for
   `[data-testid="spa-shell"]` or for the content.
