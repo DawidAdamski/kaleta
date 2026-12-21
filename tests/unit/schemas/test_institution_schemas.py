@@ -83,8 +83,13 @@ class TestInstitutionCreate:
             InstitutionCreate(name="Test", type="invalid_type")  # type: ignore[arg-type]
 
     def test_color_too_long_rejected(self):
-        with pytest.raises(ValidationError, match="string_too_long"):
+        with pytest.raises(ValidationError, match="hex_color"):
             InstitutionCreate(name="Test", color="#1234567890")
+
+    @pytest.mark.parametrize("color", ["red", "#12", "#GGGGGG", "url(x)"])
+    def test_color_that_is_no_color_rejected(self, color: str):
+        with pytest.raises(ValidationError, match="hex_color"):
+            InstitutionCreate(name="Test", color=color)
 
     def test_color_exactly_max_length_accepted(self):
         schema = InstitutionCreate(name="Test", color="#1976d2")
@@ -164,7 +169,7 @@ class TestInstitutionUpdate:
             InstitutionUpdate(type="bogus")  # type: ignore[arg-type]
 
     def test_color_too_long_rejected(self):
-        with pytest.raises(ValidationError, match="string_too_long"):
+        with pytest.raises(ValidationError, match="hex_color"):
             InstitutionUpdate(color="#1234567890")
 
     def test_description_too_long_rejected(self):

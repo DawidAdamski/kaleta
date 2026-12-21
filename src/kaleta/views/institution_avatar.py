@@ -5,10 +5,7 @@ from __future__ import annotations
 
 from nicegui import ui
 
-from kaleta.schemas.institution import InstitutionResponse
-
-# Reads the token at render time, so it cannot drift from theme.py.
-_DEFAULT_COLOR = "var(--k-muted)"
+from kaleta.schemas.institution import DEFAULT_INSTITUTION_COLOR, InstitutionResponse
 
 
 def logo_url(inst: InstitutionResponse) -> str:
@@ -25,14 +22,14 @@ def institution_avatar(inst: InstitutionResponse | None, size: int = 32) -> None
       failed load (a 404, a transient error) degrades to the brand badge
       instead of a broken-image icon.
     - Otherwise render just the circular badge with the first letter of the
-      name coloured with ``inst.color`` (or the muted token as a fallback).
+      name coloured with ``inst.color`` (or ``DEFAULT_INSTITUTION_COLOR``).
     - If ``inst`` is ``None``, render an empty slot of matching size.
     """
     if inst is None:
         ui.element("div").style(f"width:{size}px;height:{size}px;flex:0 0 {size}px")
         return
 
-    color = inst.color or _DEFAULT_COLOR
+    color = inst.color or DEFAULT_INSTITUTION_COLOR
     letter = (inst.name[:1] or "?").upper()
     font_size = max(11, int(size * 0.45))
     with ui.element("div").style(

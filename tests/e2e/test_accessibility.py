@@ -25,6 +25,7 @@ from playwright.sync_api import Locator, Page, expect
 from tests.e2e.seed_helpers import (
     delete_account,
     delete_category,
+    delete_institution,
     delete_payee,
     delete_personal_loan,
     delete_planned_transaction,
@@ -33,6 +34,7 @@ from tests.e2e.seed_helpers import (
     seed_account,
     seed_budget,
     seed_category,
+    seed_institution,
     seed_payee,
     seed_personal_loan,
     seed_planned_transaction,
@@ -52,6 +54,7 @@ PLAN = "Axe plan"
 TAG = "Axe tag"
 PAYEE = "Axe payee"
 RULE = "Axe rule"
+INSTITUTION = "Axe institution"
 
 #: (path, viewport width, an element that only the finished page has). Without
 #: the last one the check would pass on a page that is still empty.
@@ -65,6 +68,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/net-worth", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/accounts", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/categories", DESKTOP, f'main >> text="{CATEGORY}"'),
+    ("/institutions", DESKTOP, f'main >> text="{INSTITUTION}"'),
     ("/payees", DESKTOP, f'main td:text-is("{PAYEE}")'),
     ("/rules", DESKTOP, f'main td:text-is("{RULE}")'),
     ("/tags", DESKTOP, f'main >> text="{TAG}"'),
@@ -73,6 +77,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/wizard", DESKTOP, '[data-section="setup"]'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/transactions", PHONE, f'main >> text="{PURCHASE}"'),
+    ("/institutions", PHONE, f'main >> text="{INSTITUTION}"'),
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
@@ -110,10 +115,14 @@ def small_ledger(e2e_server: str) -> Generator[None]:
     seed_rule(RULE, category_id)
     planned_id = seed_planned_transaction(PLAN, 20.00, account_id, category_id=category_id)
     tag_id = seed_tag(TAG, description="With a description")
+    institution_id = seed_institution(
+        INSTITUTION, website="https://example.com", description="With a description"
+    )
     # Two that look alike, so that the merge suggestions are on the page too.
     payee_ids = [seed_payee(PAYEE, notes="With a note"), seed_payee(f"{PAYEE} 12")]
     yield
     delete_tag(tag_id)
+    delete_institution(institution_id)
     for payee_id in payee_ids:
         delete_payee(payee_id)
     # The suite shares one ledger. The budget and the rule go with their category.
@@ -275,6 +284,25 @@ def test_the_rule_dialogs_have_no_accessibility_problem(
     row.get_by_role("button", name="Delete").click()
     expect(page.get_by_role("dialog")).to_be_visible()
     _check(page, "/rules", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_institution_form_has_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — with a refused name and a refused logo in it."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/institutions")
+    _wait_until_finished(page, page.locator(f'main >> text="{INSTITUTION}"'))
+    page.get_by_role("button", name="Add Institution").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="Save").click()
+    expect(dialog.get_by_text("Name is required.")).to_be_visible()
+    dialog.locator('input[type="file"]').set_input_files(
+        {"name": "notes.txt", "mimeType": "text/plain", "buffer": b"notes"}
+    )
+    expect(dialog.locator(".spa-file").get_by_role("alert")).to_be_visible()
+    _check(page, "/institutions", width, within=".q-dialog")
 
 
 def test_login_page_has_no_new_accessibility_problem(page_no_auth: Page, base_url: str) -> None:

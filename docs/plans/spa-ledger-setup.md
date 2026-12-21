@@ -110,7 +110,24 @@ cannot avoid are listed in the notes for the owner.
 
 ### Institutions notes
 
-(filled in as work progresses)
+- **The upload pattern.** The body is the file itself, not multipart. `read_body`
+  (`api/body.py`, shared with `POST /imports`) stops at the limit. In the SPA,
+  `FileField` lets a member choose or drop a file and refuses what its name or size
+  rules out; `sendFile` puts it into a call of the shared client, so the CSRF proof
+  and the handling of refusals are those of every call.
+- **What a logo is** comes from its first bytes, not from a name or a declared type.
+  A JPEG called `logo.png` works and is stored as a JPEG.
+- **Two requests, one form.** The logo is sent after the rest. When it is refused, the
+  form stays open as an edit of the saved institution.
+- **Stricter for API clients:** a blank name, a name that exists (exact match, as the
+  unique index has it), a colour that is not hex, a null type. Blank texts become null.
+- **Differences from the old page:** one column on a phone instead of three that
+  overlap; a long name wraps; an institution without a colour is `#1976d2` in the list
+  too, as in its form (it was grey); the upload is a button with the formats and the
+  limit under it, in place of NiceGUI's upload box; "Remove logo" is there only with a
+  logo; the website has the accent colour, because the light blue was too pale.
+- The website stays text. It may hold anything, so it must not become a link without a
+  check for `http` and `https`.
 
 ### Categories notes
 

@@ -61,14 +61,24 @@ def seed_account(name: str, currency: str = "PLN", institution_id: int | None = 
     return resp.json()["id"]
 
 
-def seed_institution(name: str) -> int:
-    """Create an institution; return its ID."""
-    resp = _client.post(
-        f"{API_BASE}/institutions/",
-        json={"name": name, "type": "bank"},
-    )
+def seed_institution(name: str, **fields: str | None) -> int:
+    """Create an institution, a bank unless ``fields`` says otherwise; return its ID."""
+    resp = _client.post(f"{API_BASE}/institutions/", json={"name": name, "type": "bank", **fields})
     resp.raise_for_status()
     return resp.json()["id"]
+
+
+def list_institutions() -> list[dict[str, Any]]:
+    """Every institution, as the API returns them."""
+    resp = _client.get(f"{API_BASE}/institutions/")
+    resp.raise_for_status()
+    return list(resp.json())
+
+
+def delete_institution(institution_id: int) -> None:
+    """Delete an institution via the REST API (test cleanup); its accounts stay."""
+    resp = _client.delete(f"{API_BASE}/institutions/{institution_id}")
+    resp.raise_for_status()
 
 
 def seed_category(name: str, cat_type: str = "expense", parent_id: int | None = None) -> int:

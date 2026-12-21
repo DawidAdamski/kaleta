@@ -204,7 +204,7 @@ Feature: Institution Management
     And I click "Save"
     Then I see "PKO Bank Polski" in the institutions list
 
-  KAL-INS-002 @manual
+  KAL-INS-002 @automated
   Scenario: Add an institution with optional fields
     Given I am on the Institutions page
     When I click "Add Institution"
@@ -234,7 +234,7 @@ Feature: Institution Management
     And I confirm deletion
     Then "Old Bank" is no longer in the institutions list
 
-  KAL-INS-005 @manual
+  KAL-INS-005 @automated
   Scenario: Delete an institution that has linked accounts
     Given there is an institution "PKO BP" with at least one linked account
     And I am on the Institutions page
@@ -252,7 +252,7 @@ Feature: Institution Management
     Then I see a validation error
     And no institution is created
 
-  KAL-INS-007 @manual
+  KAL-INS-007 @automated
   Scenario: Cannot add two institutions with the same name
     Given there is an institution "mBank"
     And I am on the Institutions page
@@ -260,7 +260,7 @@ Feature: Institution Management
     Then I see a duplicate name error
     And only one "mBank" entry exists in the list
 
-  KAL-INS-008 @manual
+  KAL-INS-008 @automated
   Scenario: Institution type defaults to Bank
     Given I am on the Institutions page
     When I click "Add Institution"
@@ -281,6 +281,42 @@ Feature: Institution Management
     When the application is restarted and its session storage is gone
     Then the logo is still served for "Revolut"
     And its bytes come from the database, not a file on disk
+
+  KAL-INS-011 @automated
+  Scenario: Replace and remove an institution's logo
+    Given an institution "Revolut" with an uploaded logo
+    And I am on the Institutions page
+    When I click the edit button for "Revolut"
+    And I upload another image as the logo
+    And I click "Save"
+    Then the list shows the new logo at once
+    When I edit "Revolut" again, remove the logo and save
+    Then the list shows the first letter of its name instead
+
+  KAL-INS-012 @automated
+  Scenario: A file that cannot be a logo is refused before it is sent
+    Given I am on the Institutions page
+    When I click "Add Institution"
+    And I choose a text file as the logo
+    Then I see at the logo which formats can be used
+    When I choose an image larger than 2 MB
+    Then I see at the logo that the limit is 2 MB
+
+  KAL-INS-013 @automated
+  Scenario: A logo refused by the server does not lose the institution
+    Given I am on the Institutions page
+    When I add "Revolut" with a file that is an image only by its name
+    Then "Revolut" is saved without a logo
+    And the form stays open on it, with the refusal at the logo
+    When I choose a real image and click "Save"
+    Then there is one "Revolut", with its logo
+
+  KAL-INS-014 @automated
+  Scenario: An institution without a colour looks the same in the list and in its form
+    Given there is an institution "Plain Bank" without a colour
+    When I am on the Institutions page
+    Then its letter stands on blue
+    And its edit form shows that blue
 ```
 
 ## Feature: Account Management

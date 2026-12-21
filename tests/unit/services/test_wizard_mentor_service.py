@@ -134,7 +134,7 @@ async def test_missing_logos_rule_silent_when_all_have_logo(
 ) -> None:
     inst_svc = InstitutionService(session)
     inst = await inst_svc.create(InstitutionCreate(name="mBank", type=InstitutionType.BANK))
-    await inst_svc.set_logo(inst.id, "logo.png", b"\x89PNG-fake-bytes")
+    await inst_svc.set_logo(inst.id, b"\x89PNG\r\n\x1a\n-fake-bytes")
 
     keys = {s.key for s in await svc.suggestions()}
     assert "missing_logos" not in keys

@@ -127,7 +127,9 @@ class SecurityHeadersMiddleware:
         async def send_wrapper(message: MutableMapping[str, Any]) -> None:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
-                headers["content-security-policy"] = policy
+                # A response with a policy of its own keeps it: it knows its content
+                # better, as the route for uploaded logos does.
+                headers.setdefault("content-security-policy", policy)
                 for name, value in _STATIC_HEADERS:
                     headers[name] = value
                 if "cache-control" in headers:
