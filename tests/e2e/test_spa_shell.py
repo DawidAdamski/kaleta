@@ -200,9 +200,9 @@ def test_from_a_ported_screen_to_one_that_is_not_and_back(visitor: Page) -> None
     visitor.get_by_role("link", name="Tags", exact=True).click()
     expect(add_tag).to_be_visible()
 
-    with visitor.expect_navigation(url=f"{BASE}/payees"):
-        visitor.get_by_role("link", name="Payees", exact=True).click()
-    expect(visitor.get_by_role("button", name="Add Payee")).to_be_visible(timeout=15000)
+    with visitor.expect_navigation(url=f"{BASE}/categories"):
+        visitor.get_by_role("link", name="Categories", exact=True).click()
+    expect(visitor.get_by_role("button", name="Add Category")).to_be_visible(timeout=15000)
 
     visitor.wait_for_function("() => window.did_handshake === true", timeout=20000)
     visitor.get_by_role("button", name="Setup", exact=True).click()

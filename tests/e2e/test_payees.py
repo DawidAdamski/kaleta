@@ -289,15 +289,16 @@ def test_a_payee_needs_a_name(page: Page, base_url: str) -> None:
 
 
 def test_two_payees_cannot_have_the_same_name(page: Page, base_url: str) -> None:
-    """Covers: KAL-PAY-010
-
-    The NiceGUI page refuses without a word, so the message is not asserted yet.
-    """
+    """Covers: KAL-PAY-010"""
     seed_payee("Biedronka")
     payees = PayeesPage(page, base_url)
     payees.open_add()
     payees.fill({"Payee name": "Biedronka"})
     payees.save()
+
+    refusal = payees.dialog.get_by_text("A payee named 'Biedronka' already exists")
+    expect(refusal).to_be_visible()
+    expect(payees.field("Payee name")).to_have_attribute("aria-invalid", "true")
     payees.cancel()
 
     page.reload()

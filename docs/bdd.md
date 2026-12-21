@@ -765,7 +765,7 @@ Feature: Payee Management
     Then I see a validation error
     And no payee is created
 
-  KAL-PAY-010 @manual
+  KAL-PAY-010 @automated
   Scenario: Cannot add two payees with the same name
     Given there is a payee "Biedronka"
     And I am on the Payees page

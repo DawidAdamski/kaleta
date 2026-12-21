@@ -28,7 +28,7 @@ export interface SentRequest {
   readonly csrf: string | null;
 }
 
-type Answer = Response | Error;
+type Answer = Response | Promise<Response> | Error;
 
 /** Replaces `fetch`. Each path answers from its list, the last answer again and again. */
 export function mockFetch(answers: Record<string, Answer | readonly Answer[]>): SentRequest[] {
@@ -46,7 +46,8 @@ export function mockFetch(answers: Record<string, Answer | readonly Answer[]>): 
     const queue = queues.get(path) ?? [];
     const answer = queue.length > 1 ? queue.shift() : queue[0];
     if (answer === undefined) return Promise.reject(new Error(`No answer for ${path}`));
-    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer.clone());
+    if (answer instanceof Error) return Promise.reject(answer);
+    return Promise.resolve(answer).then((response) => response.clone());
   });
   return sent;
 }
