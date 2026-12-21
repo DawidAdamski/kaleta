@@ -5,7 +5,8 @@
 Usage: uv run python scripts/screen_inventory.py check
 
 Fails when a ``@ui.page`` has no row, when a row still marked ``nicegui`` has no
-page, when a row marked otherwise still has one, or when a row's details are missing.
+page, when a row marked otherwise still has one, when the rows marked ``ported`` are
+not the paths the SPA serves, or when a row's details are missing.
 """
 
 from __future__ import annotations
@@ -20,6 +21,10 @@ from typing import TypeGuard
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src" / "kaleta"
 INVENTORY = ROOT / "docs" / "architecture" / "screen-inventory.md"
+
+#: Views that nothing registers any more, kept until the owner decides about the
+#: pilot (docs/plans/spa-pilot-tags.md). The app does not serve their pages.
+KEPT_VIEWS = frozenset({SOURCE / "views" / "tags.py"})
 
 VERDICTS = frozenset({"port", "merge", "drop"})
 STATES = frozenset({"nicegui", "ported", "gone"})
@@ -51,6 +56,8 @@ class PageFinder:
         """Page path → the file that registers it, relative to the repository."""
         found: dict[str, str] = {}
         for file, tree in self._trees.items():
+            if file in KEPT_VIEWS:
+                continue
             for node in ast.walk(tree):
                 if self._is_page_call(node):
                     found[self._resolve(node.args[0], file)] = str(file.relative_to(ROOT))
@@ -91,6 +98,15 @@ class PageFinder:
         sys.exit(f"{file}:{node.lineno}: cannot resolve this page's path")
 
 
+def ported_paths() -> set[str]:
+    """``PORTED_PATHS`` of ``kaleta.spa``, read without importing the app."""
+    for node in ast.parse((SOURCE / "spa.py").read_text("utf-8")).body:
+        match node:
+            case ast.AnnAssign(target=ast.Name(id="PORTED_PATHS"), value=ast.Tuple() as paths):
+                return set(ast.literal_eval(paths))
+    sys.exit("spa.py: no PORTED_PATHS")
+
+
 def read_rows() -> list[Row]:
     lines = INVENTORY.read_text("utf-8").splitlines()
     rows = [Row(**m.groupdict()) for m in map(ROW.match, lines) if m]
@@ -118,12 +134,21 @@ def problems(pages: dict[str, str], rows: list[Row]) -> list[str]:
     return found
 
 
+def not_served(ported: set[str], rows: list[Row]) -> list[str]:
+    """Where the rows marked ``ported`` and the paths of the SPA disagree."""
+    marked = {row.path for row in rows if row.state == "ported"}
+    return [
+        *(f"{path}: served by the SPA, but not marked ported" for path in sorted(ported - marked)),
+        *(f"{path}: marked ported, but not in PORTED_PATHS" for path in sorted(marked - ported)),
+    ]
+
+
 def main() -> int:
     if sys.argv[1:] != ["check"]:
         print(__doc__)
         return 2
     pages, rows = PageFinder(SOURCE).paths(), read_rows()
-    found = problems(pages, rows)
+    found = problems(pages, rows) + not_served(ported_paths(), rows)
     for problem in found:
         print(f"  - {problem}")
     left = sum(row.state == "nicegui" for row in rows)

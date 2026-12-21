@@ -97,14 +97,19 @@ def _goto_phone(page: Page, base_url: str, path: str = "/") -> None:
 
 
 def _connected(page: Page) -> None:
-    """Wait until this document's socket has finished its NiceGUI handshake.
+    """Wait until the page answers clicks: the SPA's shell, or a NiceGUI handshake.
 
-    A group header or "More" is clickable as soon as Vue mounts, which is
+    A page of the SPA has no socket: once its shell is drawn, it is live. On a
+    NiceGUI page a group header or "More" is clickable as soon as Vue mounts, which is
     before the socket is up; an event fired in that window is queued
     client-side and only replayed once the socket connects. Waiting for the
     handshake means the click is going to a client that is already live.
     """
-    page.wait_for_function("() => window.did_handshake === true", timeout=20000)
+    page.wait_for_function(
+        """() => window.did_handshake === true
+            || document.querySelector('[data-testid="spa-shell"]') !== null""",
+        timeout=20000,
+    )
 
 
 #: Set on the document before a nav click; a full page load wipes it, which

@@ -636,7 +636,7 @@ Feature: Tag Management
     Then "Vacation" is no longer in the tags list
     And the previously tagged transactions still exist without that tag
 
-  KAL-TAG-007 @manual
+  KAL-TAG-007 @automated
   Scenario: Cannot add two tags with the same name
     Given there is a tag "Vacation"
     And I am on the Tags page
@@ -6695,6 +6695,30 @@ Feature: The shell of the single-page app
     And the browser refuses both
     And the header, the navigation and every dialog of the shell work without them
     And a page that is not ported keeps the policy it had
+
+  KAL-SPA-008 @automated
+  Scenario: From a ported screen to one that is not, and back
+    Given I am signed in and I opened "Tags", which is ported
+    When I open "Payees", which is not, and then "Tags" again
+    Then I did not have to sign in again
+    And I can still add a tag
+
+  KAL-SPA-015 @automated
+  Scenario: Sign out from a ported screen
+    Given I am signed in and I opened a ported screen
+    When I choose "Log out" in the account menu
+    Then the sign-out is recorded and I am on the login page
+    And my unlock is forgotten, and its key share for this session as well
+    And this browser has a new session id, and the old one opens nothing
+    And another page cannot sign me out
+    And it works while my data is locked
+
+  KAL-SPA-016 @automated
+  Scenario: Dark mode and the collapsed sidebar are kept from a ported screen
+    Given I am signed in and I opened a ported screen
+    When I turn on the dark mode and collapse the sidebar
+    Then both are kept on the next page, ported or not
+    And a value that is not true or false is refused
 ```
 
 ---

@@ -1,4 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+"""The Tags page as NiceGUI drew it. Nothing registers it any more.
+
+The SPA answers ``/tags`` (``web/src/screens/tags/``). This file stays until the
+owner decides about the migration (docs/plans/spa-pilot-tags.md).
+"""
+
 from __future__ import annotations
 
 from typing import Any

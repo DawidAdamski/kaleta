@@ -13,4 +13,9 @@ export interface Screen {
  * `src/kaleta/spa.py`, parameters written the same way (`/funds/{fund_id}`);
  * tests/screens.test.ts holds the two together.
  */
-export const screens: Readonly<Record<string, Screen>> = {};
+export const screens: Readonly<Record<string, Screen>> = {
+  '/tags': {
+    titleKey: 'nav.tags',
+    load: () => import('./screens/tags/TagsScreen.vue'),
+  },
+};

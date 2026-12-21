@@ -27,12 +27,14 @@ from tests.e2e.seed_helpers import (
     delete_category,
     delete_personal_loan,
     delete_planned_transaction,
+    delete_tag,
     delete_transaction,
     seed_account,
     seed_budget,
     seed_category,
     seed_personal_loan,
     seed_planned_transaction,
+    seed_tag,
     seed_transaction,
     update_account,
 )
@@ -44,6 +46,7 @@ ACCOUNT = "Axe account"
 CATEGORY = "Axe category"
 PURCHASE = "Axe purchase"
 PLAN = "Axe plan"
+TAG = "Axe tag"
 
 #: (path, viewport width, an element that only the finished page has). Without
 #: the last one the check would pass on a page that is still empty.
@@ -57,11 +60,13 @@ PAGES: list[tuple[str, int, str]] = [
     ("/net-worth", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/accounts", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/categories", DESKTOP, f'main >> text="{CATEGORY}"'),
+    ("/tags", DESKTOP, f'main >> text="{TAG}"'),
     ("/settings", DESKTOP, "main .q-tab-panel"),
     ("/import", DESKTOP, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/transactions", PHONE, f'main >> text="{PURCHASE}"'),
+    ("/tags", PHONE, f'main >> text="{TAG}"'),
 ]
 
 RULE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
@@ -94,7 +99,9 @@ def small_ledger(e2e_server: str) -> Generator[None]:
     transaction_id = seed_transaction(account_id, category_id, 12.50, description=PURCHASE)
     seed_budget(category_id, 100.00, today.month, today.year)
     planned_id = seed_planned_transaction(PLAN, 20.00, account_id, category_id=category_id)
+    tag_id = seed_tag(TAG, description="With a description")
     yield
+    delete_tag(tag_id)
     # The suite shares one ledger. The budget goes with its category.
     delete_planned_transaction(planned_id)
     delete_transaction(transaction_id)
@@ -102,10 +109,11 @@ def small_ledger(e2e_server: str) -> Generator[None]:
     delete_account(account_id)
 
 
-def _serious_violations(page: Page) -> dict[str, dict[str, Any]]:
-    """What axe reports on the page as it stands, by rule id."""
+def _serious_violations(page: Page, within: str | None = None) -> dict[str, dict[str, Any]]:
+    """What axe reports on the page as it stands, or inside one selector, by rule id."""
     results = Axe().run(
         page,
+        context=within,
         options={
             "runOnly": {"type": "tag", "values": RULE_TAGS},
             "resultTypes": ["violations"],
@@ -122,14 +130,18 @@ def _serious_violations(page: Page) -> dict[str, dict[str, Any]]:
 
 
 def _wait_until_finished(page: Page, ready: Locator) -> None:
-    page.wait_for_function("() => window.did_handshake === true", timeout=20000)
+    # A NiceGUI page is alive after its handshake, a page of the SPA once it is drawn.
+    page.wait_for_function(
+        "() => window.did_handshake === true || document.querySelector('#app[data-spa]') !== null",
+        timeout=20000,
+    )
     expect(ready).to_be_visible(timeout=20000)
     # Quasar's loading bar is a progressbar only while something is loading.
     expect(page.locator(".q-loading-bar[role=progressbar]")).to_have_count(0, timeout=20000)
 
 
-def _check(page: Page, path: str, width: int) -> None:
-    found = _serious_violations(page)
+def _check(page: Page, path: str, width: int, within: str | None = None) -> None:
+    found = _serious_violations(page, within)
     known = {rule for (p, w, rule) in KNOWN if (p, w) == (path, width)}
 
     new = [
@@ -154,6 +166,36 @@ def test_main_page_has_no_new_accessibility_problem(
     _wait_until_finished(page, page.locator(ready))
 
     _check(page, path, width)
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_tag_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the form with an error in it, the icon list, the confirmation.
+
+    Only the dialogs: the page behind them is dimmed, and nobody can reach it then.
+    """
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/tags")
+    _wait_until_finished(page, page.locator(f'main >> text="{TAG}"'))
+
+    page.get_by_role("button", name="Add Tag").click()
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_text("Tag name is required.")).to_be_visible()
+    _check(page, "/tags", width, within=".q-dialog")
+
+    page.get_by_role("button", name="Pick icon").click()
+    expect(page.get_by_role("button", name="flight", exact=True)).to_be_visible()
+    _check(page, "/tags", width, within=".q-dialog")
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+    card = page.get_by_role("main").locator(".q-card").filter(has_text=TAG)
+    card.get_by_role("button", name="Delete").click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    _check(page, "/tags", width, within=".q-dialog")
 
 
 def test_login_page_has_no_new_accessibility_problem(page_no_auth: Page, base_url: str) -> None:

@@ -207,4 +207,6 @@ export const tabBar = [
   }
 ] as const;
 
-export const portedPaths = [] as const;
+export const portedPaths = [
+  "/tags"
+] as const;

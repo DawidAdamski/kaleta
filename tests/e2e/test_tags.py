@@ -267,20 +267,15 @@ def test_deleting_a_tag_keeps_its_transactions(page: Page, base_url: str) -> Non
 
 
 def test_two_tags_cannot_have_the_same_name(page: Page, base_url: str) -> None:
-    """Covers: KAL-TAG-007
-
-    The NiceGUI page saves nothing and says nothing: ``_save`` does not catch the
-    ``ConflictError`` (docs/plans/chores.md), so "I see a duplicate name error"
-    cannot be asserted here. The page that replaces it has to show one.
-    """
+    """Covers: KAL-TAG-007"""
     seed_tag("Vacation")
     tags = TagsPage(page, base_url)
     tags.open_add()
     tags.field("Tag name").fill("Vacation")
     tags.save()
 
-    page.wait_for_timeout(1000)
-    expect(tags.dialog).to_be_visible()
+    expect(tags.dialog.get_by_text('A tag named "Vacation" already exists.')).to_be_visible()
+    expect(tags.field("Tag name")).to_have_attribute("aria-invalid", "true")
     tags.dialog.get_by_role("button", name="Cancel").click()
     expect(tags.dialog).to_have_count(0)
     page.reload()

@@ -44,6 +44,7 @@ from kaleta.config import settings
 from kaleta.db.tenant_context import TenantContext
 from tests.e2e import seed_helpers
 from tests.e2e._ports import E2E_PORT
+from tests.e2e.frontend import ensure_frontend
 from tests.suite_database import fresh_database_url
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -299,6 +300,7 @@ def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Generator[str]:
         yield external.rstrip("/")
         return
 
+    ensure_frontend()
     home = tmp_path_factory.mktemp("e2e_home")
     log_dir = tmp_path_factory.mktemp("e2e_logs")
     db_url = fresh_database_url("e2e")
