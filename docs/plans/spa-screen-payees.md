@@ -10,7 +10,7 @@ roadmap_ref: ../roadmap.md#leave-nicegui
 # Port the payees screen
 
 Parent: [spa-screens-ledger](spa-screens-ledger.md). Needs
-[spa-api-payees](spa-api-payees.md). Decision:
+[spa-api-payees](archive/spa-api-payees.md). Decision:
 [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
 
 ## Intent
