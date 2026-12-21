@@ -5469,6 +5469,21 @@ Feature: Housekeeping — Duplicate transactions
     When I merge them keeping the one without a gift link
     Then the kept transaction settles that gift
     And the duplicate is removed
+
+  KAL-DUP-004 @automated
+  Scenario: Merging duplicate transactions corrects the balance
+    Given a payment of 41.50 is in an account twice, so its balance is -83.00
+    When I merge the two in Housekeeping, keeping the second one
+    Then only the second one is left
+    And the balance of the account is -41.50
+
+  KAL-DUP-007 @automated
+  Scenario: Merging categories moves what named the merged one
+    Given the categories "Ogród" and "ogrod" have the same type
+    And "ogrod" has a transaction
+    When I merge them in Housekeeping, keeping "Ogród"
+    Then "ogrod" is gone
+    And the transaction is in "Ogród"
 ```
 
 ## Feature: Housekeeping — Integrity

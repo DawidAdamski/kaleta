@@ -136,6 +136,12 @@ def list_payee_identities(payee_id: int) -> list[str]:
     return [item["pattern"] for item in resp.json()]
 
 
+def seed_payee_identity(payee_id: int, pattern: str) -> None:
+    """Tie another spelling to a payee."""
+    resp = _client.post(f"{API_BASE}/payees/{payee_id}/identities", json={"pattern": pattern})
+    resp.raise_for_status()
+
+
 def get_or_seed_payee(name: str) -> int:
     """Return an existing payee's id by exact name, or create it."""
     for payee in list_payees():
