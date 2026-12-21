@@ -2,7 +2,8 @@
 """E2E tests for Feature: Institution Management.
 
 Covers: KAL-INS-001, KAL-INS-002, KAL-INS-003, KAL-INS-004, KAL-INS-005,
-KAL-INS-006, KAL-INS-008, KAL-INS-009
+KAL-INS-006, KAL-INS-007, KAL-INS-008, KAL-INS-009, KAL-INS-011, KAL-INS-012,
+KAL-INS-013, KAL-INS-014
 
 ``InstitutionsPage`` holds every selector. The tests themselves say what a member
 sees, so that they read the same whichever stack draws the page.
@@ -31,6 +32,8 @@ from tests.e2e.seed_helpers import (
 _PNG_1x1 = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 )
+
+_SVG = b'<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"/>'
 
 
 @pytest.fixture(autouse=True)
@@ -110,6 +113,10 @@ class InstitutionsPage:
     def logo_preview(self) -> Locator:
         """The picture just chosen: it is on this page only, not on the server yet."""
         return self.dialog.locator('img[src^="data:image"]')
+
+    @property
+    def logo_field(self) -> Locator:
+        return self.dialog.locator(".spa-file")
 
     def save(self) -> None:
         self.dialog.get_by_role("button", name="Save").click()
@@ -217,6 +224,24 @@ def test_an_institution_needs_a_name(page: Page, base_url: str) -> None:
     assert list_institutions() == before
 
 
+def test_two_institutions_cannot_have_the_same_name(page: Page, base_url: str) -> None:
+    """Covers: KAL-INS-007"""
+    seed_institution("mBank")
+    institutions = InstitutionsPage(page, base_url)
+    institutions.open_add()
+    institutions.field("Name *").fill("mBank")
+    institutions.save()
+
+    expect(
+        institutions.dialog.get_by_text('An institution named "mBank" already exists.')
+    ).to_be_visible()
+    expect(institutions.field("Name *")).to_have_attribute("aria-invalid", "true")
+    institutions.dialog.get_by_role("button", name="Cancel").click()
+    expect(institutions.dialog).to_have_count(0)
+    expect(institutions.card("mBank")).to_have_count(1)
+    assert len(_named("mBank")) == 1
+
+
 def test_upload_a_logo_when_adding_an_institution(
     page: Page, base_url: str, tmp_path: Path
 ) -> None:
@@ -231,3 +256,90 @@ def test_upload_a_logo_when_adding_an_institution(
     institutions.save_and_close()
 
     expect(institutions.logo("Revolut")).to_be_visible()
+
+
+def test_replace_and_remove_a_logo(page: Page, base_url: str, tmp_path: Path) -> None:
+    """Covers: KAL-INS-011"""
+    first, second = tmp_path / "first.png", tmp_path / "second.svg"
+    first.write_bytes(_PNG_1x1)
+    second.write_bytes(_SVG)
+    seed_institution("Revolut")
+    institutions = InstitutionsPage(page, base_url)
+    expect(institutions.logo("Revolut")).to_have_count(0)
+    institutions.open_edit("Revolut")
+    # With the keyboard: the button opens the file list and does not save the form.
+    with page.expect_file_chooser() as chooser:
+        institutions.dialog.get_by_role("button", name="Upload logo").press("Enter")
+    chooser.value.set_files(first)
+    institutions.save_and_close()
+    before = institutions.logo("Revolut").get_attribute("src")
+
+    institutions.open_edit("Revolut")
+    institutions.choose_logo(second)
+    expect(institutions.logo_preview).to_be_visible()
+    institutions.save_and_close()
+    # Another address, so that the browser does not show the picture it kept.
+    expect(institutions.logo("Revolut")).not_to_have_attribute("src", before or "")
+    # `decode` waits for the picture and fails when there is none; the first was 1x1.
+    width = institutions.logo("Revolut").evaluate(
+        "async (img) => { await img.decode(); return img.naturalWidth; }"
+    )
+    assert width == 90
+
+    institutions.open_edit("Revolut")
+    institutions.dialog.get_by_role("button", name="Remove logo").click()
+    institutions.save_and_close()
+    expect(institutions.logo("Revolut")).to_have_count(0)
+    assert [found["has_logo"] for found in _named("Revolut")] == [False]
+
+
+def test_a_logo_that_cannot_be_used_is_refused_at_its_field(
+    page: Page, base_url: str, tmp_path: Path
+) -> None:
+    """Covers: KAL-INS-012, KAL-INS-013
+
+    What the name and the size say is known before anything is sent. What is inside
+    only the server says: the institution is saved by then, and only once.
+    """
+    text, large, false, good = (
+        tmp_path / name for name in ("notes.txt", "large.png", "false.png", "good.png")
+    )
+    text.write_bytes(b"notes")
+    large.write_bytes(_PNG_1x1.ljust(2 * 1024 * 1024 + 1, b"0"))
+    false.write_bytes(b"notes")
+    good.write_bytes(_PNG_1x1)
+    wrong_format = "This kind of file cannot be used here. Choose one of: SVG, PNG, JPG, WEBP."
+
+    institutions = InstitutionsPage(page, base_url)
+    institutions.open_add()
+    institutions.field("Name *").fill("Revolut")
+    institutions.choose_logo(text)
+    expect(institutions.logo_field).to_contain_text(wrong_format)
+    institutions.choose_logo(large)
+    expect(institutions.logo_field).to_contain_text("This file is too large. The limit is 2 MB.")
+    assert _named("Revolut") == []
+
+    institutions.choose_logo(false)
+    expect(institutions.logo_field).not_to_contain_text("too large")
+    institutions.save()
+    expect(institutions.logo_field).to_contain_text(wrong_format)
+    expect(institutions.dialog).to_contain_text("Edit Institution")
+    assert [found["has_logo"] for found in _named("Revolut")] == [False]
+
+    institutions.choose_logo(good)
+    institutions.save_and_close()
+    expect(institutions.logo("Revolut")).to_be_visible()
+    assert [found["has_logo"] for found in _named("Revolut")] == [True]
+
+
+def test_an_institution_without_a_colour_is_blue_in_the_list_and_in_its_form(
+    page: Page, base_url: str
+) -> None:
+    """Covers: KAL-INS-014"""
+    seed_institution("Plain Bank")
+    institutions = InstitutionsPage(page, base_url)
+    expect(institutions.card("Plain Bank").get_by_text("P", exact=True)).to_have_css(
+        "background-color", "rgb(25, 118, 210)"
+    )
+    institutions.open_edit("Plain Bank")
+    expect(institutions.field("Color (hex)")).to_have_value("#1976d2")

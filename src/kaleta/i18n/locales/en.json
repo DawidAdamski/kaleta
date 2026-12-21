@@ -74,6 +74,7 @@
     "remove": "Remove",
     "pick_icon": "Pick icon",
     "pick_color": "Pick color",
+    "file_hint": "{formats}, up to {limit} MB",
     "search_icon": "Search icons",
     "select_row": "Select {name}",
     "one_row_selected": "1 record selected.",
@@ -1251,7 +1252,8 @@
     "title": "Institutions",
     "add": "Add Institution",
     "edit": "Edit Institution",
-    "no_institutions": "No institutions yet. Add one to get started.",
+    "no_institutions": "No institutions yet.",
+    "no_institutions_hint": "Add one to get started.",
     "color": "Color (hex)",
     "website": "Website",
     "bank": "Bank",
@@ -1265,13 +1267,9 @@
     "updated": "Institution updated.",
     "deleted": "Institution deleted.",
     "name_required": "Name is required.",
-    "pick_color": "Pick color",
     "logo": "Logo",
     "upload_logo": "Upload logo",
-    "remove_logo": "Remove logo",
-    "logo_hint": "SVG, PNG, JPG or WEBP",
-    "logo_invalid_format": "Unsupported logo format. Use SVG, PNG, JPG or WEBP.",
-    "logo_too_large": "That logo is too large. The limit is 2 MB."
+    "remove_logo": "Remove logo"
   },
   "categories": {
     "title": "Categories",
