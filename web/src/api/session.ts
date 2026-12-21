@@ -2,37 +2,18 @@
 /**
  * The browser session: who is signed in, the CSRF proof, and what a refusal means.
  *
- * Everything the SPA knows about `GET /api/v1/session` is in this file. The
- * endpoint is built by plan spa-session-writes; once it is in the OpenAPI
- * document, `SessionWire` becomes the generated type and nothing else changes.
+ * The one place that knows `GET /api/v1/session`. Every read of it counts as
+ * activity, so it is read when a page opens and after an old token, never on a
+ * timer: that would keep an idle session alive.
  */
 import type { Middleware } from 'openapi-fetch';
+import type { components } from '../generated/api';
 
 const SESSION_URL = '/api/v1/session';
 const CSRF_HEADER = 'X-Kaleta-CSRF';
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-interface SessionWire {
-  member_id: number;
-  user_name: string;
-  family_id: number;
-  language: string;
-  dark_mode: boolean;
-  sidebar_mini: boolean;
-  csrf_token: string;
-  locked: boolean;
-}
-
-export interface Session {
-  readonly memberId: number;
-  readonly userName: string;
-  readonly familyId: number;
-  readonly language: string;
-  readonly darkMode: boolean;
-  readonly sidebarMini: boolean;
-  readonly csrfToken: string;
-  readonly locked: boolean;
-}
+export type Session = Readonly<components['schemas']['BrowserSessionResponse']>;
 
 /** The API's `{"error": {...}}`, or what stands in for it. */
 export interface ApiFailure {
@@ -98,17 +79,7 @@ export async function fetchSession(): Promise<Session> {
     throw new ApiError({ status: 0, code: UNREACHABLE, message: '' });
   }
   if (!response.ok) throw new ApiError(await readFailure(response));
-  const wire = (await response.json()) as SessionWire;
-  return {
-    memberId: wire.member_id,
-    userName: wire.user_name,
-    familyId: wire.family_id,
-    language: wire.language,
-    darkMode: wire.dark_mode,
-    sidebarMini: wire.sidebar_mini,
-    csrfToken: wire.csrf_token,
-    locked: wire.locked,
-  };
+  return (await response.json()) as Session;
 }
 
 /**
@@ -126,7 +97,8 @@ async function renewToken(refused: ApiFailure, host: SessionHost): Promise<void>
     await settle(error.failure, host);
     return;
   }
-  if (now.memberId !== before.memberId || now.familyId !== before.familyId) {
+  // A member's id is only unique within a family, so both have to match.
+  if (now.member_user_id !== before.member_user_id || now.family_id !== before.family_id) {
     host.reload();
     return;
   }
@@ -147,7 +119,7 @@ export function sessionMiddleware(host: SessionHost): Middleware {
   return {
     onRequest({ request }) {
       if (!SAFE_METHODS.has(request.method)) {
-        request.headers.set(CSRF_HEADER, host.current().csrfToken);
+        request.headers.set(CSRF_HEADER, host.current().csrf_token);
       }
       return request;
     },

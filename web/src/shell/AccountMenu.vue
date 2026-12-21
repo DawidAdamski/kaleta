@@ -9,7 +9,7 @@ import { initials } from './initials';
 // No "Log out" here yet: signing out has no route a page could call. It comes
 // with plan spa-screens-identity, and is needed before the first ported screen.
 const shell = useShellStore();
-const name = computed(() => useSessionStore().session?.userName ?? '');
+const name = computed(() => useSessionStore().session?.username ?? '');
 </script>
 
 <template>

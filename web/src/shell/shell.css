@@ -44,8 +44,17 @@
   flex-direction: column;
   flex: 1 0 auto;
 }
+/* 16px between entries, as NiceGUI's default gap gives; none inside a group. */
+.spa-nav {
+  gap: 16px;
+}
+.spa-nav-group {
+  display: flex;
+  flex-direction: column;
+}
 .spa-nav-item {
-  margin: 0 12px;
+  margin-left: 12px;
+  margin-right: 12px;
   padding-left: 12px;
   padding-right: 12px;
   border-radius: 8px;

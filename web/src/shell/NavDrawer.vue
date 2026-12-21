@@ -51,9 +51,9 @@ onMounted(async () => {
             class="k-muted"
           />
         </button>
-        <template v-if="!closed.has(group.labelKey)">
+        <div v-if="!closed.has(group.labelKey)" class="spa-nav-group">
           <nav-entry v-for="entry in group.items" :key="entry.path" :entry="entry" />
-        </template>
+        </div>
       </template>
     </nav>
     <div class="k-app-version k-mono">{{ version }}</div>

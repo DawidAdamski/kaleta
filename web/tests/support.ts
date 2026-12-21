@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { vi } from 'vitest';
+import type { Session } from '../src/api/session';
 
-/** The answer of `GET /api/v1/session`, as plan spa-session-writes describes it. Made up. */
-export function sessionWire(changes: Record<string, unknown> = {}): Record<string, unknown> {
+/** The answer of `GET /api/v1/session`, with made-up values. */
+export function session(changes: Partial<Session> = {}): Session {
   return {
-    member_id: 1,
-    user_name: 'anna.nowak',
+    member_user_id: 1,
+    username: 'anna.nowak',
     family_id: 7,
     language: 'pl',
     dark_mode: true,

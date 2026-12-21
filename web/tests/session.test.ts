@@ -9,30 +9,19 @@ import {
   type SessionHost,
 } from '../src/api/session';
 import type { paths } from '../src/generated/api';
-import { mockFetch, refusal, sessionWire } from './support';
+import { mockFetch, refusal, session } from './support';
 
 const SESSION = '/api/v1/session';
 const READ = '/api/v1/notifications/3/read';
 const DONE = new Response(null, { status: 204 });
 
-const mine: Session = {
-  memberId: 1,
-  userName: 'anna.nowak',
-  familyId: 7,
-  language: 'pl',
-  darkMode: true,
-  sidebarMini: false,
-  csrfToken: 'token-1',
-  locked: false,
-};
-
 function setup() {
-  let session = mine;
+  let known = session();
   const reported: ApiFailure[] = [];
   const host = {
-    current: () => session,
+    current: () => known,
     replace: vi.fn((next: Session) => {
-      session = next;
+      known = next;
     }),
     report: (failure: ApiFailure) => reported.push(failure),
     path: () => '/tags?sort=name',
@@ -51,9 +40,9 @@ function setup() {
   return { api, host, reported, write };
 }
 
-test('the session is read into the names the app uses', async () => {
-  mockFetch({ [SESSION]: Response.json(sessionWire()) });
-  expect(await fetchSession()).toEqual(mine);
+test('the session is read as the API answers it', async () => {
+  mockFetch({ [SESSION]: Response.json(session()) });
+  expect(await fetchSession()).toEqual(session());
 });
 
 test('a write carries the CSRF token and a read does not', async () => {
@@ -86,23 +75,23 @@ test('423 goes to the unlock page and comes back to this path', async () => {
 test('an old token is renewed, the member is told, and the write is not repeated', async () => {
   const sent = mockFetch({
     [READ]: refusal(403, 'csrf_failed'),
-    [SESSION]: Response.json(sessionWire({ csrf_token: 'token-2' })),
+    [SESSION]: Response.json(session({ csrf_token: 'token-2' })),
   });
   const { host, reported, write } = setup();
   const { error } = await write();
   expect(error).toBeDefined();
   expect(sent.map((request) => request.path)).toEqual([READ, SESSION]);
-  expect(host.current().csrfToken).toBe('token-2');
+  expect(host.current().csrf_token).toBe('token-2');
   expect(reported.map((failure) => failure.code)).toEqual(['csrf_failed']);
   expect(host.reload).not.toHaveBeenCalled();
 });
 
-test.each([{ member_id: 2 }, { family_id: 8 }])(
+test.each([{ member_user_id: 2 }, { family_id: 8 }])(
   'the page reloads when somebody else is signed in now: %o',
   async (change) => {
     const sent = mockFetch({
       [READ]: refusal(403, 'csrf_failed'),
-      [SESSION]: Response.json(sessionWire(change)),
+      [SESSION]: Response.json(session(change)),
     });
     const { host, write } = setup();
     await write();

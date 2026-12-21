@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { createMemoryHistory } from 'vue-router';
 import { createAppRouter } from '../src/router';
-import { mockFetch, refusal, sessionWire } from './support';
+import { mockFetch, refusal, session } from './support';
 
 const leave = vi.hoisted(() => vi.fn());
 vi.mock('../src/browser', () => ({ leave, reload: vi.fn(), currentPath: () => '/budgets' }));
@@ -17,7 +17,7 @@ const reminder = {
   read_at: null,
 };
 const shellAnswers = {
-  '/api/v1/session': Response.json(sessionWire()),
+  '/api/v1/session': Response.json(session()),
   '/api/v1/notifications/': Response.json([reminder]),
   '/api/v1/health': Response.json({ version: '1.2.3' }),
 };
@@ -42,6 +42,7 @@ function find(selector: string): HTMLElement {
 beforeEach(() => {
   vi.resetModules();
   leave.mockReset();
+  sessionStorage.clear();
   document.documentElement.lang = 'pl';
   document.body.className = '';
   document.body.innerHTML = '<div id="app"></div>';
@@ -52,13 +53,14 @@ test("the shell speaks the member's language and wears their theme", async () =>
   expect(find('nav[aria-label="Nawigacja"]')).toBeDefined();
   expect(find('[data-tab="nav.tab_more"]').textContent).toContain('Więcej');
   expect(document.body.classList.contains('body--dark')).toBe(true);
+  expect(find('.k-nav-item .q-icon').classList).toContain('material-icons-outlined');
   expect(find('.k-avatar').textContent).toContain('AN');
 });
 
 test('light mode and English follow the session as well', async () => {
   await open({
     ...shellAnswers,
-    '/api/v1/session': Response.json(sessionWire({ language: 'en', dark_mode: false })),
+    '/api/v1/session': Response.json(session({ language: 'en', dark_mode: false })),
   });
   expect(find('nav[aria-label="Navigation"]')).toBeDefined();
   expect(document.body.classList.contains('body--dark')).toBe(false);
@@ -96,8 +98,16 @@ test('a signed-out visitor goes to the login page and nothing is drawn', async (
   expect(find('#app').innerHTML).toBe('');
 });
 
+test('a browser that the login page sends straight back is told, not sent again', async () => {
+  vi.spyOn(console, 'error').mockReturnValue();
+  await open({ '/api/v1/session': refusal(401, 'unauthorized') });
+  await open({ '/api/v1/session': refusal(401, 'unauthorized') });
+  expect(leave).toHaveBeenCalledOnce();
+  expect(find('[data-testid="boot-error"]')).toBeDefined();
+});
+
 test('a locked family goes to the unlock page', async () => {
-  await open({ '/api/v1/session': Response.json(sessionWire({ locked: true })) });
+  await open({ '/api/v1/session': Response.json(session({ locked: true })) });
   expect(leave).toHaveBeenCalledExactlyOnceWith('/unlock?redirect_to=%2Fbudgets');
 });
 

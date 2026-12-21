@@ -22,21 +22,40 @@ function materialOutlined(name: string): { cls: string; content: string } | unde
 }
 
 function build(root: Component, dark: boolean): App {
-  return createApp(root).use(Quasar, {
+  const app = createApp(root).use(Quasar, {
     plugins: { Dark, Notify },
-    config: { brand, dark, notify: { position: 'bottom', multiLine: true } },
-    iconMapFn: materialOutlined,
+    config: {
+      brand,
+      dark,
+      notify: { position: 'bottom', multiLine: true },
+    },
   });
+  app.config.globalProperties.$q.iconMapFn = materialOutlined;
+  return app;
 }
 
-/** The session, or `null` once the browser is on its way to another page. */
+const SENT_TO_LOGIN = 'kaleta-sent-to-login';
+
+/**
+ * The session, or `null` once the browser is on its way to another page.
+ *
+ * The login page sends a signed-in browser straight back. The page guard and the
+ * API can disagree about who that is (the API refuses a suspended family, the
+ * guard does not look), so a second refusal in a row is an error, not one more trip.
+ */
 async function openSession(): Promise<Session | null> {
   try {
     const session = await fetchSession();
+    sessionStorage.removeItem(SENT_TO_LOGIN);
     if (!session.locked) return session;
     leave(unlockUrl(currentPath()));
   } catch (error) {
-    if (!(error instanceof ApiError) || error.failure.status !== 401) throw error;
+    const signedOut = error instanceof ApiError && error.failure.status === 401;
+    if (!signedOut || sessionStorage.getItem(SENT_TO_LOGIN) !== null) {
+      sessionStorage.removeItem(SENT_TO_LOGIN);
+      throw error;
+    }
+    sessionStorage.setItem(SENT_TO_LOGIN, 'yes');
     leave(signInUrl(currentPath()));
   }
   return null;
@@ -44,10 +63,10 @@ async function openSession(): Promise<Session | null> {
 
 async function startShell(session: Session, router: Router): Promise<void> {
   await loadLanguage(session.language);
-  const app = build(AppShell, session.darkMode).use(createPinia()).use(router);
+  const app = build(AppShell, session.dark_mode).use(createPinia()).use(router);
   const store = useSessionStore();
   store.replace(session);
-  useShellStore().drawerMini = session.sidebarMini;
+  useShellStore().drawerMini = session.sidebar_mini;
   connectApi({
     current: store.current,
     replace: store.replace,

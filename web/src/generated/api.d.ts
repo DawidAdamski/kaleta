@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in browser session
+         * @description Who is signed in, this browser's display preferences, and the CSRF token its writes must carry. For cookie sessions only: a bearer token is refused with 401. While the family is locked it answers with `locked: true` instead of 423.
+         */
+        get: operations["browser_session_api_v1_session_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/": {
         parameters: {
             query?: never;
@@ -2017,6 +2037,52 @@ export interface components {
             institution_id?: number | null;
             /** External Account Number */
             external_account_number?: string | null;
+        };
+        /**
+         * BrowserSessionResponse
+         * @description The browser session a page runs in: who it is, how to look, how to write.
+         */
+        BrowserSessionResponse: {
+            /**
+             * Member User Id
+             * @description The signed-in member's user id, unique only within the family
+             */
+            member_user_id: number;
+            /**
+             * Username
+             * @description The name the member signed in with
+             */
+            username: string;
+            /**
+             * Family Id
+             * @description The family this session works in
+             */
+            family_id: number;
+            /**
+             * Language
+             * @description Interface language chosen in this browser, e.g. `en`
+             */
+            language: string;
+            /**
+             * Dark Mode
+             * @description Whether this browser uses the dark theme
+             */
+            dark_mode: boolean;
+            /**
+             * Sidebar Mini
+             * @description Whether the sidebar is collapsed to icons
+             */
+            sidebar_mini: boolean;
+            /**
+             * Locked
+             * @description True while the data passphrase is needed; data routes then answer 423
+             */
+            locked: boolean;
+            /**
+             * Csrf Token
+             * @description Send as `X-Kaleta-CSRF` with every POST, PUT, PATCH and DELETE
+             */
+            csrf_token: string;
         };
         /** BudgetBulkUpsertRequest */
         BudgetBulkUpsertRequest: {
@@ -4568,6 +4634,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    browser_session_api_v1_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowserSessionResponse"];
                 };
             };
         };
