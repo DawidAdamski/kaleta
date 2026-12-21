@@ -3,7 +3,7 @@ plan_id: spa-screen-inventory
 title: Screen inventory — what to port, merge or drop
 area: architecture
 effort: small
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
@@ -58,4 +58,17 @@ Only the coordinator writes the table.
 
 ## Implementation notes
 
-(filled in as work progresses)
+- Read at `c075dfbb` by 30 agents, one per screen or bundle of small screens, and
+  checked by 6 more. The checkers corrected 43 entries and added 65; all are
+  worked into the text.
+- The table is in `screen-inventory.md`, the details per group in `screens/`. The
+  group plans were not given their own lists: one source is enough.
+- 50 pages are to be ported. Four are proposed merges: `/budget-plan`,
+  `/reports/cash-flow`, `/reports/net-worth-statement` and
+  `/reports/budget-variance`. None is dropped. **The owner has not confirmed the
+  merges yet.**
+- Two screens that apply different rules to the same data are listed under
+  "Overlaps" in each group except identity. The screen's own plan decides which rule wins.
+- Bugs found on the way are in `chores.md`.
+- `tests/unit/harness/test_screen_inventory.py` runs the check, so a new page
+  without a row fails the suite.
