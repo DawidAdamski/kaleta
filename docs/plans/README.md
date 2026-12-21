@@ -134,7 +134,7 @@ KAL-API-008–009.
 ### Leave NiceGUI — Vue SPA, screen by screen (execute in this order)
 
 Overall plan: [leave-nicegui](leave-nicegui.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md), proposed until the pilot. BDD ids
+[ADR-42](../adr/042-vue-spa-replaces-nicegui.md), accepted after the pilot. BDD ids
 reserved: KAL-SPA-001–014.
 
 | # | Plan | Status | Effort | Depends on |
