@@ -13,6 +13,7 @@ from unittest.mock import MagicMock
 import httpx
 import pytest
 from starlette.applications import Starlette
+from starlette.datastructures import Headers
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
@@ -210,12 +211,15 @@ class TestAuthMiddlewareIdle:
 
 
 class TestApiCookieTouch:
-    @pytest.mark.parametrize(("method", "touched"), [("GET", True), ("POST", False)])
+    @pytest.mark.parametrize(
+        ("method", "with_proof", "touched"),
+        [("GET", False, True), ("POST", True, True), ("POST", False, False)],
+    )
     async def test_cookie_path_touches_only_when_accepted(
-        self, monkeypatch: pytest.MonkeyPatch, method: str, touched: bool
+        self, monkeypatch: pytest.MonkeyPatch, method: str, with_proof: bool, touched: bool
     ) -> None:
         from kaleta.api import deps
-        from kaleta.exceptions import UnauthorizedError
+        from kaleta.exceptions import ForbiddenError
 
         touches: list[None] = []
 
@@ -223,12 +227,14 @@ class TestApiCookieTouch:
             return 7
 
         monkeypatch.setattr(deps, "authenticated_user_id", _seven)
+        monkeypatch.setattr(deps, "session_csrf_token", lambda: "the-token")
         monkeypatch.setattr(deps, "touch_session", lambda: touches.append(None))
-        request = MagicMock(method=method)
+        proof = {"sec-fetch-site": "same-origin", "x-kaleta-csrf": "the-token"}
+        request = MagicMock(method=method, headers=Headers(proof if with_proof else {}))
 
         if touched:
             assert await deps.get_current_user_id(request, None, MagicMock()) == 7
         else:
-            with pytest.raises(UnauthorizedError):
+            with pytest.raises(ForbiddenError):
                 await deps.get_current_user_id(request, None, MagicMock())
         assert len(touches) == (1 if touched else 0)

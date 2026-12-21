@@ -12,18 +12,22 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.auth.csrf import CSRF_HEADER, RequestSource, csrf_token_matches
 from kaleta.auth.session import (
     authenticated_user_id,
     password_set_by_admin,
+    session_csrf_token,
     session_data_key,
+    session_tenant,
     touch_session,
+    user_id_from_request,
 )
 from kaleta.config import settings
 from kaleta.crypto import key_ring, tenant_member_ref
 from kaleta.db import AsyncSessionFactory
 from kaleta.db.tenant_context import TenantContext, current_tenant, set_tenant
 from kaleta.db.types import set_data_key
-from kaleta.exceptions import TenantLockedError, UnauthorizedError
+from kaleta.exceptions import ForbiddenError, TenantLockedError, UnauthorizedError
 from kaleta.models.tenant import TenantStatus
 from kaleta.services.api_token_service import (
     ApiTokenService,
@@ -75,9 +79,27 @@ async def resolve_request_tenant(
             _unauthorized("Invalid API token")
         set_tenant(TenantContext(tenant_id=tenant.id, schema=tenant.schema_name))
         return
+    await _require_active_session_family(request)
     # Sets the tenant from the cookie session (and says no to an expired or
     # revoked one) — the same call the cookie branch below repeats.
     if await authenticated_user_id(request) is None:
+        _unauthorized()
+
+
+async def _require_active_session_family(request: Request) -> None:
+    """A cookie session is served only while its family is ``ACTIVE``, as a token is.
+
+    Asked after the session's expiry, and before its revocation: that watermark
+    is read from the family's schema, which a deleted family no longer has.
+    """
+    if user_id_from_request(request) is None:
+        _unauthorized()
+    session_family = session_tenant()
+    if session_family is None:
+        _unauthorized()
+    async with AsyncSessionFactory.public() as public:
+        tenant = await TenantService(public).get_tenant(session_family.tenant_id)
+    if tenant is None or tenant.status is not TenantStatus.ACTIVE:
         _unauthorized()
 
 
@@ -117,8 +139,10 @@ async def get_current_user_id(
 ) -> int:
     """Resolve the authenticated user from a bearer token or UI session cookie.
 
-    Cookie (NiceGUI session) authentication is allowed only for safe HTTP methods.
-    State-changing API calls require ``Authorization: Bearer``.
+    A session cookie may write too, when the request proves that our own page
+    sent it: the same origin, and the session's CSRF token (``_require_own_page``).
+    A request with a bearer token is judged by that token alone and needs neither,
+    because a browser never adds one by itself.
     """
     if credentials is not None and credentials.scheme.lower() == "bearer":
         user_id = await ApiTokenService(session).authenticate_bearer(credentials.credentials)
@@ -134,26 +158,69 @@ async def get_current_user_id(
         _unauthorized("Invalid API token")
 
     # Bearer tokens never reach this: they have their own revocation.
-    session_user_id = await authenticated_user_id(request)
-    if session_user_id is not None:
-        if _password_pending():
-            # The page guard holds such a session on /change-password; the API
-            # is past that guard, so it says no here (KAL-ADM-009).
-            _unauthorized("Choose your own password in the browser first.")
-        if request.method.upper() in _SAFE_METHODS:
-            # `authenticated_user_id` already ran the expiry check and bound
-            # this request's storage; a rejected write below does not count
-            # as activity. Recording activity is best-effort: NiceGUI reports
-            # unusable storage as RuntimeError, KeyError or AssertionError —
-            # the same set `authenticated_user_id` treats as "no session" — and
-            # none of them may turn an accepted read into a 500.
-            with suppress(RuntimeError, KeyError, AssertionError):
-                touch_session()
-            _bind_data_key(session_data_key())
-            return session_user_id
-        _unauthorized("Bearer token required for state-changing API requests")
+    session_user_id = await _cookie_user_id(request)
+    _bind_data_key(session_data_key())
+    # Last: a request refused above, a locked one included, is not activity.
+    _record_activity()
+    return session_user_id
 
-    _unauthorized()
+
+async def get_browser_user_id(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    _session: AsyncSession = Depends(get_session),
+) -> int:
+    """The member behind a browser session, whether or not their data is unlocked.
+
+    For a route about the session itself, so a bearer token is refused even
+    when it is valid: it has no session.
+    """
+    if credentials is not None and credentials.scheme.lower() == "bearer":
+        _unauthorized("A browser session is required")
+    user_id = await _cookie_user_id(request)
+    _record_activity()
+    return user_id
+
+
+async def _cookie_user_id(request: Request) -> int:
+    """The member the session cookie names, once the request may act for them.
+
+    The family's status was checked before the database session was opened
+    (``resolve_request_tenant``). Activity and the data key are the caller's.
+    """
+    user_id = await authenticated_user_id(request)
+    if user_id is None:
+        _unauthorized()
+    if _password_pending():
+        # The page guard holds such a session on /change-password; the API
+        # is past that guard, so it says no here (KAL-ADM-009).
+        _unauthorized("Choose your own password in the browser first.")
+    if request.method.upper() not in _SAFE_METHODS:
+        _require_own_page(request)
+    return user_id
+
+
+def _require_own_page(request: Request) -> None:
+    """Refuse a cookie write our own page did not send (``kaleta.auth.csrf``)."""
+    if not RequestSource.from_headers(request.headers).is_same_origin(settings.public_url):
+        raise ForbiddenError(
+            "This request did not come from Kaleta's own page.", code="cross_origin"
+        )
+    if not csrf_token_matches(request.headers.getlist(CSRF_HEADER), session_csrf_token()):
+        raise ForbiddenError(
+            f"The {CSRF_HEADER} header does not match this session. Read /api/v1/session again.",
+            code="csrf_failed",
+        )
+
+
+def _record_activity() -> None:
+    """Best-effort: storage trouble must not turn an accepted request into a 500.
+
+    NiceGUI reports unusable storage as RuntimeError, KeyError or
+    AssertionError, the same set ``authenticated_user_id`` treats as "no session".
+    """
+    with suppress(RuntimeError, KeyError, AssertionError):
+        touch_session()
 
 
 def _password_pending() -> bool:
