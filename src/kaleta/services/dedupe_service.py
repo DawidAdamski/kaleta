@@ -366,7 +366,7 @@ class DedupeService:
         apart_result = await self.session.execute(
             select(DismissedPayeeMerge.first_payee_id, DismissedPayeeMerge.second_payee_id)
         )
-        apart = {frozenset(pair) for pair in apart_result.tuples()}
+        apart = {frozenset(pair) for pair in apart_result.all()}
         # Counts per payee_id for display + keeper-suggestion.
         count_result = await self.session.execute(
             select(Transaction.payee_id, func.count(Transaction.id)).group_by(Transaction.payee_id)

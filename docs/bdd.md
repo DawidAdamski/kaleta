@@ -6730,7 +6730,7 @@ Feature: The shell of the single-page app
   KAL-SPA-008 @automated
   Scenario: From a ported screen to one that is not, and back
     Given I am signed in and I opened "Tags", which is ported
-    When I open "Payees", which is not, and then "Tags" again
+    When I open "Settings", which is not, and then "Tags" again
     Then I did not have to sign in again
     And I can still add a tag
 

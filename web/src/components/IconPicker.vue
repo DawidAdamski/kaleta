@@ -21,10 +21,10 @@ function pick(icon: string): void {
 </script>
 
 <template>
-  <q-dialog v-model="open" :aria-label="t('tags.pick_icon')" @before-show="query = ''">
+  <q-dialog v-model="open" :aria-label="t('common.pick_icon')" @before-show="query = ''">
     <q-card class="spa-picker">
-      <h2 class="spa-text-heading">{{ t('tags.pick_icon') }}</h2>
-      <q-input v-model="query" clearable dense :label="t('tags.search_icon')" />
+      <h2 class="spa-text-heading">{{ t('common.pick_icon') }}</h2>
+      <q-input v-model="query" clearable dense :label="t('common.search_icon')" />
       <div class="spa-picker-grid">
         <icon-button
           v-for="icon in shown"

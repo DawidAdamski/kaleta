@@ -64,7 +64,7 @@ async function save(): Promise<boolean> {
       />
       <icon-button
         icon="grid_view"
-        :name="t('tags.pick_icon')"
+        :name="t('common.pick_icon')"
         color="primary"
         @click="picking = true"
       />

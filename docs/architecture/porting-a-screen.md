@@ -127,8 +127,7 @@ What is there already:
 - All texts come from `t()`, with keys in `src/kaleta/i18n/locales/en.json` and
   `pl.json`. A key missing in `en.json` is a compile error. Add the lines by hand: a
   script that rewrites the file changes all of it. NiceGUI's own hard-coded texts need
-  a key. `IconPicker` and `ColorField` still use keys under `tags.`; the second
-  screen that uses them moves those to `common.`.
+  a key.
 - Layout goes into `<style scoped>`, colours and type into the theme's `k-` classes.
   There is no Tailwind: `gap-3` is `12px`, `p-4` is `16px`, and a NiceGUI card or
   column adds a 16px gap of its own.
@@ -179,7 +178,7 @@ slot, and draws the row with a component of its own.
 - Run the tests of step 2 again. Change selectors only; list any other change.
 - `tests/e2e/test_navigation.py` reads `PORTED_PATHS` and needs no change.
   `test_from_a_ported_screen_to_one_that_is_not_and_back` in `test_spa_shell.py` needs
-  another example when you port the page it visits, `/categories`.
+  another example when you port the page it visits, `/settings`.
 - Look for other tests that visit the path (`rg '/tags' tests/e2e`), and for loops
   over all pages. A page of the SPA never sets `window.did_handshake`; wait for
   `[data-testid="spa-shell"]` or for the content.

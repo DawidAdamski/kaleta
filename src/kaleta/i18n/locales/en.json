@@ -72,6 +72,9 @@
     "no_data": "No data",
     "actions": "Actions",
     "remove": "Remove",
+    "pick_icon": "Pick icon",
+    "pick_color": "Pick color",
+    "search_icon": "Search icons",
     "select_row": "Select {name}",
     "one_row_selected": "1 record selected.",
     "rows_selected": "{count} records selected.",
@@ -649,10 +652,7 @@
     "deleted": "Tag deleted.",
     "delete_confirm": "Delete tag \"{name}\"?",
     "no_tags": "No tags yet.",
-    "no_tags_hint": "Click \"Add Tag\" to create your first tag.",
-    "pick_icon": "Pick icon",
-    "pick_color": "Pick color",
-    "search_icon": "Search icons"
+    "no_tags_hint": "Click \"Add Tag\" to create your first tag."
   },
   "rules": {
     "title": "Rules",
