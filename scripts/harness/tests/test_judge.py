@@ -85,6 +85,11 @@ def codes(d: judge.Decision) -> list[str]:
         (("docs/guide.md",), {"exec_criteria": 0}, "high", "C"),
         (("docs/guide.md",), {"harness": True}, "high", "C"),
         (("docs/plans/p.md", "docs/harness/runs/p.jsonl"), {}, "low", "B"),  # ignored paths
+        (("web/src/shell/AppShell.vue", "web/tests/app.test.ts"), {}, "medium", "B"),
+        (("web/package-lock.json",), {}, "medium", "B"),
+        (("web/tests/app.test.ts",), {}, "low", "B"),
+        (("web/src/api/session.ts",), {}, "high", "C"),
+        (("web/src/stores/session.ts",), {}, "high", "C"),
     ],
 )
 def test_mode_follows_the_risk_class(paths, plan, cls, mode) -> None:
@@ -282,4 +287,4 @@ def test_note_for_the_owner() -> None:
     assert "**Done — mode C**" in note
     assert "Risk class: **high** (src/kaleta/auth/session.py)" in note
     assert "| Q-SCOPE | 0.00 | 0 / 3 | - | - |" in note
-    assert "Profile v3" in note
+    assert "Profile v4" in note

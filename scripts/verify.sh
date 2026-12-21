@@ -23,6 +23,10 @@ require_dev_tools() {
 }
 
 require_dev_tools
+# Node too, when there is a frontend: a skipped check must not look like a pass.
+if [[ -d web/ ]]; then
+  ./scripts/harness/web_checks.sh --tools
+fi
 
 # The suite runs on PostgreSQL only (ADR-38). Unless KALETA_DB_URL names one,
 # start the throwaway test server (podman or docker; data in tmpfs).
@@ -39,6 +43,9 @@ echo "==> mypy"
 uv run mypy src/
 echo "==> import-linter (architecture contracts)"
 uv run lint-imports
+if [[ -d web/ ]]; then
+  ./scripts/harness/web_checks.sh
+fi
 echo "==> unit + integration tests (parallel, fast tier)"
 uv run pytest tests/unit tests/integration -n auto -q -m "not slow"
 # The slow tier holds a timing budget, so it runs without parallel load.
@@ -54,10 +61,11 @@ echo "==> harness tests (goal-mode hooks, critic, judge — no database, no mode
 # Every harness test works in tmp_path, so the files can run on four workers.
 uv run pytest scripts/harness/tests -q -p no:cacheprovider -n 4
 
-# E2e: explicit via --e2e, or FORCED when views/ changed (Working Agreement rule 8).
+# E2e: explicit via --e2e, or FORCED when views/ or web/ changed (Working
+# Agreement rule 8). `git status` also lists new files, as a new screen is.
 RUN_E2E="${1:-}"
-if [[ "$RUN_E2E" != "--e2e" ]] && ! git diff --quiet HEAD -- src/kaleta/views/ 2>/dev/null; then
-  echo "==> views/ changed since HEAD — e2e is mandatory (rule 8)"
+if [[ "$RUN_E2E" != "--e2e" ]] && [[ -n "$(git status --porcelain -- src/kaleta/views/ web/)" ]]; then
+  echo "==> views/ or web/ changed since HEAD — e2e is mandatory (rule 8)"
   RUN_E2E="--e2e"
 fi
 

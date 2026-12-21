@@ -38,7 +38,9 @@ with the versions pinned in `uv.lock`. Run the full gate before opening a PR:
 ./scripts/verify.sh
 ```
 
-Add `--e2e` when you change anything under `src/kaleta/views/`:
+It checks the frontend in `web/` too, so it needs Node.js 24 or newer.
+
+Add `--e2e` when you change anything under `src/kaleta/views/` or `web/`:
 
 ```bash
 ./scripts/verify.sh --e2e

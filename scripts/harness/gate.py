@@ -44,6 +44,8 @@ STATE = Path(".claude/state")
 DEFAULT_MAX = 6
 CHECK_TAIL = 15
 VERIFY_TAIL = 40
+# A change here needs the end-to-end run (Working Agreement rule 8).
+E2E_PATHS = ("src/kaleta/views/", "web/")
 
 RULES_FOOTER = (
     "\nRules: do not ask questions — resolve open questions with the plan defaults and record "
@@ -309,7 +311,7 @@ def collect(
     checks.extend(
         run_check(f"criterion: {cmd}", "criterion", cmd, CHECK_TAIL)[0] for cmd in meta["criteria"]
     )
-    e2e = any(p.startswith("src/kaleta/views/") for p in paths)
+    e2e = any(p.startswith(E2E_PATHS) for p in paths)
     vcmd = "./scripts/verify.sh" + (" --e2e" if e2e else "")
     vcheck, vtext = run_check(vcmd.removeprefix("./scripts/"), "verify", vcmd, VERIFY_TAIL)
     write_state("verify-last.log", vtext + "\n")
