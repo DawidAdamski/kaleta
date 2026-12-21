@@ -1592,7 +1592,6 @@
     "merge_title": "Merge Payees",
     "merge_hint": "All transactions from the other payees will be reassigned to the one you keep. The rest will be deleted.",
     "merge_keep": "Keep this payee",
-    "merge_keep_required": "Select which payee to keep.",
     "merge_confirm": "Merge",
     "merged": "Payees merged.",
     "selected_count": "{count} selected",
