@@ -205,9 +205,11 @@ After the owner's try ("the font looks odd, it is not always the same"):
 - The font is preloaded, so that no text is drawn in another one first.
 - On a phone the fields of a merge suggestion take a line each; they were too narrow to read.
 
-Kept as they were, and in [`chores.md`](chores.md): the order of Polish names, labels
-overlapped by placeholders in dark mode, buttons out of sight beside long notes, merges
-that delete contact details without saying so, and "1 transactions".
+- Sorting follows the Polish alphabet, and both ways to merge say that contact details and
+  notes are lost. The server's half is in `spa-api-payees`.
+
+Kept as they were, and in [`chores.md`](chores.md): buttons out of sight beside long notes,
+and "1 transactions".
 
 ### Existing tests that changed
 

@@ -25,6 +25,17 @@ defineSlots<{
 }>();
 const selected = defineModel<readonly number[]>('selected', { required: true });
 
+/** The order of `text_key` in `services/text_order.py`, whatever language the page is in. */
+const alphabet = new Intl.Collator('pl');
+
+/** Text by the alphabet, numbers by their size. */
+function compare(a: unknown, b: unknown): number {
+  return typeof a === 'number' && typeof b === 'number'
+    ? a - b
+    : alphabet.compare(String(a ?? ''), String(b ?? ''));
+}
+
+const sortedColumns = computed(() => props.columns.map((column) => ({ sort: compare, ...column })));
 const ALL_ROWS = { rowsPerPage: 0 };
 const selectedRows = computed(() => {
   const ids = new Set(selected.value);
@@ -49,7 +60,7 @@ function selectedText(count: number): string {
     selection="multiple"
     hide-pagination
     :rows="rows"
-    :columns="columns"
+    :columns="sortedColumns"
     :pagination="ALL_ROWS"
     :selected="selectedRows"
     :selected-rows-label="selectedText"

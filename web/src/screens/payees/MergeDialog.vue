@@ -55,7 +55,9 @@ async function merge(): Promise<boolean> {
     :save="merge"
     @reset="reset"
   >
-    <div class="spa-text-body k-muted">{{ t('payees.merge_hint') }}</div>
+    <div class="spa-text-body k-muted">
+      {{ t('payees.merge_hint') }} {{ t('payees.merge_loses_details') }}
+    </div>
     <q-select
       v-model="keepId"
       emit-value

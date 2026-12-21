@@ -227,3 +227,15 @@ test('long notes are cut in the list, and say so', async () => {
   expect(find('tbody td:nth-child(5)').textContent).toBe(`${'x'.repeat(80)}…`);
   screen.unmount();
 });
+
+test('the table sorts by the Polish alphabet', async () => {
+  const cukiernia = { ...biedronka, id: 11, name: 'Cukiernia' };
+  const cwiartka = { ...biedronka, id: 12, name: 'Ćwiartka' };
+  const zoo = { ...biedronka, id: 13, name: 'Zoo' };
+  const { screen } = await open({
+    [PAYEES]: Response.json([zoo, zabka, cwiartka, lidl, cukiernia]),
+  });
+  await click('th.sortable');
+  expect(names()).toEqual(['Cukiernia', 'Ćwiartka', 'LIDL SP. Z O.O.', 'Zoo', 'Żabka']);
+  screen.unmount();
+});

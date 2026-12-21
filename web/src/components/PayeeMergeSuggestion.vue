@@ -26,6 +26,11 @@ const keepers = computed(() =>
   })),
 );
 
+const question = computed(() => {
+  const count = props.group.items.length - 1;
+  return `${t('payees.merge_loses_details')} ${t('housekeeping.merge_confirm_body', { count })}`;
+});
+
 async function merge(): Promise<void> {
   if (merging.value) return;
   clear();
@@ -83,7 +88,7 @@ async function merge(): Promise<void> {
     <confirm-dialog
       v-model="asking"
       :title="t('housekeeping.merge_confirm_title')"
-      :question="t('housekeeping.merge_confirm_body', { count: group.items.length - 1 })"
+      :question="question"
       :action="{ label: t('housekeeping.merge_confirm_confirm'), icon: 'merge_type' }"
       @confirm="merge"
     />
