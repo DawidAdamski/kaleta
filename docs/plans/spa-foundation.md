@@ -3,7 +3,7 @@ plan_id: spa-foundation
 title: SPA foundation — project, shell, client and build
 area: frontend
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
@@ -83,4 +83,71 @@ configuration; this plan names no versions on purpose.
 
 ## Implementation notes
 
-(filled in as work progresses)
+**Porting a screen**, in this order:
+
+1. Move its rules into a service and fill its API.
+2. `web/src/screens/<name>.vue`, and its path, title and loader in
+   `web/src/screens.ts`.
+3. The path in `PORTED_PATHS` in `src/kaleta/spa.py`, written the same way.
+4. Delete the view and its `register()` in `src/kaleta/main.py`.
+5. `npm run generate`. A Vitest test fails when 2 and 3 disagree, and
+   `tests/unit/test_export_web.py` when this step was forgotten.
+6. New selectors in the screen's end-to-end tests.
+
+**Decisions**
+
+- The list of ported paths is a Python constant, exported to the frontend. No
+  setting can change it.
+- A ported path without a build answers 503 and says how to build; the start logs
+  an error. Refusing to start would stop everybody who works on Python only.
+- The build goes to `src/kaleta/web_dist/`: inside the package, so that the app
+  and a wheel find it, and not called `dist` or `build`, which `.gitignore` drops
+  everywhere. The wheel names it in `artifacts`, because hatch skips ignored files.
+- `style-src` is strict too. Quasar and Vue set styles through the CSSOM, which a
+  policy does not restrict; the end-to-end test opens every overlay and finds
+  nothing refused. ECharts is not installed yet. Its HTML tooltip writes inline
+  styles: try `renderMode: 'richText'` before loosening the policy.
+- The server writes `lang` and the dark class into the page, as `page_head.py`
+  does for NiceGUI, but without a script.
+- Quasar's stylesheet sits in a cascade layer, as in NiceGUI. `theme.py` is
+  written against that order.
+- Tailwind is not used. The few layout rules behind the utility classes of
+  `layout.py` are in `web/src/shell/shell.css`.
+- One language is loaded, without English to fall back on, so a unit test now
+  holds the locale files to the same keys. A key that does not exist is a compile
+  error.
+- `parseFloat` is a lint error: amounts are strings, and totals come from the API.
+- "Mark all as read" sends one request per unread item, because the API has no
+  route for all of them.
+- TypeScript 5.9, not 7: `typescript-eslint` and `openapi-typescript` do not
+  support 7 yet.
+- `npm run dev` rebuilds for the Python app instead of running Vite's server, so
+  development has the real policy and the real cookie.
+
+**Dependencies.** Bundled: `vue`; `quasar` and `@quasar/extras` (components, icon
+font); `vue-router`; `pinia`, with `@vue/devtools-api`, which version 4 requires;
+`openapi-fetch` (the typed client). Development only: `vite`,
+`@vitejs/plugin-vue`, `@quasar/vite-plugin` (loads only the components in use),
+`typescript`, `vue-tsc`, `@types/node`, `openapi-typescript`, `vitest`,
+`@vue/test-utils`, `happy-dom`, `eslint`, `@eslint/js`, `typescript-eslint`,
+`eslint-plugin-vue`, `eslint-config-prettier`, `prettier`. Licences are MIT,
+Apache-2.0, ISC, BSD, BlueOak, Python-2.0 and MPL-2.0 (a build tool), all
+compatible with AGPL-3.0; the build writes `licenses.md` for what it bundles. No
+package may run an install script (`web/.npmrc`). Two `overrides` replace
+versions of `glob` and `minimatch` with known advisories, in test tools only.
+
+**What the shell lacks until the API has it**
+
+- Sign out: no route. **It has to exist before the first screen is ported.**
+- Saving the dark mode, the collapsed sidebar and the closed navigation groups:
+  no route, so they last until the page is left.
+- Filing a problem report: no route. The dialog offers the prefilled GitHub issue.
+- The Administration and API Docs entries and the demo banner: `/session` does not
+  carry these flags.
+- Localised refusals: the API sends the English message only.
+- Posting due planned transactions at the start of a session.
+
+**Found on the way.** The API refuses a session whose family is not active; the
+page guard does not look at the family, and the login page sends a signed-in
+browser back. The SPA would go round in circles, so a second 401 in a row at the
+start shows an error instead. The guard should learn the same rule.
