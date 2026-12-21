@@ -10,6 +10,12 @@
   justify-content: flex-end;
   margin-top: 16px;
 }
+.spa-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
 .spa-grow {
   flex: 1;
 }
@@ -21,7 +27,8 @@
   display: flex;
   align-items: center;
   height: 60px;
-  padding: 0 24px;
+  /* NiceGUI's own padding pushes the row 3.5px below the middle there. */
+  padding: 7px 24px 0;
 }
 .spa-wordmark {
   font-size: 17px;
@@ -120,11 +127,4 @@
   max-height: 52vh;
   margin-top: 8px;
   overflow-y: auto;
-}
-
-.spa-boot-error {
-  max-width: 26rem;
-  margin: 20vh auto 0;
-  padding: 0 24px;
-  text-align: center;
 }
