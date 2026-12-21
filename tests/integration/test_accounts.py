@@ -123,6 +123,14 @@ class TestWhatMayBeSaved:
         assert _refusal(await api_client.put(path, json={"name": None})) == refused
         assert [row["name"] for row in (await api_client.get(URL)).json()] == [created["name"]]
 
+    async def test_a_long_name_is_refused_at_its_field(self, api_client: AsyncClient) -> None:
+        refused = (422, "errors.field.too_long", "name")
+        assert _refusal(await api_client.post(URL, json={"name": "x" * 101})) == refused
+        path = f"{URL}{(await create_account(api_client))['id']}"
+        assert _refusal(await api_client.put(path, json={"name": "x" * 101})) == refused
+        padded = await api_client.put(path, json={"name": f" {'x' * 100} "})
+        assert padded.json()["name"] == "x" * 100
+
     async def test_a_name_is_stripped_and_an_amount_rounded(self, api_client: AsyncClient) -> None:
         body = {"name": "  PKO Main ", "balance": "7.125"}
         created = (await api_client.post(URL, json=body)).json()

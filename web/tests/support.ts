@@ -11,6 +11,8 @@ export function session(changes: Partial<Session> = {}): Session {
     language: 'pl',
     dark_mode: true,
     sidebar_mini: false,
+    accounts_group_by: 'type',
+    accounts_collapsed: [],
     payee_dedupe_max_distance: 2,
     csrf_token: 'token-1',
     locked: false,

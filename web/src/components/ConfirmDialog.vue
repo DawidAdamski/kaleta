@@ -13,8 +13,15 @@ const { title = '', action = undefined } = defineProps<{
   wide?: boolean;
   action?: { readonly label: string; readonly icon: string };
 }>();
-defineEmits<{ confirm: [] }>();
+const emit = defineEmits<{ confirm: [] }>();
 const open = defineModel<boolean>({ required: true });
+
+/** Once: the button is still there for the second half of a double click. */
+function confirm(): void {
+  if (!open.value) return;
+  open.value = false;
+  emit('confirm');
+}
 </script>
 
 <template>
@@ -30,11 +37,10 @@ const open = defineModel<boolean>({ required: true });
       <div class="spa-dialog-actions">
         <q-btn v-close-popup flat color="primary" :label="t('common.cancel')" />
         <q-btn
-          v-close-popup
           color="negative"
           :icon="action?.icon ?? 'delete'"
           :label="action?.label ?? t('common.delete')"
-          @click="$emit('confirm')"
+          @click="confirm"
         />
       </div>
     </q-card>

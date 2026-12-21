@@ -22,6 +22,7 @@ import pytest
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import Locator, Page, expect
 
+from tests.e2e.accounts_page import AccountsPage
 from tests.e2e.seed_helpers import (
     delete_account,
     delete_category,
@@ -69,6 +70,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/import", DESKTOP, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),
     ("/", PHONE, '[data-band="latest"]'),
+    ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
     ("/transactions", PHONE, f'main >> text="{PURCHASE}"'),
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
@@ -205,6 +207,25 @@ def test_the_tag_dialogs_have_no_accessibility_problem(
     card.get_by_role("button", name="Delete").click()
     expect(page.get_by_role("dialog")).to_be_visible()
     _check(page, "/tags", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_account_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the form with errors in it, its hint, and the question."""
+    page.set_viewport_size({"width": width, "height": 900})
+    accounts = AccountsPage(page, base_url)
+    accounts.open_edit(ACCOUNT)
+    accounts.field("Name").fill("")
+    accounts.save()
+    expect(page.get_by_text("Name is required.")).to_be_visible()
+    _check(page, "/accounts", width, within=".q-dialog")
+    page.keyboard.press("Escape")
+    expect(accounts.dialog).to_have_count(0)
+
+    accounts.open_delete(ACCOUNT)
+    _check(page, "/accounts", width, within=".q-dialog")
 
 
 @pytest.mark.parametrize("width", [DESKTOP, PHONE])

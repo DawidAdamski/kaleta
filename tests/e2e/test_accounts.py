@@ -2,7 +2,7 @@
 """E2E tests for Feature: Account Management — the list and its forms.
 
 Covers: KAL-ACC-001, KAL-ACC-002, KAL-ACC-003, KAL-ACC-004, KAL-ACC-012,
-KAL-ACC-013, KAL-ACC-014
+KAL-ACC-013, KAL-ACC-014, KAL-ACC-015
 
 ``AccountsPage`` holds every selector.
 """
@@ -111,7 +111,8 @@ def test_an_account_needs_a_name(page: Page, base_url: str) -> None:
     accounts.field("Name").fill("   ")
     accounts.save()
 
-    expect(page.get_by_text("Name is required.")).to_be_visible()
+    expect(accounts.dialog.get_by_text("Name is required.")).to_be_visible()
+    expect(accounts.field("Name")).to_have_attribute("aria-invalid", "true")
     expect(accounts.dialog).to_be_visible()
     assert list_accounts() == before
 
@@ -175,3 +176,24 @@ def test_the_accounts_to_look_at_come_first(page: Page, base_url: str) -> None:
     texts = accounts.group("Checking").locator(accounts.rows).all_inner_texts()
     shown = [name for text in texts for name in (newer, older, empty) if name in text]
     assert shown == [empty, older, newer]
+
+
+def test_an_amount_is_read_as_written_or_refused(page: Page, base_url: str) -> None:
+    """Covers: KAL-ACC-015"""
+    accounts = AccountsPage(page, base_url)
+    accounts.open_add()
+    accounts.field("Name").fill("PKO Main E2E")
+    balance = accounts.field("Balance")
+    balance.fill("1,234")
+    accounts.save()
+    expect(accounts.dialog).to_contain_text("Write a number, for example 1234.56.")
+    expect(balance).to_have_attribute("aria-invalid", "true")
+    expect(balance).to_have_value("1,234")
+    assert "PKO Main E2E" not in [account["name"] for account in list_accounts()]
+
+    for written in ("1 234.50", "1234,5", "1.234,50"):
+        balance.fill(written)
+        accounts.field("Name").focus()
+        expect(balance).to_have_value("1234.50")
+    accounts.save_and_close()
+    expect(accounts.row("PKO Main E2E")).to_contain_text("1,234.50 PLN")

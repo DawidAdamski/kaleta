@@ -22,7 +22,7 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 
 | Path | Details | Size | Gaps | Rules | Artboard | Verdict | State |
 |---|---|---|---|---|---|---|---|
-| `/accounts` | [ledger](screens/ledger.md#page-accounts) | M | 3 | 5 | — | port | nicegui |
+| `/accounts` | [ledger](screens/ledger.md#page-accounts) | M | 0 | 0 | — | port | ported |
 | `/institutions` | [ledger](screens/ledger.md#page-institutions) | M | 3 | 5 | — | port | nicegui |
 | `/categories` | [ledger](screens/ledger.md#page-categories) | M | 5 | 5 | — | port | nicegui |
 | `/tags` | [ledger](screens/ledger.md#page-tags) | S | 0 | 0 | — | port | ported |

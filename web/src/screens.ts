@@ -14,6 +14,10 @@ export interface Screen {
  * tests/screens.test.ts holds the two together.
  */
 export const screens: Readonly<Record<string, Screen>> = {
+  '/accounts': {
+    titleKey: 'nav.accounts',
+    load: () => import('./screens/accounts/AccountsScreen.vue'),
+  },
   '/payees': {
     titleKey: 'nav.payees',
     load: () => import('./screens/payees/PayeesScreen.vue'),

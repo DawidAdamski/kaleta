@@ -6,11 +6,11 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Annotated, Any, Final, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 from pydantic_core import PydanticCustomError
 
 from kaleta.models.account import AccountType
-from kaleta.schemas.fields import MoneyAmount, StrippedText
+from kaleta.schemas.fields import MoneyAmount
 
 if TYPE_CHECKING:
     from kaleta.models.account import Account
@@ -67,8 +67,13 @@ def _named(value: str | None) -> str | None:
     return value
 
 
+#: Constraints of the text itself. A ``max_length`` on "text or null" would count "items"
+#: in its refusal, which has no translation.
+_AccountName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
+
+
 class AccountCreate(BaseModel):
-    name: Annotated[StrippedText, AfterValidator(_named)] = Field(..., max_length=100)
+    name: Annotated[_AccountName, AfterValidator(_named)]
     type: AccountType = AccountType.CHECKING
     currency: str = Field(default=DEFAULT_ACCOUNT_CURRENCY, min_length=3, max_length=3)
     institution_id: _InstitutionId | None = None
@@ -80,9 +85,7 @@ class AccountCreate(BaseModel):
 class AccountUpdate(BaseModel):
     """What is left out stays. So does what is null, except the institution and the number."""
 
-    name: Annotated[StrippedText | None, AfterValidator(_named)] = Field(
-        default=None, max_length=100
-    )
+    name: Annotated[_AccountName | None, AfterValidator(_named)] = None
     type: AccountType | None = None
     # "Set the current balance to this": the service moves the opening
     # balance so that opening + ledger lands here. Transactions are untouched.

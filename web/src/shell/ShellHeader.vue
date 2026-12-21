@@ -1,9 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup lang="ts">
 import { useQuasar } from 'quasar';
-import { api } from '../api/client';
-import type { components } from '../generated/api';
 import { t } from '../i18n';
+import { useSessionStore } from '../stores/session';
 import { useShellStore } from '../stores/shell';
 import AccountMenu from './AccountMenu.vue';
 import IconButton from '../components/IconButton.vue';
@@ -12,15 +11,8 @@ import NotificationBell from './NotificationBell.vue';
 defineProps<{ title: string }>();
 const $q = useQuasar();
 const shell = useShellStore();
+const { keep } = useSessionStore();
 
-/** One write at a time, so that the last click is also the last one kept. */
-let writes: Promise<unknown> = Promise.resolve();
-
-function keep(body: components['schemas']['DisplayPreferencesUpdate']): void {
-  writes = writes.then(() => api.PATCH('/api/v1/session', { body }));
-}
-
-/** Changed on the page at once, and kept for the next one, whichever half draws it. */
 function toggleDark(): void {
   $q.dark.toggle();
   keep({ dark_mode: $q.dark.isActive });

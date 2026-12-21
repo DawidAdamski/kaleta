@@ -32,6 +32,7 @@ log = logging.getLogger(__name__)
 #: ``scripts/export_web.py`` hands it to the frontend, whose tests refuse a
 #: path without a screen.
 PORTED_PATHS: tuple[str, ...] = (
+    "/accounts",
     "/payees",
     "/tags",
 )

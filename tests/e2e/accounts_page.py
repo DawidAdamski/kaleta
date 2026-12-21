@@ -24,7 +24,7 @@ class AccountsPage:
 
     @property
     def rows(self) -> Locator:
-        return self.page.locator("div.border-b.py-2")
+        return self.page.get_by_role("row").filter(has=self.page.get_by_role("cell"))
 
     def row(self, name: str) -> Locator:
         return self.rows.filter(has=self.page.get_by_text(name, exact=True))
