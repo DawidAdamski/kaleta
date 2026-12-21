@@ -32,6 +32,7 @@ from kaleta.models.category import Category
 from kaleta.models.holding import HoldingPurchase
 from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.payee import Payee
+from kaleta.models.payee_merge import DismissedPayeeMerge
 from kaleta.models.planned_transaction import PlannedTransaction
 from kaleta.models.reserve_fund import ReserveFund
 from kaleta.models.subscription import Subscription
@@ -358,7 +359,14 @@ class DedupeService:
         *,
         payee_max_distance: int | None = None,
     ) -> builtins.list[PayeeGroup]:
-        """Find payees whose names collide on normalisation or close Levenshtein."""
+        """Find payees whose names collide on normalisation or close Levenshtein.
+
+        Two payees the user has marked as not the same never share a group.
+        """
+        apart_result = await self.session.execute(
+            select(DismissedPayeeMerge.first_payee_id, DismissedPayeeMerge.second_payee_id)
+        )
+        apart = {frozenset(pair) for pair in apart_result.tuples()}
         # Counts per payee_id for display + keeper-suggestion.
         count_result = await self.session.execute(
             select(Transaction.payee_id, func.count(Transaction.id)).group_by(Transaction.payee_id)
@@ -380,11 +388,9 @@ class DedupeService:
         used: set[int] = set()
         groups: list[PayeeGroup] = []
         for bucket in norm_buckets.values():
-            if len(bucket) < 2:
-                continue
-            groups.append(_make_payee_group(bucket, counts))
-            for p in bucket:
-                used.add(p.id)
+            for group in _kept_apart(bucket, apart):
+                groups.append(_make_payee_group(group, counts))
+                used.update(p.id for p in group)
 
         # Pass 2: shared core name, or one core a whole-token prefix of another.
         # "LIDL SP. Z O.O." and "Lidl 1234 Warszawa" both reduce to "lidl" —
@@ -403,10 +409,9 @@ class DedupeService:
                     continue
                 if core_b == core_a or (prefix_ok and core_b[: len(core_a)] == core_a):
                     cluster.append(b)
-            if len(cluster) >= 2:
-                for m in cluster:
-                    used.add(m.id)
-                groups.append(_make_payee_group(cluster, counts))
+            for group in _kept_apart(cluster, apart):
+                groups.append(_make_payee_group(group, counts))
+                used.update(p.id for p in group)
 
         # Pass 3: Levenshtein pairs among the remainder. Pre-normalise once
         # and skip the inner normalise calls — avoids O(n²) diacritics work.
@@ -415,7 +420,9 @@ class DedupeService:
         names = [(p.id, normalise_name(p.name)) for p in remaining]
         # Every pair is compared, so in a thread: the server answers others meanwhile.
         clusters = await asyncio.to_thread(_close_names, names, payee_max_distance)
-        groups.extend(_make_payee_group([by_id[i] for i in ids], counts) for ids in clusters)
+        for ids in clusters:
+            kept = _kept_apart([by_id[i] for i in ids], apart)
+            groups.extend(_make_payee_group(group, counts) for group in kept)
         return groups
 
     async def merge_payees(
@@ -726,6 +733,21 @@ def _norm_levenshtein_close(na: str, nb: str, *, max_distance: int | None = None
     if short_len < 3:
         return False
     return _within(na, nb, threshold)
+
+
+def _kept_apart(
+    cluster: builtins.list[Payee], apart: set[frozenset[int]]
+) -> builtins.list[builtins.list[Payee]]:
+    """*cluster* in groups of two or more that hold no pair from *apart*."""
+    groups: builtins.list[builtins.list[Payee]] = []
+    for payee in cluster:
+        for group in groups:
+            if not any(frozenset((payee.id, other.id)) in apart for other in group):
+                group.append(payee)
+                break
+        else:
+            groups.append([payee])
+    return [group for group in groups if len(group) >= 2]
 
 
 def _make_payee_group(bucket: builtins.list[Payee], counts: dict[int, int]) -> PayeeGroup:

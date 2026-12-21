@@ -282,6 +282,30 @@ async def test_identity_refusals_say_what_to_show_and_where(api_client: AsyncCli
     assert gone["message_key"] == "errors.payee.identity_not_found"
 
 
+async def test_payees_marked_as_different_are_not_suggested_again(
+    api_client: AsyncClient,
+) -> None:
+    """Covers: KAL-PAY-013"""
+    shop = await create_payee(api_client, name="Żabka")
+    nano = await create_payee(api_client, name="Żabka Nano")
+    assert len((await api_client.get(f"{PAYEES}/look-alikes")).json()) == 1
+
+    dismissed = await api_client.post(
+        f"{PAYEES}/merges/proposals/dismiss", json={"left_id": nano["id"], "right_id": shop["id"]}
+    )
+
+    assert dismissed.status_code == 204
+    assert (await api_client.get(f"{PAYEES}/look-alikes")).json() == []
+
+
+async def test_the_list_follows_the_polish_alphabet(api_client: AsyncClient) -> None:
+    """Covers: KAL-PAY-011"""
+    for name in ("Żabka", "Zoo", "Łakocie", "Media", "Ćwiartka", "Delikatesy", "Lidl"):
+        await create_payee(api_client, name=name)
+    expected = ["Ćwiartka", "Delikatesy", "Lidl", "Łakocie", "Media", "Zoo", "Żabka"]
+    assert await _names(api_client) == expected
+
+
 # ── Merging ──────────────────────────────────────────────────────────────────
 
 

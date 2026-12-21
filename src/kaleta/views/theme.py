@@ -2330,7 +2330,9 @@ body.body--dark{background-color:var(--k-ground);color-scheme:dark}
 .body--dark .q-field__suffix{color:var(--k-ink)}
 .body--dark .q-field__label{color:var(--k-muted)}
 .body--dark .q-field--filled .q-field__control{background:var(--k-surface-sunken)}
-.body--dark .q-placeholder::placeholder{color:var(--k-muted)}
+/* Not while the label stands in the field: Quasar hides the placeholder then. */
+.body--dark .q-field:not(.q-field--labeled) .q-placeholder::placeholder,
+.body--dark .q-field--float .q-placeholder::placeholder{color:var(--k-muted)}
 .body--dark .q-chip{background:var(--k-surface-sunken);color:var(--k-ink)}
 .body--dark .q-separator{background:var(--k-border)}
 .body--dark hr.q-separator--horizontal{background:var(--k-border)}
