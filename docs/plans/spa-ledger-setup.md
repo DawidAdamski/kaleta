@@ -199,8 +199,8 @@ cannot avoid are listed in the notes for the owner.
 - A pattern is plain text that is looked for without regard to case. There are no regular
   expressions.
 - `GET /api/v1/categories/options` has one line per category, in the order of a picker.
-  A field on `CategoryResponse` lost: that list nests the children and so has each of them
-  twice, in no picker order. `CategoryService.build_option_labels` stays the one source,
+  A label on `CategoryResponse` was the alternative. It lost: that list nests the children,
+  so it has each of them twice, and not in the order of a picker. `CategoryService.build_option_labels` stays the one source,
   and now sorts by the Polish alphabet, on the NiceGUI pages that use it too.
 - Stricter requests: a priority is a whole number with at most nine digits, and an id
   fits its column. Both were a 500 before. A blank pattern and a missing category are

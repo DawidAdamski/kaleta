@@ -48,9 +48,6 @@ End with a summary table and prioritized fix list.
 - `src/kaleta/views/layout.py`
 - `src/kaleta/views/dashboard.py`
 - `src/kaleta/views/transactions.py`
-- `src/kaleta/views/accounts.py`
-- `src/kaleta/views/institutions.py`
-- `src/kaleta/views/categories.py`
 - `src/kaleta/views/budgets.py`
 - `src/kaleta/views/budget_plan.py`
 - `src/kaleta/views/import_view.py`

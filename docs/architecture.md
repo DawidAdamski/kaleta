@@ -141,7 +141,7 @@ kaleta/
 │   ├── auth/                # UI session auth: route guard, session helpers, rate limits
 │   │   ├── session.py       # app.storage.user keys; finish_login/finish_logout stamp a 60 s nonce, rotate_session_id() moves the browser to a new storage id
 │   │   └── routes.py        # GET /auth/session/rotate — consumes the nonce, rotates the id, completes login/logout, redirects
-│   └── views/               # NiceGUI UI pages
+│   └── views/               # NiceGUI UI pages not yet ported to web/ (ADR-42)
 │       ├── layout.py        # Shared layout, nav, dark mode toggle
 │       ├── chart_utils.py   # ECharts dark mode helpers
 │       ├── dashboard.py

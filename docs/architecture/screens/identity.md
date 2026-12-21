@@ -33,7 +33,7 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 - `src/kaleta/views/settings/notifications_tab.py`
 - `src/kaleta/views/settings/user_prefs.py (auto-merge getters)`
 - `src/kaleta/views/settings/helpers.py (set_user_key)`
-- `src/kaleta/views/accounts.py (COMMON_CURRENCIES only)`
+- `src/kaleta/views/accounts.py (COMMON_CURRENCIES only)`; since the port of `/accounts`, `OFFERED_CURRENCIES` in `src/kaleta/schemas/account.py`
 - `src/kaleta/views/settings/household_tab.py (412 lines)`
 - `src/kaleta/views/settings/security_tab.py (891 lines)`
 - `src/kaleta/views/settings/data_passphrase_card.py (128 lines)`
@@ -102,7 +102,7 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 - The merge scan passes the threshold only when auto-merge is on; otherwise it scans without merging. (`src/kaleta/views/settings/payee_automerge.py:71` → PayeeMergeService, reading the stored preferences)
 - Resetting Getting started is a two-key write: clear the dismissed mentor items and reopen onboarding. (`src/kaleta/views/settings/features_tab.py:38` → New preferences service (one reset operation))
 - A stored default account that no longer exists is shown as none, but the stale id stays stored; choosing none removes the key. (`src/kaleta/views/settings/general_tab.py:174` → New preferences service)
-- The list of currencies offered as default currency is a constant in the accounts view, not in any schema. (`src/kaleta/views/accounts.py:42` → schemas/account.py or kaleta.core)
+- Done with `/accounts`: the list is `OFFERED_CURRENCIES` in `schemas/account.py`. It was a constant in the accounts view, not in any schema. (`src/kaleta/views/accounts.py:42` → schemas/account.py or kaleta.core)
 - Reports are limited to the member's own, newest 20. Reading and deleting need an ownership check and a refusal test. (`src/kaleta/views/settings/privacy_tab.py:47` → BugReportService)
 - Filing a report is several steps: attach log lines only if ticked, create it, then schedule delivery with logs only if the operator allows them. (`src/kaleta/views/bug_report_dialog.py:195` → BugReportService with bug_report_delivery)
 - KALETA_BUG_REPORTS_ENABLED is read only by the retention scheduler. Neither the dialog nor BugReportService.create checks it, so a new endpoint should refuse a report when it is off. (`src/kaleta/services/bug_report_service.py:236` → BugReportService.create)
@@ -111,7 +111,7 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 - The relevant pairs are built from the member's default currency, the currencies of all accounts and the stored pairs; the foreign-currency list is every account currency other than the default. (`src/kaleta/views/settings/page.py:33` → CurrencyRateService (one method that takes the default currency))
 - A manual rate always targets the default currency, and the form defaults to the first foreign currency and to storing the inverse. (`src/kaleta/views/settings/data_tab.py:141` → CurrencyRateService and an extended CurrencyRateCreate request schema)
 - An invalid or empty rate date silently becomes today instead of being refused. (`src/kaleta/views/settings/data_tab.py:169` → CurrencyRateCreate (default or explicit refusal))
-- The list of offered currencies is a constant in a view module. (`src/kaleta/views/accounts.py:42` → kaleta.core or a currency schema, served by the API)
+- Done with `/accounts` (`OFFERED_CURRENCIES`). The list of offered currencies was a constant in a view module. (`src/kaleta/views/accounts.py:42` → kaleta.core or a currency schema, served by the API)
 - The manual NBP fetch is allowed once per 15 minutes per instance, marked only after success, and fails open when the limiter backend is down. (`src/kaleta/views/settings/data_tab.py:204` → NbpRateService or the new NBP fetch endpoint)
 - Only the family's own rates may be deleted; NBP rows are read-only. (`src/kaleta/views/settings/data_tab.py:103` → CurrencyRateService.delete, keyed by source, or a deletable field in CurrencyRateResponse)
 - Restore accepts a .zip of at most 100 MB. The server must enforce the size and type. (`src/kaleta/views/settings/data_tab.py:287` → BackupService.restore or the upload endpoint)

@@ -810,7 +810,7 @@ check it still reproduces before acting on it.
       submit, or a non-ignoring keyboard) rather than patching one dialog.
       Noted during `dogfooding-bugs-wave-1` slice 2.
       Promoted to the plan [dialog-enter-submits](archive/dialog-enter-submits.md).
-- [ ] **Subscriptions root protection is service-layer only (follow-ups from
+- [x] **Subscriptions root protection is service-layer only (follow-ups from
       `dogfooding-bugs-wave-1` slice 5).** `CategoryService.delete` refuses the
       flagged root, and the Categories view hides its delete button, but: (a)
       there is no DB-level guard (a trigger/constraint) and nothing stops
@@ -821,6 +821,8 @@ check it still reproduces before acting on it.
       `save_add`/`save_edit`, which also don't catch. Consider a consistent
       KaletaError toast across the Categories view's mutations, and decide
       whether the root needs re-parent/rename protection too.
+      (Done in `plan/spa-ledger-setup`: the page is gone, and the service refuses a
+      parent, a type and a delete that would remove the root, KAL-CAT-018.)
 - [x] **#19 Dashboard: account names overflow their card border (dogfooding).**
       Account-name text overflows the dashboard widget/tile; clip/ellipsis or
       wrap. UX/layout → candidate for wave 2.
