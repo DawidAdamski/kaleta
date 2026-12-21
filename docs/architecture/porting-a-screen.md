@@ -1,8 +1,9 @@
 # Porting a screen to the SPA
 
 How a page moves from NiceGUI to `web/`
-([ADR-42](../adr/042-vue-spa-replaces-nicegui.md)). Written after the first one,
-`/tags`; read `web/src/screens/tags/` beside it. One screen is one plan, one branch
+([ADR-42](../adr/042-vue-spa-replaces-nicegui.md)). Written after `/tags` and
+`/payees`. Read `web/src/screens/tags/` beside it for a list with a form, and
+`web/src/screens/payees/` for a table. One screen is one plan, one branch
 and one pull request, with these steps as its scope. The delivery cycle of
 `AGENTS.md` (retag the scenarios, archive the plan) applies as to any other plan.
 
@@ -39,6 +40,8 @@ screen in the next. The old page keeps working in between.
 - Existing tests may find things by a data attribute. Keep that attribute on the new
   page, so the test does not change; do not add new ones where a role or label works.
 - `scripts/spec_coverage.py` counts tests in `tests/integration` and `tests/e2e` only.
+- Before you write a test, look whether another file covers the scenario already
+  (`rg 'KAL-PAY-003' tests`). The full run may grow by about 10% per screen at most.
 - The suite shares one family per worker. Put back what you delete.
 
 ## 3. Rules into the service, gaps into the API
@@ -97,15 +100,28 @@ What is there already:
 | Nothing there yet, or it did not load | `EmptyList`, `LoadFailed` |
 | Button with only a picture | `IconButton`; its name is required |
 | Colour, icon | `ColorField`, `IconPicker` |
+| Table: all rows, sorting, selection, a row that opens | `DataTable`, see [below](#a-table) |
+| In a table row, the button that opens it | `RowToggle` |
+| One line of text edited where it stands | `InlineEdit` |
+| A question that is not about deleting | `ConfirmDialog` with `title` and `action` |
+| A form whose button does not say "Save" | `FormDialog` with `action` |
+| Payees that look alike, with the merge | `PayeeMergeSuggestion`, also for `/housekeeping` |
+| A refusal that needs an action, not a message | `onRefusal` in `api/session.ts` |
 | Success message | `Notify.create({ type: 'positive', message })` |
 
 - Do not show errors yourself. A call never throws; look at `response.ok` or
   `data`. `reportFailure` has shown the refusal by then, at a field or as a toast,
   and a 401 or 423 has left the page.
-- When a refusal needs more than a message (an offer to delete instead, say), read
-  `error.error.code` of the answer and act on it. The toast is shown as well; a call
-  that must do without it needs a new option in `api/client.ts`, which nobody has
-  needed yet.
+- When a refusal needs more than a message, pass
+  `middleware: [onRefusal('<code>', act)]` to that one call. `act` runs instead of the
+  message; every other refusal of the call is shown as usual. `PayeeIdentities.vue`
+  opens the delete question this way when the last spelling cannot go.
+- A refusal at a field that is folded away is invisible. Unfold the section when one of
+  its fields gets an error, as `PayeeForm.vue` does.
+- When a card stands over a list and both come from the API, show them together, so that
+  the list does not jump (`ready` in `PayeesScreen.vue`). If the card fails to load,
+  show the list without it.
+- A selection holds ids. After a reload, count only those that still exist.
 - A 404 on a save means the item is gone: close the form and read the list again, as
   `TagForm.vue` does.
 - All texts come from `t()`, with keys in `src/kaleta/i18n/locales/en.json` and
@@ -118,14 +134,39 @@ What is there already:
   column adds a 16px gap of its own.
 - `:error` of a Quasar field must be `true` or `null`. `false` keeps an empty line
   under the field.
+- Two looks are in use for titles. `PageTitle` and `FormDialog` draw them as the old page
+  did: `plain` for a page title that is small and bold, `restyled` for a dialog whose
+  NiceGUI version uses `DIALOG_TITLE`.
+- A component built on a Quasar one that says something itself (rows selected, a
+  checkbox's name) speaks the member's language only when it is told to.
+  `quasarLanguage` in `i18n.ts` loads Quasar's own texts; the name of the row and the
+  count come from `common.`.
 - The page's policy allows no inline script or style. `:style` bindings are fine.
 - Links to other pages use `AppLink`, which knows whether a page is ported.
+
+### A table
+
+`DataTable` shows every row and leaves paging out, like the old pages that call
+`ui.table` without a page size. The screen gives it the rows, the columns and a `row`
+slot, and draws the row with a component of its own.
+
+- Rows need an `id`. A column sorts when it has `sortable: true`, by its `field`.
+- Pass the row component plain values and the row itself, never the slot's whole scope,
+  and declare every event with `defineEmits`. Vue then draws only the rows that
+  changed. With 1,000 rows a checkbox answers in about 60 ms.
+- What is under an open row is a second `<q-tr>` in the same component, mounted only
+  while the row is open.
+- An open row and the selection survive a reload of the list, because the rows are known
+  by their id. The old pages lost both after every save.
+- Try it with 1,000 rows. `docs/plans/spa-screen-payees.md` (in `archive/` once merged) has
+  the numbers to compare with.
 
 ## 5. Compare
 
 - Run both versions with the same data, at 1280x800 and 390x844, light and dark, and
-  every dialog open. The old version comes back with `PORTED_PATHS = ()` and the
-  view's `register()` in a script of your own.
+  every dialog open. For the old version, `git archive` the commit before the port into a
+  folder of your own and start it with `PYTHONPATH=<folder>/src`, another port, another
+  `HOME` and the same database.
 - Do not only look. Read the position, size, weight and colour of every text from
   both pages and print the differences: that found a header 3.5px too high and
   dialogs 4px too small, which nobody saw.
@@ -134,16 +175,17 @@ What is there already:
 ## 6. Tests on the new page
 
 - Run the tests of step 2 again. Change selectors only; list any other change.
-- With the second ported screen, `_navigated` in `tests/e2e/test_navigation.py` needs a
-  change: it waits for a new document, and a click from one SPA page to another
-  loads none.
+- `tests/e2e/test_navigation.py` reads `PORTED_PATHS` and needs no change.
+  `test_from_a_ported_screen_to_one_that_is_not_and_back` in `test_spa_shell.py` needs
+  another example when you port the page it visits, `/categories`.
 - Look for other tests that visit the path (`rg '/tags' tests/e2e`), and for loops
   over all pages. A page of the SPA never sets `window.did_handshake`; wait for
   `[data-testid="spa-shell"]` or for the content.
 - Add the page to `PAGES` in `tests/e2e/test_accessibility.py`, desktop and phone,
   and check its dialogs.
 - Component tests (`web/tests/`) are for what the browser tests cannot reach
-  easily: a list that fails to load, a held key, a form opened twice.
+  easily: a list that fails to load, a held key, a form opened twice. Answers that
+  arrive in another order are a `Promise` in `mockFetch`.
 - The end-to-end suite builds the frontend itself when it is out of date
   (`tests/e2e/frontend.py`). It needs Node.
 
@@ -169,6 +211,6 @@ it can wait:
   when it opens a page of the SPA;
 - a problem report can only become a GitHub issue.
 
-There is no pattern yet for tables with paging and filters, charts, uploads,
+There is no pattern yet for a table with paging or filters, charts, uploads,
 amounts in a form, or a page that several members edit at once. The first screen
 of each kind sets it, and adds it here.
