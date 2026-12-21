@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Component } from 'vue';
+import type { MessageKey } from './i18n';
+
+export interface Screen {
+  /** Names the page on the tab and in the header. */
+  readonly titleKey: MessageKey;
+  readonly load: () => Promise<Component>;
+}
+
+/**
+ * The ported screens, by path. The paths are those of `PORTED_PATHS` in
+ * `src/kaleta/spa.py`, parameters written the same way (`/funds/{fund_id}`);
+ * tests/screens.test.ts holds the two together.
+ */
+export const screens: Readonly<Record<string, Screen>> = {};

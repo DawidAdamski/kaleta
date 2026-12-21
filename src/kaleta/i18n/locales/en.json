@@ -66,6 +66,8 @@
     "demo_banner": "Demo instance — data resets daily.",
     "demo_dismiss": "Dismiss",
     "error_with_event_id": "{message}\nEvent ID: {event_id} — include this when reporting a bug.",
+    "load_failed": "Kaleta could not load. Check your connection and try again.",
+    "try_again": "Try again",
     "rate_limit_unavailable": "The sign-in service is temporarily unavailable. Please try again shortly.",
     "no_data": "No data",
     "actions": "Actions",

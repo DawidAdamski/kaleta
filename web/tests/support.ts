@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { vi } from 'vitest';
+
+/** The answer of `GET /api/v1/session`, as plan spa-session-writes describes it. Made up. */
+export function sessionWire(changes: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    member_id: 1,
+    user_name: 'anna.nowak',
+    family_id: 7,
+    language: 'pl',
+    dark_mode: true,
+    sidebar_mini: false,
+    csrf_token: 'token-1',
+    locked: false,
+    ...changes,
+  };
+}
+
+export function refusal(status: number, code: string, extra: object = {}): Response {
+  return Response.json({ error: { code, message: `refused: ${code}`, ...extra } }, { status });
+}
+
+export interface SentRequest {
+  readonly method: string;
+  readonly path: string;
+  readonly csrf: string | null;
+}
+
+type Answer = Response | Error;
+
+/** Replaces `fetch`. Each path answers from its list, the last answer again and again. */
+export function mockFetch(answers: Record<string, Answer | readonly Answer[]>): SentRequest[] {
+  const sent: SentRequest[] = [];
+  const queues = new Map(Object.entries(answers).map(([key, value]) => [key, [value].flat()]));
+  vi.stubGlobal('fetch', (input: Request | string) => {
+    const request = new Request(
+      new URL(input instanceof Request ? input.url : input, location.href),
+      {
+        ...(input instanceof Request ? { method: input.method, headers: input.headers } : {}),
+      },
+    );
+    const path = new URL(request.url).pathname;
+    sent.push({ method: request.method, path, csrf: request.headers.get('X-Kaleta-CSRF') });
+    const queue = queues.get(path) ?? [];
+    const answer = queue.length > 1 ? queue.shift() : queue[0];
+    if (answer === undefined) return Promise.reject(new Error(`No answer for ${path}`));
+    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer.clone());
+  });
+  return sent;
+}

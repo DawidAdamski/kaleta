@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { flushPromises } from '@vue/test-utils';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { createMemoryHistory } from 'vue-router';
+import { createAppRouter } from '../src/router';
+import { mockFetch, refusal, sessionWire } from './support';
+
+const leave = vi.hoisted(() => vi.fn());
+vi.mock('../src/browser', () => ({ leave, reload: vi.fn(), currentPath: () => '/budgets' }));
+
+const reminder = {
+  id: 3,
+  title: 'Przypomnienie',
+  body: 'Na 2026-12-24',
+  link: '/wizard/gifts',
+  target_date: '2026-12-24',
+  read_at: null,
+};
+const shellAnswers = {
+  '/api/v1/session': Response.json(sessionWire()),
+  '/api/v1/notifications/': Response.json([reminder]),
+  '/api/v1/health': Response.json({ version: '1.2.3' }),
+};
+
+/** A module registry per test: the client keeps the middleware it was given. */
+async function open(answers: Parameters<typeof mockFetch>[0]) {
+  const sent = mockFetch(answers);
+  const router = createAppRouter({}, createMemoryHistory());
+  await router.push('/budgets');
+  const { start } = await import('../src/app');
+  await start(router);
+  await flushPromises();
+  return { sent, router };
+}
+
+function find(selector: string): HTMLElement {
+  const element = document.querySelector<HTMLElement>(selector);
+  if (element === null) throw new Error(`Nothing matches ${selector}`);
+  return element;
+}
+
+beforeEach(() => {
+  vi.resetModules();
+  leave.mockReset();
+  document.documentElement.lang = 'pl';
+  document.body.className = '';
+  document.body.innerHTML = '<div id="app"></div>';
+});
+
+test("the shell speaks the member's language and wears their theme", async () => {
+  await open(shellAnswers);
+  expect(find('nav[aria-label="Nawigacja"]')).toBeDefined();
+  expect(find('[data-tab="nav.tab_more"]').textContent).toContain('Więcej');
+  expect(document.body.classList.contains('body--dark')).toBe(true);
+  expect(find('.k-avatar').textContent).toContain('AN');
+});
+
+test('light mode and English follow the session as well', async () => {
+  await open({
+    ...shellAnswers,
+    '/api/v1/session': Response.json(sessionWire({ language: 'en', dark_mode: false })),
+  });
+  expect(find('nav[aria-label="Navigation"]')).toBeDefined();
+  expect(document.body.classList.contains('body--dark')).toBe(false);
+});
+
+test('a link to a screen that is not ported is an ordinary link', async () => {
+  await open(shellAnswers);
+  const link = find('.k-nav-item[aria-label="Budżety"]');
+  expect(link.tagName).toBe('A');
+  expect(link.getAttribute('href')).toBe('/budgets');
+  expect(link.getAttribute('aria-current')).toBe('page');
+});
+
+test('the bell counts what is unread, and opening one marks it read first', async () => {
+  const { sent } = await open({
+    ...shellAnswers,
+    '/api/v1/notifications/3/read': new Response(null, { status: 204 }),
+  });
+  expect(find('[data-testid="notification-badge"]').textContent).toBe('1');
+  find('[data-testid="notification-bell"]').click();
+  await flushPromises();
+  find('[data-testid="notification-open-3"]').click();
+  await flushPromises();
+  expect(sent.at(-1)).toEqual({
+    method: 'POST',
+    path: '/api/v1/notifications/3/read',
+    csrf: 'token-1',
+  });
+  expect(leave).toHaveBeenCalledExactlyOnceWith('/wizard/gifts');
+});
+
+test('a signed-out visitor goes to the login page and nothing is drawn', async () => {
+  await open({ '/api/v1/session': refusal(401, 'unauthorized') });
+  expect(leave).toHaveBeenCalledExactlyOnceWith('/login?redirect_to=%2Fbudgets');
+  expect(find('#app').innerHTML).toBe('');
+});
+
+test('a locked family goes to the unlock page', async () => {
+  await open({ '/api/v1/session': Response.json(sessionWire({ locked: true })) });
+  expect(leave).toHaveBeenCalledExactlyOnceWith('/unlock?redirect_to=%2Fbudgets');
+});
+
+test("a session that cannot be read is said so, in the page's language", async () => {
+  vi.spyOn(console, 'error').mockReturnValue();
+  await open({ '/api/v1/session': refusal(500, 'internal_error') });
+  expect(find('[data-testid="boot-error"]').textContent).toContain('Nie udało się wczytać Kalety');
+});
