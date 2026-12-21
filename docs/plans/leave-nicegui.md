@@ -25,7 +25,7 @@ the API with parallel agents, when no code that is about to be deleted is left.
    [spa-session-writes](archive/spa-session-writes.md), in parallel.
 2. [spa-foundation](archive/spa-foundation.md), then
    [spa-gate-checks](archive/spa-gate-checks.md).
-3. [spa-pilot-tags](spa-pilot-tags.md), which ends in a **go or no-go
+3. [spa-pilot-tags](archive/spa-pilot-tags.md), which ends in a **go or no-go
    decision by the owner**. The owner said "go" on 2026-12-21.
 4. One screen with a table, alone. It sets the pattern for tables, paging and
    filters and adds it to the
