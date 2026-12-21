@@ -1022,7 +1022,7 @@ export interface paths {
         put?: never;
         /**
          * Merge payees
-         * @description Moves the transactions, planned transactions, subscriptions and identities of `merge_ids` to `keep_id`, then deletes the merged payees. `keep_id` must not appear in `merge_ids`. An optional `new_name` renames the kept payee in the same merge; it may reuse a merged payee's name.
+         * @description Moves the transactions, planned transactions, subscriptions and identities of `merge_ids` to `keep_id`, then deletes the merged payees. `keep_id` must not appear in `merge_ids`. An optional `new_name` renames the kept payee in the same merge; it may reuse a merged payee's name. When any of the payees is gone, nothing is merged (404).
          */
         post: operations["merge_payees_api_v1_payees_merge_post"];
         delete?: never;

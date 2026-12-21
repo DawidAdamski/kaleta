@@ -896,6 +896,14 @@ Feature: Payee Management
     Given "Żabka" and "Żabka Nano" look alike
     When I say in Housekeeping that they are not the same
     Then neither page suggests merging them
+
+  KAL-PAY-014 @automated
+  Scenario: A merge with a payee that is gone does nothing
+    Given I chose the payees "Lidl" and "LIDL" to merge
+    And somebody deleted "LIDL" in the meantime
+    When I confirm the merge
+    Then I am told that something changed and nothing was merged
+    And the list is read again
 ```
 
 ## Feature: Payee Identities

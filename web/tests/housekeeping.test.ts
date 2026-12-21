@@ -178,6 +178,24 @@ test('after a refusal the page says why and reads everything again', async () =>
   screen.unmount();
 });
 
+test('payees are read again when one of them is gone', async () => {
+  const items = [
+    { id: 1, name: 'Lidl', transaction_count: 2 },
+    { id: 2, name: 'LIDL', transaction_count: 0 },
+  ];
+  const alike = { total: 1, groups: [{ keeper_id: 1, items }], proposals: [] };
+  const gone = { message_key: 'errors.housekeeping.rows_gone' };
+  const { screen } = await open({
+    [PAYEES]: [Response.json(alike), Response.json({ ...none, proposals: [] })],
+    '/api/v1/payees/merge': refusal(404, 'not_found', gone),
+  });
+  await click('[data-merge-suggestion] .bg-primary');
+  await click('.q-dialog .bg-negative');
+  expect(toasts()).toContain('nothing was merged');
+  expect(screen.find('[data-merge-suggestion]').exists()).toBe(false);
+  screen.unmount();
+});
+
 test('the question tells about shared budgets, and the card what it leaves out', async () => {
   const { screen } = await open({ [CATEGORIES]: Response.json(categories) });
   expect(screen.text()).toContain('240 candidates');
