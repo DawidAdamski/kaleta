@@ -109,8 +109,19 @@ class CategoriesPage:
         return self.dialog.get_by_label("Name")
 
     def choose(self, field: str, option: str) -> None:
+        """Pick ``option``, scrolling the list as a member would.
+
+        A long list opens at the current value, and draws only what is in sight.
+        """
         self.dialog.get_by_label(field).click()
-        self.page.get_by_role("option", name=option, exact=True).click()
+        wanted = self.page.get_by_role("option", name=option, exact=True)
+        menu = self.page.locator(".q-menu")
+        for page in range(40):
+            menu.evaluate("(menu, page) => { menu.scrollTop = page * menu.clientHeight; }", page)
+            self.page.wait_for_timeout(100)
+            if wanted.count():
+                break
+        wanted.click()
         expect(self.page.get_by_role("option")).to_have_count(0)
 
     def save(self) -> None:
