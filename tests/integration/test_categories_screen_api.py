@@ -3,7 +3,7 @@
 and how they refuse.
 
 Covers: KAL-CAT-002, KAL-CAT-004, KAL-CAT-005, KAL-CAT-007, KAL-CAT-008,
-KAL-CAT-010, KAL-CAT-014, KAL-CAT-015, KAL-CAT-016, KAL-CTP-003, KAL-CTP-004,
+KAL-CAT-010, KAL-CAT-014, KAL-CAT-015, KAL-CAT-016, KAL-CAT-018, KAL-CTP-003, KAL-CTP-004,
 KAL-CTP-006, KAL-CTP-008, KAL-CTP-009
 """
 
@@ -363,6 +363,50 @@ async def test_the_subscriptions_root_says_so_and_stays(
     refused = await api_client.delete(f"{CATEGORIES}/{root_id}")
     assert _error(refused)[:2] == (409, "errors.category.subscriptions_root_protected")
     assert (await api_client.get(f"{CATEGORIES}/tree")).json() == tree
+
+
+async def _subscriptions_root(db_engine: AsyncEngine) -> int:
+    async with make_session_factory(db_engine)() as session:
+        root = Category(name="Subscriptions", type=CategoryType.EXPENSE, is_subscriptions_root=True)
+        session.add(root)
+        await session.commit()
+        return root.id
+
+
+async def test_the_subscriptions_root_stays_an_expense_root(
+    api_client: AsyncClient, db_engine: AsyncEngine
+) -> None:
+    """Covers: KAL-CAT-018 — it has no subcategories here, which would refuse it anyway."""
+    root = await _subscriptions_root(db_engine)
+    home = await _add(api_client, "Dom")
+    moved = await _put(api_client, root, parent_id=home)
+    assert _error(moved) == (409, "errors.category.subscriptions_root_place", "parent_id")
+    retyped = await _put(api_client, root, type="income")
+    assert _error(retyped) == (409, "errors.category.subscriptions_root_type", "type")
+    assert await _tree(api_client) == [("Dom", []), ("Subscriptions", [])]
+
+    body = {"name": "Subskrypcje", "type": "expense", "parent_id": None}
+    assert (await _put(api_client, root, **body)).status_code == 200
+
+
+async def test_a_category_that_holds_the_subscriptions_is_not_deleted(
+    api_client: AsyncClient, db_engine: AsyncEngine
+) -> None:
+    """Covers: KAL-CAT-018 — older data: the root of the subscriptions two levels down."""
+    root = await _subscriptions_root(db_engine)
+    home = await _add(api_client, "Dom")
+    bills = await _add(api_client, "Rachunki", home)
+    await _hang(db_engine, root, bills, type=CategoryType.INCOME)
+    before = await _tree(api_client)
+    for category_id in (home, bills):
+        refused = await api_client.delete(f"{CATEGORIES}/{category_id}")
+        assert _error(refused)[:2] == (409, "errors.category.subscriptions_root_inside")
+    assert await _tree(api_client) == before
+
+    # It can be put right, and then the others can go.
+    assert (await _put(api_client, root, type="expense", parent_id=None)).status_code == 200
+    assert (await api_client.delete(f"{CATEGORIES}/{home}")).status_code == 204
+    assert await _tree(api_client) == [("Subscriptions", [])]
 
 
 # ── Templates ────────────────────────────────────────────────────────────────

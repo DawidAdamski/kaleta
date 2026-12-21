@@ -128,6 +128,27 @@ test('a parent that is a subcategory itself stays chosen when its child is edite
   screen.unmount();
 });
 
+test('the root of the subscriptions keeps its type and its place', async () => {
+  const { screen } = await open({ [TREE]: Response.json([food, salary, subscriptions]) });
+  await click(button('Edytuj', row('Subskrypcje')));
+  expect(shown('Typ')).toBe('Wydatek');
+  expect(document.querySelectorAll('.q-dialog .q-select.q-field--disabled')).toHaveLength(2);
+  screen.unmount();
+});
+
+test('old data under a category can be put right, and that category is not deleted', async () => {
+  const income = { ...subscriptions, type: 'income' as const, parent_id: 1 };
+  const { screen } = await open({
+    [TREE]: Response.json([{ ...food, children: [income] }, salary]),
+  });
+  expect(row('Jedzenie').querySelector('[aria-label="Usuń"]')).toBeNull();
+  await click(button('Edytuj', row('Subskrypcje')));
+  expect(shown('Kategoria nadrzędna')).toBe('Jedzenie');
+  await choose('Typ', 'Wydatek');
+  expect(shown('Kategoria nadrzędna')).toBe('— Brak (poziom główny) —');
+  screen.unmount();
+});
+
 test('a held Enter saves once', async () => {
   const { sent, screen } = await open({
     [TREE]: Response.json([]),

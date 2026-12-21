@@ -352,6 +352,11 @@ class CategoryService:
         moved = parent_id != category.parent_id
         retyped = category_type != category.type
 
+        if category.is_subscriptions_root:
+            self._assert_subscriptions_stay_a_root(
+                parent_id=parent_id if moved else None,
+                category_type=category_type if retyped else None,
+            )
         if parent_id is not None and (moved or retyped):
             parent = await self._parent(parent_id)
             if moved:
@@ -377,6 +382,27 @@ class CategoryService:
         # Re-fetch with selectinload so children are available for serialization.
         return await self.get(category_id)
 
+    @staticmethod
+    def _assert_subscriptions_stay_a_root(
+        *, parent_id: int | None, category_type: CategoryType | None
+    ) -> None:
+        """The flagged root is an expense category at the top: ``None`` leaves it as it is.
+
+        Under a parent it would go when the parent is deleted.
+        """
+        if parent_id is not None:
+            raise ConflictError(
+                "The Subscriptions category stays at the top level.",
+                message_key="errors.category.subscriptions_root_place",
+                field="parent_id",
+            )
+        if category_type not in (None, CategoryType.EXPENSE):
+            raise ConflictError(
+                "The Subscriptions category stays an expense category.",
+                message_key="errors.category.subscriptions_root_type",
+                field="type",
+            )
+
     async def delete(self, category_id: int) -> bool:
         category = await self._get_to_change(category_id)
         if category is None:
@@ -389,6 +415,14 @@ class CategoryService:
                 "The Subscriptions category is used by the subscriptions tracker "
                 "and cannot be deleted.",
                 message_key="errors.category.subscriptions_root_protected",
+            )
+        subscriptions_id = await self.session.scalar(
+            select(Category.id).where(Category.is_subscriptions_root.is_(True)).limit(1)
+        )
+        if subscriptions_id is not None and await self._is_below(subscriptions_id, category_id):
+            raise ConflictError(
+                "The Subscriptions category is inside this one. Move it to the top level first.",
+                message_key="errors.category.subscriptions_root_inside",
             )
         await self.session.delete(category)
         await self.session.commit()

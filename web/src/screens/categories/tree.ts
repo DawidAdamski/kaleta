@@ -11,6 +11,16 @@ export interface Place {
 }
 
 /**
+ * Whether it is the root of the subscriptions, or has it below: old data may. The API
+ * refuses to delete either.
+ */
+export function holdsSubscriptions(category: Category): boolean {
+  return (
+    category.is_subscriptions_root === true || (category.children ?? []).some(holdsSubscriptions)
+  );
+}
+
+/**
  * A root and everything under it, as rows. There are two levels; data from before that
  * rule may have more, and those rows stand with the second.
  */
