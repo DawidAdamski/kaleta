@@ -44,6 +44,7 @@ CORE_LISTS = (
     "/api/v1/accounts/",
     "/api/v1/institutions/",
     "/api/v1/categories/",
+    "/api/v1/categories/options",
     "/api/v1/payees/",
     "/api/v1/transactions/",
 )

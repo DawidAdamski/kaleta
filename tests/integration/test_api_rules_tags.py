@@ -254,7 +254,7 @@ async def test_null_fields_on_rule_update_are_422(api_client: AsyncClient) -> No
     """Covers: KAL-API-015"""
     w = await _world(api_client)
     rule = await _rule(api_client, w["food"])
-    for field in ("category_id", "match_mode", "is_active", "priority"):
+    for field in ("pattern", "category_id", "match_mode", "is_active", "priority"):
         resp = await api_client.put(f"{RULES}/{rule['id']}", json={field: None})
         assert resp.status_code == 422, (field, resp.text)
     got = (await api_client.get(f"{RULES}/{rule['id']}")).json()

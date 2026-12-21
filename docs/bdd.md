@@ -1902,6 +1902,13 @@ Feature: Auto-categorisation Rules
     Given the rules "ŻABKA" with priority 20 and "LIDL" with priority 10
     When I give "LIDL" the priority 30
     Then "LIDL" stands above "ŻABKA" in the rules list
+
+  KAL-RUL-010 @automated
+  Scenario: An API client reads the lines of a category picker
+    Given the root categories "Żywność" and "Łazienka", and "Transport" with the children "Ubezpieczenie" and "Ćwiczenia"
+    When an API client sends GET /api/v1/categories/options
+    Then the lines come by the Polish alphabet, each root before its own children
+    And a child comes as "Transport → Ćwiczenia"
 ```
 
 ---

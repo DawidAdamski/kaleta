@@ -10,6 +10,7 @@ from kaleta.models.category import CategoryType
 __all__ = [
     "CategoryBase",
     "CategoryCreate",
+    "CategoryOption",
     "CategoryResponse",
     "CategoryType",
     "CategoryUpdate",
@@ -43,6 +44,14 @@ class CategoryResponse(CategoryBase):
     #: deletion.
     is_subscriptions_root: bool = False
     children: list[CategoryResponse] = []
+
+
+class CategoryOption(BaseModel):
+    """One line of a category picker."""
+
+    id: int
+    label: str = Field(description='"Parent → Child", or the name of a root category')
+    type: CategoryType
 
 
 CategoryResponse.model_rebuild()

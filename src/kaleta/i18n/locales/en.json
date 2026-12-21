@@ -252,10 +252,10 @@
       "only_expense_is_payment": "Only an expense paid from the fund's account is a payment."
     },
     "rule": {
-      "pattern_empty": "Rule pattern must not be empty.",
+      "priority": "Write a whole number with at most nine digits.",
       "only_contains_mode": "Only contains match mode is supported.",
       "rule_not_found": "Categorisation rule {rule_id} not found.",
-      "category_not_found": "Category {category_id} not found."
+      "category_not_found": "This category no longer exists. Pick another one."
     },
     "subscription": {
       "cadence_range": "Cadence must be between {min} and {max} days.",

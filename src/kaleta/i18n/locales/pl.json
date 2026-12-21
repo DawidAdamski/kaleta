@@ -252,10 +252,10 @@
       "only_expense_is_payment": "Płatnością jest tylko wydatek opłacony z konta funduszu."
     },
     "rule": {
-      "pattern_empty": "Wzorzec reguły nie może być pusty.",
+      "priority": "Wpisz liczbę całkowitą, najwyżej dziewięć cyfr.",
       "only_contains_mode": "Obsługiwany jest tylko tryb dopasowania „zawiera”.",
       "rule_not_found": "Nie znaleziono reguły kategoryzacji {rule_id}.",
-      "category_not_found": "Nie znaleziono kategorii {category_id}."
+      "category_not_found": "Tej kategorii już nie ma. Wybierz inną."
     },
     "subscription": {
       "cadence_range": "Częstotliwość musi wynosić od {min} do {max} dni.",
