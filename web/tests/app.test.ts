@@ -154,3 +154,19 @@ test.each(['[data-testid="dark-toggle"]', '[data-drawer-mini-toggle]'])(
     });
   },
 );
+
+test('two quick clicks are saved one after the other, so the last one wins', async () => {
+  await open(shellAnswers);
+  const answers: (() => void)[] = [];
+  const send = vi.fn(
+    () =>
+      new Promise((resolve) => answers.push(() => resolve(new Response(null, { status: 204 })))),
+  );
+  vi.stubGlobal('fetch', send);
+  find('[data-testid="dark-toggle"]').click();
+  find('[data-testid="dark-toggle"]').click();
+  await flushPromises();
+  expect(send).toHaveBeenCalledOnce();
+  answers[0]?.();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+});

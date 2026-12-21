@@ -62,7 +62,7 @@ async function remove(): Promise<void> {
     :hint="t('tags.no_tags_hint')"
   />
   <load-failed v-else-if="failed" @retry="reload" />
-  <tag-form v-model="formOpen" :tag="chosen" @saved="reload" />
+  <tag-form v-model="formOpen" :tag="chosen" @changed="reload" />
   <confirm-dialog
     v-model="deleteOpen"
     :question="t('tags.delete_confirm', { name: chosen?.name ?? '' })"

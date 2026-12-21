@@ -17,7 +17,7 @@ const DEFAULT_COLOR = '#42A5F5';
 const DEFAULT_ICON = 'label';
 
 const props = defineProps<{ tag: components['schemas']['TagResponse'] | null }>();
-const emit = defineEmits<{ saved: [] }>();
+const emit = defineEmits<{ changed: [] }>();
 const open = defineModel<boolean>({ required: true });
 const picking = ref(false);
 const form = reactive({ name: '', icon: '', color: '', description: '' });
@@ -42,9 +42,10 @@ async function save(): Promise<boolean> {
   clear();
   const message = props.tag === null ? t('tags.created') : t('tags.updated');
   const { response } = await send();
-  if (!response.ok) return false;
-  Notify.create({ type: 'positive', message });
-  emit('saved');
+  // 404: the tag was deleted meanwhile, so there is nothing left to edit.
+  if (!response.ok && response.status !== 404) return false;
+  if (response.ok) Notify.create({ type: 'positive', message });
+  emit('changed');
   return true;
 }
 </script>

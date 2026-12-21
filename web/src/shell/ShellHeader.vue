@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { useQuasar } from 'quasar';
 import { api } from '../api/client';
+import type { components } from '../generated/api';
 import { t } from '../i18n';
 import { useShellStore } from '../stores/shell';
 import AccountMenu from './AccountMenu.vue';
@@ -12,15 +13,22 @@ defineProps<{ title: string }>();
 const $q = useQuasar();
 const shell = useShellStore();
 
-/** Changed on the page at once, and kept for the next one, whichever half draws it. */
-async function toggleDark(): Promise<void> {
-  $q.dark.toggle();
-  await api.PATCH('/api/v1/session', { body: { dark_mode: $q.dark.isActive } });
+/** One write at a time, so that the last click is also the last one kept. */
+let writes: Promise<unknown> = Promise.resolve();
+
+function keep(body: components['schemas']['DisplayPreferencesUpdate']): void {
+  writes = writes.then(() => api.PATCH('/api/v1/session', { body }));
 }
 
-async function toggleSidebar(): Promise<void> {
+/** Changed on the page at once, and kept for the next one, whichever half draws it. */
+function toggleDark(): void {
+  $q.dark.toggle();
+  keep({ dark_mode: $q.dark.isActive });
+}
+
+function toggleSidebar(): void {
   shell.drawerMini = !shell.drawerMini;
-  await api.PATCH('/api/v1/session', { body: { sidebar_mini: shell.drawerMini } });
+  keep({ sidebar_mini: shell.drawerMini });
 }
 </script>
 

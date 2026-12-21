@@ -128,6 +128,7 @@
   "errors": {
     "field": {
       "color": "Write the color as # and six digits, for example #42A5F5.",
+      "icon": "An icon name has only letters, digits, _ and -, for example credit_card.",
       "too_long": "At most {max_length} characters."
     },
     "session": {

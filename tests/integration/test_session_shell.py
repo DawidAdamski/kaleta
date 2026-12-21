@@ -16,6 +16,7 @@ import fakeredis
 import httpx
 import pytest
 from sqlalchemy import select, text
+from sqlalchemy.exc import OperationalError
 
 from kaleta.auth import session as session_mod
 from kaleta.auth.key_share import RedisSharedUnlocks, pepper
@@ -26,6 +27,7 @@ from kaleta.db.tenant_context import use_tenant
 from kaleta.db.tenant_schemas import quote_schema
 from kaleta.db.types import use_data_key
 from kaleta.models.audit_log import AuditLog
+from kaleta.services.auth_service import AuthService
 from tests.integration.browser_sessions import (
     CSRF_HEADER,
     SAME_ORIGIN,
@@ -98,6 +100,27 @@ async def test_signing_out_ends_the_session_and_changes_its_id(
     laptop.http.cookies.set(session_mod.SESSION_COOKIE_NAME, old_cookie, domain="kaleta.test")
     assert laptop.session_id == old_id
     assert not await _is_signed_in(laptop)
+
+
+async def test_a_sign_out_that_cannot_be_recorded_still_signs_out(
+    laptop: Browser,
+    family: Family,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Covers: KAL-SPA-015"""
+
+    async def _refuse(_service: AuthService, *, username: str | None) -> None:
+        raise OperationalError("INSERT", {"username": username}, Exception("disk full"))
+
+    monkeypatch.setattr(AuthService, "record_logout", _refuse)
+
+    response = await laptop.http.delete(SESSION, headers=await laptop.proof())
+
+    assert response.status_code == 204
+    assert not await _is_signed_in(laptop)
+    assert "could not be recorded: OperationalError" in caplog.text
+    assert "jan@example.com" not in caplog.text
 
 
 async def test_signing_out_drops_the_key_share_of_this_session_only(

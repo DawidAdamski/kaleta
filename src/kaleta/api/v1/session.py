@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, Request, Response
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import get_browser_user_id, get_session
@@ -11,6 +14,8 @@ from kaleta.auth.session import BrowserSession, save_display_preferences, sign_o
 from kaleta.exceptions import UnauthorizedError
 from kaleta.schemas.auth import BrowserSessionResponse, DisplayPreferencesUpdate
 from kaleta.services.auth_service import AuthService
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/session", tags=["Auth"])
 
@@ -66,7 +71,12 @@ async def sign_out(
     _user_id: int = Depends(get_browser_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> None:
-    await AuthService(session).record_logout(username=_current().username or None)
+    try:
+        await AuthService(session).record_logout(username=_current().username or None)
+    except SQLAlchemyError as exc:
+        # A missing record must not keep the member signed in. The type only: the
+        # statement in the message holds the username.
+        log.error("The sign-out could not be recorded: %s", type(exc).__name__)
     await sign_out_request(request)
 
 

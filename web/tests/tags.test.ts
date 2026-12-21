@@ -122,3 +122,16 @@ test('the form starts from its tag each time, not from the last edit', async () 
   expect(fieldValue('Kolor')).toBe('#42A5F5');
   screen.unmount();
 });
+
+test('saving a tag that was deleted meanwhile closes the form and reads the list again', async () => {
+  const { screen } = await open({
+    [TAGS]: [Response.json([vacation]), Response.json([plain])],
+    [`${TAGS}5`]: refusal(404, 'not_found', { message_key: 'errors.tag.not_found' }),
+  });
+  await click('Edytuj');
+  await submit();
+  await vi.waitFor(() => expect(document.querySelector('form')).toBeNull());
+  expect(screen.text()).toContain('Inne');
+  expect(screen.text()).not.toContain('Wakacje');
+  screen.unmount();
+});

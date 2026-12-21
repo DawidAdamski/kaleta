@@ -12,9 +12,10 @@ from typing import Annotated
 from pydantic import AfterValidator, BeforeValidator
 from pydantic_core import PydanticCustomError
 
-_HEX_COLOR = re.compile(r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})")
-#: ``#rrggbb``; a colour picker may add two more digits for the opacity.
-_HEX_COLOR_LENGTH = 7
+#: ``#rgb`` or ``#rrggbb``; a colour picker may add two more digits for the opacity.
+_HEX_COLOR = re.compile(r"(#[0-9A-Fa-f]{6})(?:[0-9A-Fa-f]{2})?|(#[0-9A-Fa-f]{3})")
+#: The page hands the name to a component that reads ``img:`` and the like as an address.
+_ICON_NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
 def _blank_is_null(value: object) -> object:
@@ -29,14 +30,24 @@ def _stripped(value: object) -> object:
 def _hex_color(value: str | None) -> str | None:
     if value is None:
         return None
-    color = value[:_HEX_COLOR_LENGTH] if value.startswith("#") else value
-    if _HEX_COLOR.fullmatch(color) is None:
+    match = _HEX_COLOR.fullmatch(value)
+    if match is None:
         raise PydanticCustomError(
             "hex_color",
             "A color is written as # and six hexadecimal digits",
             {"message_key": "errors.field.color"},
         )
-    return color
+    return match[1] or match[2]
+
+
+def _icon_name(value: str | None) -> str | None:
+    if value is not None and _ICON_NAME.fullmatch(value) is None:
+        raise PydanticCustomError(
+            "icon_name",
+            "An icon name has only letters, digits, _ and -",
+            {"message_key": "errors.field.icon"},
+        )
+    return value
 
 
 #: Text without the space around it. Whether it may be empty is its service's rule.
@@ -47,3 +58,6 @@ OptionalText = Annotated[str | None, BeforeValidator(_blank_is_null)]
 
 #: Optional ``#rgb`` or ``#rrggbb``. An opacity after it is dropped.
 HexColor = Annotated[str | None, BeforeValidator(_blank_is_null), AfterValidator(_hex_color)]
+
+#: Optional name of a Material icon, such as ``flight``. Its length is checked after that.
+IconName = Annotated[str | None, BeforeValidator(_blank_is_null), AfterValidator(_icon_name)]

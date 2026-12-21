@@ -3,20 +3,20 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from kaleta.schemas.fields import HexColor, OptionalText, StrippedText
+from kaleta.schemas.fields import HexColor, IconName, OptionalText, StrippedText
 
 
 class TagCreate(BaseModel):
     name: StrippedText = Field(..., max_length=50)
     color: HexColor = None
-    icon: OptionalText = Field(default=None, max_length=50)
+    icon: IconName = Field(default=None, max_length=50)
     description: OptionalText = Field(default=None, max_length=255)
 
 
 class TagUpdate(BaseModel):
     name: StrippedText | None = Field(default=None, max_length=50)
     color: HexColor = None
-    icon: OptionalText = Field(default=None, max_length=50)
+    icon: IconName = Field(default=None, max_length=50)
     description: OptionalText = Field(default=None, max_length=255)
 
 

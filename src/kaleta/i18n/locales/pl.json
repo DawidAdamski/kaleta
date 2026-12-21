@@ -128,6 +128,7 @@
   "errors": {
     "field": {
       "color": "Zapisz kolor jako # i sześć znaków, na przykład #42A5F5.",
+      "icon": "Nazwa ikony ma tylko litery, cyfry oraz znaki _ i -, na przykład credit_card.",
       "too_long": "Najwyżej {max_length} znaków."
     },
     "session": {

@@ -45,12 +45,27 @@ def test_a_colour_that_is_kept(typed: str | None, kept: str | None) -> None:
     assert TagUpdate(color=typed).color == kept
 
 
-@pytest.mark.parametrize("typed", ["red", "42A5F5", "#42A5F", "#gggggg", "#", "rgb(1,2,3)"])
+@pytest.mark.parametrize(
+    "typed", ["red", "42A5F5", "#42A5F", "#gggggg", "#", "rgb(1,2,3)", "#42A5F5zz", "#abcdef; x"]
+)
 def test_a_colour_that_is_refused(typed: str) -> None:
     with pytest.raises(ValidationError) as refusal:
         TagCreate(name="Wakacje", color=typed)
     error = refusal.value.errors()[0]
     assert (error["type"], error["loc"]) == ("hex_color", ("color",))
+
+
+@pytest.mark.parametrize("typed", ["flight", "credit_card", "mdi-car", " home "])
+def test_an_icon_name_that_is_kept(typed: str) -> None:
+    assert TagCreate(name="Wakacje", icon=typed).icon == typed.strip()
+
+
+@pytest.mark.parametrize("typed", ["img:https://example.com/a.png", "svguse:/a.svg#b", "two words"])
+def test_an_icon_that_is_not_a_name_is_refused(typed: str) -> None:
+    with pytest.raises(ValidationError) as refusal:
+        TagCreate(name="Wakacje", icon=typed)
+    error = refusal.value.errors()[0]
+    assert (error["type"], error["loc"]) == ("icon_name", ("icon",))
 
 
 def test_a_field_that_is_not_sent_stays_unset() -> None:
