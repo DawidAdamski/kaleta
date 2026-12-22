@@ -202,6 +202,8 @@
       "split_no_category": "A split transaction takes its categories from its lines.",
       "planned_not_found": "That planned transaction no longer exists.",
       "planned_already_posted": "This planned transaction is already recorded for {date}.",
+      "planned_mismatch": "This planned transaction belongs to another account or type.",
+      "planned_not_an_occurrence": "The plan does not fall on {date}.",
       "transfer_needs_rate": "A transfer from {from_currency} to {to_currency} needs an exchange rate.",
       "split_amount_needs_splits": "Cannot change amount on a split transaction without updating splits.",
       "type_requires_category": "{transaction_type} transactions require a category.",

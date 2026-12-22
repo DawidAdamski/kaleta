@@ -19,6 +19,7 @@ import pytest
 from httpx import AsyncClient
 
 from kaleta.services.planned_transaction_service import PlannedTransactionService
+from kaleta.services.transaction_service import TransactionService
 from tests.conftest import make_session_factory
 from tests.integration.browser_sessions import World
 from tests.integration.conftest import create_account, create_category
@@ -238,6 +239,68 @@ async def test_a_plan_that_is_not_there_is_refused(api_client: AsyncClient) -> N
     resp = await api_client.post(f"{TX}/", json=_expense(w, planned_transaction_id=999_999))
     _refused(resp, 404, "errors.transaction.planned_not_found", "planned_transaction_id")
     assert (await api_client.get(f"{TX}/")).json()["total"] == 0
+
+
+async def test_a_transfer_settles_only_its_own_plans_occurrences(api_client: AsyncClient) -> None:
+    """A row of another account or a day the plan never falls on settles nothing: refused."""
+    w = await _world(api_client)
+    savings = await create_account(api_client, name="Oszczędności", balance="0.00")
+    w["savings"] = savings["id"]
+    plan = await _plan(api_client, w)
+    body = {
+        "from_account_id": w["mkonto"],
+        "to_account_id": w["savings"],
+        "amount": "500.00",
+        "date": "2026-11-17",
+        "planned_transaction_id": plan,
+    }
+    resp = await api_client.post(f"{TX}/transfers", json=body)
+    _refused(resp, 422, "errors.transaction.planned_not_an_occurrence", "date")
+    other_side = {**body, "date": "2026-11-10", "from_account_id": w["savings"]}
+    other_side["to_account_id"] = w["mkonto"]
+    resp = await api_client.post(f"{TX}/transfers", json=other_side)
+    _refused(resp, 422, "errors.transaction.planned_mismatch", "planned_transaction_id")
+    # An expense row cannot settle a transfer plan either.
+    resp = await api_client.post(
+        f"{TX}/",
+        json=_expense(w, planned_transaction_id=plan, date="2026-11-10"),
+    )
+    _refused(resp, 422, "errors.transaction.planned_mismatch", "planned_transaction_id")
+    assert (await api_client.get(f"{TX}/")).json()["total"] == 0
+
+
+async def test_a_lost_race_for_an_occurrence_is_a_conflict(
+    api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two posts of one occurrence at once: the check passed for both, the database kept one."""
+    w = await _world(api_client)
+    savings = await create_account(api_client, name="Oszczędności", balance="0.00")
+    w["savings"] = savings["id"]
+    plan = await _plan(api_client, w)
+    body = {
+        "from_account_id": w["mkonto"],
+        "to_account_id": w["savings"],
+        "amount": "500.00",
+        "date": "2026-11-10",
+        "planned_transaction_id": plan,
+    }
+    assert (await api_client.post(f"{TX}/transfers", json=body)).status_code == 201
+
+    async def passes(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    # The second post's check ran before the first one stored its row.
+    monkeypatch.setattr(TransactionService, "_check_planned", passes)
+    again = await api_client.post(f"{TX}/transfers", json=body)
+    _refused(again, 409, "errors.transaction.planned_already_posted", "planned_transaction_id")
+    assert (await api_client.get(f"{TX}/")).json()["total"] == 2
+
+
+async def test_a_plan_id_out_of_range_is_refused_at_its_field(api_client: AsyncClient) -> None:
+    w = await _world(api_client)
+    resp = await api_client.post(f"{TX}/", json=_expense(w, planned_transaction_id=2**40))
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["error"]["field"] == "planned_transaction_id"
 
 
 async def test_a_plan_of_another_family_is_not_there(world: World) -> None:

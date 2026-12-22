@@ -202,6 +202,8 @@
       "split_no_category": "Transakcja podzielona bierze kategorie ze swoich pozycji.",
       "planned_not_found": "Tej zaplanowanej transakcji już nie ma.",
       "planned_already_posted": "Ta zaplanowana transakcja jest już zapisana na {date}.",
+      "planned_mismatch": "Ta zaplanowana transakcja dotyczy innego konta albo typu.",
+      "planned_not_an_occurrence": "Plan nie przypada na {date}.",
       "transfer_needs_rate": "Przelew z {from_currency} na {to_currency} wymaga kursu wymiany.",
       "split_amount_needs_splits": "Nie można zmienić kwoty transakcji podzielonej bez zaktualizowania pozycji.",
       "type_requires_category": "Wybierz kategorię.",
