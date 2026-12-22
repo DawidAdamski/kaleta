@@ -31,17 +31,17 @@ def test_budget_period_on_start_day_uses_current_month() -> None:
 def test_ledger_page_sizes_match_the_in_page_selector() -> None:
     """The Settings default and the ledger's own selector offer the same sizes.
 
-    They are defined in two places (settings constants and the table
-    component); this guards them against drifting apart.
+    They are defined in two places (settings constants and the ledger
+    preference schema the SPA reads); this guards them against drifting apart.
     """
-    from kaleta.views.components.transaction_table import DEFAULT_PAGE_SIZE, PAGE_SIZES
+    from kaleta.schemas.ledger_preferences import DEFAULT_LEDGER_PAGE_SIZE, LEDGER_PAGE_SIZES
     from kaleta.views.settings.constants import (
         DEFAULT_TRANSACTIONS_PAGE_SIZE,
         TRANSACTIONS_PAGE_SIZE_CHOICES,
     )
 
-    assert list(TRANSACTIONS_PAGE_SIZE_CHOICES) == PAGE_SIZES
-    assert DEFAULT_PAGE_SIZE == DEFAULT_TRANSACTIONS_PAGE_SIZE
+    assert tuple(TRANSACTIONS_PAGE_SIZE_CHOICES) == LEDGER_PAGE_SIZES
+    assert DEFAULT_LEDGER_PAGE_SIZE == DEFAULT_TRANSACTIONS_PAGE_SIZE
     assert DEFAULT_TRANSACTIONS_PAGE_SIZE in TRANSACTIONS_PAGE_SIZE_CHOICES
 
 

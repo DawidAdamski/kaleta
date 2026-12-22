@@ -574,8 +574,8 @@
   },
   "transactions": {
     "title": "Transactions",
-    "add": "Add Transaction",
-    "add_shortcut": "Alt+N",
+    "add": "New transaction",
+    "add_shortcut": "⌥N",
     "keyboard_shortcuts": "Keyboard shortcuts",
     "filters": "Filters",
     "date_range": "Date range",

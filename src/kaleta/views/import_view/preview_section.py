@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from nicegui import ui
 
@@ -13,10 +14,19 @@ from kaleta.services.import_service import (
     build_preview_table_rows,
     count_row_types,
 )
-from kaleta.views.components.amount_label import amount_body_cell_slot
+from kaleta.views.components.amount_label import amount_body_cell_slot, spaced_thousands
 from kaleta.views.components.empty_state import table_no_data_slot
-from kaleta.views.components.transaction_table import space_amounts
 from kaleta.views.theme import BODY_MUTED, CARD_TITLE, SECTION_CARD, TABLE_SURFACE
+
+
+def space_amounts(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Group the figures the way the restyle writes them: ``-2 400.00``."""
+    for row in rows:
+        for key in ("amount", "sep_net"):
+            value = row.get(key)
+            if isinstance(value, str):
+                row[key] = spaced_thousands(value)
+    return rows
 
 
 @dataclass

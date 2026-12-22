@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The payee combobox shared by the add and edit transaction dialogs."""
+"""The payee combobox of the planned-transaction dialogs."""
 
 from __future__ import annotations
 

@@ -29,7 +29,7 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 | `/payees` | [ledger](screens/ledger.md#page-payees) | L | 5 | 5 | — | port | ported |
 | `/rules` | [ledger](screens/ledger.md#page-rules) | S | 1 | 0 | — | port | ported |
 | `/housekeeping` | [ledger](screens/ledger.md#page-housekeeping) | M | 0 | 0 | — | port | ported |
-| `/transactions` | [ledger](screens/ledger.md#page-transactions) | XL | 10 | 17 | 2a | port | nicegui |
+| `/transactions` | [ledger](screens/ledger.md#page-transactions) | XL | 10 | 17 | 2a | port | ported |
 
 ## Planning
 
