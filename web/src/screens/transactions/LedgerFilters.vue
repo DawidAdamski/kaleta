@@ -291,6 +291,8 @@ function shown(choices: readonly Choice[]): Choice[] {
 }
 .filters-title {
   margin-right: 4px;
+  /* The eyebrow's .2em is the page's; `2a` tracks this label at .16em. */
+  letter-spacing: 0.16em;
 }
 .filter-dates {
   display: flex;

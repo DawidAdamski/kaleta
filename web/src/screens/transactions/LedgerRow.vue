@@ -82,10 +82,13 @@ function open(event: MouseEvent): void {
     <q-td>
       <div class="ledger-line">
         <template v-if="isSplit">
-          <q-icon name="call_split" size="xs" class="split-row-icon">
+          <q-icon name="call_split" size="15px" class="split-row-icon">
             <q-tooltip>{{ splitSummary(row) }}</q-tooltip>
           </q-icon>
-          <span>{{ t('transactions.split_category', { count: row.splits.length }) }}</span>
+          <!-- 12.5px ink-2, as `2a` writes "Split (3)": the theme's field label carries it. -->
+          <span class="k-field-label ledger-split">{{
+            t('transactions.split_category', { count: row.splits.length })
+          }}</span>
         </template>
         <span
           v-else-if="row.category"
@@ -189,6 +192,12 @@ function open(event: MouseEvent): void {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
+}
+.split-row-icon {
+  color: var(--k-accent-text);
+}
+.ledger-split {
+  width: auto;
 }
 .ledger-amount {
   font-variant-numeric: tabular-nums;

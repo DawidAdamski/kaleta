@@ -87,11 +87,14 @@ export function upcomingText(daysAhead: number): string {
 
 /**
  * The tone of a row's figure. The colour follows the type (a transfer is neither money
- * in nor out), and a figure written without a sign moved nothing (KAL-TXN-017).
+ * in nor out, so it is in ink-2), and a figure written without a sign moved nothing
+ * (KAL-TXN-017).
  */
 export function amountTone(row: Pick<Row, 'amount' | 'type'>): string {
   const signed = /^[+-]/.test(signedFiguresText(row.amount));
-  if (!signed || row.type === 'transfer') return 'k-amount--neutral';
+  if (!signed) return 'k-amount--neutral';
+  // Money moved, but between the family's own accounts: ink-2, as `2a` draws it.
+  if (row.type === 'transfer') return 'k-ink-2';
   return row.type === 'income' ? 'k-amount--in' : 'k-amount--out';
 }
 

@@ -7,7 +7,7 @@
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
 import { signedFiguresText } from '../../money';
-import { netsText } from './ledgerText';
+import { netsText, netTone } from './ledgerText';
 
 defineProps<{
   count: number;
@@ -80,18 +80,24 @@ defineEmits<{ pair: []; categorise: []; delete: []; clear: [] }>();
       <q-tooltip>{{ t('transactions.clear_selection') }}</q-tooltip>
     </q-btn>
     <div class="spa-grow" />
-    <span class="k-muted spa-text-small">
-      {{ t('transactions.selected_total') }}
-      <q-tooltip>{{ t('transactions.selected_net') }}</q-tooltip>
-    </span>
-    <span class="k-mono spa-text-small spa-strong selection-total" data-selected-total>
-      <span v-if="nets === null" class="k-muted">…</span>
-      <span v-else-if="nets.length === 0" class="k-amount--neutral">{{
-        signedFiguresText('0.00')
-      }}</span>
-      <span v-for="entry in nets ?? []" :key="entry.currency" class="k-ink">{{
-        netsText([entry])
-      }}</span>
+    <!-- One phrase, as `2a` writes it: the label, a word space, the figure. -->
+    <span class="k-muted spa-text-small selection-sum">
+      <span>
+        {{ t('transactions.selected_total') }}
+        <q-tooltip>{{ t('transactions.selected_net') }}</q-tooltip>
+      </span>
+      <span class="k-mono spa-strong selection-total" data-selected-total>
+        <span v-if="nets === null" class="k-muted">…</span>
+        <span v-else-if="nets.length === 0" class="k-amount--neutral">{{
+          signedFiguresText('0.00')
+        }}</span>
+        <span
+          v-for="entry in nets ?? []"
+          :key="entry.currency"
+          :class="netTone(entry.net) === 'k-amount--neutral' ? 'k-amount--neutral' : 'k-ink'"
+          >{{ netsText([entry]) }}</span
+        >
+      </span>
     </span>
   </div>
 </template>
@@ -115,6 +121,12 @@ defineEmits<{ pair: []; categorise: []; delete: []; clear: [] }>();
   min-height: 0;
   height: 16px;
 }
+.selection-sum {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+}
+/* In ink, as `2a` draws it; a total that moved nothing stays muted (KAL-TXN-017). */
 .selection-total {
   display: flex;
   gap: 12px;

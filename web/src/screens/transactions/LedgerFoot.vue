@@ -91,6 +91,7 @@ const groupingChoices = GROUPINGS.map((value) => ({
       <icon-button
         icon="chevron_left"
         :name="t('common.previous')"
+        class="k-row-action"
         :tooltip="false"
         :disable="page <= 1"
         @click="emit('page', page - 1)"
@@ -106,6 +107,7 @@ const groupingChoices = GROUPINGS.map((value) => ({
       <icon-button
         icon="chevron_right"
         :name="t('common.next')"
+        class="k-row-action"
         :tooltip="false"
         :disable="page >= pages"
         @click="emit('page', page + 1)"
@@ -129,11 +131,11 @@ const groupingChoices = GROUPINGS.map((value) => ({
   color: var(--k-muted);
 }
 .foot-size {
-  width: 60px;
+  width: 74px;
 }
 .foot-pager {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 </style>
