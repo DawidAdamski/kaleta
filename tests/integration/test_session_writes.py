@@ -433,6 +433,11 @@ async def test_the_session_says_who_it_is_and_how_to_look(laptop: Browser, famil
         "accounts_collapsed": [],
         "payee_dedupe_max_distance": 2,
         "housekeeping_duplicate_days": 365,
+        "transactions_page_size": 50,
+        "transactions_grouping": "none",
+        "transactions_upcoming_days": 7,
+        "week_start_mode": "iso_monday",
+        "default_account_id": None,
         "locked": False,
     }
 

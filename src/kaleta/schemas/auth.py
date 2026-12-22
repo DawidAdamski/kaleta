@@ -8,7 +8,16 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
+from kaleta.core.weeks import WeekStartMode
 from kaleta.schemas.account import ACCOUNT_GROUP_KEY, AccountGrouping
+from kaleta.schemas.ledger_preferences import (
+    LedgerGrouping,
+    LedgerPageSize,
+    LedgerPageSizeInput,
+    RowId,
+    UpcomingDays,
+    UpcomingDaysInput,
+)
 
 __all__ = ["BrowserSessionResponse", "DisplayPreferencesUpdate", "MfaStatusResponse"]
 
@@ -59,6 +68,22 @@ class BrowserSessionResponse(BaseModel):
         description="How many days back to look for duplicate transactions; "
         "for `days` of `GET /housekeeping/transactions`"
     )
+    transactions_page_size: LedgerPageSize = Field(
+        description="How many rows a page of the ledger opens with"
+    )
+    transactions_grouping: LedgerGrouping = Field(description="How the ledger opens grouped")
+    transactions_upcoming_days: UpcomingDays = Field(
+        description="How many days ahead the ledger shows planned rows; 0 is off"
+    )
+    week_start_mode: WeekStartMode = Field(
+        description="Where a week of the ledger's bands begins: on Monday (ISO), "
+        "or in sevens from the 1st of the month"
+    )
+    default_account_id: int | None = Field(
+        description="The account Settings preselects for a new transaction, or null; it may "
+        "name an account deleted since, so a new transaction asks "
+        "`GET /session/new-transaction`"
+    )
     locked: bool = Field(
         description="True while the data passphrase is needed; data routes then answer 423"
     )
@@ -68,7 +93,8 @@ class BrowserSessionResponse(BaseModel):
 
 
 class DisplayPreferencesUpdate(BaseModel):
-    """How this browser shows Kaleta. A field left out, or null, stays as it is."""
+    """How this browser shows Kaleta. A field left out, or null, stays as it is,
+    except `default_account_id`, which a null forgets."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -84,4 +110,22 @@ class DisplayPreferencesUpdate(BaseModel):
         max_length=MAX_COLLAPSED_GROUPS,
         description="Every folded group of the accounts page: `type:<type>`, "
         "`institution:<id>` or `institution:none`",
+    )
+    transactions_page_size: LedgerPageSizeInput | None = Field(
+        default=None, description="Rows a page of the ledger opens with"
+    )
+    transactions_grouping: LedgerGrouping | None = Field(
+        default=None, description="How the ledger opens grouped"
+    )
+    transactions_upcoming_days: UpcomingDaysInput | None = Field(
+        default=None,
+        description="How many days ahead the ledger shows planned rows; 0 is off",
+    )
+    week_start_mode: WeekStartMode | None = Field(
+        default=None, description="Where a week of the ledger's bands begins"
+    )
+    default_account_id: RowId | None = Field(
+        default=None,
+        description="An account of the family to preselect for a new transaction; "
+        "null forgets it, left out keeps it",
     )

@@ -19,11 +19,14 @@ from starlette.requests import Request
 
 from kaleta.auth.csrf import derive_csrf_token
 from kaleta.auth.key_share import rebuild_from_request
+from kaleta.auth.ledger_preferences import LedgerPreferenceStore
 from kaleta.auth.revocation_cache import revocation_cache
 from kaleta.config import settings
+from kaleta.core.weeks import WeekStartMode
 from kaleta.crypto import key_ring, tenant_member_ref
 from kaleta.db.tenant_context import TenantContext, set_tenant
 from kaleta.schemas.account import ACCOUNT_GROUP_KEY, AccountGrouping
+from kaleta.schemas.ledger_preferences import LedgerGrouping, LedgerPageSize, UpcomingDays
 from kaleta.services.dedupe_service import duplicate_window_days, payee_max_distance
 
 if TYPE_CHECKING:
@@ -565,6 +568,11 @@ class BrowserSession:
     accounts_collapsed: list[str]
     payee_dedupe_max_distance: int
     housekeeping_duplicate_days: int
+    transactions_page_size: LedgerPageSize
+    transactions_grouping: LedgerGrouping
+    transactions_upcoming_days: UpcomingDays
+    week_start_mode: WeekStartMode
+    default_account_id: int | None
     locked: bool
     csrf_token: str
 
@@ -576,6 +584,7 @@ class BrowserSession:
         csrf_token = session_csrf_token()
         if tenant is None or raw_user is None or csrf_token is None:
             return None
+        ledger = LedgerPreferenceStore.read()
         return cls(
             member_user_id=int(raw_user),
             username=str(app.storage.user.get(SESSION_USERNAME, "")),
@@ -595,6 +604,11 @@ class BrowserSession:
             housekeeping_duplicate_days=duplicate_window_days(
                 app.storage.user.get("housekeeping_duplicate_days")
             ),
+            transactions_page_size=ledger.transactions_page_size,
+            transactions_grouping=ledger.transactions_grouping,
+            transactions_upcoming_days=ledger.transactions_upcoming_days,
+            week_start_mode=ledger.week_start_mode,
+            default_account_id=ledger.default_account_id,
             locked=not is_unlocked(),
             csrf_token=csrf_token,
         )

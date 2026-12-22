@@ -3,17 +3,21 @@
 
 from __future__ import annotations
 
+import datetime
 import logging
 
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.api.deps import get_browser_user_id, get_session
+from kaleta.api.deps import get_browser_user_id, get_current_user_id, get_session
+from kaleta.auth.ledger_preferences import LedgerPreferenceStore
 from kaleta.auth.session import BrowserSession, save_display_preferences, sign_out_request
 from kaleta.exceptions import UnauthorizedError
 from kaleta.schemas.auth import BrowserSessionResponse, DisplayPreferencesUpdate
+from kaleta.schemas.ledger_preferences import NewTransactionDefaultsResponse, QuickEntrySave
 from kaleta.services.auth_service import AuthService
+from kaleta.services.ledger_preferences import NewTransactionDefaultsService
 
 log = logging.getLogger(__name__)
 
@@ -45,22 +49,83 @@ async def browser_session(
     status_code=204,
     summary="Save how this browser shows Kaleta",
     description=(
-        "Dark mode, the collapsed sidebar, and the grouping and folded groups of the "
-        "accounts page, kept with this browser's session. "
+        "Dark mode, the collapsed sidebar, the grouping and folded groups of the "
+        "accounts page, and how the ledger opens, kept with this browser's session; "
+        "the same values Settings writes. Nothing is kept when one field is refused: "
+        "a `default_account_id` the family does not have answers 404. "
         "Works while the family is locked."
     ),
 )
 async def save_preferences(
     data: DisplayPreferencesUpdate,
     _user_id: int = Depends(get_browser_user_id),
-    _session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session),
 ) -> None:
+    if data.default_account_id is not None:
+        await NewTransactionDefaultsService(session).require_account(
+            data.default_account_id, field="default_account_id"
+        )
     save_display_preferences(
         dark_mode=data.dark_mode,
         sidebar_mini=data.sidebar_mini,
         accounts_group_by=data.accounts_group_by,
         accounts_collapsed=data.accounts_collapsed,
     )
+    LedgerPreferenceStore.save(
+        transactions_page_size=data.transactions_page_size,
+        transactions_grouping=data.transactions_grouping,
+        transactions_upcoming_days=data.transactions_upcoming_days,
+        week_start_mode=data.week_start_mode,
+        default_account_id=data.default_account_id,
+        clear_default_account=(
+            "default_account_id" in data.model_fields_set and data.default_account_id is None
+        ),
+    )
+
+
+@router.get(
+    "/new-transaction",
+    response_model=NewTransactionDefaultsResponse,
+    summary="Where a new transaction starts",
+    description=(
+        "The account and date the add form of this browser preselects: the account of "
+        "the last save while it exists, else the default account of Settings while it "
+        "exists, else the first by name; the date of the last save on the day it was "
+        "saved, else today. For cookie sessions only: a bearer token is refused with 401."
+    ),
+)
+async def new_transaction_defaults(
+    _browser_user_id: int = Depends(get_browser_user_id),
+    _user_id: int = Depends(get_current_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> NewTransactionDefaultsResponse:
+    return await NewTransactionDefaultsService(session).resolve(
+        LedgerPreferenceStore.quick_entry(),
+        preferred_id=LedgerPreferenceStore.read().default_account_id,
+        today=datetime.date.today(),
+    )
+
+
+@router.put(
+    "/new-transaction",
+    status_code=204,
+    summary="Remember the account and date of a save",
+    description=(
+        "Send after a transaction was saved from the add form, so that the next one "
+        "starts on the same account, and on the same date until midnight on the "
+        "server. An account the family does not have answers 404."
+    ),
+)
+async def remember_new_transaction(
+    data: QuickEntrySave,
+    _browser_user_id: int = Depends(get_browser_user_id),
+    _user_id: int = Depends(get_current_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    await NewTransactionDefaultsService(session).require_account(
+        data.account_id, field="account_id"
+    )
+    LedgerPreferenceStore.remember_quick_entry(data.account_id, data.date)
 
 
 @router.delete(
