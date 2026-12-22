@@ -1434,8 +1434,18 @@ class TransactionService:
             .values(linked_transaction_id=None)
             .execution_options(synchronize_session=False)
         )
-        for row in rows:
-            await self.session.delete(row)
+        # Neither side of a pair goes in the same flush as the other: the flush
+        # loads a deleted row's link, and with both sides deleted each would
+        # need the other gone first (a circle). The lower id goes second.
+        second = {
+            row.id
+            for row in rows
+            if row.linked_transaction_id in ids and row.id < row.linked_transaction_id
+        }
+        for batch in ([r for r in rows if r.id not in second], [r for r in rows if r.id in second]):
+            for row in batch:
+                await self.session.delete(row)
+            await self.session.flush()
         await self.session.commit()
         return ids
 

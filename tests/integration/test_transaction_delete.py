@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy import insert, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from kaleta.db.base import Base
 from kaleta.exceptions import NotFoundError
@@ -211,6 +211,20 @@ async def test_one_side_takes_the_other_along(session: AsyncSession, named: str)
 
     assert deleted == [out_id, in_id]
     assert await _ids(session, Transaction) == []
+
+
+async def test_both_sides_go_in_a_session_that_does_not_autoflush(db_engine: Any) -> None:
+    """Covers: KAL-TXN-029 — the pages' sessions do not autoflush; there the flush
+    loaded each side's link and found a circle when both went in one flush."""
+    factory = async_sessionmaker(
+        db_engine, expire_on_commit=False, autoflush=False, join_transaction_mode="create_savepoint"
+    )
+    async with factory() as session:
+        out_id, in_id = await _transfer(session)
+    async with factory() as session:
+        deleted = await TransactionService(session).delete_many([in_id])
+        assert deleted == [out_id, in_id]
+        assert await _ids(session, Transaction) == []
 
 
 async def test_a_single_delete_takes_the_other_side_along(session: AsyncSession) -> None:
