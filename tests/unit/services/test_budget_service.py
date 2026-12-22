@@ -566,17 +566,22 @@ class TestRealizationForMonth:
         await svc.create(
             BudgetCreate(category_id=cat_id, amount=Decimal("1000.00"), month=4, year=2026)
         )
-        await TransactionService(session).create(
-            TransactionCreate(
-                account_id=acc_id,
-                category_id=cat_id,
-                amount=Decimal("500.00"),
-                type=TransactionType.TRANSFER,
-                transfer_direction=TransferDirection.OUT,
-                date=datetime.date(2026, 4, 10),
-                is_internal_transfer=True,
-            )
+        # A transfer that still carries a category, as an old row may: stored
+        # directly, since a new transfer takes no category (KAL-TXN-025).
+        TransactionService(session).stage_bulk(
+            [
+                TransactionCreate(
+                    account_id=acc_id,
+                    category_id=cat_id,
+                    amount=Decimal("500.00"),
+                    type=TransactionType.TRANSFER,
+                    transfer_direction=TransferDirection.OUT,
+                    date=datetime.date(2026, 4, 10),
+                    is_internal_transfer=True,
+                )
+            ]
         )
+        await session.commit()
         result = await svc.realization_for_month(2026, 4, today=datetime.date(2026, 4, 15))
         assert result[0].actual == Decimal("0")
 

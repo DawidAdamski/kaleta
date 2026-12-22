@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from kaleta.api.deps import get_session
 from kaleta.exceptions import NotFoundError
 from kaleta.models.payee import Payee
+from kaleta.models.transaction import TransactionType
+from kaleta.schemas.category import CategoryType
 from kaleta.schemas.payee import (
     PayeeCreate,
     PayeeGroupResponse,
@@ -191,17 +193,23 @@ async def get_payee(
     description=(
         "Returns the category and tags of the payee's most recent categorised, "
         "non-transfer transaction — the learned default a client can pre-fill a "
-        "new entry with. 404 when the payee does not exist or has no such history."
+        "new entry with. With `type`, only that type's rows count, so the category "
+        "fits an entry of that type. 404 when the payee does not exist or has no "
+        "such history."
     ),
     responses={404: {"description": "Payee not found or has no prior transactions"}},
 )
 async def payee_last_used(
     payee_id: int,
+    tx_type: CategoryType | None = Query(
+        None, alias="type", description="Only rows of this type: income or expense"
+    ),
     session: AsyncSession = Depends(get_session),
 ) -> PayeeLastUsed:
     svc = PayeeService(session)
     _found(await svc.get(payee_id))
-    last_used = await svc.last_used_for(payee_id)
+    wanted = TransactionType(tx_type.value) if tx_type is not None else None
+    last_used = await svc.last_used_for(payee_id, wanted)
     if last_used is None:
         raise NotFoundError(
             "Payee has no prior transactions", message_key="errors.payee.never_used"
