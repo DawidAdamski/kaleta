@@ -1,0 +1,166 @@
+---
+plan_id: spa-screen-transactions
+title: Port the transactions screen
+area: frontend
+effort: large
+status: draft
+roadmap_ref: ../roadmap.md#leave-nicegui
+---
+
+# Port the transactions screen
+
+Parent: [spa-screens-ledger](spa-screens-ledger.md). Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
+API: [spa-api-transactions](archive/spa-api-transactions.md) (merged). Fidelity
+tooling: [spa-fidelity-sources](spa-fidelity-sources.md) (harness, run by the
+maintainer before this plan's fidelity criterion can pass).
+
+## Intent
+
+`/transactions` is the last NiceGUI screen of the ledger wave and the biggest
+one: the ledger table, its filters, paging and grouping, upcoming planned rows,
+the selection bar with its bulk actions, and the add and edit dialogs with
+splits, transfers, exchange rates and payee autofill. It moves to the Vue SPA
+over `/api/v1`, following `docs/architecture/porting-a-screen.md`. Its inventory
+entry is `docs/architecture/screens/ledger.md#page-transactions`.
+
+Artboard `2a` is the spec of the screen (Working Agreement §12).
+
+## Scope
+
+### Server: one net per currency
+
+The ledger sums PLN and EUR rows as one number in week and month bands and in
+the selection total (chore of 2026-12-22). Fix it before the screen shows them.
+
+- `LedgerGroup.net` becomes `nets: list[CurrencyNet]` (`currency`, `net`),
+  one entry per currency present in the group, sorted by currency code;
+  an empty list where the group has nothing that counts.
+- `POST /ledger/net` answers `{count, nets: list[CurrencyNet]}`.
+- The NiceGUI page is deleted by this plan, so it is not adapted.
+- No conversion: a net is never computed across currencies.
+
+### Screen (`web/src/screens/transactions/`)
+
+Built from artboard `2a`: its markup is the spec of the element order, the
+nesting and the inline values. Read it whole before writing view code.
+
+- Ledger table over `GET /ledger`: date, description, payee, account, category,
+  tags, "Added by" (household only), signed amount; upcoming planned rows first
+  on page one; week or month bands with their nets per currency.
+- Filters: search (debounced, stale answers dropped, KAL-TXN-020), date range,
+  type, account, category, tags, "Added by". The query string carries the
+  filters, so the links into the ledger from other screens keep working
+  (`?account_id=`, `?category_id=`, `?new=1`).
+- Paging: page sizes 50, 100, 200 and 500 from `/session`; PageUp and PageDown;
+  the page and scroll position survive an edit (KAL-PAG-*,
+  `test_transactions_keep_place`).
+- Selection bar: count, net per currency (`POST /ledger/net`), pair as
+  transfer, change category, delete (all or none,
+  `POST /transactions/bulk/delete`, with the sentence that the other side of a
+  transfer goes too).
+- Header: the artboard's title, the Export pill and the "New transaction"
+  button with its `⌥N` hint. Export downloads the whole ledger as CSV through
+  `GET /transactions/export`, the file Settings offers (KAL-SET-020).
+- Planned rows: post, skip and edit open the planned dialog's actions over the
+  planned-transaction API.
+
+### Transaction form (`web/src/screens/transactions/TransactionForm.vue`)
+
+One component for add and edit, opened from the ledger, from `?new=1` and
+from the shell's Alt+N.
+
+- Types income, expense and transfer. Transfer: source and target accounts,
+  exchange rate and destination amount kept in step, with the server's quote
+  (`GET /transactions/transfers/quote`) as the one rounding rule.
+- Splits: lines with category and amount, Tab on the last amount adds a line,
+  the remainder shown, `split_balance` rules from the server's refusal.
+- Payee field with autofill from `GET /payees/{id}/last-used?type=` into empty
+  fields only, category of the current type only.
+- Quick entry: account and date from `GET /session/new-transaction`, saved with
+  `PUT` after each save; Ctrl/⌘+Enter saves and opens a fresh form.
+- Edit: tags round-trip, stale write (409) shows who changed it, the rule
+  suggestion of `TransactionUpdateResponse` offered after a category change.
+- Errors at their field through `useFieldErrors`; amounts with `AmountField`.
+
+### Removal and wiring
+
+- `/transactions` added to `PORTED_PATHS`, registered in `web/src/screens.ts`,
+  its `register()` removed from `main.py` and its view from
+  `src/kaleta/views/__init__.py`.
+- `src/kaleta/views/transactions/` deleted, with `filter_bar.py` and
+  `amount_label.py` if nothing else imports them. `transaction_table.py` keeps
+  `space_amounts` for `import_view/preview_section.py` (or moves it to a place
+  both can import).
+- The end-to-end tests listed in the inventory entry are ported to the SPA
+  screen; the tests of other screens that only pass through `/transactions`
+  are updated to its new markup.
+
+## Lanes
+
+Three agents, each in its own worktree with its own PostgreSQL.
+
+- **A — ledger**: the server's per-currency nets, the ledger screen, filters,
+  paging, bands, selection bar and bulk actions. Opens the form through the
+  interface below and refreshes on its `saved` event.
+- **B — form**: `TransactionForm.vue` and its parts, with vitest tests. It does
+  not touch the ledger files.
+- **C — tests and docs** (after A and B are merged into the plan branch): ports
+  the end-to-end tests, retags scenarios, corrects KAL-TXN-001..004 and 007
+  (Alt+N, not Ctrl+N) and KAL-PAG-001 and 004 (page size 50, not 25), runs the
+  accessibility suite.
+
+The interface between A and B:
+
+```ts
+// props
+transactionId?: number   // edit when set, add otherwise
+plannedKey?: string      // "planned:<id>:<date>": add, prefilled from that occurrence
+// emits
+saved: (ids: number[]) => void   // the rows written, so the ledger can keep its place
+closed: () => void
+```
+
+The coordinator merges the lanes, deletes the old view, runs
+`./scripts/verify.sh --e2e`, the independent reviewers, the fidelity steps of
+§12 (`shoot 2a`, look at both pictures, `critique 2a`) and a Playwright walk
+of every scenario in Polish and English, light and dark, desktop and phone.
+
+## Not in scope
+
+- New features or a new look beyond artboard `2a`.
+- Converting nets between currencies.
+- `/planned-transactions`, `/import` and other screens that link here.
+- The harness change itself (plan `spa-fidelity-sources`).
+
+## Acceptance criteria
+
+- `test ! -e src/kaleta/views/transactions`
+- `grep -q '"/transactions"' src/kaleta/spa.py`
+- `uv run pytest tests/integration/test_ledger_page_api.py -q`
+- `uv run python scripts/restyle_fidelity.py check 2a`
+- `uv run python scripts/screen_inventory.py check`
+- `uv run python scripts/spec_coverage.py`
+- `./scripts/verify.sh --e2e`
+- [manual] The owner tries the screen on the trial app and accepts its look and behaviour.
+
+## BDD
+
+No new ids except one for the per-currency net:
+
+- `KAL-TXN-034` — a week band and a selection with PLN and EUR rows show one
+  net per currency, never one sum.
+
+The scenarios listed in the inventory entry keep their ids and meaning; those
+still `@manual` (KAL-TXN-002, 003, 004, 006 and KAL-PAG-001..003) get an
+end-to-end test and become `@automated`.
+
+## Open questions
+
+- Should Export honour the filters on screen? Default: no, it downloads the
+  whole ledger like Settings; a filtered export is a feature of its own.
+- An invalid or empty date: the old page saved it as today. Default: the form
+  refuses an empty date at the field, as every other SPA form does.
+
+## Implementation notes
+
+(empty)

@@ -149,6 +149,7 @@ reserved: KAL-SPA-001–014.
 | 6 | [spa-api-gaps](spa-api-gaps.md) | draft | large (parent) | 1, 5 |
 | 6a | [spa-ledger-setup](archive/spa-ledger-setup.md) | archived | large | 5b; accounts, institutions, categories, rules and housekeeping together |
 | 6b | [spa-api-transactions](archive/spa-api-transactions.md) | archived | large | 6a; the API of `/transactions`, before its screen |
+| 6d | [spa-screen-transactions](spa-screen-transactions.md) | draft | large | 6b, 6c; the ledger screen, three lanes |
 | 7 | [spa-screens-ledger](spa-screens-ledger.md) | draft | large (parent) | 6, ledger wave |
 | 8 | [spa-screens-planning](spa-screens-planning.md) | draft | large (parent) | 6, planning wave; 7 |
 | 9 | [spa-screens-insight](spa-screens-insight.md) | draft | large (parent) | 6, insight wave; 7 |
