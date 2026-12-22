@@ -162,7 +162,7 @@ def test_the_owner_invites_and_the_partner_joins_and_waits(
     # A family of one: the ledger has no "Added by" to filter on.
     owner.goto(f"{BASE}/transactions")
     # The other chips are drawn, so the one missing is missing by choice.
-    expect(filter_chip(owner, "Accounts")).to_be_visible(timeout=15000)
+    expect(filter_chip(owner, "Account")).to_be_visible(timeout=15000)
     expect(filter_chip(owner, "Added by")).to_have_count(0)
 
     _household_tab(owner)

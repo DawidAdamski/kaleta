@@ -14,19 +14,14 @@ import re
 from playwright.sync_api import Locator, Page, expect
 
 
-def filter_chip(page: Page, field: str, *, opens: str = "Filter by") -> Locator:
-    """The chip of one filter: "Filter by Accounts", or "Filter by Accounts: PKO" when set.
-
-    *opens* is the chip's verb in the page's language ("Filtruj według:" in Polish).
-    """
-    return page.get_by_role(
-        "button", name=re.compile(rf"^{re.escape(opens)} {re.escape(field)}(:|$)")
-    )
+def filter_chip(page: Page, field: str) -> Locator:
+    """The chip of one filter, named by its words: "Account", or "Account: PKO" when set."""
+    return page.get_by_role("button", name=re.compile(rf"^{re.escape(field)}(:|$)"))
 
 
-def open_filter(page: Page, field: str, *, opens: str = "Filter by") -> Locator:
+def open_filter(page: Page, field: str) -> Locator:
     """Open a filter's menu from its chip and return the menu."""
-    chip = filter_chip(page, field, opens=opens)
+    chip = filter_chip(page, field)
     expect(chip).to_be_visible(timeout=15000)
     chip.click()
     menu = page.locator(".q-menu").last
@@ -127,11 +122,11 @@ def pick_open_menu_option(page: Page, option: str) -> None:
 
 def filter_ledger_by_account(page: Page, account_name: str) -> None:
     """Narrow the ledger to one account through the accounts chip."""
-    menu = open_filter(page, "Accounts")
-    menu.get_by_role("combobox", name="Accounts").click()
+    menu = open_filter(page, "Account")
+    menu.get_by_role("combobox", name="Account").click()
     pick_open_menu_option(page, account_name)
     close_menus(page)
-    expect(filter_chip(page, "Accounts")).to_have_accessible_name(
+    expect(filter_chip(page, "Account")).to_have_accessible_name(
         re.compile(re.escape(account_name)), timeout=10000
     )
 

@@ -246,8 +246,8 @@ def test_add_an_income(page: Page, base_url: str) -> None:
 
 def filter_by_account(page: Page, account_name: str) -> None:
     """Narrow the ledger to one account through its chip."""
-    menu = open_filter(page, "Accounts")
-    menu.get_by_role("combobox", name="Accounts").click()
+    menu = open_filter(page, "Account")
+    menu.get_by_role("combobox", name="Account").click()
     pick_open_menu_option(page, account_name)
     close_menus(page)
 
@@ -331,8 +331,8 @@ def test_the_type_column_speaks_polish(page_no_auth: Page, base_url: str) -> Non
     expect(page.get_by_role("heading", level=1)).to_have_text("Ustawienia", timeout=15000)
 
     page.goto(f"{base_url}/transactions")
-    menu = open_filter(page, "Konta", opens="Filtruj według:")
-    menu.get_by_role("combobox", name="Konta").click()
+    menu = open_filter(page, "Konto")
+    menu.get_by_role("combobox", name="Konto").click()
     pick_open_menu_option(page, f"PKO Typy {tag}")
     close_menus(page)
 
@@ -731,8 +731,8 @@ def test_account_chip_filters_shows_its_value_and_clears(page: Page, base_url: s
 
     _filter_by_search(page, base_url, token)
 
-    chip = filter_chip(page, "Accounts")
-    expect(chip).to_have_accessible_name("Filter by Accounts")
+    chip = filter_chip(page, "Account")
+    expect(chip).to_have_accessible_name("Account")
     filter_by_account(page, mine)
 
     # The chip says which account, and the ledger holds only its row.
@@ -742,9 +742,9 @@ def test_account_chip_filters_shows_its_value_and_clears(page: Page, base_url: s
     # The search chip and the account chip: two filters, one button.
     expect(page.get_by_role("button", name="Clear all 2")).to_be_visible()
 
-    page.get_by_role("button", name="Clear Accounts", exact=True).click()
+    page.get_by_role("button", name="Clear Account", exact=True).click()
 
-    expect(chip).to_have_accessible_name("Filter by Accounts", timeout=10000)
+    expect(chip).to_have_accessible_name("Account", timeout=10000)
     expect(ledger_rows(page)).to_have_count(2, timeout=10000)
 
 
@@ -755,7 +755,7 @@ def test_a_chip_opens_from_the_keyboard(page: Page, base_url: str) -> None:
     open one: the chips take the focus and answer Space and Enter.
     """
     page.goto(f"{base_url}/transactions")
-    chip = filter_chip(page, "Types")
+    chip = filter_chip(page, "Type")
     expect(chip).to_be_visible(timeout=15000)
 
     chip.focus()
