@@ -100,6 +100,8 @@
 /* The 64px rail of `2a` sets its icons one under another, groups apart only by a rule. */
 .q-drawer--mini .spa-nav {
   gap: 0;
+  /* With the drawer's own 8px, the 14px `2a` leaves above the first tile. */
+  padding-top: 6px;
 }
 /* Its tiles are 43px squares 2px apart, centred: the theme's mini rule stretches them
    across the rail (with !important, so this answers in kind). */

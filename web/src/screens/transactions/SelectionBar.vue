@@ -121,6 +121,12 @@ defineEmits<{ pair: []; categorise: []; delete: []; clear: [] }>();
   min-height: 0;
   height: 16px;
 }
+/* The 21px label line, centred on those 16px rather than hanging 2px below them. */
+.selection-bar .q-btn :deep(.q-btn__content) {
+  height: 16px;
+  flex-wrap: nowrap;
+  align-content: center;
+}
 .selection-sum {
   display: flex;
   align-items: baseline;
