@@ -3,15 +3,16 @@ plan_id: spa-api-transactions
 title: The API the transactions screen needs
 area: api
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-22
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # The API the transactions screen needs
 
-Parent: [spa-screens-ledger](spa-screens-ledger.md), wave of
-[spa-api-gaps](spa-api-gaps.md). Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
-What the page does: [screens/ledger](../architecture/screens/ledger.md#page-transactions).
+Parent: [spa-screens-ledger](../spa-screens-ledger.md), wave of
+[spa-api-gaps](../spa-api-gaps.md). Decision: [ADR-42](../../adr/042-vue-spa-replaces-nicegui.md).
+What the page does: [screens/ledger](../../architecture/screens/ledger.md#page-transactions).
 
 ## Intent
 
@@ -271,3 +272,65 @@ the lock); `update` 7 ms / 16 queries; `update_and_suggest` with a category chan
 - Scenarios: KAL-SET-034, KAL-SET-035, KAL-QIK-004, KAL-QIK-005; integration tests in
   `tests/integration/test_session_ledger_preferences.py`, the Settings path in
   `tests/e2e/test_settings_ledger_defaults.py`.
+
+## Implementation
+
+Landed on 2026-12-22 (PR #567).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `e97b68a1` | Dawid Adamski | 2026-12-22 | Merge pull request #567 from DawidAdamski/plan/spa-api-transactions |
+
+**Files changed:**
+- docs/bdd.md
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/spa-api-transactions.md
+- src/kaleta/api/v1/__init__.py
+- src/kaleta/api/v1/ledger.py
+- src/kaleta/api/v1/payees.py
+- src/kaleta/api/v1/session.py
+- src/kaleta/api/v1/transactions.py
+- src/kaleta/auth/ledger_preferences.py
+- src/kaleta/auth/session.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/schemas/auth.py
+- src/kaleta/schemas/fields.py
+- src/kaleta/schemas/ledger.py
+- src/kaleta/schemas/ledger_preferences.py
+- src/kaleta/schemas/transaction.py
+- src/kaleta/services/__init__.py
+- src/kaleta/services/ledger_preferences.py
+- src/kaleta/services/ledger_service.py
+- src/kaleta/services/payee_service.py
+- src/kaleta/services/transaction_service.py
+- src/kaleta/views/settings/constants.py
+- src/kaleta/views/settings/user_prefs.py
+- src/kaleta/views/transactions/add_dialog.py
+- src/kaleta/views/transactions/delete_dialog.py
+- src/kaleta/views/transactions/edit_dialog.py
+- src/kaleta/views/transactions/page.py
+- src/kaleta/views/transactions/quick_entry.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_settings_ledger_defaults.py
+- tests/e2e/test_transactions.py
+- tests/integration/test_error_i18n_transactions.py
+- tests/integration/test_household_working_together.py
+- tests/integration/test_ledger_page_api.py
+- tests/integration/test_session_ledger_preferences.py
+- tests/integration/test_session_writes.py
+- tests/integration/test_transaction_delete.py
+- tests/integration/test_transaction_writes_api.py
+- tests/unit/schemas/test_transaction_schema.py
+- tests/unit/services/test_budget_service.py
+- tests/unit/services/test_quick_entry_context.py
+- tests/unit/views/test_quick_entry_context.py
+- web/src/generated/api.d.ts
+- web/tests/support.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
