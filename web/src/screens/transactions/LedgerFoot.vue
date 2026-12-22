@@ -81,12 +81,15 @@ const groupingChoices = GROUPINGS.map((value) => ({
       dense
       options-dense
       borderless
-      dropdown-icon="expand_more"
+      hide-dropdown-icon
       :aria-label="t('transactions.page_size')"
       :options="[...PAGE_SIZES]"
       :model-value="pageSize"
       @update:model-value="(size: PageSize) => emit('pageSize', size)"
-    />
+    >
+      <!-- `2a` draws a 15px muted chevron 5px after the number; Quasar's own is 24px. -->
+      <template #append><q-icon name="expand_more" size="15px" class="k-muted" /></template>
+    </q-select>
     <div class="foot-pager">
       <icon-button
         icon="chevron_left"
@@ -130,8 +133,12 @@ const groupingChoices = GROUPINGS.map((value) => ({
 .foot-text.k-muted {
   color: var(--k-muted);
 }
+/* As wide as "500" needs: 10px in, the figures, 5px, the chevron, 10px. */
 .foot-size {
-  width: 74px;
+  width: 62px;
+}
+.foot-size :deep(.q-field__append) {
+  padding-left: 5px;
 }
 .foot-pager {
   display: flex;

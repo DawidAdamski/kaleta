@@ -199,6 +199,13 @@ function open(event: MouseEvent): void {
 .ledger-split {
   width: auto;
 }
+/* See the Amount and Tags columns in TransactionsScreen.vue. */
+.ledger-row td.ledger-amount {
+  padding-right: 0;
+}
+.ledger-row td.k-tags-cell {
+  padding-left: 0;
+}
 .ledger-amount {
   font-variant-numeric: tabular-nums;
 }

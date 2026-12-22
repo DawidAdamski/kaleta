@@ -528,11 +528,20 @@ const EXPORT = '/api/v1/transactions/export';
 .col-type {
   width: 84px;
 }
+/* Amount is the one right-aligned column: `2a` ends its figures where the Tags track
+   starts. The amount cell takes the 9px the tags cell gives up and pads nothing on the
+   right, so the figures end there and the tags still start on their track. */
 .col-amount {
-  width: 118px;
+  width: 127px;
 }
 .col-tags {
-  width: 130px;
+  width: 121px;
+}
+.ledger-table :deep(th.col-amount) {
+  padding-right: 0;
+}
+.ledger-table :deep(th.col-tags) {
+  padding-left: 0;
 }
 .col-added {
   width: 120px;
