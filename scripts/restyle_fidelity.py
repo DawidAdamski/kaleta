@@ -1095,7 +1095,12 @@ class Shooter:
         (the top-bar shell this pass removes) is shot as it stands.
         """
         toggle = page.locator("[data-drawer-mini-toggle]")
-        if state is None or toggle.count() == 0:
+        if state is None:
+            return
+        # The SPA draws its shell after its scripts load: counting the toggle
+        # straight after goto found none, and 2a was shot with the full drawer.
+        page.wait_for_load_state("networkidle")
+        if toggle.count() == 0:
             return
         is_mini = page.locator(".q-drawer--mini").count() > 0
         if is_mini != (state == "mini"):
