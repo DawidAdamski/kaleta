@@ -124,6 +124,9 @@ def filter_ledger_by_account(page: Page, account_name: str) -> None:
     """Narrow the ledger to one account through the accounts chip."""
     menu = open_filter(page, "Account")
     menu.get_by_role("combobox", name="Account").click()
+    # Typed, as a member with many accounts would: the list keeps only what matches.
+    # The keyboard, not the field: its own option list is now the last menu.
+    page.keyboard.type(account_name)
     pick_open_menu_option(page, account_name)
     close_menus(page)
     expect(filter_chip(page, "Account")).to_have_accessible_name(

@@ -140,11 +140,14 @@ function shown(choices: readonly Choice[]): Choice[] {
         dense
         multiple
         use-chips
+        use-input
         emit-value
         map-options
+        input-debounce="0"
         :label="t('transactions.accounts')"
-        :options="props.accounts"
+        :options="shown(props.accounts)"
         :model-value="query.account_ids"
+        @filter="narrow"
         @update:model-value="(ids: number[]) => emit('change', { account_ids: ids })"
       />
     </filter-chip>

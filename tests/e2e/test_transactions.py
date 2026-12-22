@@ -345,7 +345,8 @@ def test_the_type_column_speaks_polish(page_no_auth: Page, base_url: str) -> Non
     # The colours follow the raw type, whatever the words.
     expect(expense.locator(".ledger-amount span")).to_have_class(re.compile(r"k-amount--out"))
     expect(income.locator(".ledger-amount span")).to_have_class(re.compile(r"k-amount--in"))
-    expect(transfer.locator(".ledger-amount span")).to_have_class(re.compile(r"k-amount--neutral"))
+    # A transfer is neither in nor out: artboard 2a writes it in the second ink.
+    expect(transfer.locator(".ledger-amount span")).to_have_class(re.compile(r"\bk-ink-2\b"))
 
 
 def test_add_note_then_clear_it(page: Page, base_url: str) -> None:
