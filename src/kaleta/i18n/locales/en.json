@@ -672,7 +672,14 @@
     "added_by": "Added by",
     "stale_write_by": "{name} changed this transaction a moment ago. Saving now would undo their change.",
     "stale_write": "This transaction was changed elsewhere a moment ago. Saving now would undo that change.",
-    "stale_reload": "Reload"
+    "stale_reload": "Reload",
+    "export": "Export",
+    "page_size": "Rows per page",
+    "select_all": "Select all rows on this page",
+    "search_truncated": "The search read only the newest rows; older ones may match too. Narrow the dates to search them.",
+    "planned_record": "Record it",
+    "planned_skip": "Skip this one",
+    "planned_skipped": "This payment is skipped."
   },
   "tags": {
     "title": "Tags",
