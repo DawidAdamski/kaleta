@@ -199,6 +199,12 @@ function open(event: MouseEvent): void {
 .ledger-split {
   width: auto;
 }
+/* 11.5px, not the card's 12: the 13.5px line is 20px here and about 16px in `2a`, whose
+   single-line rows are 44px high. */
+.ledger-row > td {
+  padding-top: 11.5px;
+  padding-bottom: 11.5px;
+}
 /* See the Amount and Tags columns in TransactionsScreen.vue. */
 .ledger-row td.ledger-amount {
   padding-right: 0;
