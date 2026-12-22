@@ -22,6 +22,7 @@ const QUOTE = '/api/v1/transactions/transfers/quote';
 const ROW = '/api/v1/transactions/12';
 const LAST_USED = '/api/v1/payees/4/last-used';
 const RULES = '/api/v1/categorisation-rules/';
+const BALANCE = '/api/v1/transactions/split-balance';
 
 function account(id: number, name: string, currency: string) {
   return { id, name, currency, type: 'checking', balance: '0.00', created_at: '', updated_at: '' };
@@ -90,7 +91,12 @@ async function open(
   answers: Parameters<typeof mockFetch>[0],
   props: Record<string, unknown> = {},
 ): Promise<SentRequest[]> {
-  const sent = mockFetch({ ...lists, [DEFAULTS]: [defaults, remembered], ...answers });
+  const sent = mockFetch({
+    ...lists,
+    [DEFAULTS]: [defaults, remembered],
+    [BALANCE]: Response.json({ remaining: '0.00', balanced: true, last_line: null }),
+    ...answers,
+  });
   const pinia = createPinia();
   setActivePinia(pinia);
   form = mount(TransactionForm, {
@@ -362,5 +368,94 @@ test('an upcoming planned row is added from its plan, on its date', async () => 
     description: 'Czynsz',
     date: '2026-12-10',
     planned_transaction_id: 3,
+  });
+});
+
+function saveButton(): HTMLButtonElement {
+  return find('form button[type="submit"]') as HTMLButtonElement;
+}
+
+test('the server says what the split lines leave, and fills the last one', async () => {
+  const left = { remaining: '14.50', balanced: false, last_line: '34.50' };
+  const even = { remaining: '0.00', balanced: true, last_line: null };
+  const sent = await open({ [BALANCE]: [Response.json(left), Response.json(even)] });
+  await type('Kwota', '214,50');
+  find('form [role="switch"]').click();
+  await flushPromises();
+  const [first, last] = document.querySelectorAll<HTMLInputElement>('.split-amount input');
+  if (first === undefined || last === undefined) throw new Error('No split lines');
+  first.value = '180';
+  first.dispatchEvent(new Event('input'));
+  last.value = '20';
+  last.dispatchEvent(new Event('input'));
+  await vi.waitFor(() =>
+    expect(find('[data-testid="split-balance"]').textContent).toContain('14.50'),
+  );
+  expect(saveButton().disabled).toBe(true);
+  const asked = writes(sent, 'POST', BALANCE).at(-1);
+  if (asked === undefined) throw new Error('No balance asked for');
+  expect(JSON.parse(await bodyOf(asked))).toEqual({ amount: '214.50', lines: ['180', '20'] });
+  const fill = [...document.querySelectorAll('button')].find((button) =>
+    button.textContent.includes('Uzupełnij ostatni'),
+  );
+  fill?.click();
+  await flushPromises();
+  expect(last.value).toBe('34,50');
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+});
+
+test('of two balances on their way, only the later one counts', async () => {
+  let first: (response: Response) => void = () => undefined;
+  const slow = new Promise<Response>((resolve) => (first = resolve));
+  const even = Response.json({ remaining: '0.00', balanced: true, last_line: null });
+  const sent = await open({ [BALANCE]: [slow, even] });
+  await type('Kwota', '10');
+  find('form [role="switch"]').click();
+  await vi.waitFor(() => expect(writes(sent, 'POST', BALANCE)).toHaveLength(1));
+  await type('Kwota', '12');
+  await vi.waitFor(() => expect(writes(sent, 'POST', BALANCE)).toHaveLength(2));
+  await flushPromises();
+  first(Response.json({ remaining: '10.00', balanced: false, last_line: '10.00' }));
+  await flushPromises();
+  expect(find('[data-testid="split-balance"]').textContent).toContain('Zbilansowano');
+  expect(saveButton().disabled).toBe(false);
+});
+
+test('a planned transfer settles its occurrence', async () => {
+  const plan = {
+    id: 8,
+    name: 'Na oszczędności',
+    amount: '500.00',
+    type: 'transfer',
+    account_id: 1,
+    target_account_id: 3,
+    category_id: null,
+    description: null,
+    payee_id: null,
+    frequency: 'monthly',
+    interval: 1,
+    start_date: '2026-01-10',
+    end_date: null,
+    is_active: true,
+    created_at: '',
+    updated_at: '',
+  };
+  const sent = await open(
+    {
+      '/api/v1/planned-transactions/8': Response.json(plan),
+      [TRANSFERS]: Response.json(
+        { outgoing: row({ id: 41 }), incoming: row({ id: 42 }) },
+        { status: 201 },
+      ),
+    },
+    { plannedKey: 'planned:8:2026-12-10' },
+  );
+  await submit();
+  expect(await sentBody(sent, 'POST', TRANSFERS)).toMatchObject({
+    from_account_id: 1,
+    to_account_id: 3,
+    amount: '500.00',
+    date: '2026-12-10',
+    planned_transaction_id: 8,
   });
 });

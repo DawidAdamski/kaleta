@@ -12,6 +12,7 @@ import CategoryPicker from '../../components/CategoryPicker.vue';
 import IconButton from '../../components/IconButton.vue';
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
+import { figuresText } from '../../money';
 
 export interface SplitLine {
   category: number | null;
@@ -21,9 +22,13 @@ export interface SplitLine {
 
 type Option = components['schemas']['CategoryOption'];
 
-defineProps<{
+const { balance = null, error = undefined } = defineProps<{
   categories: readonly Option[];
   type: Option['type'];
+  /** What the lines leave of the amount, as the API worked it out; null while unknown. */
+  balance?: components['schemas']['SplitBalance'] | null;
+  /** No amount yet to split. */
+  noTotal?: boolean;
   /** The API's refusal of the lines, when there is one. */
   error?: string | undefined;
 }>();
@@ -46,6 +51,12 @@ function onAmountKey(event: KeyboardEvent, index: number): void {
   if (event.key !== 'Tab' || event.shiftKey || index !== lines.value.length - 1) return;
   event.preventDefault();
   void addLine();
+}
+
+/** The last line gets what the API says balances the lines. */
+function fillLast(): void {
+  const last = lines.value.at(-1);
+  if (last && balance?.last_line) last.amount = balance.last_line;
 }
 
 function remove(index: number): void {
@@ -83,6 +94,33 @@ defineExpose({ focusCategory });
     </div>
     <div v-if="error" class="split-error spa-text-small" role="alert">{{ error }}</div>
     <div class="split-foot">
+      <span v-if="noTotal" class="spa-text-body k-muted">{{ t('transactions.enter_total') }}</span>
+      <span
+        v-else-if="balance?.balanced"
+        class="split-balanced spa-text-body"
+        data-testid="split-balance"
+      >
+        <q-icon name="check" />
+        {{ t('transactions.balanced') }}
+      </span>
+      <span
+        v-else-if="balance"
+        class="split-remaining spa-text-body"
+        data-testid="split-balance"
+        role="status"
+      >
+        {{ figuresText(balance.remaining) }} {{ t('transactions.remaining') }}
+      </span>
+      <q-btn
+        v-if="balance?.last_line && !balance.balanced"
+        flat
+        dense
+        no-caps
+        color="primary"
+        :label="t('transactions.fill_last')"
+        @click="fillLast"
+      />
+      <span class="spa-grow" />
       <q-btn
         flat
         dense
@@ -123,7 +161,20 @@ defineExpose({ focusCategory });
 }
 .split-foot {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.split-balanced {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--k-income);
+}
+.split-remaining {
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--k-warning);
+  background: var(--k-surface-notice);
 }
 @media (max-width: 599px) {
   .split-line {

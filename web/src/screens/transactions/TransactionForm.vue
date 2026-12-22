@@ -381,6 +381,43 @@ async function quote(): Promise<void> {
 
 watch(() => form.amount, requote);
 
+// --- What the split lines leave, as the API works it out ------------------------
+
+const balance = shallowRef<Schemas['SplitBalance'] | null>(null);
+/** The lines do not add up: saving waits until they do (KAL-SPL-002). */
+const unbalanced = computed(
+  () => form.split && !transfer.value && balance.value?.balanced === false,
+);
+let balanceTimer: ReturnType<typeof setTimeout> | undefined;
+let balanceTurn = 0;
+
+/** A line without an amount yet counts as nothing; text that is no amount, as no answer. */
+function balanceQuery(): Schemas['SplitBalanceRequest'] | null {
+  const lines = form.lines.map((line) => (line.amount === '' ? null : line.amount));
+  const typed = [form.amount, ...lines.filter((line) => line !== null)];
+  return typed.every((text) => NUMBER.test(text)) ? { amount: form.amount, lines } : null;
+}
+
+async function rebalance(): Promise<void> {
+  balanceTurn += 1;
+  const turn = balanceTurn;
+  const query = form.split ? balanceQuery() : null;
+  if (query === null) {
+    balance.value = null;
+    return;
+  }
+  const { data } = await api.POST('/api/v1/transactions/split-balance', { body: query });
+  if (turn === balanceTurn) balance.value = data ?? null;
+}
+
+watch(
+  () => [form.split, form.amount, ...form.lines.map((line) => line.amount)],
+  () => {
+    clearTimeout(balanceTimer);
+    balanceTimer = setTimeout(() => void rebalance(), 300);
+  },
+);
+
 // --- Saving ----------------------------------------------------------------------
 
 function payeeBody(): { payee_id: number | null; payee_name: string | null } {
@@ -410,6 +447,7 @@ async function addTransfer(): Promise<number[] | null> {
       ...(twoCurrencies.value
         ? { exchange_rate: readAmount(form.rate) || null, to_amount: form.toAmount || null }
         : {}),
+      planned_transaction_id: plannedId.value,
     },
   });
   return data ? [data.outgoing.id, data.incoming.id] : null;
@@ -580,6 +618,7 @@ function onKey(event: KeyboardEvent): void {
     v-model="open"
     :title="adding ? t('transactions.add') : t('transactions.edit')"
     :save="save"
+    :action="{ label: t('common.save'), disable: unbalanced }"
   >
     <div ref="body" class="txn-form" @keydown="onKey">
       <div v-if="stale" class="txn-stale spa-text-body" data-testid="stale-write" role="alert">
@@ -722,6 +761,8 @@ function onKey(event: KeyboardEvent): void {
         v-model="form.lines"
         :categories="categories"
         :type="categoryType"
+        :balance="balance"
+        :no-total="form.amount === ''"
         :error="errorProps('splits').errorMessage || undefined"
       />
     </div>
