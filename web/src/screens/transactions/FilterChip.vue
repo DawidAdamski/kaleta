@@ -64,7 +64,9 @@ function label(): string {
   gap: 6px;
   min-width: 0;
 }
+/* A value that is set reads in ink, as `2a` draws it; only the empty chips are muted. */
 .filter-value {
+  color: var(--k-ink);
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;

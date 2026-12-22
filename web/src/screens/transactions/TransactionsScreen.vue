@@ -564,7 +564,9 @@ const EXPORT = '/api/v1/transactions/export';
   display: flex;
   align-items: center;
   gap: 8px;
-  /* Only the type: the cell draws the band's fill and rule. */
+  /* Only the type: the cell draws the band's fill and rule. The 11px line is 16.5px
+     here and about 13px in `2a`, whose band is 29px high. */
+  margin: -1.5px 0;
   background: none;
   border-bottom: 0;
 }
