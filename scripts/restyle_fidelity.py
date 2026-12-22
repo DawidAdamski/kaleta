@@ -1087,16 +1087,30 @@ class Shooter:
         page.locator("button:has(i.q-icon:text-is('dark_mode'))").first.click()
         page.wait_for_timeout(600)
 
-    @staticmethod
-    def _set_drawer(page: Page, state: str | None) -> None:
+    #: How long ``_set_drawer`` waits for the shell to draw its toggle, in
+    #: steps of ``DRAWER_POLL_MS``. The SPA draws its shell only after its
+    #: scripts load, so the toggle is not there yet right after ``goto``.
+    DRAWER_WAIT_MS = 10000
+    DRAWER_POLL_MS = 100
+
+    @classmethod
+    def _set_drawer(cls, page: Page, state: str | None) -> None:
         """Put the docked drawer in the state the artboard draws it in.
 
-        The toggle is found by ``data-drawer-mini-toggle``; a shell without one
-        (the top-bar shell this pass removes) is shot as it stands.
+        The toggle is found by ``data-drawer-mini-toggle``. It is waited for:
+        the NiceGUI shell has it at ``goto``, the SPA shell only once its
+        scripts have run. A shell that never draws one within
+        ``DRAWER_WAIT_MS`` is shot as it stands.
         """
-        toggle = page.locator("[data-drawer-mini-toggle]")
-        if state is None or toggle.count() == 0:
+        if state is None:
             return
+        toggle = page.locator("[data-drawer-mini-toggle]")
+        polls = cls.DRAWER_WAIT_MS // cls.DRAWER_POLL_MS
+        while toggle.count() == 0:
+            if polls <= 0:
+                return
+            polls -= 1
+            page.wait_for_timeout(cls.DRAWER_POLL_MS)
         is_mini = page.locator(".q-drawer--mini").count() > 0
         if is_mini != (state == "mini"):
             toggle.first.click()
