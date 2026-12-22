@@ -73,8 +73,9 @@ function nameTransaction(entry: Schemas['DuplicateTransactionResponse']): string
   return `#${entry.id} · ${entry.date} · ${entry.description || '—'}`;
 }
 
-function balanceNote(group: Schemas['DuplicateTransactionGroup']): string {
-  const change = moneyText(group.balance_change, group.currency);
+/** What the question says when `count` rows go; the change comes from the API. */
+function balanceNote(group: Schemas['DuplicateTransactionGroup'], count: number): string {
+  const change = moneyText(group.balance_changes[count - 1] ?? '0', group.currency);
   const amount = change.startsWith('-') ? change : `+${change}`;
   return t('housekeeping.separate_payments', { account: group.account, amount });
 }
@@ -135,7 +136,8 @@ async function dismiss({ left_id, right_id }: Proposal): Promise<void> {
         :key="keyOf(group)"
         :group="group"
         :name-of="nameTransaction"
-        :note="balanceNote(group)"
+        :note="(count: number) => balanceNote(group, count)"
+        choosable
         :merge="mergeTransactions"
       >
         <template #row="{ item }"
@@ -179,7 +181,7 @@ async function dismiss({ left_id, right_id }: Proposal): Promise<void> {
         :key="keyOf(group)"
         :group="group"
         :name-of="nameCategory"
-        :note="budgetNote(group)"
+        :note="() => budgetNote(group)"
         :merge="mergeCategories"
       >
         <template #row="{ item }">

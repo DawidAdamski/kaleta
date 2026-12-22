@@ -118,9 +118,10 @@ that a subcategory added meanwhile cannot become a third level.
   it now (`security_headers.py`).
 - On a phone the last column of a table, with its buttons, stays in sight
   (`DataTable`), which also settles the chore about `/payees`.
-- Decisions left for the owner: whether merging two categories with a budget in the same
-  month keeps the kept one's (as today) or adds them up, and whether a member may leave
-  one row out of a group of duplicates.
+- The owner decided on 2026-12-22: when two merged categories have a budget in the same
+  month, the kept category's budget stays, as before. A member may leave a row out of a
+  group of duplicate transactions (KAL-DUP-014). The API gives the balance change for
+  each number of rows that go (`balance_changes`), so the page computes no money.
 - The browser tests of `./scripts/verify.sh --e2e` grew from 402 in 3 min 22 s (the
   payees screen) to 454 in 3 min 50 s, about 14% longer for five screens.
 

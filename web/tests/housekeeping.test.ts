@@ -24,6 +24,7 @@ const twice = {
       account: 'Konto',
       currency: 'EUR',
       balance_change: '1234.50',
+      balance_changes: ['1234.50'],
       items: [
         {
           id: 4,
@@ -225,5 +226,51 @@ test('a merge that cannot be undone any more leaves the list', async () => {
   await click('[data-recent-merges] .q-btn');
   expect(toasts()).toContain('This merge can no longer be undone.');
   expect(screen.text()).not.toContain('Recently merged');
+  screen.unmount();
+});
+
+test('a row left out is not merged, and the question counts only the others', async () => {
+  const entry = { date: '2026-12-01', amount: '-20.00', description: 'Kino', payee: null };
+  const thrice = {
+    total: 1,
+    groups: [
+      {
+        keeper_id: 4,
+        account: 'Konto',
+        currency: 'PLN',
+        balance_change: '40.00',
+        balance_changes: ['20.00', '40.00'],
+        items: [4, 5, 6].map((id) => ({ ...entry, id, category: null })),
+      },
+    ],
+  };
+  const { sent, screen } = await open({
+    [TRANSACTIONS]: [Response.json(thrice), Response.json(none)],
+    [`${TRANSACTIONS}/merge`]: Response.json({ deleted: 1 }),
+  });
+  expect(screen.text()).toContain('Kept');
+  const boxes = screen.findAll('.merge-group .q-checkbox');
+  expect(boxes.map((box) => box.attributes('aria-label'))).toEqual([
+    'Merge “#5 · 2026-12-01 · Kino” into the kept one',
+    'Merge “#6 · 2026-12-01 · Kino” into the kept one',
+  ]);
+  await boxes[1]?.trigger('click');
+  await flushPromises();
+  await click('.merge-group .q-btn');
+  expect(document.querySelector('.q-dialog')?.textContent).toContain(
+    'The balance of “Konto” will change by +20.00 PLN. This will remove 1 row(s)',
+  );
+  await click('.q-dialog .bg-negative');
+  await flushPromises();
+  const merge = sent.find(({ method }) => method === 'POST');
+  expect(JSON.parse((await merge?.body) ?? '')).toEqual({ keep_id: 4, merge_ids: [5] });
+  screen.unmount();
+});
+
+test('with every row left out there is nothing to merge', async () => {
+  const { screen } = await open({ [TRANSACTIONS]: Response.json(twice) });
+  await click('.merge-group .q-checkbox');
+  await flushPromises();
+  expect(screen.find('.merge-group .q-btn').attributes('disabled')).toBeDefined();
   screen.unmount();
 });

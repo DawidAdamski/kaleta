@@ -1230,6 +1230,8 @@
     "showing": "Pokazano {shown} z {count}. Scal część z nich, aby zobaczyć resztę.",
     "separate_payments": "To mogą być osobne płatności: sprawdź je. Saldo konta „{account}” zmieni się o {amount}.",
     "shared_budgets": "Liczba miesięcy, w których więcej niż jedna z nich ma budżet: {count}. W każdym zostanie jeden budżet, w pierwszej kolejności ten z zachowanej kategorii.",
+    "kept_row": "Zachowany",
+    "merge_row": "Scal „{name}” z zachowanym",
     "keeper_label": "Zachowaj",
     "merge": "Scal",
     "merge_confirm_title": "Scalić w zachowany wpis?",

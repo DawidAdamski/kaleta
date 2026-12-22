@@ -5733,6 +5733,15 @@ Feature: Housekeeping — Duplicate transactions
     Then each of the two shows its account, payee and category
     And when I merge them I read that they may be separate payments
     And that the balance of the account will change by 41.50
+
+  KAL-DUP-014 @automated
+  Scenario: One entry of a group is left out of the merge
+    Given a payment of 17.00 is in an account three times
+    When I open the Housekeeping page
+    And I take the tick off one entry that is not the kept one
+    And I merge the group
+    Then I read that 1 row will be removed and the balance will change by 17.00
+    And the kept entry and the one I left out are still there
 ```
 
 ## Feature: Housekeeping — Integrity

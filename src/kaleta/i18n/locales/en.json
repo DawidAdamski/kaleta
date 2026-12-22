@@ -1230,6 +1230,8 @@
     "showing": "Showing {shown} of {count}. Merge some of these to see the rest.",
     "separate_payments": "These may be separate payments: please check them. The balance of “{account}” will change by {amount}.",
     "shared_budgets": "In {count} month(s) more than one of them has a budget. Only one budget a month stays, the kept category's if it has one.",
+    "kept_row": "Kept",
+    "merge_row": "Merge “{name}” into the kept one",
     "keeper_label": "Keep",
     "merge": "Merge",
     "merge_confirm_title": "Merge into the keeper?",

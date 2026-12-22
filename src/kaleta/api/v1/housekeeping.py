@@ -52,6 +52,7 @@ def _transaction_group(group: TxGroup, names: TxNames) -> DuplicateTransactionGr
         account=account,
         currency=currency,
         balance_change=group.balance_change,
+        balance_changes=group.balance_changes,
         items=[
             DuplicateTransactionResponse(
                 id=item.id,

@@ -152,6 +152,30 @@ def test_merging_duplicate_transactions_corrects_the_balance(
     assert get_account(spend["account_id"])["balance"] == "-41.50"
 
 
+def test_one_entry_is_left_out_of_the_merge(
+    page: Page, base_url: str, spend: dict[str, int]
+) -> None:
+    """Covers: KAL-DUP-014"""
+    today = datetime.date.today()
+    for number in (1, 2, 3):
+        seed_transaction(**spend, amount=17, date=today, description=f"Bilet Teatr {number}")
+    housekeeping = HousekeepingPage(page, base_url)
+    group = housekeeping.group("Duplicate transactions", "Bilet Teatr 3")
+    expect(group.get_by_text("Kept", exact=True)).to_have_count(1)
+    left_out = group.get_by_role("checkbox", name=re.compile("Bilet Teatr 3"))
+    left_out.click()
+    expect(left_out).not_to_be_checked()
+
+    housekeeping.merge(
+        group,
+        warning="will change by +17.00 PLN. This will remove 1 row(s)",
+    )
+
+    housekeeping.says("Removed 1 duplicate transaction(s).")
+    descriptions = {row["description"] for row in list_transactions(spend["account_id"])}
+    assert descriptions == {"Bilet Teatr 1", "Bilet Teatr 3"}
+
+
 def test_a_merge_from_an_old_page_deletes_nothing(
     page: Page, base_url: str, spend: dict[str, int]
 ) -> None:

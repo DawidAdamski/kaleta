@@ -257,7 +257,12 @@ class TxGroup:
     @property
     def balance_change(self) -> Decimal:
         """How much the account's balance moves when only one entry is left."""
-        return -self.items[0].amount * (len(self.items) - 1)
+        return self.balance_changes[-1]
+
+    @property
+    def balance_changes(self) -> list[Decimal]:
+        """How much it moves when one entry is deleted, when two are, and so on."""
+        return [-self.items[0].amount * count for count in range(1, len(self.items))]
 
 
 @dataclass(frozen=True)

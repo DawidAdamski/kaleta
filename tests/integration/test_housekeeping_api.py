@@ -71,6 +71,7 @@ async def test_duplicates_are_listed_and_merged(api_client: AsyncClient) -> None
                 "account": "Main Checking",
                 "currency": "PLN",
                 "balance_change": "41.50",
+                "balance_changes": ["41.50"],
                 "items": [
                     {
                         "id": first,
@@ -108,7 +109,7 @@ async def test_duplicates_are_listed_and_merged(api_client: AsyncClient) -> None
 async def test_three_entries_change_the_balance_by_two(
     api_client: AsyncClient, session: AsyncSession
 ) -> None:
-    """Covers: KAL-DUP-013 — and a split shows the categories of its lines."""
+    """Covers: KAL-DUP-013, KAL-DUP-014 — and a split shows the categories of its lines."""
     account = (await create_account(api_client, currency="EUR"))["id"]
     category = (await create_category(api_client, name="Premia", type="income"))["id"]
     ids = [await _pay(api_client, account, category, type="income") for _ in range(3)]
@@ -126,6 +127,7 @@ async def test_three_entries_change_the_balance_by_two(
     (group,) = (await api_client.get(f"{API}/transactions")).json()["groups"]
 
     assert (group["balance_change"], group["currency"]) == ("-83.00", "EUR")
+    assert group["balance_changes"] == ["-41.50", "-83.00"]
     assert [item["category"] for item in group["items"]] == ["Premia", "Premia, Zwrot", "Premia"]
 
 

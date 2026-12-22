@@ -2959,6 +2959,11 @@ export interface components {
              * @description How much the account's balance changes when all but one are deleted
              */
             balance_change: string;
+            /**
+             * Balance Changes
+             * @description How much it changes when one entry is deleted, when two are, and so on
+             */
+            balance_changes: string[];
             /** Items */
             items: components["schemas"]["DuplicateTransactionResponse"][];
         };

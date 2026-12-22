@@ -47,6 +47,9 @@ class DuplicateTransactionGroup(BaseModel):
     balance_change: Decimal = Field(
         description="How much the account's balance changes when all but one are deleted"
     )
+    balance_changes: list[Decimal] = Field(
+        description="How much it changes when one entry is deleted, when two are, and so on"
+    )
     items: list[DuplicateTransactionResponse]
 
 
