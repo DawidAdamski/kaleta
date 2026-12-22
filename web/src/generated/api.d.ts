@@ -5504,7 +5504,7 @@ export interface components {
             /** Payee Id */
             payee_id?: number | null;
             /** Amount */
-            amount?: number | string | null;
+            amount?: (number | string) | null;
             type?: components["schemas"]["TransactionType"] | null;
             transfer_direction?: components["schemas"]["TransferDirection"] | null;
             /** Date */
@@ -5629,7 +5629,7 @@ export interface components {
             /** Exchange Rate */
             exchange_rate?: number | string | null;
             /** To Amount */
-            to_amount?: number | string | null;
+            to_amount?: (number | string) | null;
         };
         /**
          * TransferDirection
