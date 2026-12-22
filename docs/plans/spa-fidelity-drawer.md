@@ -69,3 +69,10 @@ None: tooling.
 - `uv run mypy scripts/restyle_fidelity.py` reports 4 errors on `main` too
   (`gate_log`, `kaleta` without `py.typed`, one `no-any-return`); none come
   from this change, and verify.sh's mypy covers `src/`.
+- Gate attempt 1 judged a diff of 261 files (CI, AGENTS.md, BDD retags, a
+  `# type: ignore`, removed assertions in `test_dedupe_merge_links.py`): the
+  local `main` ref stood at a6076fdb while this branch was cut from
+  `origin/main` 926d0aff, so `merge-base HEAD main` reached back past merged
+  PRs. None of those files is in this branch. Local `main` was fast-forwarded
+  to `origin/main` (not checked out in any worktree); the diff under judgement
+  is now the four files of this plan.
