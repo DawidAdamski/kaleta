@@ -53,9 +53,19 @@ _TRANSACTION_COHORT: dict[str, dict[str, object]] = {
     },
     "errors.transaction.split_amount_needs_splits": {},
     "errors.transaction.type_requires_category": {"transaction_type": "Income"},
-    "errors.transaction.stale_write_by_member": {"changed_by": "ania"},
-    "errors.transaction.stale_write_elsewhere": {},
+    "errors.transaction.stale_write_by_member": {
+        "changed_by": "ania",
+        "changed_at": "2026-11-03T10:15:00+00:00",
+    },
+    "errors.transaction.stale_write_elsewhere": {"changed_at": "2026-11-03T10:15:00+00:00"},
     "errors.transaction.transfer_leg_needs_direction": {},
+    "errors.transaction.amount_positive": {},
+    "errors.transaction.transfer_no_category": {},
+    "errors.transaction.rows_gone": {},
+    "errors.transaction.rate_or_amount_needed": {},
+    "errors.transaction.transfer_not_split": {},
+    "errors.transaction.exchange_rate_invalid": {},
+    "errors.transaction.to_amount_too_large": {},
 }
 
 

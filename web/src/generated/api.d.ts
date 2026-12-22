@@ -47,9 +47,33 @@ export interface paths {
         head?: never;
         /**
          * Save how this browser shows Kaleta
-         * @description Dark mode, the collapsed sidebar, and the grouping and folded groups of the accounts page, kept with this browser's session. Works while the family is locked.
+         * @description Dark mode, the collapsed sidebar, the grouping and folded groups of the accounts page, and how the ledger opens, kept with this browser's session; the same values Settings writes. Nothing is kept when one field is refused: a `default_account_id` the family does not have answers 404. Works while the family is locked.
          */
         patch: operations["save_preferences_api_v1_session_patch"];
+        trace?: never;
+    };
+    "/api/v1/session/new-transaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where a new transaction starts
+         * @description The account and date the add form of this browser preselects: the account of the last save while it exists, else the default account of Settings while it exists, else the first by name; the date of the last save on the day it was saved, else today. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["new_transaction_defaults_api_v1_session_new_transaction_get"];
+        /**
+         * Remember the account and date of a save
+         * @description Send after a transaction was saved from the add form, so that the next one starts on the same account, and on the same date until midnight on the server. An account the family does not have answers 404.
+         */
+        put: operations["remember_new_transaction_api_v1_session_new_transaction_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/accounts/": {
@@ -529,7 +553,7 @@ export interface paths {
         };
         /**
          * List transactions (paginated)
-         * @description Returns a paginated list of transactions. All filters are optional and combinable. `account_ids` and `category_ids` accept multiple values. `type` accepts multiple values: `income`, `expense`, `transfer`. `search` performs a case-insensitive substring match on the description field.
+         * @description Returns a paginated list of transactions. All filters are optional and combinable. `account_ids` and `category_ids` accept multiple values. `type` accepts multiple values: `income`, `expense`, `transfer`. `search` performs a case-insensitive substring match on the description field. `tag_ids` keeps rows with any of the tags, `user_ids` the rows those members added. The ledger screen uses `GET /api/v1/ledger`, which pages, signs and groups.
          */
         get: operations["list_transactions_api_v1_transactions__get"];
         put?: never;
@@ -593,6 +617,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transactions/bulk/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete many transactions at once
+         * @description Deletes every listed row in one commit, all or none, and says which rows went. The other side of a transfer goes with its row, so a transfer is never left half in one account. Split lines, tags and dismissed transfer suggestions go with their row; a loan, a repayment or a holding purchase that named a row stays, without the link. 1 to 1000 ids; one that no longer exists refuses the request as a whole (`404`, nothing deleted).
+         */
+        post: operations["delete_transactions_bulk_api_v1_transactions_bulk_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/transfers/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Work out a transfer between two currencies
+         * @description From `exchange_rate`, the amount that arrives is `amount × exchange_rate`, rounded half up to the cent; from `to_amount`, the rate is `to_amount ÷ amount`, half up to six places. Both given, both are kept. Nothing is stored: a form shows this while the member types, and `POST /transfers` rounds the same way.
+         */
+        get: operations["transfer_quote_api_v1_transactions_transfers_quote_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transactions/transfers": {
         parameters: {
             query?: never;
@@ -647,11 +711,82 @@ export interface paths {
          * @description Partially updates a transaction. Only fields included in the request body are changed. When `splits` is provided, all existing split rows are replaced. Split line amounts must sum to the transaction `amount` (updated amount when `amount` is included).
          *
          *     Setting `linked_transaction_id` pairs the row with that transaction as one internal transfer, checked as `POST /api/v1/transfer-pairs` checks it (two accounts, one currency, the same amount within 0.01, one leg out and one in, neither linked elsewhere) and written on **both** legs: `422` or `409` when the check fails. Clearing it (`null`) clears the partner's link too; both rows stay transfers. There is no unpairing yet: to undo a wrong pair, clear the link and edit both legs.
+         *
+         *     A changed `amount` is above zero; a stored 0.00 keeps any other edit. A plain income or expense keeps a category of its own type, and split lines take one of the row's type. A transfer keeps its payee (payee fields are ignored) and has no category. With `expected_updated_at`, a row changed since is refused with `409` `stale_write`, whose `params` carry `changed_at` and, when another member made the change, `changed_by`. When the save moved a plain row to another category, `rule_suggestion` offers a categorisation rule; none is created.
          */
         put: operations["update_transaction_api_v1_transactions__transaction_id__put"];
         post?: never;
-        /** Delete a transaction */
+        /**
+         * Delete a transaction
+         * @description Deletes the row, and the other side of its transfer with it, as `POST /transactions/bulk/delete` does.
+         */
         delete: operations["delete_transaction_api_v1_transactions__transaction_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One page of the ledger
+         * @description The transactions that match every filter, newest first, one page at a time: each row signed (money in positive), with its account, category (`Parent → Child`) or split lines, payee, tags, who added it and whether it counts in a net. A page past the end serves the last one; `page` says which was served.
+         *
+         *     `grouping` cuts the page into week or month bands, each with the net of its recorded rows (transfers left out). Weeks follow `week_start`.
+         *
+         *     The first page is headed by the planned payments due from today to `upcoming_days` ahead (within the date filter), unless a tag or `user_ids` filter is set: a plan has no tags and nobody has added it yet. They are not counted in `total` and never in a net.
+         *
+         *     `search` looks in descriptions (and plan names), case-insensitive. It reads at most the newest 100,000 rows of the other filters; `search_truncated` says when older rows were left unread.
+         */
+        get: operations["ledger_page_api_v1_ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ledger/net": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The net of a selection
+         * @description What the listed transactions did to the money, signed as the ledger signs them; transfers count as nothing. One id that is not a transaction refuses the whole sum. At most 1,000 ids.
+         */
+        post: operations["ledger_net_api_v1_ledger_net_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ledger/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who can have added a row
+         * @description The family's members by id with the name the ledger's "Added by" shows, and whether there is more than one of them (only then does the ledger show the column and its filter).
+         */
+        get: operations["ledger_members_api_v1_ledger_members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1000,7 +1135,7 @@ export interface paths {
         };
         /**
          * How this payee was last booked
-         * @description Returns the category and tags of the payee's most recent categorised, non-transfer transaction — the learned default a client can pre-fill a new entry with. 404 when the payee does not exist or has no such history.
+         * @description Returns the category and tags of the payee's most recent categorised, non-transfer transaction — the learned default a client can pre-fill a new entry with. With `type`, only that type's rows count, so the category fits an entry of that type. 404 when the payee does not exist or has no such history.
          */
         get: operations["payee_last_used_api_v1_payees__payee_id__last_used_get"];
         put?: never;
@@ -2426,6 +2561,31 @@ export interface components {
              */
             housekeeping_duplicate_days: number;
             /**
+             * Transactions Page Size
+             * @description How many rows a page of the ledger opens with
+             * @enum {integer}
+             */
+            transactions_page_size: 50 | 100 | 200 | 500;
+            /**
+             * Transactions Grouping
+             * @description How the ledger opens grouped
+             * @enum {string}
+             */
+            transactions_grouping: "none" | "week" | "month";
+            /**
+             * Transactions Upcoming Days
+             * @description How many days ahead the ledger shows planned rows; 0 is off
+             * @enum {integer}
+             */
+            transactions_upcoming_days: 0 | 7 | 30;
+            /** @description Where a week of the ledger's bands begins: on Monday (ISO), or in sevens from the 1st of the month */
+            week_start_mode: components["schemas"]["WeekStartMode"];
+            /**
+             * Default Account Id
+             * @description The account Settings preselects for a new transaction, or null; it may name an account deleted since, so a new transaction asks `GET /session/new-transaction`
+             */
+            default_account_id: number | null;
+            /**
              * Locked
              * @description True while the data passphrase is needed; data routes then answer 423
              */
@@ -2903,7 +3063,8 @@ export interface components {
         };
         /**
          * DisplayPreferencesUpdate
-         * @description How this browser shows Kaleta. A field left out, or null, stays as it is.
+         * @description How this browser shows Kaleta. A field left out, or null, stays as it is,
+         *     except `default_account_id`, which a null forgets.
          */
         DisplayPreferencesUpdate: {
             /**
@@ -2926,6 +3087,28 @@ export interface components {
              * @description Every folded group of the accounts page: `type:<type>`, `institution:<id>` or `institution:none`
              */
             accounts_collapsed?: string[] | null;
+            /**
+             * Transactions Page Size
+             * @description Rows a page of the ledger opens with
+             */
+            transactions_page_size?: (50 | 100 | 200 | 500) | null;
+            /**
+             * Transactions Grouping
+             * @description How the ledger opens grouped
+             */
+            transactions_grouping?: ("none" | "week" | "month") | null;
+            /**
+             * Transactions Upcoming Days
+             * @description How many days ahead the ledger shows planned rows; 0 is off
+             */
+            transactions_upcoming_days?: (0 | 7 | 30) | null;
+            /** @description Where a week of the ledger's bands begins */
+            week_start_mode?: components["schemas"]["WeekStartMode"] | null;
+            /**
+             * Default Account Id
+             * @description An account of the family to preselect for a new transaction; null forgets it, left out keeps it
+             */
+            default_account_id?: number | null;
         };
         /** DuplicateMerge */
         DuplicateMerge: {
@@ -3670,6 +3853,172 @@ export interface components {
             /** Category Id */
             category_id?: number | null;
         };
+        /** LedgerCategory */
+        LedgerCategory: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * LedgerGroup
+         * @description A band over consecutive rows of the page: one week or one month.
+         */
+        LedgerGroup: {
+            /** Key */
+            key: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Index */
+            index: number | null;
+            /** First Row */
+            first_row: number;
+            /** Row Count */
+            row_count: number;
+            /** Net */
+            net: string | null;
+        };
+        /** LedgerMember */
+        LedgerMember: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** LedgerMembersResponse */
+        LedgerMembersResponse: {
+            /** Members */
+            members: components["schemas"]["LedgerMember"][];
+            /** Is Household */
+            is_household: boolean;
+        };
+        /** LedgerNetRequest */
+        LedgerNetRequest: {
+            /** Ids */
+            ids: number[];
+        };
+        /** LedgerNetResponse */
+        LedgerNetResponse: {
+            /** Count */
+            count: number;
+            /** Net */
+            net: string;
+        };
+        /** LedgerPageResponse */
+        LedgerPageResponse: {
+            /** Rows */
+            rows: components["schemas"]["LedgerRow"][];
+            /** Groups */
+            groups: components["schemas"]["LedgerGroup"][];
+            /**
+             * Grouping
+             * @enum {string}
+             */
+            grouping: "none" | "week" | "month";
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Pages */
+            pages: number;
+            /** Upcoming Count */
+            upcoming_count: number;
+            /** Search Truncated */
+            search_truncated: boolean;
+        };
+        /**
+         * LedgerPlanned
+         * @description What makes an upcoming row a promise and not a record.
+         */
+        LedgerPlanned: {
+            /** Key */
+            key: string;
+            /** Plan Id */
+            plan_id: number;
+            /** Plan Name */
+            plan_name: string;
+            /** Days Ahead */
+            days_ahead: number;
+        };
+        /** LedgerRow */
+        LedgerRow: {
+            /** Id */
+            id: number | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            type: components["schemas"]["TransactionType"];
+            transfer_direction: components["schemas"]["TransferDirection"] | null;
+            /** Account Id */
+            account_id: number;
+            /** Account Name */
+            account_name: string;
+            category: components["schemas"]["LedgerCategory"] | null;
+            /** Splits */
+            splits: components["schemas"]["LedgerSplitLine"][];
+            /** Payee Id */
+            payee_id: number | null;
+            /** Payee Name */
+            payee_name: string | null;
+            /** Description */
+            description: string;
+            /** Notes */
+            notes: string | null;
+            /** Has Notes */
+            has_notes: boolean;
+            /** Tags */
+            tags: components["schemas"]["LedgerTag"][];
+            /** User Id */
+            user_id: number | null;
+            /** Linked Transaction Id */
+            linked_transaction_id: number | null;
+            /** Is Internal Transfer */
+            is_internal_transfer: boolean;
+            /** Planned Transaction Id */
+            planned_transaction_id: number | null;
+            /** Investment Contribution */
+            investment_contribution: boolean;
+            /** Counts In Net */
+            counts_in_net: boolean;
+            planned: components["schemas"]["LedgerPlanned"] | null;
+        };
+        /** LedgerSplitLine */
+        LedgerSplitLine: {
+            /** Amount */
+            amount: string;
+            category: components["schemas"]["LedgerCategory"] | null;
+            /** Note */
+            note: string;
+        };
+        /** LedgerTag */
+        LedgerTag: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+            /** Icon */
+            icon: string;
+        };
         /**
          * LoanDirection
          * @description Who owes whom.
@@ -3823,6 +4172,23 @@ export interface components {
              * @default false
              */
             has_unknown_rates: boolean;
+        };
+        /**
+         * NewTransactionDefaultsResponse
+         * @description Where a new transaction starts, as the add form of this browser opens.
+         */
+        NewTransactionDefaultsResponse: {
+            /**
+             * Account Id
+             * @description The account to preselect: the one of the last save while it exists, else the default account of Settings, else the first by name; null when the family has no account
+             */
+            account_id: number | null;
+            /**
+             * Date
+             * Format: date
+             * @description The date to preselect: the one of the last save on the day it was saved, else today on the server
+             */
+            date: string;
         };
         /**
          * NotificationKind
@@ -4429,6 +4795,23 @@ export interface components {
             unit_price?: number | string | null;
         };
         /**
+         * QuickEntrySave
+         * @description The account and date of a transaction just saved, for the next one to start with.
+         */
+        QuickEntrySave: {
+            /**
+             * Account Id
+             * @description The account the transaction was saved on
+             */
+            account_id: number;
+            /**
+             * Date
+             * Format: date
+             * @description The date the transaction was saved with
+             */
+            date: string;
+        };
+        /**
          * RealizationNoteKind
          * @description The two things a schedule can say about a row whose bar looks wrong.
          * @enum {string}
@@ -4937,6 +5320,27 @@ export interface components {
             /** Ids */
             ids: number[];
         };
+        /**
+         * TransactionBulkDelete
+         * @description Rows to delete, all of them or none.
+         */
+        TransactionBulkDelete: {
+            /**
+             * Transaction Ids
+             * @description The rows to delete; the other side of a transfer goes with its row
+             */
+            transaction_ids: number[];
+        };
+        /** TransactionBulkDeleteResponse */
+        TransactionBulkDeleteResponse: {
+            /**
+             * Deleted Count
+             * @description How many rows are gone, other sides included
+             */
+            deleted_count: number;
+            /** Deleted Ids */
+            deleted_ids: number[];
+        };
         /** TransactionCreate */
         TransactionCreate: {
             /** Account Id */
@@ -5045,6 +5449,10 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Tags */
+            tags?: components["schemas"]["TransactionTagResponse"][];
+            /** User Id */
+            user_id?: number | null;
         };
         /** TransactionSplitCreate */
         TransactionSplitCreate: {
@@ -5071,6 +5479,17 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** TransactionTagResponse */
+        TransactionTagResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string | null;
+            /** Icon */
+            icon: string | null;
+        };
         /**
          * TransactionType
          * @enum {string}
@@ -5085,7 +5504,7 @@ export interface components {
             /** Payee Id */
             payee_id?: number | null;
             /** Amount */
-            amount?: number | string | null;
+            amount?: (number | string) | null;
             type?: components["schemas"]["TransactionType"] | null;
             transfer_direction?: components["schemas"]["TransferDirection"] | null;
             /** Date */
@@ -5110,6 +5529,76 @@ export interface components {
             payee_name?: string | null;
             /** Expected Updated At */
             expected_updated_at?: string | null;
+        };
+        /**
+         * TransactionUpdateResponse
+         * @description The saved row, and a rule worth offering when the save changed its category.
+         */
+        TransactionUpdateResponse: {
+            /** Account Id */
+            account_id: number;
+            /** Category Id */
+            category_id?: number | null;
+            /** Payee Id */
+            payee_id?: number | null;
+            /** Amount */
+            amount: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            type: components["schemas"]["TransactionType"];
+            transfer_direction?: components["schemas"]["TransferDirection"] | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Is Internal Transfer
+             * @default false
+             */
+            is_internal_transfer: boolean;
+            /**
+             * Is Split
+             * @default false
+             */
+            is_split: boolean;
+            /** Linked Transaction Id */
+            linked_transaction_id?: number | null;
+            /** Planned Transaction Id */
+            planned_transaction_id?: number | null;
+            /** Id */
+            id: number;
+            /** Payee Name */
+            payee_name?: string | null;
+            /** Splits */
+            splits?: components["schemas"]["TransactionSplitResponse"][];
+            /**
+             * Investment Contribution
+             * @default false
+             */
+            investment_contribution: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Tags */
+            tags?: components["schemas"]["TransactionTagResponse"][];
+            /** User Id */
+            user_id?: number | null;
+            rule_suggestion?: components["schemas"]["CategorisationRuleSuggestion"] | null;
         };
         /**
          * TransferCreate
@@ -5140,7 +5629,7 @@ export interface components {
             /** Exchange Rate */
             exchange_rate?: number | string | null;
             /** To Amount */
-            to_amount?: number | string | null;
+            to_amount?: (number | string) | null;
         };
         /**
          * TransferDirection
@@ -5199,6 +5688,18 @@ export interface components {
             amount: string;
             /** Currency */
             currency: string;
+        };
+        /**
+         * TransferQuote
+         * @description Both sides of a transfer between two currencies, rounded as they are stored.
+         */
+        TransferQuote: {
+            /** Amount */
+            amount: string;
+            /** Exchange Rate */
+            exchange_rate: string;
+            /** To Amount */
+            to_amount: string;
         };
         /**
          * TransferWindow
@@ -5261,6 +5762,12 @@ export interface components {
             /** Unit Price */
             unit_price: number | string;
         };
+        /**
+         * WeekStartMode
+         * @description Where a week begins.
+         * @enum {string}
+         */
+        WeekStartMode: "iso_monday" | "month_day_1";
         /** YTDSummaryResponse */
         YTDSummaryResponse: {
             /** Year */
@@ -5389,6 +5896,57 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DisplayPreferencesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_transaction_defaults_api_v1_session_new_transaction_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewTransactionDefaultsResponse"];
+                };
+            };
+        };
+    };
+    remember_new_transaction_api_v1_session_new_transaction_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuickEntrySave"];
             };
         };
         responses: {
@@ -6925,6 +7483,10 @@ export interface operations {
                 type?: components["schemas"]["TransactionType"][];
                 /** @description Search in description */
                 search?: string | null;
+                /** @description Only rows with one of these tags */
+                tag_ids?: number[];
+                /** @description Only rows these members added */
+                user_ids?: number[];
                 /** @description Page number (1-based) */
                 page?: number;
                 /** @description Items per page */
@@ -7072,6 +7634,75 @@ export interface operations {
             };
         };
     };
+    delete_transactions_bulk_api_v1_transactions_bulk_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionBulkDelete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionBulkDeleteResponse"];
+                };
+            };
+            /** @description A transaction no longer exists; nothing is deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No ids, more than 1000, or an id out of range */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    transfer_quote_api_v1_transactions_transfers_quote_get: {
+        parameters: {
+            query: {
+                amount: number | string;
+                exchange_rate?: number | string | null;
+                to_amount?: number | string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferQuote"];
+                };
+            };
+            /** @description No amount above zero, or neither rate nor to_amount */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     create_transfer_api_v1_transactions_transfers_post: {
         parameters: {
             query?: never;
@@ -7189,7 +7820,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TransactionResponse"];
+                    "application/json": components["schemas"]["TransactionUpdateResponse"];
                 };
             };
             /** @description Transaction not found */
@@ -7199,7 +7830,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description A leg is already linked to another row */
+            /** @description A leg is already linked to another row, or the row is stale */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7249,6 +7880,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ledger_page_api_v1_ledger_get: {
+        parameters: {
+            query?: {
+                /** @description Only these accounts */
+                account_ids?: number[];
+                /** @description Only rows with one of these categories */
+                category_ids?: number[];
+                /** @description Only rows with one of these tags */
+                tag_ids?: number[];
+                /** @description Only rows these members added */
+                user_ids?: number[];
+                /** @description Only these types */
+                type?: components["schemas"]["TransactionType"][];
+                /** @description First day (inclusive) */
+                date_from?: string | null;
+                /** @description Last day (inclusive) */
+                date_to?: string | null;
+                search?: string | null;
+                /** @description Page number (1-based) */
+                page?: number;
+                page_size?: number;
+                grouping?: "none" | "week" | "month";
+                week_start?: components["schemas"]["WeekStartMode"];
+                /** @description Days ahead for planned rows; 0 is off */
+                upcoming_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerPageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ledger_net_api_v1_ledger_net_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerNetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerNetResponse"];
+                };
+            };
+            /** @description A transaction does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ledger_members_api_v1_ledger_members_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerMembersResponse"];
                 };
             };
         };
@@ -8029,7 +8772,10 @@ export interface operations {
     };
     payee_last_used_api_v1_payees__payee_id__last_used_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only rows of this type: income or expense */
+                type?: components["schemas"]["CategoryType"] | null;
+            };
             header?: never;
             path: {
                 payee_id: number;

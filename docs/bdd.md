@@ -1288,6 +1288,95 @@ Feature: Manual Transaction Entry
     And a transaction that carries all three
     When I look at it in the ledger
     Then its tags read "Card", "online", "Subscription"
+
+  KAL-TXN-024 @automated
+  Scenario: An amount is more than zero
+    Given an account "mKonto" and an expense category "Spożywcze"
+    When an API client sends a new expense of 0.00, or of -12.50
+    Then the answer is 422 with message_key "errors.transaction.amount_positive" at the field "amount"
+    And a bulk request with a row of 0.00 stores none of its rows
+    And changing a stored expense of 45.99 to 0.00 is refused the same way
+    But an expense of 0.00 stored by an import can still get a new description,
+      and the amount it is sent back with is not checked while it stays 0.00
+
+  KAL-TXN-025 @automated
+  Scenario: A category goes on rows of its own type
+    Given an expense category "Spożywcze" and an income category "Wynagrodzenie"
+    When an API client sends an expense in "Wynagrodzenie"
+    Then the answer is 422 with message_key "errors.transaction.category_type_mismatch"
+      at the field "category_id"
+    And a split expense with a line in "Wynagrodzenie" is refused at the field "splits"
+    And turning an expense in "Spożywcze" into an income without a new category is refused
+    And a new transfer that names a category is refused
+    But an old expense stored in "Wynagrodzenie" still saves a new description
+
+  KAL-TXN-026 @automated
+  Scenario: A plain expense keeps its category
+    Given an expense of 45.99 in "Spożywcze"
+    When an API client saves it with category_id null
+    Then the answer is 422 with message_key "errors.transaction.type_requires_category"
+      at the field "category_id"
+    And the expense is still in "Spożywcze"
+
+  KAL-TXN-027 @automated
+  Scenario: Editing a transfer keeps its payee and gives it no category
+    Given a transfer of 200.00 from "mKonto" to "Oszczędności", whose outgoing side has the payee "Jan Kowalski"
+    When an API client saves that side with a new description, payee_id null and category_id null
+    Then the side still has the payee "Jan Kowalski" and no category
+    And saving it with the category "Spożywcze" is refused with message_key
+      "errors.transaction.transfer_no_category"
+
+  KAL-TXN-028 @automated
+  Scenario: Deleting a selection is all or none
+    Given three expenses, one of them split and one with a tag
+    When an API client posts their ids to /api/v1/transactions/bulk/delete
+    Then the answer says 3 rows went, and none of them, their split lines or their tags are left
+    And a request that names an id that is gone is 404 with message_key
+      "errors.transaction.rows_gone", and deletes nothing
+    And a request with no ids, more than 1000 ids or an id over 2147483647 is 422
+    And ids of another family are not there: 404
+    And a loan or a holding purchase that named a deleted row stays, without the link
+
+  KAL-TXN-029 @automated
+  Scenario: Deleting one side of a transfer deletes the transfer
+    Given a transfer of 200.00 from "mKonto" to "Oszczędności"
+    When I delete its outgoing side, alone or in a selection
+    Then both sides are gone, and the bulk answer says 2 rows went
+    And the balance of neither account still counts the transfer
+
+  KAL-TXN-030 @automated
+  Scenario: A stale save says who changed the row and when
+    Given an expense loaded by an API client
+    When it is saved from somewhere else first
+    And the client saves its copy with the expected_updated_at it loaded
+    Then the answer is 409 with code "stale_write", an English message,
+      message_key "errors.transaction.stale_write_elsewhere"
+      and the time of the newer change in params as changed_at
+    And when another member made the change, params name them as changed_by
+
+  KAL-TXN-031 @automated
+  Scenario: The server works out a transfer between two currencies
+    Given a transfer of 100.00 PLN to an EUR account
+    When an API client asks /api/v1/transactions/transfers/quote with exchange_rate 0.2315
+    Then the answer is a destination amount of 23.15
+    And asked with a destination amount of 23.00, the rate is 0.230000
+    And asked for 3.00 with a destination amount of 10.00, the rate is 3.333333
+
+  KAL-TXN-032 @automated
+  Scenario: A payee's last booking of the same type
+    Given the payee "Jan Kowalski" booked as an expense in "Spożywcze" on 2026-11-02
+    And as an income in "Wynagrodzenie" on 2026-11-10
+    When an API client asks for the payee's last booking of type expense
+    Then the answer is the category "Spożywcze"
+    And without a type it is still "Wynagrodzenie", the latest of any type
+
+  KAL-TXN-033 @automated
+  Scenario: A changed category comes back with a rule suggestion
+    Given three expenses of the payee "Żabka" in "Spożywcze"
+    And a fourth one in "Transport"
+    When an API client moves the fourth one to "Spożywcze"
+    Then the answer carries a rule suggestion for "Żabka" in "Spożywcze", from 4 rows
+    And a save that does not change the category carries none
 ```
 
 ## Feature: Quick Entry
@@ -1322,6 +1411,23 @@ Feature: Quick Entry
     When I save a transaction with "save and add next"
     Then the form clears amount and payee but stays open
     And the account and date persist for the next entry
+
+  KAL-QIK-004 @automated
+  Scenario: Through the API, a new transaction starts where the last one was saved
+    Given accounts "Alior" and "mBank", and "mBank" is the default account in Settings
+    When a page asks where a new transaction starts
+    Then the answer is "mBank" and today
+    When a transaction on "Alior" dated 2026-07-05 is saved and the page says so
+    Then a new transaction starts on "Alior" and 2026-07-05
+    And on a later day it starts on "Alior" and that day
+
+  KAL-QIK-005 @automated
+  Scenario: Through the API, a remembered account that is gone falls back
+    Given the last save was on an account deleted since, and no default account is set
+    When a page asks where a new transaction starts
+    Then the answer is the first account by name
+    And a family with no account gets no account and today
+    And remembering an account of another family is refused, nothing kept
 ```
 
 ## Feature: Transaction Splits
@@ -1429,6 +1535,78 @@ Feature: Transaction Pagination and Grouping
     And the figure is the net of the rows on this page
     And transfers are left out of it, the same way the selection total
       leaves them out
+
+  KAL-PAG-006 @automated
+  Scenario: An API client gets one page of the ledger, cut by the server
+    Given 60 transactions
+    When an API client asks GET /api/v1/ledger for page 1 with a page size of 25
+    Then it gets 25 rows, newest first, with the total 60 and 3 pages
+    And an expense of 50.00 reads -50.00 and counts in the net
+    When it asks for page 9
+    Then it is served page 3 with 10 rows, and the answer says page 3
+    And a page size below 25 or above 500 is refused
+    And a page with more rows, tags and payees takes no more queries
+    And another family's rows are not there, and nobody signed out gets any
+
+  KAL-PAG-007 @automated
+  Scenario: A ledger row says what the ledger shows about it
+    Given an expense of 84.20 in "Jedzenie → Zakupy" at payee "Lidl" with a note
+    And the tags "online", "Subscription" and "Card"
+    And a split expense of 60.00 "Jedzenie → Zakupy" and 40.00 "Jedzenie → Kawiarnia"
+    When an API client reads the ledger page
+    Then the first row's category reads "Jedzenie → Zakupy", its payee "Lidl",
+      its tags "Card", "online", "Subscription", and it says who added it
+    And the split row has no category of its own, and its lines name theirs
+    And GET /api/v1/transactions/{id} carries the same tags and who added the row
+    And the ledger and GET /api/v1/transactions/ filter by tag and by "Added by"
+
+  KAL-PAG-008 @automated
+  Scenario: The ledger page cuts its rows into bands with their nets
+    Given the week from 29 June to 5 July 2026 holds an income of 9240.00,
+      an expense of 128.74 and a transfer of 1000.00 between two accounts
+    When an API client asks for the page grouped by week
+    Then one band from 2026-06-29 to 2026-07-05, week 27, covers 4 rows
+      with the net 9111.26
+    And the transfer's two rows do not count in the net
+    When it asks for the page grouped by month
+    Then July nets -128.74 and June 9240.00
+    When the weeks start on the 1st of the month
+    Then the bands are 1 to 7 July and 29 to 30 June
+
+  KAL-PAG-009 @automated
+  Scenario: Upcoming planned rows head the first page of the API's ledger
+    Given 30 recorded transactions and the plan "Czynsz" of 2500.00 due in 2 days
+    When an API client asks for page 1 with 7 days of upcoming rows
+    Then the first row is the plan's, with its key, plan id and name, 2 days ahead,
+      reading -2500.00, not counted in the net and added by nobody
+    And the total still counts 30 rows
+    And its band, holding only the promise, has no net
+    And page 2, a tag filter and an "Added by" filter show no planned row
+
+  KAL-PAG-010 @automated
+  Scenario: The server totals a selection of ledger rows
+    Given the week of KAL-PAG-008
+    When an API client asks for the net of the income, the expense and one transfer leg
+    Then the answer is 3 rows and 9111.26
+    And an id that is not a transaction of the family refuses the whole sum
+    And an empty list, more than 1000 ids or an id out of range is refused
+
+  KAL-PAG-011 @automated
+  Scenario: The ledger's search says when it stopped reading
+    Given 5 transactions described "Zakupy 1" to "Zakupy 5"
+    And the search reads at most 3 rows
+    When an API client searches the ledger for "ZAKUPY"
+    Then it gets the 3 newest, and the answer says the search was cut short
+    And without the limit it gets all 5 and the answer says it was not
+    And a search longer than 200 characters is refused
+
+  KAL-PAG-012 @automated
+  Scenario: The API names who can have added a row
+    Given a family of one member
+    Then GET /api/v1/ledger/members lists that member and says it is no household
+    When "Ewa" and a member without a display name join
+    Then the list names "Ewa" and the start of the other's e-mail address, without the address
+    And it says the family is a household
 ```
 
 ## Feature: mBank CSV Import
@@ -5563,6 +5741,23 @@ Feature: Settings — weekly grouping and the debug panel
     And there is no separate "Demo data" card
     And "Clear all data" sits with Backup/Restore under "Backups & clearing"
     And opening the reset asks to confirm before it overwrites anything
+
+  KAL-SET-034 @automated
+  Scenario: The ledger's preferences read the same through the API as in Settings
+    Given I chose 200 rows per page and grouping by month in Settings
+    When my browser reads its session from the API
+    Then it says 200 rows per page and "month"
+    And a value an older version stored that is not on offer reads as the default
+    When a page saves 100 rows per page and no grouping through the API
+    Then Settings shows 100 and None
+
+  KAL-SET-035 @automated
+  Scenario: The API refuses a ledger preference that is not on offer
+    Given I am signed in
+    When a page saves 25 rows per page, a grouping by year, 14 upcoming days,
+      a week that starts on Sunday, or a default account of another family
+    Then it is refused, the account with "Account 2 not found." at its field
+    And none of the preferences in that request is kept
 ```
 
 ## Feature: Currency rates — NBP Table A

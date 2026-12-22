@@ -11,6 +11,7 @@ from typing import Any
 
 from nicegui import ui
 
+from kaleta.auth.ledger_preferences import LedgerPreferenceStore
 from kaleta.i18n import t
 from kaleta.schemas.transaction import (
     TransactionCreate,
@@ -19,9 +20,7 @@ from kaleta.schemas.transaction import (
     TransferDirection,
 )
 from kaleta.services import CurrencyRateService, PayeeService, TransactionService, with_session
-from kaleta.views.settings.user_prefs import get_default_account_id
 from kaleta.views.transactions.payee_field import build_payee_select, split_payee_value
-from kaleta.views.transactions.quick_entry import QuickEntryMemory
 from kaleta.views.transactions.split_editor import build_split_editor
 
 
@@ -184,19 +183,20 @@ def build_add_dialog(
                 )
 
         def _on_fx_rate_change() -> None:
-            src_amt = float(amount_input.value or 0)
-            rate = float(fx_rate_input.value or 0)
+            src_amt = Decimal(str(amount_input.value or 0))
+            rate = Decimal(str(fx_rate_input.value or 0))
             if src_amt > 0 and rate > 0:
-                computed_dest = src_amt * rate
-                dest_amount_input.set_value(round(computed_dest, 2))
+                # The service rounds, so the preview is what the save stores (KAL-TXN-031).
+                quote = TransactionService.transfer_quote(src_amt, exchange_rate=rate)
+                dest_amount_input.set_value(float(quote.to_amount))
             _update_fx()
 
         def _on_dest_amount_change() -> None:
-            src_amt = float(amount_input.value or 0)
-            dst_amt = float(dest_amount_input.value or 0)
+            src_amt = Decimal(str(amount_input.value or 0))
+            dst_amt = Decimal(str(dest_amount_input.value or 0))
             if src_amt > 0 and dst_amt > 0:
-                computed_rate = dst_amt / src_amt
-                fx_rate_input.set_value(round(computed_rate, 6))
+                quote = TransactionService.transfer_quote(src_amt, to_amount=dst_amt)
+                fx_rate_input.set_value(float(quote.exchange_rate))
             _update_fx()
 
         fx_rate_input.on_value_change(lambda _: _on_fx_rate_change())
@@ -257,7 +257,9 @@ def build_add_dialog(
                 return
 
             async def _load(session: Any) -> Any:
-                return await PayeeService(session).last_used_for(payee_id)
+                # Of the entry's own type, so the category fits it (KAL-TXN-032).
+                tx_type = TransactionType(tx_type_sel.value)
+                return await PayeeService(session).last_used_for(payee_id, tx_type)
 
             last_used = await with_session(_load)
             if last_used is None:
@@ -284,7 +286,7 @@ def build_add_dialog(
         payee_sel.on("update:model-value", lambda _: _on_payee_change())
 
         def _after_save(parsed_date: datetime.date, *, keep_open: bool) -> None:
-            QuickEntryMemory.remember(account_sel.value, parsed_date)
+            LedgerPreferenceStore.remember_quick_entry(account_sel.value, parsed_date)
             ui.notify(t("transactions.saved"), type="positive")
             if keep_open:
                 _clear_for_next()
@@ -368,7 +370,9 @@ def build_add_dialog(
                             return
                         dest_amt = Decimal(str(dest_amount_input.value or 0))
                         if dest_amt <= 0:
-                            dest_amt = Decimal(str(amount_input.value)) * rate
+                            dest_amt = TransactionService.transfer_quote(
+                                Decimal(str(amount_input.value)), exchange_rate=rate
+                            ).to_amount
                     else:
                         rate = None
                         dest_amt = Decimal(str(amount_input.value))
@@ -498,13 +502,11 @@ def build_add_dialog(
         amount_input.run_method("focus")
 
     def _apply_remembered_context() -> None:
-        """Preselect the account and date of the last save (see ``QuickEntryMemory``)."""
-        context = QuickEntryMemory.load()
+        """Preselect the account and date of the last save (see ``QuickEntryContext``)."""
+        context = LedgerPreferenceStore.quick_entry()
         if account_options:
-            default_id = get_default_account_id()
-            if default_id is None or default_id not in account_options:
-                default_id = next(iter(account_options))
-            account_sel.set_value(context.account_for(set(account_options), default_id))
+            preferred_id = LedgerPreferenceStore.read().default_account_id
+            account_sel.set_value(context.account_for(list(account_options), preferred_id))
         date_text.set_value(context.date_for(datetime.date.today()).isoformat())
 
     def _open() -> None:

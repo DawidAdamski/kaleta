@@ -8,7 +8,8 @@ from decimal import Decimal
 
 from nicegui import app
 
-from kaleta.core.weeks import WeekStartMode, coerce_mode
+from kaleta.auth.ledger_preferences import LedgerPreferenceStore
+from kaleta.core.weeks import WeekStartMode
 from kaleta.services.payee_merge_service import (
     AUTO_MERGE_THRESHOLD_MAX,
     AUTO_MERGE_THRESHOLD_MIN,
@@ -21,15 +22,8 @@ from kaleta.views.settings.constants import (
     DEFAULT_IMPORT_SKIP_DUPLICATES,
     DEFAULT_NUMBER_FORMAT,
     DEFAULT_PAYEE_AUTOMERGE_ENABLED,
-    DEFAULT_TRANSACTIONS_GROUPING,
-    DEFAULT_TRANSACTIONS_PAGE_SIZE,
-    DEFAULT_TRANSACTIONS_UPCOMING_DAYS,
     DEFAULT_TRANSFER_AMOUNT_TOLERANCE,
     DEFAULT_TRANSFER_PAIRING_DAYS,
-    DEFAULT_WEEK_START_MODE,
-    TRANSACTIONS_GROUPING_CHOICES,
-    TRANSACTIONS_PAGE_SIZE_CHOICES,
-    TRANSACTIONS_UPCOMING_DAYS_CHOICES,
 )
 
 __all__ = [
@@ -83,13 +77,7 @@ def budget_period_for_date(on_date: datetime.date, *, start_day: int) -> tuple[i
 
 
 def get_default_account_id() -> int | None:
-    raw = app.storage.user.get("default_account_id")
-    if raw is None:
-        return None
-    try:
-        return int(raw)
-    except (TypeError, ValueError):
-        return None
+    return LedgerPreferenceStore.read().default_account_id
 
 
 def get_transfer_pairing_days() -> int:
@@ -148,42 +136,20 @@ def get_transactions_upcoming_days() -> int:
     left in storage by an older build, or edited by hand, falls back to the
     default rather than opening an arbitrary window on the ledger.
     """
-    raw = app.storage.user.get("transactions_upcoming_days", DEFAULT_TRANSACTIONS_UPCOMING_DAYS)
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        return DEFAULT_TRANSACTIONS_UPCOMING_DAYS
-    if value not in TRANSACTIONS_UPCOMING_DAYS_CHOICES:
-        return DEFAULT_TRANSACTIONS_UPCOMING_DAYS
-    return value
+    return LedgerPreferenceStore.read().transactions_upcoming_days
 
 
 def get_transactions_page_size() -> int:
     """How many rows the ledger opens on. Only the offered sizes are honoured;
     anything else in storage (an older build, a hand edit) falls back."""
-    raw = app.storage.user.get("transactions_page_size", DEFAULT_TRANSACTIONS_PAGE_SIZE)
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        return DEFAULT_TRANSACTIONS_PAGE_SIZE
-    if value not in TRANSACTIONS_PAGE_SIZE_CHOICES:
-        return DEFAULT_TRANSACTIONS_PAGE_SIZE
-    return value
+    return LedgerPreferenceStore.read().transactions_page_size
 
 
 def get_transactions_grouping() -> str:
     """How the ledger opens grouped. Only the toggle's options are honoured."""
-    raw = app.storage.user.get("transactions_grouping", DEFAULT_TRANSACTIONS_GROUPING)
-    value = str(raw)
-    if value not in TRANSACTIONS_GROUPING_CHOICES:
-        return DEFAULT_TRANSACTIONS_GROUPING
-    return value
+    return LedgerPreferenceStore.read().transactions_grouping
 
 
 def get_week_start_mode() -> WeekStartMode:
-    """How the reader wants a run of days cut into weeks.
-
-    ``coerce_mode`` absorbs anything storage may hold that is not one of the
-    two modes — an older build's value, or a hand-edited session.
-    """
-    return coerce_mode(app.storage.user.get("week_start_mode", DEFAULT_WEEK_START_MODE))
+    """How the reader wants a run of days cut into weeks (``coerce_mode``)."""
+    return LedgerPreferenceStore.read().week_start_mode

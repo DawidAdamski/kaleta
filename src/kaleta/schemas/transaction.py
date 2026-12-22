@@ -6,8 +6,11 @@ from decimal import Decimal
 from typing import Annotated, Any, cast
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+from pydantic_core import PydanticCustomError
 
 from kaleta.models.transaction import TransactionType, TransferDirection
+from kaleta.schemas.categorisation_rule import CategorisationRuleSuggestion
+from kaleta.schemas.fields import ColumnAmount
 
 __all__ = [
     "TransactionBase",
@@ -15,15 +18,50 @@ __all__ = [
     "TransactionBulkCategoryResponse",
     "TransactionBulkCreate",
     "TransactionBulkCreateResponse",
+    "TransactionBulkDelete",
+    "TransactionBulkDeleteResponse",
     "TransactionCreate",
     "TransactionResponse",
     "TransactionSplitCreate",
     "TransactionSplitResponse",
+    "TransactionTagResponse",
     "TransactionType",
     "TransactionUpdate",
+    "TransactionUpdateResponse",
     "TransferCreate",
     "TransferDirection",
+    "TransferQuote",
 ]
+
+#: An id the database can hold; a larger one would fail there instead of here.
+_RowId = Annotated[int, Field(ge=1, le=2**31 - 1)]
+
+#: What ``Numeric(15, 6)`` holds: nine digits before the point, six after.
+RATE_LIMIT = Decimal("1000000000")
+RATE_PLACES = 6
+EXCHANGE_RATE_INVALID_KEY = "errors.transaction.exchange_rate_invalid"
+
+
+def rate_fits_column(value: Decimal) -> bool:
+    """Above zero, below a billion, and no more than six places (trailing zeros aside)."""
+    if not (0 < value < RATE_LIMIT):
+        return False
+    exponent = value.normalize().as_tuple().exponent
+    return not isinstance(exponent, int) or exponent >= -RATE_PLACES
+
+
+def _exchange_rate(value: Decimal) -> Decimal:
+    if not rate_fits_column(value):
+        raise PydanticCustomError(
+            "exchange_rate",
+            "An exchange rate is above zero, below 1,000,000,000 and has at most six places",
+            {"message_key": EXCHANGE_RATE_INVALID_KEY},
+        )
+    return value
+
+
+#: A rate as the column stores it; anything else is refused, not rounded.
+ExchangeRate = Annotated[Decimal, AfterValidator(_exchange_rate)]
 
 
 def _normalise_notes(value: str | None) -> str | None:
@@ -38,8 +76,8 @@ Notes = Annotated[str | None, AfterValidator(_normalise_notes)]
 
 
 class TransactionSplitCreate(BaseModel):
-    category_id: int | None = None
-    amount: Decimal = Field(..., decimal_places=2, gt=Decimal("0"))
+    category_id: _RowId | None = None
+    amount: ColumnAmount = Field(..., decimal_places=2, gt=Decimal("0"))
     note: str = Field(default="", max_length=255)
 
 
@@ -57,7 +95,7 @@ class TransactionBase(BaseModel):
     account_id: int
     category_id: int | None = None
     payee_id: int | None = None
-    amount: Decimal = Field(..., decimal_places=2)
+    amount: ColumnAmount = Field(..., decimal_places=2)
     # Exchange rate for cross-currency transfers: dest_currency per 1 src_currency unit
     exchange_rate: Decimal | None = None
     type: TransactionType
@@ -74,8 +112,13 @@ class TransactionBase(BaseModel):
 
 
 class TransactionCreate(TransactionBase):
+    # The base is read back as well; only a request is held to the columns' bounds.
+    account_id: _RowId
+    category_id: _RowId | None = None
+    payee_id: _RowId | None = None
+    exchange_rate: ExchangeRate | None = None
     splits: list[TransactionSplitCreate] = Field(default_factory=list)
-    tag_ids: list[int] = Field(default_factory=list)
+    tag_ids: list[_RowId] = Field(default_factory=list)
     # Free-text payee typed by the user. Resolved to ``payee_id`` by the
     # service (matched case-insensitively, created when new); ignored when
     # ``payee_id`` is already set.
@@ -118,10 +161,10 @@ def _as_aware(value: datetime.datetime | None) -> datetime.datetime | None:
 
 
 class TransactionUpdate(BaseModel):
-    account_id: int | None = None
-    category_id: int | None = None
-    payee_id: int | None = None
-    amount: Decimal | None = Field(default=None, decimal_places=2)
+    account_id: _RowId | None = None
+    category_id: _RowId | None = None
+    payee_id: _RowId | None = None
+    amount: ColumnAmount | None = Field(default=None, decimal_places=2)
     type: TransactionType | None = None
     transfer_direction: TransferDirection | None = None
     date: datetime.date | None = None
@@ -131,13 +174,26 @@ class TransactionUpdate(BaseModel):
     is_split: bool | None = None
     linked_transaction_id: int | None = None
     planned_transaction_id: int | None = None
-    tag_ids: list[int] | None = None
+    tag_ids: list[_RowId] | None = None
     splits: list[TransactionSplitCreate] | None = None
     payee_name: str | None = Field(default=None, max_length=200)
     #: The row's ``updated_at`` as the editor loaded it. When given and the row
     #: has changed since, the update is refused (``StaleWriteError``) instead
     #: of overwriting someone else's change; left out, the last write wins.
     expected_updated_at: Annotated[datetime.datetime | None, AfterValidator(_as_aware)] = None
+
+
+def _tag_id(tag: TransactionTagResponse) -> int:
+    return tag.id
+
+
+class TransactionTagResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    color: str | None
+    icon: str | None
 
 
 class TransactionResponse(TransactionBase):
@@ -150,6 +206,13 @@ class TransactionResponse(TransactionBase):
     investment_contribution: Annotated[bool, BeforeValidator(lambda v: bool(v))] = False
     created_at: datetime.datetime
     updated_at: datetime.datetime
+    #: The tags the row carries, by id. A client that edits tags must see them, or a
+    #: PUT with ``tag_ids`` wipes them.
+    tags: Annotated[
+        list[TransactionTagResponse], AfterValidator(lambda tags: sorted(tags, key=_tag_id))
+    ] = Field(default_factory=list)
+    #: The member who added the row ("Added by"); ``None`` before attribution.
+    user_id: int | None = None
 
     @model_validator(mode="wrap")
     @classmethod
@@ -158,6 +221,14 @@ class TransactionResponse(TransactionBase):
         if hasattr(value, "payee") and value.payee is not None:
             obj.payee_name = value.payee.name
         return obj
+
+
+class TransactionUpdateResponse(TransactionResponse):
+    """The saved row, and a rule worth offering when the save changed its category."""
+
+    #: Set when a plain row moved to another category and that pattern was booked
+    #: there often enough (``RuleService.suggest_from_corrections``); never created.
+    rule_suggestion: CategorisationRuleSuggestion | None = None
 
 
 class TransactionBulkCreate(BaseModel):
@@ -175,12 +246,38 @@ class TransactionBulkCreateResponse(BaseModel):
 class TransactionBulkCategory(BaseModel):
     """One category for many rows, applied to all of them or to none."""
 
-    transaction_ids: list[int] = Field(..., min_length=1)
-    category_id: int
+    transaction_ids: list[_RowId] = Field(..., min_length=1)
+    category_id: _RowId
 
 
 class TransactionBulkCategoryResponse(BaseModel):
     updated_count: int
+
+
+class TransactionBulkDelete(BaseModel):
+    """Rows to delete, all of them or none."""
+
+    transaction_ids: list[_RowId] = Field(
+        min_length=1,
+        max_length=1000,
+        description="The rows to delete; the other side of a transfer goes with its row",
+    )
+
+
+class TransactionBulkDeleteResponse(BaseModel):
+    deleted_count: int = Field(description="How many rows are gone, other sides included")
+    #: Every row that went, lowest id first.
+    deleted_ids: list[int]
+
+
+class TransferQuote(BaseModel):
+    """Both sides of a transfer between two currencies, rounded as they are stored."""
+
+    amount: Decimal
+    #: Units of the target currency per unit of the source one, to six places.
+    exchange_rate: Decimal
+    #: What arrives, to the cent.
+    to_amount: Decimal
 
 
 class TransferCreate(BaseModel):
@@ -190,14 +287,14 @@ class TransferCreate(BaseModel):
     checked by ``TransactionService.create_transfer_between``.
     """
 
-    from_account_id: int
-    to_account_id: int
-    amount: Decimal = Field(..., gt=Decimal("0"), decimal_places=2)
+    from_account_id: _RowId
+    to_account_id: _RowId
+    amount: ColumnAmount = Field(..., gt=Decimal("0"), decimal_places=2)
     date: datetime.date
     description: str = Field(default="", max_length=500)
     notes: Notes = None
     #: Units of the target currency per unit of the source one; required
     #: between two currencies, refused within one.
-    exchange_rate: Decimal | None = Field(default=None, gt=Decimal("0"))
+    exchange_rate: ExchangeRate | None = None
     #: What arrives, when the bank says so; defaults to amount × rate.
-    to_amount: Decimal | None = Field(default=None, gt=Decimal("0"), decimal_places=2)
+    to_amount: ColumnAmount | None = Field(default=None, gt=Decimal("0"), decimal_places=2)

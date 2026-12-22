@@ -18,9 +18,11 @@ from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.ledger import pick_open_menu_option, search_ledger
 from tests.e2e.seed_helpers import (
+    count_transactions,
     get_transaction,
     seed_account,
     seed_category,
+    seed_imported_transaction,
     seed_payee,
     seed_transaction,
     seed_transfer_pair,
@@ -700,6 +702,29 @@ def test_a_transfer_pair_nets_to_nothing(page: Page, base_url: str) -> None:
     expect(total).to_have_class(re.compile(r"k-amount--neutral"))
 
 
+def test_deleting_one_side_of_a_transfer_deletes_both(page: Page, base_url: str) -> None:
+    """Covers: KAL-TXN-029
+
+    The selection bar's delete is one request: before, it failed on the other
+    side's link and left both rows behind an error.
+    """
+    token = "LedgerDeleteSideE2E"
+    out_account = seed_account("PKO Ledger Delete E2E")
+    in_account = seed_account("mBank Ledger Delete E2E")
+    # A transfer takes no category, so the seed's category id goes unused.
+    seed_transfer_pair(out_account, in_account, 0, 200.00, f"Own {token}")
+
+    _filter_by_search(page, base_url, token)
+    page.locator(".q-table tbody .q-checkbox").first.click()
+    expect(page.get_by_text("1 selected", exact=True)).to_be_visible(timeout=10000)
+    page.locator(".k-selection-bar").get_by_role("button", name="Delete").click()
+    page.get_by_role("dialog").get_by_role("button", name="Delete").click()
+
+    expect(page.locator(".q-table tbody tr").filter(has_text=token)).to_have_count(0)
+    assert count_transactions(out_account) == 0
+    assert count_transactions(in_account) == 0
+
+
 def test_account_chip_filters_shows_its_value_and_clears(page: Page, base_url: str) -> None:
     """Covers: KAL-TXN-005, KAL-TXN-016
 
@@ -776,7 +801,7 @@ def test_a_zero_amount_row_has_no_direction(page: Page, base_url: str) -> None:
     token = "LedgerZeroE2E"
     account_id = seed_account("PKO Ledger Zero E2E")
     category_id = seed_category("Zywnosc Zero E2E")
-    seed_transaction(account_id, category_id, 0.00, description=f"Korekta {token}")
+    seed_imported_transaction(account_id, category_id, 0.00, description=f"Korekta {token}")
 
     _filter_by_search(page, base_url, token, rows=1)
 

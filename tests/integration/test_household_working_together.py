@@ -129,7 +129,7 @@ async def test_the_ledger_filters_by_who_added_a_row(household_db: str) -> None:
 
 
 async def test_a_save_over_someone_elses_change_is_refused(household_db: str) -> None:
-    """Covers: KAL-HHS-017"""
+    """Covers: KAL-HHS-017, KAL-TXN-030"""
     owner = await owner_with_data(household_db)
     partner = await approved_partner(household_db, owner)
     account_id, category_id = await _ledger(owner)
@@ -158,6 +158,12 @@ async def test_a_save_over_someone_elses_change_is_refused(household_db: str) ->
     with pytest.raises(StaleWriteError) as refused:
         await _as(owner, _edit("Biedronka (jan)", owner_saw))
     assert refused.value.changed_by == "ania"
+    # KAL-TXN-030: the API's error carries who and when, for the page to say so.
+    partner_changed = await _as(partner, _loaded)
+    assert refused.value.params == {
+        "changed_by": "ania",
+        "changed_at": partner_changed.isoformat(),
+    }
 
     async def _description(session: AsyncSession) -> str:
         tx = await TransactionService(session).get(tx_id)
