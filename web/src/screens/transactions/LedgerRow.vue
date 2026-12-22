@@ -210,7 +210,7 @@ function open(event: MouseEvent): void {
   padding-right: 0;
 }
 .ledger-row td.k-tags-cell {
-  padding-left: 0;
+  padding-left: 16px;
 }
 .ledger-amount {
   font-variant-numeric: tabular-nums;

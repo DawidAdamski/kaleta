@@ -227,3 +227,9 @@ end-to-end test and become `@automated`.
   wait for it or for `[data-testid=spa-shell]`, as `test_navigation.py` already did.
 - Scenario text: KAL-TXN-002 and 003 now use the ledger's figures (`+5 000.00`,
   `-1 000.00`); KAL-PAG-003's example band reads "Week 12 · 16 – 22 March".
+
+### Owner decisions (2026-12-22)
+
+- A 16px gap between the amount and the tags. Artboard `2a` draws the figures and the
+  tag pills touching ("AMOUNTTAGS" in the header); the owner asked for the gap after
+  trying the screen. The fidelity report records it as a deviation for that reason.
