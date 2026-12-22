@@ -116,7 +116,12 @@ class RulesPage:
         return option
 
     def pick_category(self, label: str) -> None:
-        self.category_option(self.open_categories(), label).click()
+        # Typed, as the picker is meant to be used: the suite's categories make a
+        # list whose option, unfiltered, may not be drawn at all.
+        self.category.click()
+        self.category.fill(label)
+        menu = self.page.locator(".q-menu").last
+        menu.get_by_role("option", name=label, exact=True).click()
 
     def save(self) -> None:
         self.dialog.get_by_role("button", name="Save").click()
