@@ -30,6 +30,7 @@ from tests.e2e.conftest import (
     _terminate_process,
     _wait_for_server,
 )
+from tests.e2e.ledger import filter_chip
 from tests.suite_database import fresh_database_url, query
 
 # A free port per pytest process (tests/e2e/_ports.py).
@@ -160,8 +161,9 @@ def test_the_owner_invites_and_the_partner_joins_and_waits(
     _add_payee(owner, "Biedronka")
     # A family of one: the ledger has no "Added by" to filter on.
     owner.goto(f"{BASE}/transactions")
-    expect(owner.get_by_text("Transactions", exact=True).first).to_be_visible(timeout=15000)
-    expect(owner.locator(".k-chip-members")).to_have_count(0)
+    # The other chips are drawn, so the one missing is missing by choice.
+    expect(filter_chip(owner, "Accounts")).to_be_visible(timeout=15000)
+    expect(filter_chip(owner, "Added by")).to_have_count(0)
 
     _household_tab(owner)
     owner.get_by_label("E-mail", exact=True).fill(PARTNER)
@@ -242,7 +244,7 @@ def test_the_owner_approves_and_both_share_the_payees(
     expect(who.filter(has_text=re.compile(r"^ania$")).first).to_be_visible(timeout=15000)
     expect(who.filter(has_text=re.compile(r"^jan$")).first).to_be_visible()
     owner.goto(f"{BASE}/transactions")
-    expect(owner.locator(".k-chip-members")).to_be_visible(timeout=15000)
+    expect(filter_chip(owner, "Added by")).to_be_visible(timeout=15000)
     owner.goto(f"{BASE}/wizard")
     expect(owner.get_by_test_id("wizard-household")).to_have_text(
         "Shared with your household: a step one of you completes is done for everyone.",

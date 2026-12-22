@@ -16,7 +16,12 @@ from tests.e2e.conftest import login
 
 
 def _ready(page: Page) -> None:
-    page.wait_for_function("() => window.did_handshake === true", timeout=20000)
+    """The page is live: a NiceGUI page's socket is up, or the SPA's shell is drawn."""
+    page.wait_for_function(
+        """() => window.did_handshake === true
+            || document.querySelector('[data-testid="spa-shell"]') !== null""",
+        timeout=20000,
+    )
 
 
 def test_the_page_says_which_language_it_is_in(page_no_auth: Page, base_url: str) -> None:
