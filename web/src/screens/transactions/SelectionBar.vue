@@ -7,7 +7,7 @@
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
 import { signedFiguresText } from '../../money';
-import { netsText, netTone } from './ledgerText';
+import { netsText } from './ledgerText';
 
 defineProps<{
   count: number;
@@ -21,7 +21,10 @@ defineEmits<{ pair: []; categorise: []; delete: []; clear: [] }>();
 
 <template>
   <div class="k-selection-bar selection-bar" data-selection-bar>
-    <span class="spa-text-small spa-strong">{{ t('transactions.selected_count', { count }) }}</span>
+    <!-- 12.5px/500 as the actions beside it: the theme's overdue line carries that type. -->
+    <span class="k-overdue-text selection-count">{{
+      t('transactions.selected_count', { count })
+    }}</span>
     <span class="k-selection-divider" />
     <q-btn
       flat
@@ -40,7 +43,7 @@ defineEmits<{ pair: []; categorise: []; delete: []; clear: [] }>();
       flat
       dense
       no-caps
-      icon="sell"
+      icon="category"
       class="k-selection-action"
       data-change-category
       :disable="!categorisable"
@@ -86,7 +89,7 @@ defineEmits<{ pair: []; categorise: []; delete: []; clear: [] }>();
       <span v-else-if="nets.length === 0" class="k-amount--neutral">{{
         signedFiguresText('0.00')
       }}</span>
-      <span v-for="entry in nets ?? []" :key="entry.currency" :class="netTone(entry.net)">{{
+      <span v-for="entry in nets ?? []" :key="entry.currency" class="k-ink">{{
         netsText([entry])
       }}</span>
     </span>
@@ -101,6 +104,16 @@ defineEmits<{ pair: []; categorise: []; delete: []; clear: [] }>();
   gap: 14px;
   padding: 11px 18px;
   border-radius: 10px;
+}
+.selection-count {
+  /* The 12.5px line is 19px; `2a` draws the bar 38px high around 16px of type. */
+  margin: -2px 0;
+  color: var(--k-ink);
+}
+/* `2a` draws the actions as words on the bar, 16px high: no button box around them. */
+.selection-bar .q-btn {
+  min-height: 0;
+  height: 16px;
 }
 .selection-total {
   display: flex;
