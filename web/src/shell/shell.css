@@ -97,6 +97,10 @@
 .spa-nav {
   gap: 16px;
 }
+/* The 64px rail of `2a` sets its icons one under another, groups apart only by a rule. */
+.q-drawer--mini .spa-nav {
+  gap: 0;
+}
 .spa-nav-group {
   display: flex;
   flex-direction: column;
