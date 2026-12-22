@@ -99,4 +99,50 @@ payments' own pages.
 
 ### Preferences notes
 
-(filled in as work progresses)
+- Where each value lives. All six already lived in the browser's `app.storage.user`
+  (Settings writes them; NiceGUI's `app.storage.user` is per browser session and is
+  carried over at sign-in). None moved: there is no per-user preferences table, a move
+  would need a migration and would reset what members chose. So all go through the
+  session, as `accounts_group_by` did: `GET /api/v1/session` answers
+  `transactions_page_size`, `transactions_grouping`, `transactions_upcoming_days`,
+  `week_start_mode` and `default_account_id`; `PATCH /api/v1/session` saves them under
+  Settings' keys and types. Settings' NiceGUI code is unchanged and reads the same keys.
+- One place for the rules. `schemas/ledger_preferences.py` holds the offered values as
+  `Literal` types (`LedgerPageSize`, `LedgerGrouping`, `UpcomingDays`) and their
+  defaults; `services/ledger_preferences.py` what a stored value means
+  (`LedgerPreferences`) and the add form's rule (`QuickEntryContext`,
+  `NewTransactionDefaultsService`); `auth/ledger_preferences.py` the storage keys
+  (`LedgerPreferenceStore`). `views/settings/constants.py` and `user_prefs.py` derive
+  from them; `views/transactions/quick_entry.py` is gone and the add dialog calls the
+  shared rule (the one view change). The week start stays `kaleta.core.weeks`
+  (`WeekStartMode`, `coerce_mode`): the ledger lane's bands should take
+  `week_start_mode` from there too.
+- Reading never fails: a stored value that is not on offer (an older build, a hand edit)
+  reads as the default, as the NiceGUI getters did. `default_account_id` reads as stored
+  and may name an account deleted since; the resolved one comes from the next route.
+- Stricter for API clients (new fields, so nothing existing changes): page size one of
+  50, 100, 200, 500; grouping `none`, `week`, `month`; upcoming days 0, 7, 30 (`true`
+  and `false` refused, since Python counts `false` as 0); week start `iso_monday` or
+  `month_day_1`; default account a positive int32 the family has (else 404 with
+  `field: default_account_id` and `errors.transaction.account_not_found`). A refusal
+  keeps nothing of the request. `default_account_id: null` forgets it (as Settings'
+  "none" does); every other null leaves a value as it is.
+- The add form. `GET /api/v1/session/new-transaction` answers `{account_id, date}`: the
+  account of the last save while it exists, else the default account while it exists,
+  else the first by name (the dialog's order, `AccountService.list`), null without
+  accounts; the date of the last save on the day it was saved (server date), else today.
+  `PUT` on the same path remembers `{account_id, date}` after a save; the server stamps
+  the day. Both are cookie-only (bearer 401); the GET needs the unlocked data (423),
+  because the order is by encrypted names. Remembering inside `POST /transactions` was
+  rejected: it would tie one browser's form to every API client's write.
+- Page sizes. The page offers 50, 100, 200, 500 (`PAGE_SIZES`, Settings). KAL-PAG-001
+  and KAL-PAG-004 say 25, which the page has never offered; they are `@manual` and stay
+  as they are. This plan's "25 to 500" is about the ledger route's `page_size`, which
+  the ledger lane owns; the stored preference takes only the offered sizes.
+- Queries: `GET /session` reads no family table; `PATCH` one `SELECT id` when a
+  default account is given; `GET /session/new-transaction` two (accounts and their
+  institutions, by `AccountService.list`). Not measured on 50,000 transactions: none of
+  them reads transactions.
+- Scenarios: KAL-SET-034, KAL-SET-035, KAL-QIK-004, KAL-QIK-005; integration tests in
+  `tests/integration/test_session_ledger_preferences.py`, the Settings path in
+  `tests/e2e/test_settings_ledger_defaults.py`.
