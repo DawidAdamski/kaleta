@@ -201,10 +201,15 @@ class TestTransactionCreate:
         schema = TransactionCreate(**_base(description=payload))
         assert schema.description == payload
 
-    def test_very_large_amount_accepted(self):
-        """No artificial upper cap on amount at schema level."""
-        schema = TransactionCreate(**_base(amount=Decimal("999999999999999.99")))
-        assert schema.amount == Decimal("999999999999999.99")
+    def test_the_largest_amount_the_column_holds_is_accepted(self):
+        """``Numeric(15, 2)``: thirteen digits before the point."""
+        schema = TransactionCreate(**_base(amount=Decimal("9999999999999.99")))
+        assert schema.amount == Decimal("9999999999999.99")
+
+    def test_an_amount_beyond_the_column_is_refused(self):
+        """It was accepted here and failed in the database as a server error."""
+        with pytest.raises(ValidationError, match="amount_too_large"):
+            TransactionCreate(**_base(amount=Decimal("99999999999999.99")))
 
     def test_future_date_accepted(self):
         future = datetime.date.today() + datetime.timedelta(days=365)
