@@ -91,7 +91,64 @@ payments' own pages.
 
 ### Ledger page notes
 
-(filled in as work progresses)
+- Route: `GET /api/v1/ledger`, a router of its own (`api/v1/ledger.py`), not
+  `/transactions/page`: a fixed path beside `/transactions/{transaction_id}` would depend on
+  route order, and a new file keeps this lane's diff apart from the writes lane's.
+  `POST /api/v1/ledger/net` and `GET /api/v1/ledger/members` sit beside it.
+- One definition: `LedgerService.page` (`services/ledger_service.py`) counts, clamps the page,
+  lists, adds the upcoming planned rows (first page, no tag or "added by" filter, window from
+  `upcoming_window`), merges them and cuts the bands with the existing static helpers
+  (`build_table_rows`, `merge_upcoming_rows`, `net_of_rows`). It returns the API answer and the
+  NiceGUI table rows from the same pass; `views/transactions/page.py` now calls it (the allowed
+  view change) and only translates. The old helpers stay: the NiceGUI table draws their dict
+  rows, and harness critic cases patch them.
+- Page numbers are 1-based in the API; a page past the end serves the last and says so.
+  Page size 25 to 500 (the page offers 50 to 500). `week_start` and `upcoming_days` are query
+  parameters until the preferences lane persists them; `upcoming_days` takes 0 to 366.
+- Bands: `key` is `YYYY-MM` for a month and the week's first day for a week (a week number
+  repeats under `month_day_1`); `start`, `end`, `index` (ISO week, or week of the month),
+  `first_row`, `row_count`, `net`. `net` is `null` on a band of planned rows only, as the
+  separator shows nothing there. Nets stay page-scoped and add currencies together, as today.
+- Rows: signed `amount` (Decimal as a string), `currency`, `category` with `label`
+  `Parent → Child` (or `null` on a split row, whose `splits` carry theirs), payee, full
+  `description` (the page cuts it at 55 characters), `notes` and `has_notes`, tags by name
+  (`by_name`), `user_id`, transfer link, `planned_transaction_id`, `investment_contribution`,
+  `counts_in_net`, and `planned` (`key` as `planned:<id>:<date>`, plan id and name,
+  `days_ahead`) on an upcoming row, whose `id` is `null`.
+- Selection total: the server answers it (`POST /ledger/net`, 1 to 1,000 ids in int32 range).
+  An id that is not a transaction of the family refuses the whole sum with 404
+  `errors.transaction.not_found_id`. `counts_in_net` is on the rows for display only.
+- Members: `{members: [{id, name}], is_household}` from `MemberNameService`; the name is the
+  display name or the part of the e-mail before `@`, as the page shows it. No addresses.
+- Search: `TransactionService` reads one row past `SEARCH_SCAN_LIMIT` and remembers whether
+  there was one; `search_truncated` says so. Searches cost no extra query after the count.
+- Sorting: newest first (date, then id), as the page. The page's column sort (date, amount)
+  orders only the rows on screen; the SPA may reorder the served rows by those fields.
+- `TransactionResponse` gains `tags` (id, name, colour, icon; by id) and `user_id`.
+  `GET /transactions/` gains `tag_ids` and `user_ids` (and its count); `page_size` stays at 200.
+- No "uncategorised" category filter: the page has none.
+- Measured on 50,000 encrypted transactions (5 years, 8 accounts, 60 categories, 300 payees,
+  tags on a tenth, two members), through the route with a bearer token, median of 5, on the
+  owner's machine against the lane's PostgreSQL container:
+
+  | filter | page of 50 | page of 500 |
+  |---|---|---|
+  | none | 32 ms | 60 ms |
+  | week bands | 32 ms | 59 ms |
+  | search (500 matches) | 94 ms | 135 ms |
+  | account | 24 ms | 52 ms |
+  | category | 26 ms | 50 ms |
+  | type | 28 ms | 50 ms |
+  | tag | 18 ms | 35 ms |
+  | added by | 35 ms | 57 ms |
+  | date range (one year) | 21 ms | 40 ms |
+  | page 100 | 46 ms | 89 ms |
+  | upcoming 30 days | 44 ms | 63 ms |
+
+  The service alone, page of 50 in weeks: 21 ms; with search 80 ms. A page takes 8 queries
+  whatever its size (count, page, its accounts, categories, payees, splits and tags, and the
+  category labels), plus 1 for the upcoming plans; the bearer token adds its own. A fuller page
+  takes no more queries (`test_a_fuller_page_needs_no_more_queries`).
 
 ### Writes notes
 
