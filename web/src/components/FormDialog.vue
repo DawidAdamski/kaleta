@@ -5,7 +5,7 @@
  *
  * `save` answers whether it worked; the dialog closes only then. `reset` comes
  * before each opening: that is when the fields get their first values. The button
- * says "Save" unless `action` names something else.
+ * says "Save" unless `action` names something else, and is off while `disable` is set.
  */
 import { ref } from 'vue';
 import { t } from '../i18n';
@@ -14,7 +14,7 @@ const props = defineProps<{
   title: string;
   save: () => Promise<boolean>;
   width?: number;
-  action?: { readonly label: string; readonly icon: string };
+  action?: { readonly label: string; readonly icon?: string; readonly disable?: boolean };
 }>();
 defineEmits<{ reset: [] }>();
 const open = defineModel<boolean>({ required: true });
@@ -22,7 +22,7 @@ const saving = ref(false);
 
 /** A held Enter submits again and again; only the first one counts. */
 async function submit(): Promise<void> {
-  if (saving.value) return;
+  if (saving.value || props.action?.disable) return;
   saving.value = true;
   try {
     if (await props.save()) open.value = false;
@@ -51,6 +51,7 @@ function keepFocus(event: MouseEvent): void {
             type="submit"
             :label="action?.label ?? t('common.save')"
             :icon="action?.icon"
+            :disable="action?.disable"
           />
         </div>
       </form>

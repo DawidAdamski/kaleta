@@ -76,7 +76,7 @@ from the SQLite era: a native enum would need a migration per new value).
 | Keyboard shortcuts  | `Ctrl+N` = new transaction, `Enter` = submit              |
 | CSV import          | Auto-detects delimiter, date format, debit/credit columns  |
 | Internal transfers  | Auto-detection by amount ± tolerance within ±3 days        |
-| Institutions CRUD   | Card grid at `/institutions`; add/edit/delete dialogs; type icons + hex colour per institution |
+| Institutions CRUD   | Card grid at `/institutions`; add/edit/delete dialogs; logo upload and hex colour per institution |
 | Accounts grouping   | Toggle between group-by-Type and group-by-Institution; dynamic column swap via `_columns_for(by)`; institution selector in add/edit dialogs |
 | Transaction filtering | Filter panel: date range, multi-select accounts/categories/types, description search; 50/page pagination with total count display |
 | Split transactions  | `is_split` mode in add-transaction dialog; per-split category, amount, note; balance indicator; Fill Last button; auto-scroll on add row |

@@ -14,6 +14,7 @@ from decimal import Decimal
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
+from tests.e2e.accounts_page import AccountsPage
 from tests.e2e.seed_helpers import (
     delete_categories_starting,
     get_account,
@@ -176,19 +177,15 @@ def test_enter_rounds_a_new_accounts_balance(page: Page, base_url: str) -> None:
     dialog.get_by_label("Balance").press("Enter")
 
     expect(dialog).to_be_hidden(timeout=5000)
-    row = page.locator(".nicegui-row").filter(has_text="Enter Opening E2E")
-    expect(row.filter(has_text="7.13 PLN").last).to_be_visible()
+    expect(AccountsPage(page, base_url).row("Enter Opening E2E")).to_contain_text("7.13 PLN")
 
 
 def test_enter_rounds_an_edited_balance(page: Page, base_url: str) -> None:
     """Covers: KAL-UIX-006"""
     account_id = seed_account("Enter Balance E2E")
-    page.goto(f"{base_url}/accounts")
-    row = page.locator(".nicegui-row").filter(has_text="Enter Balance E2E")
-    # Innermost row that also holds the buttons: edit, then delete.
-    row.filter(has=page.get_by_role("button")).last.get_by_role("button").first.click()
-    dialog = page.get_by_role("dialog")
-    expect(dialog).to_be_visible(timeout=5000)
+    accounts = AccountsPage(page, base_url)
+    accounts.open_edit("Enter Balance E2E")
+    dialog = accounts.dialog
     dialog.get_by_label("Balance").fill("10.126")
     dialog.get_by_label("Balance").press("Enter")
 

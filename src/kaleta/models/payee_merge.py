@@ -36,6 +36,11 @@ class DismissedPayeeMerge(TimestampMixin, Base):
         ForeignKey("payees.id", ondelete="CASCADE"), nullable=False
     )
 
+    @classmethod
+    def of(cls, payee_id: int, other_id: int) -> DismissedPayeeMerge:
+        """The pair, whichever way round it is given."""
+        return cls(first_payee_id=min(payee_id, other_id), second_payee_id=max(payee_id, other_id))
+
     def __repr__(self) -> str:
         return (
             f"<DismissedPayeeMerge id={self.id} "
@@ -47,8 +52,9 @@ class PayeeAutoMerge(TimestampMixin, Base):
     """An automatic merge, kept so the user can undo it for a while.
 
     ``snapshot`` holds what the merge took away from the merged payee — its
-    own fields, the ids of the identities it handed over and the ids of the
-    rows re-pointed at the keeper — which is exactly what undo gives back.
+    own fields, the ids of the identities it handed over, the ids of the
+    rows re-pointed at the keeper and the payees it was marked as different
+    from — which is exactly what undo gives back.
     Deleting the keeper drops the record: there is nothing left to undo into.
     """
 

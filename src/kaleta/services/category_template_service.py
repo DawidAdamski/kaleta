@@ -30,7 +30,7 @@ from kaleta.schemas.category_template import (
     TemplatePreviewRow,
     TemplateSelection,
 )
-from kaleta.services.category_service import CategoryService
+from kaleta.services.category_service import CategoryService, lock_category_tree
 
 _TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "data" / "category_templates"
 
@@ -59,7 +59,11 @@ class CategoryTemplateService:
     def get(key: str) -> CategoryTemplate:
         template = _catalogue().get(key)
         if template is None:
-            raise NotFoundError(f"Category template not found: {key}")
+            raise NotFoundError(
+                f"Category template not found: {key}",
+                message_key="errors.category.template_not_found",
+                field="selections",
+            )
         return template
 
     @staticmethod
@@ -132,10 +136,15 @@ class CategoryTemplateService:
     async def apply(
         self, selections: builtins.list[TemplateSelection], *, language: str = "pl"
     ) -> TemplateApplyResult:
-        """Create the missing categories of *selections*. Idempotent by blind index."""
+        """Create the missing categories of *selections*. Idempotent by blind index.
+
+        One transaction, and one at a time for a family: two at once would each find the
+        same root missing.
+        """
+        picked = [(self.get(selection.key), selection) for selection in selections]
+        await lock_category_tree(self.session)
         created = 0
-        for selection in selections:
-            template = self.get(selection.key)
+        for template, selection in picked:
             suffix = self._suffix(template, selection)
             for group in template.groups:
                 parent, made = await self._ensure_root(group.parent_name(language) + suffix, group)

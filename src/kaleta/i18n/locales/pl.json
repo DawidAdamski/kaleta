@@ -72,6 +72,10 @@
     "no_data": "Brak danych",
     "actions": "Akcje",
     "remove": "Usuń",
+    "pick_icon": "Wybierz ikonę",
+    "pick_color": "Wybierz kolor",
+    "file_hint": "{formats}, do {limit} MB",
+    "search_icon": "Szukaj ikon",
     "select_row": "Zaznacz: {name}",
     "one_row_selected": "Zaznaczono 1 pozycję.",
     "rows_selected": "Zaznaczone pozycje: {count}.",
@@ -130,9 +134,13 @@
   },
   "errors": {
     "field": {
+      "amount_too_large": "Ta kwota jest za duża.",
       "blank": "To pole nie może być puste.",
       "color": "Zapisz kolor jako # i sześć znaków, na przykład #42A5F5.",
       "icon": "Nazwa ikony ma tylko litery, cyfry oraz znaki _ i -, na przykład credit_card.",
+      "file_format": "Tego rodzaju pliku nie można tu użyć. Wybierz jeden z: {formats}.",
+      "file_too_large": "Ten plik jest za duży. Limit to {limit} MB.",
+      "number": "Wpisz liczbę, na przykład 1234,56.",
       "too_long": "Najwyżej {max_length} znaków."
     },
     "session": {
@@ -142,10 +150,14 @@
       "not_found": "Tego tagu już nie ma.",
       "name_taken": "Tag \"{name}\" już istnieje."
     },
+    "institution": {
+      "not_found": "Tej instytucji już nie ma.",
+      "name_taken": "Instytucja o nazwie \"{name}\" już istnieje."
+    },
     "payee": {
       "identity_taken": "„{pattern}” jest już wariantem nazwy odbiorcy „{owner}”",
       "identity_already_owned": "Ten odbiorca ma już wariant nazwy „{pattern}”",
-      "merge_not_found": "Nie znaleziono automatycznego scalenia",
+      "merge_not_found": "Tego scalenia nie można już cofnąć. Zostało już cofnięte albo nie ma odbiorcy, z którym je wykonano.",
       "merge_undo_expired": "To scalenie jest starsze niż {days} dni i nie można go już cofnąć",
       "name_exists": "Odbiorca o nazwie „{name}” już istnieje",
       "not_found": "Tego odbiorcy już nie ma.",
@@ -249,10 +261,10 @@
       "only_expense_is_payment": "Płatnością jest tylko wydatek opłacony z konta funduszu."
     },
     "rule": {
-      "pattern_empty": "Wzorzec reguły nie może być pusty.",
+      "priority": "Wpisz liczbę całkowitą, najwyżej dziewięć cyfr.",
       "only_contains_mode": "Obsługiwany jest tylko tryb dopasowania „zawiera”.",
       "rule_not_found": "Nie znaleziono reguły kategoryzacji {rule_id}.",
-      "category_not_found": "Nie znaleziono kategorii {category_id}."
+      "category_not_found": "Tej kategorii już nie ma. Wybierz inną."
     },
     "subscription": {
       "cadence_range": "Częstotliwość musi wynosić od {min} do {max} dni.",
@@ -263,16 +275,39 @@
       "not_found": "Nie znaleziono subskrypcji id={sub_id}"
     },
     "category": {
-      "parent_not_found": "Nie znaleziono kategorii nadrzędnej id={parent_id}",
-      "type_must_match_parent": "Typ kategorii „{category_type}” musi być zgodny z typem kategorii nadrzędnej „{parent_type}”",
-      "name_exists": "Kategoria o nazwie „{name}” już istnieje w tej samej kategorii nadrzędnej",
+      "not_found": "Tej kategorii już nie ma.",
+      "own_parent": "Kategoria nie może być swoją własną kategorią nadrzędną.",
+      "has_subcategories": "Ta kategoria ma podkategorie, więc nie może zostać podkategorią.",
+      "parent_is_subcategory": "„{name}” to podkategoria, więc nie może mieć podkategorii.",
+      "subcategories_have_other_type": "Podkategorie mają drugi typ. Przywróć poprzedni typ tej kategorii.",
+      "subscriptions_root_place": "Kategoria Subskrypcje zostaje na poziomie głównym.",
+      "subscriptions_root_type": "Kategoria Subskrypcje zostaje kategorią wydatków.",
+      "subscriptions_root_inside": "W tej kategorii jest kategoria Subskrypcje. Najpierw przenieś ją na poziom główny.",
+      "template_not_found": "Tego szablonu już nie ma.",
+      "parent_not_found": "Wybranej kategorii nadrzędnej już nie ma.",
+      "type_must_match_parent": "Podkategoria kategorii „{parent}” ma ten sam typ co ta kategoria.",
+      "name_exists": "Jest tu już kategoria o nazwie „{name}”.",
       "subscriptions_root_protected": "Kategoria Subskrypcje jest używana przez tracker subskrypcji i nie można jej usunąć."
+    },
+    "housekeeping": {
+      "keeper_in_merge": "Zachowywany wpis nie może być wśród scalanych.",
+      "rows_gone": "W międzyczasie coś się zmieniło, więc niczego nie scalono. Lista jest już aktualna.",
+      "not_duplicates": "Te transakcje nie są już tą samą płatnością, więc niczego nie scalono.",
+      "different_links": "Te transakcje są powiązane z różnymi rzeczami, na przykład z dwiema pożyczkami, prezentami lub zaplanowanymi płatnościami. To osobne płatności, więc niczego nie scalono.",
+      "two_transfers": "To są dwa różne przelewy. Usuń zbędny przelew na stronie Transakcje, obie jego strony.",
+      "plan_day_taken": "Inna transakcja opłaca już ten plan w tym dniu. Zachowaj transakcję dopasowaną do planu.",
+      "mixed_types": "Nie można scalić kategorii przychodów z kategorią wydatków.",
+      "keep_subscriptions_root": "Zachowaj „{name}”. Tej kategorii potrzebuje strona Subskrypcje.",
+      "children_share_a_name": "Dwie z tych kategorii mają podkategorię „{name}”. Najpierw scal te podkategorie.",
+      "third_level": "„{name}” ma podkategorie. Zachowaj ją albo inną kategorię główną, a nie podkategorię."
     },
     "budget": {
       "year_required": "Należy wybrać co najmniej jeden rok"
     },
     "account": {
-      "ambiguous_external_number": "Więcej niż jedno konto pasuje do tego numeru konta."
+      "ambiguous_external_number": "Więcej niż jedno konto pasuje do tego numeru konta.",
+      "institution_gone": "Ta instytucja już nie istnieje. Wybierz inną.",
+      "not_found": "To konto już nie istnieje."
     },
     "household": {
       "member_no_key_to_seal": "Jeden z członków gospodarstwa nie ma ustawionego klucza, do którego można zapieczętować nowy.",
@@ -649,10 +684,7 @@
     "deleted": "Tag usunięty.",
     "delete_confirm": "Usunąć tag \"{name}\"?",
     "no_tags": "Brak tagów.",
-    "no_tags_hint": "Kliknij \"Dodaj tag\", aby utworzyć pierwszy tag.",
-    "pick_icon": "Wybierz ikonę",
-    "pick_color": "Wybierz kolor",
-    "search_icon": "Szukaj ikon"
+    "no_tags_hint": "Kliknij \"Dodaj tag\", aby utworzyć pierwszy tag."
   },
   "rules": {
     "title": "Reguły",
@@ -1193,8 +1225,13 @@
     "categories_heading": "Redundantne kategorie",
     "categories_hint": "Kategorie o zbieżnych nazwach. Scalanie przenosi transakcje, budżety i podkategorie do zachowanej; konflikty budżetów rozstrzyga zachowana.",
     "categories_empty": "Nie wykryto redundantnych kategorii.",
-    "group_count": "{count} kandydatów",
+    "group_count": "Do sprawdzenia: {count}",
     "transaction_count": "{count} transakcji",
+    "showing": "Pokazano {shown} z {count}. Scal część z nich, aby zobaczyć resztę.",
+    "separate_payments": "To mogą być osobne płatności: sprawdź je. Saldo konta „{account}” zmieni się o {amount}.",
+    "shared_budgets": "Liczba miesięcy, w których więcej niż jedna z nich ma budżet: {count}. W każdym zostanie jeden budżet, w pierwszej kolejności ten z zachowanej kategorii.",
+    "kept_row": "Zachowany",
+    "merge_row": "Scal „{name}” z zachowanym",
     "keeper_label": "Zachowaj",
     "merge": "Scal",
     "merge_confirm_title": "Scalić w zachowany wpis?",
@@ -1245,7 +1282,8 @@
     "title": "Instytucje",
     "add": "Dodaj instytucję",
     "edit": "Edytuj instytucję",
-    "no_institutions": "Brak instytucji. Dodaj pierwszą.",
+    "no_institutions": "Brak instytucji.",
+    "no_institutions_hint": "Dodaj pierwszą.",
     "color": "Kolor (hex)",
     "website": "Strona www",
     "bank": "Bank",
@@ -1259,13 +1297,9 @@
     "updated": "Instytucja zaktualizowana.",
     "deleted": "Instytucja usunięta.",
     "name_required": "Nazwa jest wymagana.",
-    "pick_color": "Wybierz kolor",
     "logo": "Logo",
     "upload_logo": "Wgraj logo",
-    "remove_logo": "Usuń logo",
-    "logo_hint": "SVG, PNG, JPG lub WEBP",
-    "logo_invalid_format": "Nieobsługiwany format logo. Użyj SVG, PNG, JPG lub WEBP.",
-    "logo_too_large": "To logo jest za duże. Limit to 2 MB."
+    "remove_logo": "Usuń logo"
   },
   "categories": {
     "title": "Kategorie",
@@ -1277,8 +1311,8 @@
     "income_type": "Przychód",
     "none_parent": "— Brak (poziom główny) —",
     "delete_confirm": "Usunąć kategorię \"{name}\"?",
-    "delete_warning": "Transakcje z tą kategorią staną się bez kategorii.",
-    "delete_subcategory_warning": "Jego podkategorie również zostaną usunięte.",
+    "delete_warning": "Jej budżety i reguły kategoryzacji też zostaną usunięte. Transakcje zostaną, ale bez kategorii.",
+    "delete_subcategory_warning": "Jej podkategorie też zostaną usunięte, razem ze wszystkimi budżetami i regułami kategoryzacji. Transakcje zostaną, ale bez kategorii.",
     "created": "Kategoria utworzona.",
     "updated": "Kategoria zaktualizowana.",
     "deleted": "Kategoria usunięta.",
@@ -1295,6 +1329,7 @@
     "template_preview_title": "Podgląd zmian",
     "template_will_add": "Doda {count} kategorii",
     "template_nothing_to_add": "Wszystko z wybranych szablonów już istnieje.",
+    "template_exists": "Już istnieje",
     "template_pick_one": "Zaznacz przynajmniej jeden szablon.",
     "template_copy_name": "Nazwa (np. Skoda)",
     "template_apply": "Zastosuj",

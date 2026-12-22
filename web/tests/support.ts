@@ -11,7 +11,10 @@ export function session(changes: Partial<Session> = {}): Session {
     language: 'pl',
     dark_mode: true,
     sidebar_mini: false,
+    accounts_group_by: 'type',
+    accounts_collapsed: [],
     payee_dedupe_max_distance: 2,
+    housekeeping_duplicate_days: 365,
     csrf_token: 'token-1',
     locked: false,
     ...changes,
@@ -28,6 +31,13 @@ export interface SentRequest {
   readonly csrf: string | null;
 }
 
+const bodies = new WeakMap<SentRequest, Promise<string>>();
+
+/** What a request sent, as text: an empty one for a call without a body. */
+export function bodyOf(request: SentRequest): Promise<string> {
+  return bodies.get(request) ?? Promise.resolve('');
+}
+
 type Answer = Response | Promise<Response> | Error;
 
 /** Replaces `fetch`. Each path answers from its list, the last answer again and again. */
@@ -42,7 +52,9 @@ export function mockFetch(answers: Record<string, Answer | readonly Answer[]>): 
       },
     );
     const path = new URL(request.url).pathname;
-    sent.push({ method: request.method, path, csrf: request.headers.get('X-Kaleta-CSRF') });
+    const one = { method: request.method, path, csrf: request.headers.get('X-Kaleta-CSRF') };
+    sent.push(one);
+    if (input instanceof Request) bodies.set(one, input.clone().text());
     const queue = queues.get(path) ?? [];
     const answer = queue.length > 1 ? queue.shift() : queue[0];
     if (answer === undefined) return Promise.reject(new Error(`No answer for ${path}`));

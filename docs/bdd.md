@@ -204,7 +204,7 @@ Feature: Institution Management
     And I click "Save"
     Then I see "PKO Bank Polski" in the institutions list
 
-  KAL-INS-002 @manual
+  KAL-INS-002 @automated
   Scenario: Add an institution with optional fields
     Given I am on the Institutions page
     When I click "Add Institution"
@@ -234,7 +234,7 @@ Feature: Institution Management
     And I confirm deletion
     Then "Old Bank" is no longer in the institutions list
 
-  KAL-INS-005 @manual
+  KAL-INS-005 @automated
   Scenario: Delete an institution that has linked accounts
     Given there is an institution "PKO BP" with at least one linked account
     And I am on the Institutions page
@@ -252,7 +252,7 @@ Feature: Institution Management
     Then I see a validation error
     And no institution is created
 
-  KAL-INS-007 @manual
+  KAL-INS-007 @automated
   Scenario: Cannot add two institutions with the same name
     Given there is an institution "mBank"
     And I am on the Institutions page
@@ -260,7 +260,7 @@ Feature: Institution Management
     Then I see a duplicate name error
     And only one "mBank" entry exists in the list
 
-  KAL-INS-008 @manual
+  KAL-INS-008 @automated
   Scenario: Institution type defaults to Bank
     Given I am on the Institutions page
     When I click "Add Institution"
@@ -281,6 +281,42 @@ Feature: Institution Management
     When the application is restarted and its session storage is gone
     Then the logo is still served for "Revolut"
     And its bytes come from the database, not a file on disk
+
+  KAL-INS-011 @automated
+  Scenario: Replace and remove an institution's logo
+    Given an institution "Revolut" with an uploaded logo
+    And I am on the Institutions page
+    When I click the edit button for "Revolut"
+    And I upload another image as the logo
+    And I click "Save"
+    Then the list shows the new logo at once
+    When I edit "Revolut" again, remove the logo and save
+    Then the list shows the first letter of its name instead
+
+  KAL-INS-012 @automated
+  Scenario: A file that cannot be a logo is refused before it is sent
+    Given I am on the Institutions page
+    When I click "Add Institution"
+    And I choose a text file as the logo
+    Then I see at the logo which formats can be used
+    When I choose an image larger than 2 MB
+    Then I see at the logo that the limit is 2 MB
+
+  KAL-INS-013 @automated
+  Scenario: A logo refused by the server does not lose the institution
+    Given I am on the Institutions page
+    When I add "Revolut" with a file that is an image only by its name
+    Then "Revolut" is saved without a logo
+    And the form stays open on it, with the refusal at the logo
+    When I choose a real image and click "Save"
+    Then there is one "Revolut", with its logo
+
+  KAL-INS-014 @automated
+  Scenario: An institution without a colour looks the same in the list and in its form
+    Given there is an institution "Plain Bank" without a colour
+    When I am on the Institutions page
+    Then its letter stands on blue
+    And its edit form shows that blue
 ```
 
 ## Feature: Account Management
@@ -372,6 +408,39 @@ Feature: Account Management
     When I look at the "group by" control
     Then the selected option is filled with ink, so it stands out
       from the option I did not pick
+
+  KAL-ACC-012 @automated
+  Scenario: A transaction added while the form is open still counts
+    Given "PKO Main" shows 1000.00 and I am editing it
+    When an expense of 50.00 is added to it somewhere else
+    And I change its name, leave the balance as it is and save
+    Then it shows 950.00
+
+  KAL-ACC-013 @automated
+  Scenario: The grouping and the folded groups are kept in this browser
+    Given I folded the group "Cash" on the Accounts page
+    And I chose to group by institution
+    When I open the page again
+    Then the accounts are grouped by institution
+    And "Cash" is still folded when I group by type
+
+  KAL-ACC-014 @automated
+  Scenario: The accounts to look at come first in a group
+    Given a group with an account without transactions, one last used in
+      January and one last used in June
+    When I open the Accounts page
+    Then the account without transactions comes first, then the one used in
+      January, then the one used in June
+
+  KAL-ACC-015 @automated
+  Scenario: An amount is read as it was written, or refused
+    Given I am adding an account
+    When I type the balance "1.234,50"
+    Then the account is saved with 1234.50
+    When I type the balance "1 234.50" or "1234,5"
+    Then it is saved with the same 1234.50
+    When I type "1,234" with Kaleta in English, which may mean two amounts
+    Then the balance says to write a number, and nothing is saved
 ```
 
 ## Feature: Category Management
@@ -390,7 +459,7 @@ Feature: Category Management
     And I click "Save"
     Then I see "Food" in the expense categories list
 
-  KAL-CAT-002 @manual
+  KAL-CAT-002 @automated
   Scenario: Add a subcategory under an existing parent
     Given there is an expense category "Food"
     And I am on the Categories page
@@ -410,7 +479,7 @@ Feature: Category Management
     Then I see "Groceries & Food" in the expense categories list
     And I do not see "Food" as a root category
 
-  KAL-CAT-004 @manual
+  KAL-CAT-004 @automated
   Scenario: Edit a category moves it to a different parent
     Given there is an expense category "Food"
     And there is an expense category "Shopping"
@@ -423,7 +492,7 @@ Feature: Category Management
     And I do not see "Food → Groceries"
     And all transactions previously in "Food → Groceries" are now in "Shopping → Groceries"
 
-  KAL-CAT-005 @manual
+  KAL-CAT-005 @automated
   Scenario: Promote a subcategory to root
     Given there is an expense category "Food"
     And there is a subcategory "Groceries" under "Food"
@@ -434,7 +503,7 @@ Feature: Category Management
     Then I see "Groceries" as a root expense category
     And all transactions previously in "Food → Groceries" remain linked to "Groceries"
 
-  KAL-CAT-006 @manual
+  KAL-CAT-006 @automated
   Scenario: Delete a leaf category with no transactions
     Given there is an expense category "Food"
     And there is a subcategory "Snacks" under "Food" with no transactions
@@ -448,11 +517,13 @@ Feature: Category Management
     Given there is an expense category "Food" with linked transactions
     And I am on the Categories page
     When I click the delete button for "Food"
-    And I confirm deletion
+    Then I am told that its budgets and categorisation rules will also be deleted
+    And that the transactions stay without a category
+    And when I confirm deletion
     Then "Food" is no longer in the categories list
     And the previously linked transactions still exist with no category
 
-  KAL-CAT-008 @manual
+  KAL-CAT-008 @automated
   Scenario: Delete a parent category also removes its children
     Given there is an expense category "Food"
     And there is a subcategory "Groceries" under "Food"
@@ -462,7 +533,7 @@ Feature: Category Management
     Then "Food" is no longer in the categories list
     And "Groceries" is no longer in the categories list
 
-  KAL-CAT-009 @manual
+  KAL-CAT-009 @automated
   Scenario: Two subcategories with the same name under different parents
     Given there is an expense category "Food"
     And there is an expense category "Transport"
@@ -472,7 +543,7 @@ Feature: Category Management
     Then I see "Food → Other" in the categories list
     And I see "Transport → Other" in the categories list
 
-  KAL-CAT-010 @manual
+  KAL-CAT-010 @automated
   Scenario: Cannot add two root categories with the same name
     Given there is an expense category "Food"
     And I am on the Categories page
@@ -512,6 +583,38 @@ Feature: Category Management
     And the root and its subtree are unchanged
     And an ordinary category can still be deleted
     # The Categories view also hides the delete button on that root.
+
+  KAL-CAT-015 @automated
+  Scenario: The tree keeps two levels and one type per branch
+    Given there is an expense category "Food" with the subcategory "Groceries"
+    And there is an expense category "Shopping"
+    When I try to move "Food" under "Shopping", or anything under "Groceries"
+    Then the form says at "Parent category" why it cannot be done
+    And when I try to make "Food" an income category
+    Then the form says at "Type" that its subcategories have the other type
+    And the tree is unchanged
+
+  KAL-CAT-016 @automated
+  Scenario: A tree from before that rule can be read and put right
+    Given "Bread" is under "Groceries", which is under "Food"
+    And "Lost" is its own parent
+    When I open the Categories page
+    Then I see all of them, each once
+    And I can rename, move and delete them
+
+  KAL-CAT-017 @automated
+  Scenario: Two members change the tree at the same moment
+    Given there are expense categories "Jedzenie" and "Dom"
+    When one member moves "Jedzenie" under "Dom" while another moves "Dom" under "Jedzenie"
+    Then one of the moves is refused
+    And neither category is lost
+
+  KAL-CAT-018 @automated
+  Scenario: The Subscriptions root stays an expense category at the top level
+    Given the Subscriptions root category exists
+    When I edit it on the Categories page
+    Then I cannot choose a parent or the type "Income"
+    And a category that holds it, from older data, cannot be deleted
 ```
 
 ## Feature: Category templates
@@ -568,6 +671,20 @@ Feature: Category templates
     Given I am on the Categories page
     When I open the template picker, tick "Single", preview and apply
     Then the categories from the Single template appear in the tree
+
+  KAL-CTP-008 @automated
+  Scenario: Templates are in the language of my pages
+    Given my pages are in Polish
+    When I apply the "Car" template for "Skoda"
+    Then the tree has "Samochód: Skoda"
+
+  KAL-CTP-009 @automated
+  Scenario: A selection is applied as a whole or not at all
+    Given I am on the Categories page
+    When I ask for a preview with no template ticked
+    Then I am told to tick at least one
+    And when applying a template fails half-way
+    Then no category of it is added
 ```
 
 ## Feature: Tag Management
@@ -795,6 +912,14 @@ Feature: Payee Management
     Given "Żabka" and "Żabka Nano" look alike
     When I say in Housekeeping that they are not the same
     Then neither page suggests merging them
+
+  KAL-PAY-014 @automated
+  Scenario: A merge with a payee that is gone does nothing
+    Given I chose the payees "Lidl" and "LIDL" to merge
+    And somebody deleted "LIDL" in the meantime
+    When I confirm the merge
+    Then I am told that something changed and nothing was merged
+    And the list is read again
 ```
 
 ## Feature: Payee Identities
@@ -893,6 +1018,7 @@ Feature: Payee Identities
     Then "Rossmann Drogeria 13" exists again with its identity and its transaction
     And the next merge scan neither merges nor proposes that pair again
     And a merge older than 7 days can no longer be undone
+    And neither can one whose kept payee has been merged or deleted since
 
   KAL-PID-013 @automated
   Scenario: A spelling belongs to one payee only
@@ -901,19 +1027,36 @@ Feature: Payee Identities
     Then I am told the spelling already belongs to "Lidl sp z o o"
     And removing the last identity of "Kaufland" is refused
 
-  KAL-PID-014 @manual
+  KAL-PID-014 @automated
   Scenario: Run the merge scan from Settings
     Given auto-merge is on in Settings → Features → Housekeeping at threshold 0.92
     When I click "Run merge scan now"
     Then a toast reports how many payees were merged and how many proposals remain
     And the merged pairs appear under "Recently merged" on the Housekeeping page
 
-  KAL-PID-015 @manual
+  KAL-PID-015 @automated
   Scenario: Merge proposals appear on the Housekeeping page
     Given two payees score at least 0.75 but are not grouped by the similar-payees detector
     When I open the Housekeeping page
     Then the "Similar payees" section lists the pair with its confidence
     And "Not the same" dismisses it for good
+
+  KAL-PID-016 @automated
+  Scenario: Every automatic merge can be undone for 7 days
+    Given a merge scan merged "Rossmann 1" into "Rossmann 12"
+    And "Rossmann 12" looks like "Rossmann 1234" too
+    When that scan goes on, or another scan runs within 7 days
+    Then "Rossmann 12" is not merged automatically
+    And I can still undo the merge of "Rossmann 1"
+    And two scans at the same moment record a merge once
+
+  KAL-PID-017 @automated
+  Scenario: "Not the same" survives a merge and its undo
+    Given I said that "Rossmann 13" and "Rossmann 14" are not the same
+    When "Rossmann 13" is merged into "Rossmann 12", by me or by a scan
+    Then "Rossmann 12" and "Rossmann 14" count as not the same
+    When I undo an automatic merge
+    Then it is "Rossmann 13" again that is not the same as "Rossmann 14"
 ```
 
 ---
@@ -1877,6 +2020,50 @@ Feature: Auto-categorisation Rules
     Given a root category "Transport" with a child "Fuel"
     When I open the category picker in the Add-rule dialog
     Then the child shows as "Transport → Fuel" and the root shows on its own
+
+  KAL-RUL-006 @automated
+  Scenario: Edit a categorisation rule
+    Given a rule mapping "LIDL" to "Groceries" with priority 10
+    When I change its pattern, its category and its priority, and switch it off
+    Then the rules list shows the new values
+
+  KAL-RUL-007 @automated
+  Scenario: Delete a categorisation rule
+    Given a rule mapping "LIDL" to "Groceries"
+    When I delete the rule and confirm
+    Then the rule is gone from the list
+    And cancelling the question deletes nothing
+
+  KAL-RUL-008 @automated
+  Scenario: A rule needs a pattern and a category
+    Given I am on the Rules page
+    When I save a rule with a blank pattern, or without a category
+    Then I see what is missing and the form stays open
+
+  KAL-RUL-009 @automated
+  Scenario: The rule with the highest priority comes first
+    Given the rules "ŻABKA" with priority 20 and "LIDL" with priority 10
+    When I give "LIDL" the priority 30
+    Then "LIDL" stands above "ŻABKA" in the rules list
+
+  KAL-RUL-010 @automated
+  Scenario: An API client reads the lines of a category picker
+    Given the root categories "Żywność" and "Łazienka", and "Transport" with the children "Ubezpieczenie" and "Ćwiczenia"
+    When an API client sends GET /api/v1/categories/options
+    Then the lines come by the Polish alphabet, each root before its own children
+    And a child comes as "Transport → Ćwiczenia"
+
+  KAL-RUL-011 @automated
+  Scenario: Find a category by typing a part of its name
+    Given a root category "Transport" with a child "Fuel"
+    When I type "fuel" in the category picker of a rule
+    Then only "Transport → Fuel" is offered, and the keyboard can pick it
+
+  KAL-RUL-012 @automated
+  Scenario: Change a rule that somebody else has deleted
+    Given the Rules page shows a rule that was deleted meanwhile
+    When I save a change to it
+    Then the form closes and the rule is gone from the list
 ```
 
 ---
@@ -5454,7 +5641,8 @@ Feature: Housekeeping — Duplicate transactions
     And the kept transaction posts that planned occurrence
     And the duplicate is removed
 
-  KAL-DUP-002 @automated
+  KAL-DUP-002 @removed
+    # Replaced by KAL-DUP-011: two rows that settle different things are two payments.
   Scenario: A merge never overwrites a link the keeper already has
     Given two duplicate transactions each booked against a different irregular-fund item
     When I merge them
@@ -5469,6 +5657,91 @@ Feature: Housekeeping — Duplicate transactions
     When I merge them keeping the one without a gift link
     Then the kept transaction settles that gift
     And the duplicate is removed
+
+  KAL-DUP-004 @automated
+  Scenario: Merging duplicate transactions corrects the balance
+    Given a payment of 41.50 is in an account twice, so its balance is -83.00
+    When I merge the two in Housekeeping, keeping the second one
+    Then only the second one is left
+    And the balance of the account is -41.50
+
+  KAL-DUP-005 @automated
+  Scenario: Duplicates of a transfer
+    Given the outgoing side of a transfer is in an account twice, and only one is linked
+    When I merge the two, keeping the one that is not linked
+    Then it is linked with the incoming side, and both balances are right
+    But two whole transfers are not merged by one side
+
+  KAL-DUP-006 @automated
+  Scenario: The kept transaction takes over what it lacks
+    Given the kept transaction has no category, payee or note
+    And its duplicate has a split, a payee, a note, a tag and a personal loan
+    When I merge them
+    Then the kept transaction has all of them
+
+  KAL-DUP-007 @automated
+  Scenario: Merging categories moves what named the merged one
+    Given the categories "Ogród" and "ogrod" have the same type
+    And "ogrod" has a transaction, a categorisation rule and a budget
+    When I merge them in Housekeeping, keeping "Ogród"
+    Then "ogrod" is gone
+    And the transaction, the rule and the budget belong to "Ogród"
+    And of two budgets for one month the one of "Ogród" is left
+
+  KAL-DUP-008 @automated
+  Scenario: Categories that cannot be merged stay as they are
+    Given two categories with one name
+    When I merge them in a way that would mix income with spending, remove the root of the
+      subscriptions, give one category two subcategories with one name, or make a third level
+    Then I am told what to do instead
+    And no category has changed
+
+  KAL-DUP-009 @automated
+  Scenario: A merge from an old page deletes nothing
+    Given two transactions are listed as duplicates in Housekeeping
+    And somebody has merged, deleted or changed one of them since
+    When I merge them
+    Then I am told that nothing was merged
+    And the list is read again
+
+  KAL-DUP-010 @automated
+  Scenario: More duplicates than one page shows
+    Given 101 groups of categories have one name each
+    When I open the Housekeeping page
+    Then I see 100 of them and how many there are
+
+  KAL-DUP-011 @automated
+  Scenario: Payments of two different things are not duplicates
+    Given two repayments of 50.00 on one day, each of another loan
+    When I open the Housekeeping page
+    Then they are not listed as duplicates
+    And merging them is refused, as it is for two gifts, two fund items, two holding
+      purchases, two planned payments and two transfers
+
+  KAL-DUP-012 @automated
+  Scenario: A payment without a description joins no two shops
+    Given payments of 50.00 on one day described as "", "BIEDRONKA" and "LIDL"
+    And payments of 20.00 on one day described as "Zakup kartą BIEDRONKA" and "Zakup kartą ORLEN"
+    When I open the Housekeeping page
+    Then no group has both "BIEDRONKA" and "LIDL"
+    And the payments of 20.00 are not listed
+
+  KAL-DUP-013 @automated
+  Scenario: What a merge of transactions does is told before
+    Given a payment of 41.50 is in an account twice
+    When I open the Housekeeping page
+    Then each of the two shows its account, payee and category
+    And when I merge them I read that they may be separate payments
+    And that the balance of the account will change by 41.50
+
+  KAL-DUP-014 @automated
+  Scenario: One entry of a group is left out of the merge
+    Given a payment of 17.00 is in an account three times
+    When I open the Housekeeping page
+    And I take the tick off one entry that is not the kept one
+    And I merge the group
+    Then I read that 1 row will be removed and the balance will change by 17.00
+    And the kept entry and the one I left out are still there
 ```
 
 ## Feature: Housekeeping — Integrity
@@ -6730,7 +7003,7 @@ Feature: The shell of the single-page app
   KAL-SPA-008 @automated
   Scenario: From a ported screen to one that is not, and back
     Given I am signed in and I opened "Tags", which is ported
-    When I open "Payees", which is not, and then "Tags" again
+    When I open "Settings", which is not, and then "Tags" again
     Then I did not have to sign in again
     And I can still add a tag
 

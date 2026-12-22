@@ -72,6 +72,10 @@
     "no_data": "No data",
     "actions": "Actions",
     "remove": "Remove",
+    "pick_icon": "Pick icon",
+    "pick_color": "Pick color",
+    "file_hint": "{formats}, up to {limit} MB",
+    "search_icon": "Search icons",
     "select_row": "Select {name}",
     "one_row_selected": "1 record selected.",
     "rows_selected": "{count} records selected.",
@@ -130,9 +134,13 @@
   },
   "errors": {
     "field": {
+      "amount_too_large": "This amount is too large.",
       "blank": "This must not be blank.",
       "color": "Write the color as # and six digits, for example #42A5F5.",
       "icon": "An icon name has only letters, digits, _ and -, for example credit_card.",
+      "file_format": "This kind of file cannot be used here. Choose one of: {formats}.",
+      "file_too_large": "This file is too large. The limit is {limit} MB.",
+      "number": "Write a number, for example 1234.56.",
       "too_long": "At most {max_length} characters."
     },
     "session": {
@@ -142,10 +150,14 @@
       "not_found": "This tag no longer exists.",
       "name_taken": "A tag named \"{name}\" already exists."
     },
+    "institution": {
+      "not_found": "This institution no longer exists.",
+      "name_taken": "An institution named \"{name}\" already exists."
+    },
     "payee": {
       "identity_taken": "'{pattern}' is already an identity of payee '{owner}'",
       "identity_already_owned": "This payee already has the identity '{pattern}'",
-      "merge_not_found": "Automatic merge not found",
+      "merge_not_found": "This merge can no longer be undone. It was undone already, or the payee it went into is gone.",
       "merge_undo_expired": "This merge is older than {days} days and can no longer be undone",
       "name_exists": "A payee named '{name}' already exists",
       "not_found": "This payee no longer exists.",
@@ -249,10 +261,10 @@
       "only_expense_is_payment": "Only an expense paid from the fund's account is a payment."
     },
     "rule": {
-      "pattern_empty": "Rule pattern must not be empty.",
+      "priority": "Write a whole number with at most nine digits.",
       "only_contains_mode": "Only contains match mode is supported.",
       "rule_not_found": "Categorisation rule {rule_id} not found.",
-      "category_not_found": "Category {category_id} not found."
+      "category_not_found": "This category no longer exists. Pick another one."
     },
     "subscription": {
       "cadence_range": "Cadence must be between {min} and {max} days.",
@@ -263,16 +275,39 @@
       "not_found": "Subscription id={sub_id} not found"
     },
     "category": {
-      "parent_not_found": "Parent category id={parent_id} not found",
-      "type_must_match_parent": "Category type '{category_type}' must match parent type '{parent_type}'",
-      "name_exists": "Category name '{name}' already exists under the same parent",
+      "not_found": "This category no longer exists.",
+      "own_parent": "A category cannot be its own parent.",
+      "has_subcategories": "This category has subcategories, so it cannot become a subcategory.",
+      "parent_is_subcategory": "\"{name}\" is a subcategory, so it cannot have subcategories.",
+      "subcategories_have_other_type": "The subcategories have the other type. Change this category's type back.",
+      "subscriptions_root_place": "The Subscriptions category stays at the top level.",
+      "subscriptions_root_type": "The Subscriptions category stays an expense category.",
+      "subscriptions_root_inside": "The Subscriptions category is inside this one. Move it to the top level first.",
+      "template_not_found": "This template no longer exists.",
+      "parent_not_found": "The chosen parent category no longer exists.",
+      "type_must_match_parent": "A subcategory of \"{parent}\" has the same type as that category.",
+      "name_exists": "There is already a category named \"{name}\" here.",
       "subscriptions_root_protected": "The Subscriptions category is used by the subscriptions tracker and cannot be deleted."
+    },
+    "housekeeping": {
+      "keeper_in_merge": "The row to keep cannot be one of the rows to merge.",
+      "rows_gone": "This changed in the meantime, so nothing was merged. The list is up to date again.",
+      "not_duplicates": "These transactions are no longer the same payment, so nothing was merged.",
+      "different_links": "These transactions are linked to different things, such as two loans, two gifts or two planned payments. They are separate payments, so nothing was merged.",
+      "two_transfers": "These belong to two different transfers. Delete the extra transfer on the Transactions page, both of its sides.",
+      "plan_day_taken": "Another transaction already pays the same plan on that day. Keep the transaction that is matched to the plan.",
+      "mixed_types": "An income category and an expense category cannot be merged.",
+      "keep_subscriptions_root": "Keep “{name}”. The Subscriptions page needs this category.",
+      "children_share_a_name": "Two of these categories have a subcategory “{name}”. Merge those subcategories first.",
+      "third_level": "“{name}” has subcategories. Keep it, or another main category, instead of a subcategory."
     },
     "budget": {
       "year_required": "At least one year must be selected"
     },
     "account": {
-      "ambiguous_external_number": "More than one account matches that account number."
+      "ambiguous_external_number": "More than one account matches that account number.",
+      "institution_gone": "This institution no longer exists. Choose another one.",
+      "not_found": "This account no longer exists."
     },
     "household": {
       "member_no_key_to_seal": "A member of this household has no key set up to seal the new one to.",
@@ -649,10 +684,7 @@
     "deleted": "Tag deleted.",
     "delete_confirm": "Delete tag \"{name}\"?",
     "no_tags": "No tags yet.",
-    "no_tags_hint": "Click \"Add Tag\" to create your first tag.",
-    "pick_icon": "Pick icon",
-    "pick_color": "Pick color",
-    "search_icon": "Search icons"
+    "no_tags_hint": "Click \"Add Tag\" to create your first tag."
   },
   "rules": {
     "title": "Rules",
@@ -1193,8 +1225,13 @@
     "categories_heading": "Redundant categories",
     "categories_hint": "Categories whose names collide. Merging moves transactions, budgets, and subcategories to the keeper; conflicting keeper budgets win.",
     "categories_empty": "No redundant categories detected.",
-    "group_count": "{count} candidates",
+    "group_count": "To check: {count}",
     "transaction_count": "{count} transactions",
+    "showing": "Showing {shown} of {count}. Merge some of these to see the rest.",
+    "separate_payments": "These may be separate payments: please check them. The balance of “{account}” will change by {amount}.",
+    "shared_budgets": "In {count} month(s) more than one of them has a budget. Only one budget a month stays, the kept category's if it has one.",
+    "kept_row": "Kept",
+    "merge_row": "Merge “{name}” into the kept one",
     "keeper_label": "Keep",
     "merge": "Merge",
     "merge_confirm_title": "Merge into the keeper?",
@@ -1245,7 +1282,8 @@
     "title": "Institutions",
     "add": "Add Institution",
     "edit": "Edit Institution",
-    "no_institutions": "No institutions yet. Add one to get started.",
+    "no_institutions": "No institutions yet.",
+    "no_institutions_hint": "Add one to get started.",
     "color": "Color (hex)",
     "website": "Website",
     "bank": "Bank",
@@ -1259,13 +1297,9 @@
     "updated": "Institution updated.",
     "deleted": "Institution deleted.",
     "name_required": "Name is required.",
-    "pick_color": "Pick color",
     "logo": "Logo",
     "upload_logo": "Upload logo",
-    "remove_logo": "Remove logo",
-    "logo_hint": "SVG, PNG, JPG or WEBP",
-    "logo_invalid_format": "Unsupported logo format. Use SVG, PNG, JPG or WEBP.",
-    "logo_too_large": "That logo is too large. The limit is 2 MB."
+    "remove_logo": "Remove logo"
   },
   "categories": {
     "title": "Categories",
@@ -1277,8 +1311,8 @@
     "income_type": "Income",
     "none_parent": "— None (top-level) —",
     "delete_confirm": "Delete category \"{name}\"?",
-    "delete_warning": "Transactions using it will become uncategorised.",
-    "delete_subcategory_warning": "Its subcategories will also be deleted.",
+    "delete_warning": "Its budgets and categorisation rules will also be deleted. Transactions stay, without a category.",
+    "delete_subcategory_warning": "Its subcategories will also be deleted, with all their budgets and categorisation rules. Transactions stay, without a category.",
     "created": "Category created.",
     "updated": "Category updated.",
     "deleted": "Category deleted.",
@@ -1295,6 +1329,7 @@
     "template_preview_title": "Preview changes",
     "template_will_add": "Will add {count} categories",
     "template_nothing_to_add": "Everything from the chosen templates already exists.",
+    "template_exists": "Already exists",
     "template_pick_one": "Tick at least one template.",
     "template_copy_name": "Name (e.g. Skoda)",
     "template_apply": "Apply",

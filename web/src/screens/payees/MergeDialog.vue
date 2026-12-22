@@ -40,7 +40,7 @@ async function merge(): Promise<boolean> {
     Notify.create({ type: 'positive', message: t('payees.merged') });
     emit('merged');
   }
-  // 404: the payee to keep is gone. The list has to show it before another try.
+  // 404: one of the payees is gone, and nothing was merged. The list has to show it before another try.
   if (response.status === 404) emit('changed');
   return response.ok || response.status === 404;
 }

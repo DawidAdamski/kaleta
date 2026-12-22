@@ -9,7 +9,7 @@ from nicegui import app, ui
 
 from kaleta.core.weeks import WeekStartMode
 from kaleta.i18n import available_languages, t
-from kaleta.views.accounts import COMMON_CURRENCIES
+from kaleta.schemas.account import OFFERED_CURRENCIES
 from kaleta.views.settings.constants import (
     DEFAULT_BUDGET_MONTH_START_DAY,
     DEFAULT_DATE_FORMAT,
@@ -54,7 +54,7 @@ def render_general_tab(*, account_options: dict[int, str] | None = None) -> None
                 ui.navigate.reload()
 
             ui.select(
-                COMMON_CURRENCIES,
+                list(OFFERED_CURRENCIES),
                 label=t("settings.currency_label"),
                 value=default_currency,
                 on_change=lambda e: _set_currency(e.value),

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import get_session
@@ -19,6 +19,7 @@ from kaleta.schemas.payee import (
     PayeeUpdate,
 )
 from kaleta.schemas.payee_identity import (
+    PayeeAutoMergeResponse,
     PayeeIdentityCreate,
     PayeeIdentityResponse,
     PayeeIdentityUpdate,
@@ -103,17 +104,43 @@ async def list_merge_proposals(
     session: AsyncSession = Depends(get_session),
 ) -> list[PayeeMergeProposalResponse]:
     proposals = await PayeeMergeService(session).propose_merges()
-    return [
-        PayeeMergeProposalResponse(
-            left_id=p.left_id,
-            left_name=p.left_name,
-            right_id=p.right_id,
-            right_name=p.right_name,
-            score=p.score,
-            reason=p.reason,
-        )
-        for p in proposals
-    ]
+    return [PayeeMergeProposalResponse.model_validate(p) for p in proposals]
+
+
+@router.get(
+    "/merges/recent",
+    response_model=list[PayeeAutoMergeResponse],
+    summary="List automatic merges that can be undone",
+    description=(
+        "Payees the merge scan merged by itself in the last 7 days, newest first, at most 100. "
+        "A merge is no longer listed once its kept payee was merged or deleted."
+    ),
+)
+async def list_recent_merges(
+    session: AsyncSession = Depends(get_session),
+) -> list[PayeeAutoMergeResponse]:
+    entries = await PayeeMergeService(session).recent_auto_merges()
+    return [PayeeAutoMergeResponse.model_validate(entry) for entry in entries[:100]]
+
+
+@router.post(
+    "/merges/{merge_id}/undo",
+    response_model=PayeeResponse,
+    summary="Undo an automatic merge",
+    description=(
+        "Brings the merged payee back with its identities, transactions, planned transactions "
+        "and subscriptions. The pair is dismissed, so that no scan merges it again."
+    ),
+    responses={
+        404: {"description": "Undone already, or its kept payee is gone"},
+        409: {"description": "Older than 7 days, or another payee has that name now"},
+    },
+)
+async def undo_merge(
+    merge_id: int = Path(ge=1, le=2**31 - 1),
+    session: AsyncSession = Depends(get_session),
+) -> PayeeResponse:
+    return PayeeResponse.model_validate(await PayeeMergeService(session).undo(merge_id))
 
 
 @router.post(
@@ -213,7 +240,8 @@ async def delete_payee(
         "Moves the transactions, planned transactions, subscriptions and identities of "
         "`merge_ids` to `keep_id`, then deletes the merged payees. "
         "`keep_id` must not appear in `merge_ids`. An optional `new_name` renames the kept "
-        "payee in the same merge; it may reuse a merged payee's name."
+        "payee in the same merge; it may reuse a merged payee's name. "
+        "When any of the payees is gone, nothing is merged (404)."
     ),
     responses={
         **_404,

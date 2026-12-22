@@ -123,6 +123,21 @@ async def test_a_tag_refusal_names_its_field_and_its_translation(api_client: Asy
     ]
 
 
+async def test_a_name_that_is_too_long_is_refused_the_same_way_on_a_change(
+    api_client: AsyncClient,
+) -> None:
+    """Pydantic reports the length of an optional name as the length of a list."""
+    tag = (await api_client.post("/api/v1/tags/", json={"name": "Wakacje"})).json()
+
+    refused = await api_client.put(f"/api/v1/tags/{tag['id']}", json={"name": "x" * 51})
+
+    error = refused.json()["error"]
+    assert refused.status_code == 422
+    assert error["message_key"] == "errors.field.too_long"
+    assert error["params"]["max_length"] == "50"
+    assert error["field"] == "name"
+
+
 async def test_an_empty_tag_field_is_stored_as_null(api_client: AsyncClient) -> None:
     """Covers: KAL-API-015"""
     body = {"name": " Wakacje ", "color": "", "icon": " ", "description": ""}
@@ -254,7 +269,7 @@ async def test_null_fields_on_rule_update_are_422(api_client: AsyncClient) -> No
     """Covers: KAL-API-015"""
     w = await _world(api_client)
     rule = await _rule(api_client, w["food"])
-    for field in ("category_id", "match_mode", "is_active", "priority"):
+    for field in ("pattern", "category_id", "match_mode", "is_active", "priority"):
         resp = await api_client.put(f"{RULES}/{rule['id']}", json={field: None})
         assert resp.status_code == 422, (field, resp.text)
     got = (await api_client.get(f"{RULES}/{rule['id']}")).json()

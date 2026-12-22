@@ -342,9 +342,8 @@ async def test_a_merge_moves_everything_that_named_the_payee(api_client: AsyncCl
     )
     assert subscription.status_code == 201, subscription.text
 
-    # An id that is gone already is not counted.
     merged = await api_client.post(
-        f"{PAYEES}/merge", json={"keep_id": orlen["id"], "merge_ids": [station["id"], 999_999]}
+        f"{PAYEES}/merge", json={"keep_id": orlen["id"], "merge_ids": [station["id"]]}
     )
 
     assert merged.json() == {"deleted": 1}
@@ -370,6 +369,12 @@ async def test_a_merge_that_is_refused_changes_nothing(api_client: AsyncClient) 
 
     ids = [station["id"]]
     assert await _refusal(keep_id=999_999, merge_ids=ids) == (404, "errors.payee.not_found", None)
+    # One that is gone: whoever sent this saw an old list.
+    assert await _refusal(keep_id=orlen["id"], merge_ids=[*ids, 999_999]) == (
+        404,
+        "errors.housekeeping.rows_gone",
+        None,
+    )
     assert await _refusal(keep_id=orlen["id"], merge_ids=[orlen["id"], *ids]) == (
         422,
         "errors.payee.keeper_in_merge",

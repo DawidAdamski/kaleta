@@ -147,6 +147,7 @@ reserved: KAL-SPA-001–014.
 | 5a | [spa-api-payees](archive/spa-api-payees.md) | archived | medium | 5 |
 | 5b | [spa-screen-payees](archive/spa-screen-payees.md) | archived | large | 5a; the first screen with a table, alone |
 | 6 | [spa-api-gaps](spa-api-gaps.md) | draft | large (parent) | 1, 5 |
+| 6a | [spa-ledger-setup](spa-ledger-setup.md) | in-progress | large | 5b; accounts, institutions, categories, rules and housekeeping together |
 | 7 | [spa-screens-ledger](spa-screens-ledger.md) | draft | large (parent) | 6, ledger wave |
 | 8 | [spa-screens-planning](spa-screens-planning.md) | draft | large (parent) | 6, planning wave; 7 |
 | 9 | [spa-screens-insight](spa-screens-insight.md) | draft | large (parent) | 6, insight wave; 7 |

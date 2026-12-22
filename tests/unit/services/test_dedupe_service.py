@@ -28,10 +28,10 @@ from kaleta.services import (
 from kaleta.services.dedupe_service import (
     _core_tokens,
     _descriptions_look_alike,
-    _letters,
     _letters_differ,
     _levenshtein_close,
     _within,
+    letters_of,
     levenshtein,
     normalise_name,
 )
@@ -106,6 +106,23 @@ class TestHelpers:
     def test_levenshtein_close_respects_short_threshold(self):
         assert _levenshtein_close("Netflix", "Netflxx") is True
         assert _levenshtein_close("Apple", "Amazon") is False
+
+    @pytest.mark.parametrize(
+        ("one", "other", "alike"),
+        [
+            ("Zakup kartą BIEDRONKA", "Zakup kartą ORLEN", False),
+            ("PŁATNOŚĆ KARTĄ 5123 LIDL WARSZAWA", "Platnosc karta 5123 Orlen Warszawa", False),
+            ("Biedronka Rynek", "Orlen Rynek", False),
+            ("Zakup kartą", "BIEDRONKA", False),
+            ("Zakup kartą 1", "Zakup kartą 2", False),
+            ("Zakup kartą", "zakup kartą", True),
+            ("Zakup kartą BIEDRONKA 123", "Biedronka", True),
+            ("SKLEP ŻABKA Z1234 POZNAN", "Żabka Nano", True),
+        ],
+    )
+    def test_most_words_that_say_whom_must_be_shared(self, one: str, other: str, alike: bool):
+        assert _descriptions_look_alike(one, other) is alike
+        assert _descriptions_look_alike(other, one) is alike
 
     def test_descriptions_look_alike_on_shared_token(self):
         assert _descriptions_look_alike("NETFLIX /LONDON", "NETFLIX.COM") is True
@@ -273,8 +290,8 @@ class TestSimilarPayees:
             for a in names:
                 for b in names:
                     if levenshtein(a, b) <= limit:
-                        assert not _letters_differ(_letters(a), _letters(b), limit), (a, b)
-        assert _letters_differ(_letters("kino iskra"), _letters("netflix"), 2)
+                        assert not _letters_differ(letters_of(a), letters_of(b), limit), (a, b)
+        assert _letters_differ(letters_of("kino iskra"), letters_of("netflix"), 2)
 
     @pytest.mark.parametrize("limit", [0, 1, 2, 3, 5])
     def test_the_bounded_distance_agrees_with_the_full_one(self, limit: int):

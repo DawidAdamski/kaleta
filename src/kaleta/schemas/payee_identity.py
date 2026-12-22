@@ -46,14 +46,31 @@ class PayeeMergeProposalResponse(BaseModel):
     transactions, the older one on a tie.
     """
 
+    model_config = ConfigDict(from_attributes=True)
+
     left_id: int
     left_name: str
     right_id: int
     right_name: str
     score: float = Field(..., ge=0, le=1)
     reason: PayeeMergeReason
+    left_tx_count: int = Field(description="How many transactions name the left payee")
+    right_tx_count: int = Field(description="How many transactions name the right payee")
+
+
+class PayeeAutoMergeResponse(BaseModel):
+    """A payee that was merged automatically and can still be brought back."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    keeper_id: int
+    keeper_name: str
+    merged_name: str
+    score: float = Field(ge=0, le=1)
+    merged_at: datetime
 
 
 class PayeeMergeDismiss(BaseModel):
-    left_id: int
-    right_id: int
+    left_id: int = Field(ge=1, le=2**31 - 1)
+    right_id: int = Field(ge=1, le=2**31 - 1)

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import secrets
 import time
 from dataclasses import dataclass
@@ -22,7 +23,8 @@ from kaleta.auth.revocation_cache import revocation_cache
 from kaleta.config import settings
 from kaleta.crypto import key_ring, tenant_member_ref
 from kaleta.db.tenant_context import TenantContext, set_tenant
-from kaleta.services.dedupe_service import payee_max_distance
+from kaleta.schemas.account import ACCOUNT_GROUP_KEY, AccountGrouping
+from kaleta.services.dedupe_service import duplicate_window_days, payee_max_distance
 
 if TYPE_CHECKING:
     from kaleta.config.settings import Settings
@@ -559,7 +561,10 @@ class BrowserSession:
     language: str
     dark_mode: bool
     sidebar_mini: bool
+    accounts_group_by: AccountGrouping
+    accounts_collapsed: list[str]
     payee_dedupe_max_distance: int
+    housekeeping_duplicate_days: int
     locked: bool
     csrf_token: str
 
@@ -578,23 +583,52 @@ class BrowserSession:
             language=str(app.storage.user.get("language", "en")),
             dark_mode=bool(app.storage.user.get("dark_mode", False)),
             sidebar_mini=bool(app.storage.user.get("sidebar_mini", False)),
+            accounts_group_by=(
+                "institution"
+                if app.storage.user.get("accounts_group_by") == "institution"
+                else "type"
+            ),
+            accounts_collapsed=_collapsed_groups(app.storage.user.get("accounts_collapsed")),
             payee_dedupe_max_distance=payee_max_distance(
                 app.storage.user.get("payee_dedupe_max_distance")
+            ),
+            housekeeping_duplicate_days=duplicate_window_days(
+                app.storage.user.get("housekeeping_duplicate_days")
             ),
             locked=not is_unlocked(),
             csrf_token=csrf_token,
         )
 
 
+def _collapsed_groups(stored: object) -> list[str]:
+    """The folded groups of the accounts page, without what an older version kept.
+
+    That version named a group by its label (``type:Gotówka``), so a change of the
+    language or of an institution's name unfolded it.
+    """
+    if not isinstance(stored, list):
+        return []
+    return [key for key in stored if isinstance(key, str) and re.fullmatch(ACCOUNT_GROUP_KEY, key)]
+
+
 def save_display_preferences(
-    *, dark_mode: bool | None = None, sidebar_mini: bool | None = None
+    *,
+    dark_mode: bool | None = None,
+    sidebar_mini: bool | None = None,
+    accounts_group_by: AccountGrouping | None = None,
+    accounts_collapsed: list[str] | None = None,
 ) -> None:
     """Keep how this browser shows Kaleta; ``None`` leaves a preference as it is.
 
     The keys are the ones NiceGUI's pages read and write (``views/layout.py``),
     so both halves of the app look the same.
     """
-    given = {"dark_mode": dark_mode, "sidebar_mini": sidebar_mini}
+    given = {
+        "dark_mode": dark_mode,
+        "sidebar_mini": sidebar_mini,
+        "accounts_group_by": accounts_group_by,
+        "accounts_collapsed": accounts_collapsed,
+    }
     app.storage.user.update({key: value for key, value in given.items() if value is not None})
 
 

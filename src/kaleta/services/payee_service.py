@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import builtins
+from collections.abc import Iterable
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,6 +12,7 @@ from kaleta.db.types import exact_index
 from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.payee import Payee
 from kaleta.models.payee_identity import PayeeIdentity, identity_index
+from kaleta.models.payee_merge import DismissedPayeeMerge
 from kaleta.models.planned_transaction import PlannedTransaction
 from kaleta.models.subscription import Subscription
 from kaleta.models.transaction import Transaction, TransactionType
@@ -116,12 +118,13 @@ class PayeeService:
     ) -> int:
         """Move everything that names one of *merge_ids* to *keep_id*, then delete them.
 
-        That is their transactions, planned transactions, subscriptions and
-        identities. ``new_name`` renames the kept payee in the same commit
-        ("LIDL SP. Z O.O." and "Lidl 1234 Warszawa" become "Lidl"); blank keeps
-        its name. It may be a merged payee's name, not that of a payee outside
-        the merge. Returns the number of deleted payees. The only manual merge:
-        ``DedupeService.merge_payees`` is this one.
+        That is their transactions, planned transactions, subscriptions,
+        identities and "not the same" marks. ``new_name`` renames the kept
+        payee in the same commit ("LIDL SP. Z O.O." and "Lidl 1234 Warszawa"
+        become "Lidl"); blank keeps its name. It may be a merged payee's name,
+        not that of a payee outside the merge. Refused as a whole when one of
+        the payees is gone. Returns the number of deleted payees. The only
+        manual merge: ``DedupeService.merge_payees`` is this one.
         """
         if not merge_ids:
             return 0
@@ -131,9 +134,17 @@ class PayeeService:
                 message_key="errors.payee.keeper_in_merge",
                 field="merge_ids",
             )
-        keeper = await self.get(keep_id)
+        # Of two merges that each keep what the other deletes, the second one finds
+        # its rows gone, and is refused as a whole.
+        locked = await self.lock_with_dismissals([keep_id, *merge_ids])
+        keeper = locked.get(keep_id)
         if keeper is None:
             raise payee_not_found()
+        if not locked.keys() >= set(merge_ids):
+            raise NotFoundError(
+                "At least one payee of the merge no longer exists",
+                message_key="errors.housekeeping.rows_gone",
+            )
         name = (new_name or "").strip()
         if name:
             await self._check_merge_name(name, ids=[keep_id, *merge_ids])
@@ -151,8 +162,8 @@ class PayeeService:
             .values(payee_id=keep_id)
         )
         await self.absorb_identities(keep_id, merge_ids)
-        merged = await self.session.execute(select(Payee).where(Payee.id.in_(merge_ids)))
-        payees = merged.scalars().all()
+        await self._carry_dismissals(keep_id, merge_ids)
+        payees = [locked[payee_id] for payee_id in sorted(set(merge_ids))]
         for payee in payees:
             await self.session.delete(payee)
         if name and keeper.name != name:
@@ -163,6 +174,49 @@ class PayeeService:
             await self.add_name_identity(keep_id, name)
         await self.session.commit()
         return len(payees)
+
+    async def lock_with_dismissals(
+        self, payee_ids: builtins.list[int], also: Iterable[int] = ()
+    ) -> dict[int, Payee]:
+        """Lock payees until the commit; those of *payee_ids* that exist, read afresh.
+
+        Everything that merges payees or undoes it starts here, before it touches
+        another row, so that two of them never wait for each other. All rows are
+        locked at once, lowest id first, with the payees marked as "not the same":
+        a merge writes such pairs anew, for which the database locks the other
+        payee too. *also* are more payees of that kind.
+        """
+        apart = await self.dismissed_with(payee_ids)
+        ids = {*payee_ids, *also, *(other for others in apart.values() for other in others)}
+        result = await self.session.execute(
+            select(Payee)
+            .where(Payee.id.in_(ids))
+            .order_by(Payee.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        wanted = set(payee_ids)
+        return {payee.id: payee for payee in result.scalars().all() if payee.id in wanted}
+
+    async def dismissed_with(self, payee_ids: builtins.list[int]) -> dict[int, set[int]]:
+        """For each payee, those a member has said are not the same."""
+        first, second = DismissedPayeeMerge.first_payee_id, DismissedPayeeMerge.second_payee_id
+        result = await self.session.execute(
+            select(first, second).where(first.in_(payee_ids) | second.in_(payee_ids))
+        )
+        apart: dict[int, set[int]] = {payee_id: set() for payee_id in payee_ids}
+        for one, other in result.all():
+            for mine, theirs in ((one, other), (other, one)):
+                if mine in apart:
+                    apart[mine].add(theirs)
+        return apart
+
+    async def _carry_dismissals(self, keep_id: int, merge_ids: builtins.list[int]) -> None:
+        """Keep "not the same" true of the payee that took the other one in."""
+        apart = await self.dismissed_with([keep_id, *merge_ids])
+        carried = {other for payee_id in merge_ids for other in apart[payee_id]}
+        for other in sorted(carried - apart[keep_id] - {keep_id, *merge_ids}):
+            self.session.add(DismissedPayeeMerge.of(keep_id, other))
 
     async def _check_merge_name(self, name: str, *, ids: builtins.list[int]) -> None:
         """Refuse a merge's new name before anything is written.

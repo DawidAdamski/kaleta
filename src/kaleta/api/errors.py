@@ -22,7 +22,12 @@ log = logging.getLogger(__name__)
 
 
 #: Pydantic's own refusals a member can cause in a form, by its error type.
-_VALIDATION_KEYS = {"string_too_long": "errors.field.too_long"}
+_VALIDATION_KEYS = {
+    "string_too_long": "errors.field.too_long",
+    "decimal_parsing": "errors.field.number",
+    "decimal_type": "errors.field.number",
+    "finite_number": "errors.field.number",
+}
 
 
 @dataclass(frozen=True)
@@ -43,9 +48,13 @@ class ErrorDetails:
 
     @classmethod
     def of_validation(cls, error: Mapping[str, Any]) -> ErrorDetails:
-        """From one entry of a ``RequestValidationError``: ``type``, ``loc`` and ``ctx``."""
+        """From one entry of a ``RequestValidationError``: ``type``, ``loc``, ``ctx``, ``input``."""
         context: Mapping[str, object] = error.get("ctx") or {}
-        key = context.get("message_key") or _VALIDATION_KEYS.get(str(error.get("type")))
+        kind = str(error.get("type"))
+        if kind == "too_long" and isinstance(error.get("input"), str):
+            # How Pydantic names the length of a text of one of the types in schemas/fields.
+            kind = "string_too_long"
+        key = context.get("message_key") or _VALIDATION_KEYS.get(kind)
         if key is None:
             return cls(field=cls._field_at(error))
         params = {name: value for name, value in context.items() if name != "message_key"}

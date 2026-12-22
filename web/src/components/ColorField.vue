@@ -15,7 +15,7 @@ const picking = ref(false);
     <template #append>
       <icon-button
         icon="colorize"
-        :name="t('tags.pick_color')"
+        :name="t('common.pick_color')"
         :dense="false"
         @click="picking = true"
       />

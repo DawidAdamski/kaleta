@@ -12,7 +12,6 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import get_session
-from kaleta.exceptions import NotFoundError
 from kaleta.models.categorisation_rule import CategorisationRule
 from kaleta.schemas.categorisation_rule import (
     CategorisationRuleCreate,
@@ -107,7 +106,7 @@ async def get_rule(
 ) -> CategorisationRuleResponse:
     rule = await RuleService(session).get(rule_id)
     if rule is None:
-        raise NotFoundError(f"Categorisation rule {rule_id} not found")
+        raise RuleService.not_found(rule_id)
     return _to_response(rule)
 
 
@@ -129,4 +128,4 @@ async def update_rule(
 )
 async def delete_rule(rule_id: int, session: AsyncSession = Depends(get_session)) -> None:
     if not await RuleService(session).delete(rule_id):
-        raise NotFoundError(f"Categorisation rule {rule_id} not found")
+        raise RuleService.not_found(rule_id)

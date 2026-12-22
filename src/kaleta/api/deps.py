@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.auth.csrf import CSRF_HEADER, RequestSource, csrf_token_matches
 from kaleta.auth.session import (
+    BrowserSession,
     authenticated_user_id,
     password_set_by_admin,
     session_csrf_token,
@@ -262,6 +263,21 @@ def _bind_bearer_data_key(user_id: int) -> None:
 async def require_api_auth(user_id: int = Depends(get_current_user_id)) -> int:
     """Router-level dependency that enforces authentication on /api/v1/*."""
     return user_id
+
+
+async def get_member_language(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    _user_id: int = Depends(get_current_user_id),
+) -> str:
+    """The language the pages of this browser session are in; English for a bearer token.
+
+    For names the server writes into the family's data. A bearer token has no session,
+    and a cookie sent beside it may be somebody else's.
+    """
+    if credentials is not None and credentials.scheme.lower() == "bearer":
+        return "en"
+    current = BrowserSession.current()
+    return current.language if current is not None else "en"
 
 
 # ── Pagination ────────────────────────────────────────────────────────────────

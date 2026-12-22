@@ -208,11 +208,59 @@ export const tabBar = [
 ] as const;
 
 export const portedPaths = [
+  "/accounts",
+  "/categories",
+  "/housekeeping",
+  "/institutions",
   "/payees",
+  "/rules",
   "/tags"
 ] as const;
+
+export const accountCurrencies = {
+  "default": "PLN",
+  "offered": [
+    "PLN",
+    "EUR",
+    "USD",
+    "GBP",
+    "CHF",
+    "JPY",
+    "CZK",
+    "HUF",
+    "NOK",
+    "SEK",
+    "DKK"
+  ]
+} as const;
 
 export const tagDefaults = {
   "color": "#42A5F5",
   "icon": "label"
+} as const;
+
+export const institutionTypes = [
+  "bank",
+  "fintech",
+  "credit_union",
+  "broker",
+  "insurance",
+  "other"
+] as const;
+
+export const institutionDefaults = {
+  "color": "#1976d2",
+  "type": "bank"
+} as const;
+
+export const logoFile = {
+  "suffixes": [
+    ".svg",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp"
+  ],
+  "formats": "SVG, PNG, JPG, WEBP",
+  "maxBytes": 2097152
 } as const;

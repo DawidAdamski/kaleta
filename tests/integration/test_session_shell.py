@@ -222,9 +222,63 @@ async def test_the_look_can_change_while_the_data_is_locked(laptop: Browser) -> 
     assert laptop.bucket["dark_mode"] is True
 
 
+async def test_the_accounts_page_is_kept_as_it_was_left(laptop: Browser) -> None:
+    """Covers: KAL-ACC-013 — and the look of the shell stays as it is."""
+    assert (await _save(laptop, {"dark_mode": True})).status_code == 204
+    folded = ["type:cash", "institution:12", "institution:none"]
+    look = {"accounts_group_by": "institution", "accounts_collapsed": folded}
+    assert (await _save(laptop, look)).status_code == 204
+    assert (await _save(laptop, {"sidebar_mini": True})).status_code == 204
+
+    session = (await laptop.http.get(SESSION)).json()
+    assert (session["accounts_group_by"], session["accounts_collapsed"]) == ("institution", folded)
+    assert (session["dark_mode"], session["sidebar_mini"]) == (True, True)
+
+    assert (await _save(laptop, {"accounts_collapsed": []})).status_code == 204
+    session = (await laptop.http.get(SESSION)).json()
+    assert (session["accounts_group_by"], session["accounts_collapsed"]) == ("institution", [])
+
+
+@pytest.mark.parametrize(
+    ("stored", "grouping", "folded"),
+    [
+        (
+            {"accounts_collapsed": ["type:Cash", "type:savings", "institution:mBank"]},
+            "type",
+            ["type:savings"],
+        ),
+        ({"accounts_collapsed": "type:cash", "accounts_group_by": "colour"}, "type", []),
+        (
+            {"accounts_collapsed": [7, "type:cash\n"], "accounts_group_by": "institution"},
+            "institution",
+            [],
+        ),
+    ],
+)
+async def test_what_an_older_version_kept_does_no_harm(
+    laptop: Browser, stored: dict[str, Any], grouping: str, folded: list[str]
+) -> None:
+    """Covers: KAL-ACC-013 — it named the groups by their labels."""
+    laptop.bucket.update(stored)
+    response = await laptop.http.get(SESSION)
+    assert response.status_code == 200
+    session = response.json()
+    assert (session["accounts_group_by"], session["accounts_collapsed"]) == (grouping, folded)
+
+
 @pytest.mark.parametrize(
     "body",
-    [{"dark_mode": "yes"}, {"dark_mode": 1}, {"sidebar_mini": []}, {"user_id": 2}, ["dark_mode"]],
+    [
+        {"dark_mode": "yes"},
+        {"dark_mode": 1},
+        {"sidebar_mini": []},
+        {"user_id": 2},
+        ["dark_mode"],
+        {"accounts_group_by": "colour"},
+        {"accounts_collapsed": ["type:Gotówka"]},
+        {"accounts_collapsed": ["institution:0"]},
+        {"accounts_collapsed": ["type:cash"] * 1001},
+    ],
 )
 async def test_anything_else_is_refused_and_nothing_is_kept(laptop: Browser, body: object) -> None:
     """Covers: KAL-SPA-016 — the bucket also holds who is signed in."""

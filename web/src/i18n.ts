@@ -30,12 +30,20 @@ export async function quasarLanguage(language: string): Promise<QuasarLanguage |
 }
 
 let catalog: Catalog = {};
+let spoken = 'en';
 
 /** Load a language; one that is not shipped becomes English, as on the server. */
 export async function loadLanguage(language: string): Promise<void> {
-  const load = loaders[`${LOCALES}/${language}.json`] ?? loaders[`${LOCALES}/en.json`];
+  const own = loaders[`${LOCALES}/${language}.json`];
+  const load = own ?? loaders[`${LOCALES}/en.json`];
   if (load === undefined) throw new Error('No locale files in this build');
   catalog = await load();
+  spoken = own === undefined ? 'en' : language;
+}
+
+/** The language the texts are in, for how numbers are written. */
+export function currentLanguage(): string {
+  return spoken;
 }
 
 type Params = Readonly<Record<string, string | number>>;

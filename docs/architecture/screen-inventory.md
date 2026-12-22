@@ -22,13 +22,13 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 
 | Path | Details | Size | Gaps | Rules | Artboard | Verdict | State |
 |---|---|---|---|---|---|---|---|
-| `/accounts` | [ledger](screens/ledger.md#page-accounts) | M | 3 | 5 | — | port | nicegui |
-| `/institutions` | [ledger](screens/ledger.md#page-institutions) | M | 3 | 5 | — | port | nicegui |
-| `/categories` | [ledger](screens/ledger.md#page-categories) | M | 5 | 5 | — | port | nicegui |
+| `/accounts` | [ledger](screens/ledger.md#page-accounts) | M | 0 | 0 | — | port | ported |
+| `/institutions` | [ledger](screens/ledger.md#page-institutions) | M | 3 | 5 | — | port | ported |
+| `/categories` | [ledger](screens/ledger.md#page-categories) | M | 5 | 5 | — | port | ported |
 | `/tags` | [ledger](screens/ledger.md#page-tags) | S | 0 | 0 | — | port | ported |
 | `/payees` | [ledger](screens/ledger.md#page-payees) | L | 5 | 5 | — | port | ported |
-| `/rules` | [ledger](screens/ledger.md#page-rules) | S | 1 | 0 | — | port | nicegui |
-| `/housekeeping` | [ledger](screens/ledger.md#page-housekeeping) | M | 8 | 7 | — | port | nicegui |
+| `/rules` | [ledger](screens/ledger.md#page-rules) | S | 1 | 0 | — | port | ported |
+| `/housekeeping` | [ledger](screens/ledger.md#page-housekeeping) | M | 0 | 0 | — | port | ported |
 | `/transactions` | [ledger](screens/ledger.md#page-transactions) | XL | 10 | 17 | 2a | port | nicegui |
 
 ## Planning

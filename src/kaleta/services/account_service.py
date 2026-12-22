@@ -11,22 +11,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from kaleta.db.types import ACCOUNT_SUFFIX_DIGITS, account_suffix_index, digits_only
-from kaleta.exceptions import ConflictError
+from kaleta.exceptions import ConflictError, ValidationError
 from kaleta.models.account import Account
 from kaleta.models.import_run import ImportRun
+from kaleta.models.institution import Institution
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
 from kaleta.schemas.account import (
     AccountActivityResponse,
     AccountCreate,
+    AccountOrder,
     AccountResponse,
     AccountUpdate,
 )
+from kaleta.schemas.fields import AMOUNT_TOO_LARGE_KEY, MAX_AMOUNT
 from kaleta.services.text_order import by_name, text_key
 
 # Days without a new transaction before the coverage panel marks an account stale.
 STALE_ACTIVITY_DAYS = 35
 
 _CENT = Decimal("0.01")
+
+#: The fields where null in an update means "none"; elsewhere it changes nothing.
+_CAN_BE_CLEARED = frozenset({"institution_id", "external_account_number"})
 
 
 def signed_ledger_amount() -> ColumnElement[Decimal]:
@@ -129,19 +135,6 @@ class AccountService:
         """One account's balance; zero for an account that does not exist."""
         return (await self.balances([account_id], as_of=as_of)).get(account_id, Decimal("0.00"))
 
-    @staticmethod
-    def edited_balance(opened: Decimal, entered: float | Decimal | None) -> Decimal | None:
-        """The balance an edit form should send, or ``None`` to leave it alone.
-
-        Only a figure the user actually changed is sent: resending the one
-        the form opened with would pin the balance to it even if a
-        transaction landed while the form was open.
-        """
-        if entered is None:
-            return None
-        value = Decimal(str(entered)).quantize(_CENT)
-        return None if value == opened else value
-
     async def list_responses(self) -> builtins.list[AccountResponse]:
         """Every account with its derived balance, ordered by name."""
         accounts = await self.list()
@@ -154,14 +147,9 @@ class AccountService:
             return None
         return AccountResponse.from_account(account, await self.balance(account_id))
 
-    async def get_activity_row(self, account_id: int) -> AccountActivityResponse | None:
-        """One account as the accounts page lists it (balance, no coverage fields)."""
-        account = await self.get(account_id)
-        if account is None:
-            return None
-        return AccountActivityResponse.from_account(account, await self.balance(account_id))
-
-    async def list_with_activity(self) -> builtins.list[AccountActivityResponse]:
+    async def list_with_activity(
+        self, order: AccountOrder = AccountOrder.NAME
+    ) -> builtins.list[AccountActivityResponse]:
         """List accounts with newest transaction date and last import (no N+1)."""
         newest_tx = (
             select(
@@ -209,6 +197,9 @@ class AccountService:
         balances = await self.balances()
         rows: builtins.list[AccountActivityResponse] = []
         ordered = sorted(result.all(), key=lambda row: text_key(row[0].name))
+        if order is AccountOrder.ACTIVITY:
+            # Stable, so the name still decides between equal dates.
+            ordered.sort(key=lambda row: row[1] or date.min)
         for account, newest_date, last_at, last_filename in ordered:
             rows.append(
                 AccountActivityResponse.from_account(
@@ -229,7 +220,19 @@ class AccountService:
         )
         return result.scalar_one_or_none()
 
+    async def _check_institution(self, institution_id: int | None) -> None:
+        """The form may name an institution that somebody has deleted since."""
+        if institution_id is None:
+            return
+        if await self.session.get(Institution, institution_id) is None:
+            raise ValidationError(
+                f"Institution {institution_id} does not exist",
+                message_key="errors.account.institution_gone",
+                field="institution_id",
+            )
+
     async def create(self, data: AccountCreate) -> Account:
+        await self._check_institution(data.institution_id)
         values = data.model_dump(exclude={"balance"})
         account = Account(**values, opening_balance=data.balance)
         self.session.add(account)
@@ -242,11 +245,19 @@ class AccountService:
         if account is None:
             return None
         updates = data.model_dump(exclude_unset=True, exclude={"balance"})
-        for field, value in updates.items():
-            setattr(account, field, value)
+        await self._check_institution(updates.get("institution_id"))
+        opening = account.opening_balance
         if data.balance is not None:
             ledger = (await self.ledger_sums([account_id])).get(account_id, Decimal("0"))
-            account.opening_balance = data.balance - ledger
+            opening = data.balance - ledger
+            if abs(opening) > MAX_AMOUNT:
+                raise ValidationError(
+                    "The amount is too large", message_key=AMOUNT_TOO_LARGE_KEY, field="balance"
+                )
+        for field, value in updates.items():
+            if value is not None or field in _CAN_BE_CLEARED:
+                setattr(account, field, value)
+        account.opening_balance = opening
         await self.session.commit()
         await self.session.refresh(account)
         return account

@@ -810,7 +810,7 @@ check it still reproduces before acting on it.
       submit, or a non-ignoring keyboard) rather than patching one dialog.
       Noted during `dogfooding-bugs-wave-1` slice 2.
       Promoted to the plan [dialog-enter-submits](archive/dialog-enter-submits.md).
-- [ ] **Subscriptions root protection is service-layer only (follow-ups from
+- [x] **Subscriptions root protection is service-layer only (follow-ups from
       `dogfooding-bugs-wave-1` slice 5).** `CategoryService.delete` refuses the
       flagged root, and the Categories view hides its delete button, but: (a)
       there is no DB-level guard (a trigger/constraint) and nothing stops
@@ -821,6 +821,8 @@ check it still reproduces before acting on it.
       `save_add`/`save_edit`, which also don't catch. Consider a consistent
       KaletaError toast across the Categories view's mutations, and decide
       whether the root needs re-parent/rename protection too.
+      (Done in `plan/spa-ledger-setup`: the page is gone, and the service refuses a
+      parent, a type and a delete that would remove the root, KAL-CAT-018.)
 - [x] **#19 Dashboard: account names overflow their card border (dogfooding).**
       Account-name text overflows the dashboard widget/tile; clip/ellipsis or
       wrap. UX/layout → candidate for wave 2.
@@ -1006,7 +1008,7 @@ check it still reproduces before acting on it.
 - [ ] **The `kaleta` package has no `py.typed` marker.** mypy run on `tests` or `scripts` skips every `kaleta` import (`import-untyped`: 1462 of 3454 errors in `tests`, 38 of 80 in `scripts`), so those files are checked against `Any`. Add an empty `src/kaleta/py.typed`; real types may then surface new errors. `verify.sh` type-checks `src/` only, so nothing fails today. Found 2026-12-21 with the `readable-code` check.
 - [ ] **`parse_csv` in `src/kaleta/services/import_service.py` does too much.** 37 local variables, complexity 15 and 4 levels of nesting, the most locals of any service function. Split it into smaller steps with no change in behaviour, on its own branch. Found 2026-12-21 with the `readable-code` check.
 - [ ] **The irregular fund's monthly transfer has no target account.** `IrregularItemService` plans it as a transfer from the source account only, so posting it takes the money out and never puts it on the fund's account. The salary plan sets `target_account_id`; do the same. Found 2026-12-21 in `plan/spa-screen-inventory`.
-- [ ] **Merging categories drops their categorisation rules.** `DedupeService.merge_categories` moves every reference except `CategorisationRule.category_id`, so the merged categories' rules go with them. Move them to the kept category. Found 2026-12-21 in `plan/spa-screen-inventory`.
+- [x] **Merging categories drops their categorisation rules.** `DedupeService.merge_categories` moves every reference except `CategorisationRule.category_id`, so the merged categories' rules go with them. Move them to the kept category. Found 2026-12-21 in `plan/spa-screen-inventory`.
 - [ ] **A yearly budget can lose a few groszy when spread over months.** `per_month_from_yearly_total` writes twelve equal rounded months, so 1000.00 becomes 999.96. `yearly_plan_service` spreads the remainder; use that rule in both. Found 2026-12-21 in `plan/spa-screen-inventory`.
 - [ ] **The dashboard's total balance adds currencies together.** `ReportService.total_balance` sums account balances without converting them, next to a net worth that does convert. Found 2026-12-21 in `plan/spa-screen-inventory`.
 - [ ] **`GET /api/v1/transactions` does not return a transaction's tags.** `TransactionResponse` has no `tags` field although a create and an update take `tag_ids`, so a client cannot read back what it wrote. Belongs to the ledger wave of `spa-api-gaps`. Found 2026-12-21 in `plan/spa-pilot-tags`.
@@ -1014,7 +1016,12 @@ check it still reproduces before acting on it.
 - [x] **`/payees` suggests pairs that were marked "Not the same" in Housekeeping.** `DedupeService.similar_payees` does not read `DismissedPayeeMerge`, so a pair dismissed on `/housekeeping` still comes back in the look-alike suggestions of both pages and in `GET /payees/look-alikes`. Found 2026-12-21 in `plan/spa-api-payees`, and fixed there: such a pair shares no group (KAL-PAY-013).
 - [x] **Polish names sort after Z.** Lists are sorted by `casefold` in Python and by Quasar in the browser, so Ćwiartka, Łakocie and Żabka stand at the end of `/payees`. Both halves do it and both have to change together: one sort key in `core/`, and the same rule (`Intl.Collator`) in `DataTable`. Found 2026-12-21 in `plan/spa-screen-payees`. Fixed at the owner's request in `plan/spa-api-payees`, for the names in `text_key` and `DataTable`.
 - [x] **In dark mode a field's placeholder is drawn over its label.** "Notes" in the payee form and "New name" in the merge dialogs show both texts on top of each other. The dark theme makes the hidden placeholder visible. The SPA shares the stylesheet and looks the same. Found 2026-12-21 in `plan/spa-screen-payees`. Fixed at the owner's request in `plan/spa-api-payees`.
-- [ ] **The edit and delete buttons of `/payees` can be out of sight.** Long notes, or a phone, make the table wider than the page, and the buttons are in its last column. Let notes wrap, or keep the column in view. Found 2026-12-21 in `plan/spa-screen-payees`.
+- [x] **The edit and delete buttons of `/payees` can be out of sight.** Long notes, or a phone, make the table wider than the page, and the buttons are in its last column. Let notes wrap, or keep the column in view. Found 2026-12-21 in `plan/spa-screen-payees`.
 - [x] **Merging payees deletes contact details and notes without saying so.** Neither the merge dialog nor the suggestion mentions it, and unlike an automatic merge it cannot be undone. Say it in the question, or copy them to the payee that has none. Found 2026-12-21 in `plan/spa-screen-payees`. Fixed at the owner's request in `plan/spa-api-payees`: the question says it.
 - [ ] **"1 transactions"** in the merge suggestions: `housekeeping.transaction_count` has no singular, and Polish needs three forms. Found 2026-12-21 in `plan/spa-screen-payees`.
 - [ ] **Merging away the keeper of an automatic merge loses its undo.** `payee_auto_merges.keeper_id` cascades, so merging that payee into another within the 7 days deletes the record. Move it to the new keeper. Found 2026-12-21 in `plan/spa-api-payees`.
+- [ ] **Deleting one side of a linked transfer probably fails.** `TransactionService.delete` leaves the other side's `linked_transaction_id`, a foreign key without an action. Read in the code, not run. Settle it with the port of `/transactions`: test it first, then decide whether both sides go. Found 2026-12-21 in `plan/spa-ledger-setup`.
+- [ ] **A save that fails because the network is down says "Kaleta could not load".** `reportFailure` uses `common.load_failed` for every call. Give writes a text of their own. Found 2026-12-21 in `plan/spa-ledger-setup`.
+- [ ] **"ORLEN SA" is not offered beside "ORLEN STACJA 401".** The payee detector knows the legal form "S.A." and not "SA". Found 2026-12-21 in `plan/spa-ledger-setup`.
+- [ ] **Two first visits to `/subscriptions` at once may make two subscription roots.** `CategoryService.ensure_subscriptions_root_and_children` reads and then writes without `lock_category_tree`, and it commits in between. Read in the code, not reproduced. Found 2026-12-21 in `plan/spa-ledger-setup`.
+- [ ] **Dismissed recurring charges are lost with a merged payee.** `DismissedCandidate.payee_id` cascades, so a charge the member dismissed may be offered again for the kept payee. Found 2026-12-21 in `plan/spa-ledger-setup`.

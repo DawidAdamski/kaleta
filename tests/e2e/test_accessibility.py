@@ -22,9 +22,11 @@ import pytest
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import Locator, Page, expect
 
+from tests.e2e.accounts_page import AccountsPage
 from tests.e2e.seed_helpers import (
     delete_account,
     delete_category,
+    delete_institution,
     delete_payee,
     delete_personal_loan,
     delete_planned_transaction,
@@ -33,9 +35,11 @@ from tests.e2e.seed_helpers import (
     seed_account,
     seed_budget,
     seed_category,
+    seed_institution,
     seed_payee,
     seed_personal_loan,
     seed_planned_transaction,
+    seed_rule,
     seed_tag,
     seed_transaction,
     update_account,
@@ -50,6 +54,8 @@ PURCHASE = "Axe purchase"
 PLAN = "Axe plan"
 TAG = "Axe tag"
 PAYEE = "Axe payee"
+RULE = "Axe rule"
+INSTITUTION = "Axe institution"
 
 #: (path, viewport width, an element that only the finished page has). Without
 #: the last one the check would pass on a page that is still empty.
@@ -63,14 +69,22 @@ PAGES: list[tuple[str, int, str]] = [
     ("/net-worth", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/accounts", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/categories", DESKTOP, f'main >> text="{CATEGORY}"'),
+    ("/housekeeping", DESKTOP, f'main >> text="{PAYEE} 12"'),
+    ("/institutions", DESKTOP, f'main >> text="{INSTITUTION}"'),
     ("/payees", DESKTOP, f'main td:text-is("{PAYEE}")'),
+    ("/rules", DESKTOP, f'main td:text-is("{RULE}")'),
     ("/tags", DESKTOP, f'main >> text="{TAG}"'),
     ("/settings", DESKTOP, "main .q-tab-panel"),
     ("/import", DESKTOP, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),
     ("/", PHONE, '[data-band="latest"]'),
+    ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
     ("/transactions", PHONE, f'main >> text="{PURCHASE}"'),
+    ("/categories", PHONE, f'main >> text="{CATEGORY}"'),
+    ("/housekeeping", PHONE, f'main >> text="{PAYEE} 12"'),
+    ("/institutions", PHONE, f'main >> text="{INSTITUTION}"'),
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
+    ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
 ]
 
@@ -85,7 +99,6 @@ _CHORE_CHECKBOX = "docs/plans/chores.md: row checkbox has no name"
 #: (path, width, axe rule id) -> the plan or chore that fixes it.
 KNOWN: dict[tuple[str, int, str], str] = {
     ("/budgets", DESKTOP, "color-contrast"): _CHORE_TABS,
-    ("/categories", DESKTOP, "color-contrast"): _CHORE_ACCENT,
     ("/reports", DESKTOP, "color-contrast"): _CHORE_ACCENT,
     ("/", PHONE, "aria-prohibited-attr"): _CHORE_SPLIT,
     ("/net-worth", DESKTOP, "aria-prohibited-attr"): _CHORE_SPLIT,
@@ -103,15 +116,20 @@ def small_ledger(e2e_server: str) -> Generator[None]:
     category_id = seed_category(CATEGORY)
     transaction_id = seed_transaction(account_id, category_id, 12.50, description=PURCHASE)
     seed_budget(category_id, 100.00, today.month, today.year)
+    seed_rule(RULE, category_id)
     planned_id = seed_planned_transaction(PLAN, 20.00, account_id, category_id=category_id)
     tag_id = seed_tag(TAG, description="With a description")
+    institution_id = seed_institution(
+        INSTITUTION, website="https://example.com", description="With a description"
+    )
     # Two that look alike, so that the merge suggestions are on the page too.
     payee_ids = [seed_payee(PAYEE, notes="With a note"), seed_payee(f"{PAYEE} 12")]
     yield
     delete_tag(tag_id)
+    delete_institution(institution_id)
     for payee_id in payee_ids:
         delete_payee(payee_id)
-    # The suite shares one ledger. The budget goes with its category.
+    # The suite shares one ledger. The budget and the rule go with their category.
     delete_planned_transaction(planned_id)
     delete_transaction(transaction_id)
     delete_category(category_id)
@@ -208,6 +226,50 @@ def test_the_tag_dialogs_have_no_accessibility_problem(
 
 
 @pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_account_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the form with errors in it, its hint, and the question."""
+    page.set_viewport_size({"width": width, "height": 900})
+    accounts = AccountsPage(page, base_url)
+    accounts.open_edit(ACCOUNT)
+    accounts.field("Name").fill("")
+    accounts.save()
+    expect(page.get_by_text("Name is required.")).to_be_visible()
+    _check(page, "/accounts", width, within=".q-dialog")
+    page.keyboard.press("Escape")
+    expect(accounts.dialog).to_have_count(0)
+
+    accounts.open_delete(ACCOUNT)
+    _check(page, "/accounts", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_category_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the form with an error in it, the templates and their preview."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/categories")
+    _wait_until_finished(page, page.locator(f'main >> text="{CATEGORY}"'))
+
+    page.get_by_role("button", name="Add Category").click()
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_text("Name is required.")).to_be_visible()
+    _check(page, "/categories", width, within=".q-dialog")
+    page.get_by_role("button", name="Cancel").click()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+    page.get_by_role("button", name="Load template").click()
+    page.get_by_role("checkbox", name="Single", exact=True).click()
+    _check(page, "/categories", width, within=".q-dialog")
+    page.get_by_role("button", name="Preview").click()
+    expect(page.get_by_role("dialog")).to_have_count(1)
+    expect(page.get_by_text("Preview changes")).to_be_visible()
+    _check(page, "/categories", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
 def test_the_payee_dialogs_have_no_accessibility_problem(
     page: Page, base_url: str, small_ledger: None, width: int
 ) -> None:
@@ -243,6 +305,52 @@ def test_the_payee_dialogs_have_no_accessibility_problem(
     suggestion.get_by_role("button", name="Merge").click()
     expect(page.get_by_role("dialog")).to_be_visible()
     _check(page, "/payees", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_rule_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the form with an error in it, the open picker, the question."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/rules")
+    _wait_until_finished(page, page.locator(f'main td:text-is("{RULE}")'))
+
+    page.get_by_role("button", name="Add Rule").click()
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_text("Pattern is required.")).to_be_visible()
+    _check(page, "/rules", width, within=".q-dialog")
+
+    page.get_by_role("combobox", name="Category").press_sequentially("axe")
+    expect(page.get_by_role("option", name=CATEGORY)).to_be_visible()
+    _check(page, "/rules", width, within=".q-menu")
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Cancel").click()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+    row = page.get_by_role("row").filter(has=page.get_by_role("cell", name=RULE, exact=True))
+    row.get_by_role("button", name="Delete").click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    _check(page, "/rules", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_institution_form_has_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — with a refused name and a refused logo in it."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/institutions")
+    _wait_until_finished(page, page.locator(f'main >> text="{INSTITUTION}"'))
+    page.get_by_role("button", name="Add Institution").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="Save").click()
+    expect(dialog.get_by_text("Name is required.")).to_be_visible()
+    dialog.locator('input[type="file"]').set_input_files(
+        {"name": "notes.txt", "mimeType": "text/plain", "buffer": b"notes"}
+    )
+    expect(dialog.locator(".spa-file").get_by_role("alert")).to_be_visible()
+    _check(page, "/institutions", width, within=".q-dialog")
 
 
 def test_login_page_has_no_new_accessibility_problem(page_no_auth: Page, base_url: str) -> None:
