@@ -14,6 +14,7 @@ import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import LoadFailed from '../../components/LoadFailed.vue';
 import type { components } from '../../generated/api';
 import { t, tPlural } from '../../i18n';
+import { countText } from '../../money';
 import { useSessionStore } from '../../stores/session';
 import BulkCategoryDialog from './BulkCategoryDialog.vue';
 import LedgerFilters, { type Choice } from './LedgerFilters.vue';
@@ -161,7 +162,7 @@ const eyebrow = computed(() => {
     : t('transactions.eyebrow_all_accounts');
   const currencies = [...new Set((accounts.value.value ?? []).map((one) => one.currency))].sort();
   return [
-    tPlural('transactions.eyebrow_movements', total),
+    tPlural('transactions.eyebrow_movements', total, { count: countText(total) }),
     scope,
     (currencies.length ? currencies : ['PLN']).join(', '),
   ].join(' · ');
@@ -393,7 +394,9 @@ const EXPORT = '/api/v1/transactions/export';
           <template v-for="(row, index) in rows" :key="row.id ?? row.planned?.key ?? index">
             <tr v-if="band(index)" class="ledger-band">
               <td :colspan="columns" class="k-sep-row">
-                <div class="ledger-band-line">
+                <!-- The theme's band type goes on this line: on the cell, the table's own
+                     13.5px ink outranks it. -->
+                <div class="k-sep-row ledger-band-line">
                   <span>{{ bandText(band(index)!) }}</span>
                   <span v-if="band(index)!.nets.length" class="k-mono k-muted">
                     {{ netsText(band(index)!.nets) }}
@@ -495,43 +498,66 @@ const EXPORT = '/api/v1/transactions/export';
   align-items: center;
   gap: 7px;
 }
+/* The card's paper, not Quasar's white: `.k-table` clears the fill of what is inside it,
+   and here it sits on the table's own card. The pinned last cell paints that paper. */
+.ledger-table {
+  background: transparent;
+}
 .ledger-table :deep(table) {
-  min-width: 1100px;
+  /* Below this the description is too narrow to read; the table scrolls sideways and
+     the row actions stay pinned to the card's right edge. */
+  min-width: 960px;
   table-layout: fixed;
   width: 100%;
 }
+/* The tracks of `2a` (38 84 150 1fr 168 84 118 130 76). A cell pads its text 9px in, so
+   the first column takes the card's 18px gutter less those 9px, and the last one its
+   18px gutter and the 9px the actions start in from. */
 .ledger-check {
-  width: 38px;
+  width: 47px;
 }
 .col-date {
-  width: 95px;
+  width: 84px;
 }
 .col-account {
-  width: 166px;
+  width: 150px;
 }
 .col-category {
   width: 168px;
 }
 .col-type {
-  width: 80px;
+  width: 84px;
 }
 .col-amount {
   width: 118px;
 }
 .col-tags {
-  width: 176px;
+  width: 130px;
 }
 .col-added {
   width: 120px;
 }
 .col-actions {
-  width: 104px;
+  width: 103px;
+}
+/* The row actions never scroll out of sight: on a phone, or with the household's extra
+   column, the last cell sticks to the right edge, as DataTable's does on a phone. */
+.ledger-table :deep(tr > :last-child:not([colspan])) {
+  position: sticky;
+  right: 0;
+  background: var(--k-surface);
+}
+.ledger-table :deep(tr.selected > :last-child),
+.ledger-table :deep(tbody tr:hover > :last-child:not([colspan])) {
+  background: var(--k-row-hover);
 }
 .ledger-band-line {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
+  /* Only the type: the cell draws the band's fill and rule. */
+  background: none;
+  border-bottom: 0;
 }
 .ledger-empty {
   padding: 24px 18px;

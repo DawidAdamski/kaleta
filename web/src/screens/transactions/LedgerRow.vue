@@ -50,15 +50,15 @@ function open(event: MouseEvent): void {
         @update:model-value="(on: boolean) => emit('select', on)"
       />
     </q-td>
-    <q-td class="k-mono k-muted spa-text-small">
-      {{ shortDate(row.date) }}
+    <q-td>
+      <span class="k-mono k-muted spa-text-small">{{ shortDate(row.date) }}</span>
       <div v-if="row.planned" class="k-upcoming-when">
         {{ upcomingText(row.planned.days_ahead) }}
       </div>
       <q-tooltip>{{ row.date }}</q-tooltip>
     </q-td>
     <q-td class="ledger-clip">
-      {{ row.account_name }}
+      <span class="k-ink-2">{{ row.account_name }}</span>
       <q-tooltip>{{ row.account_name }}</q-tooltip>
     </q-td>
     <q-td class="ledger-clip">
@@ -87,7 +87,11 @@ function open(event: MouseEvent): void {
           </q-icon>
           <span>{{ t('transactions.split_category', { count: row.splits.length }) }}</span>
         </template>
-        <span v-else-if="row.category" class="k-cat-pill ledger-text">
+        <span
+          v-else-if="row.category"
+          class="k-cat-pill ledger-text ledger-pill"
+          :class="{ 'ledger-pill--income': row.type === 'income' }"
+        >
           {{ row.category.label }}
           <q-tooltip>{{ row.category.label }}</q-tooltip>
         </span>
@@ -100,24 +104,28 @@ function open(event: MouseEvent): void {
         >
       </div>
     </q-td>
-    <q-td class="k-muted spa-text-small">{{ t(`common.${row.type}`) }}</q-td>
-    <q-td class="text-right k-mono ledger-amount">
+    <q-td>
+      <span class="k-muted spa-text-small">{{ t(`common.${row.type}`) }}</span>
+    </q-td>
+    <q-td class="text-right k-mono spa-strong ledger-amount">
       <span :class="tone">{{ amount }}</span>
     </q-td>
     <q-td class="k-tags-cell">
-      <q-chip
-        v-for="tag in row.tags"
-        :key="tag.id"
-        :icon="tag.icon"
-        dense
-        outline
-        class="ledger-tag spa-text-small"
-        :style="{ borderColor: tag.color, color: tag.color }"
-        >{{ tag.name }}</q-chip
-      >
+      <!-- The outlined 11px pill of the contribution chip beside the category is the
+           shape `2a` draws a tag in; the tag's own colour replaces the accent. -->
+      <div v-if="row.tags.length" class="ledger-tags">
+        <span
+          v-for="tag in row.tags"
+          :key="tag.id"
+          class="k-contribution-chip ledger-tag"
+          :style="{ borderColor: tag.color, color: tag.color }"
+        >
+          <q-icon v-if="tag.icon" :name="tag.icon" class="ledger-tag-icon" />{{ tag.name }}
+        </span>
+      </div>
     </q-td>
-    <q-td v-if="addedBy !== undefined" class="k-muted spa-text-small ledger-clip">
-      {{ addedBy }}
+    <q-td v-if="addedBy !== undefined" class="ledger-clip">
+      <span class="k-muted spa-text-small">{{ addedBy }}</span>
       <q-tooltip>{{ addedBy }}</q-tooltip>
     </q-td>
     <q-td class="text-right ledger-actions">
@@ -182,8 +190,49 @@ function open(event: MouseEvent): void {
 .ledger-amount {
   font-variant-numeric: tabular-nums;
 }
+/* A ticked row is tinted as a row under the pointer is: `2a` draws both #FAF4E9. */
+.ledger-row.selected {
+  background: var(--k-row-hover);
+}
+/* Quasar shades a selected row's cells with a grey veil of its own; the fill above is
+   the whole of it. */
+.ledger-row.selected > td::after {
+  background: none;
+}
+/* `2a` fills the pill with the hairline sand, a step darker than the sunken surface. Its
+   pill is inline, so its padding does not raise the row: 1px here draws it as high
+   (about 19px) in a row the 13.5px line holds at 44. */
+.ledger-pill {
+  padding-top: 1px;
+  padding-bottom: 1px;
+  background: var(--k-hairline);
+}
+/* An income category is tinted with the income colour (#E4EEE7, #2A5540 in `2a`). */
+.ledger-pill--income {
+  background: color-mix(in srgb, var(--k-income) 12%, var(--k-surface));
+  color: color-mix(in srgb, var(--k-income) 80%, var(--k-ink));
+}
+/* The same for a tag: about 19px high, as `2a` draws its inline outline. */
+/* A block, so that no baseline of the cell's line adds to the row; tags that wrap keep
+   2px between their lines. */
+.ledger-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+}
 .ledger-tag {
-  margin: 1px 4px 1px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* The buttons keep their 24px target, but take 20px of the row's height: `2a` draws the
+   row 44px high around 17px icons. */
+.ledger-actions .k-row-action {
+  margin-top: -2px;
+  margin-bottom: -2px;
+  vertical-align: top;
 }
 .ledger-actions {
   white-space: nowrap;
