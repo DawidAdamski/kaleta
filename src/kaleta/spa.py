@@ -39,6 +39,7 @@ PORTED_PATHS: tuple[str, ...] = (
     "/payees",
     "/rules",
     "/tags",
+    "/transactions",
 )
 
 #: Where ``npm run build`` puts the frontend (``build.outDir`` in
