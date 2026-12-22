@@ -172,10 +172,17 @@ end-to-end test and become `@automated`.
 - `saved` comes after each save, `closed` once the form (and a rule suggestion after
   it) is gone. A 404 on an edit's save emits `saved([])` and closes.
 - `FormDialog` gained an `actions` slot for "Save and add next".
-- Refusals the API sends without `message_key` or `field` are shown as the API words
-  them: no category on a new income or expense, split lines that do not add up, an
-  empty date or no account (English, at the field), two currencies without a rate,
-  the same account twice. The split remainder is not shown while typing: no route
-  works it out, and the SPA adds up no money. Both wait for server work.
+- Refusals of the form now come with a key and a field: the category and split
+  checks of a new row moved from `TransactionCreate` into
+  `TransactionService.check_shape` (also run by `create_many` and `stage_bulk`);
+  `split_sum_mismatch` names `splits` with the signed remainder; the error mapper keys
+  Pydantic's missing, date and ge/gt errors, and an id below 1 is "choose one"; a
+  transfer refuses the same account at `to_account_id` and a missing rate at
+  `exchange_rate`; the transaction 404s carry `errors.transaction.not_found`.
+- `TransferCreate.planned_transaction_id`: the outgoing leg settles the occurrence.
+  Create and transfer refuse a plan that is not there (404) and an occurrence already
+  recorded (409); the second used to reach the unique constraint as a 500.
+- `POST /transactions/split-balance` works out the remainder and what the last line
+  needs ("Fill last"); the form asks it debounced and Save waits while unbalanced.
 - One field order for add and edit (the add dialog's); the edit dialog had payee and
   category above the amount.
