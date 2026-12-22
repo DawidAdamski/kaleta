@@ -139,7 +139,7 @@ payments' own pages.
   and KAL-PAG-004 say 25, which the page has never offered; they are `@manual` and stay
   as they are. This plan's "25 to 500" is about the ledger route's `page_size`, which
   the ledger lane owns; the stored preference takes only the offered sizes.
-- Queries: `GET /session` reads no family table; `PATCH` one `SELECT id` when a
+- Queries, read from the code and not counted: `GET /session` reads no family table; `PATCH` one `SELECT id` when a
   default account is given; `GET /session/new-transaction` two (accounts and their
   institutions, by `AccountService.list`). Not measured on 50,000 transactions: none of
   them reads transactions.
