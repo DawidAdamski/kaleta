@@ -9,6 +9,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from sqlalchemy import Select, event, func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session, aliased, selectinload
 
@@ -531,7 +532,9 @@ class TransactionService:
             self._refuse_split_transfer(data.is_split or bool(data.splits))
         self.check_shape(data)
         await self._check_references(data.account_id, data.payee_id)
-        await self._check_planned(data.planned_transaction_id, data.date)
+        await self._check_planned(
+            data.planned_transaction_id, data.date, account_id=data.account_id, tx_type=data.type
+        )
         await self._check_categories(
             data.type, data.category_id, [line.category_id for line in data.splits]
         )
@@ -545,7 +548,7 @@ class TransactionService:
         values["payee_id"] = payee_id
         transaction = Transaction(**values, tags=tags)
         self.session.add(transaction)
-        await self.session.flush()
+        await self._flush_planned(data.planned_transaction_id, data.date)
         for split_data in data.splits:
             split = TransactionSplit(transaction_id=transaction.id, **split_data.model_dump())
             self.session.add(split)
@@ -672,8 +675,6 @@ class TransactionService:
                         f"a {row.type.value} row.",
                         code="category_type_mismatch",
                     )
-        for create in creates:
-            self.check_shape(create)
         objects = [
             Transaction(**c.model_dump(exclude={"splits", "tag_ids", "payee_name"}))
             for c in creates
@@ -716,7 +717,12 @@ class TransactionService:
                 message_key="errors.transaction.transfer_different_accounts",
                 field="to_account_id",
             )
-        await self._check_planned(data.planned_transaction_id, data.date)
+        await self._check_planned(
+            data.planned_transaction_id,
+            data.date,
+            account_id=source.id,
+            tx_type=TransactionType.TRANSFER,
+        )
         rate = data.exchange_rate
         if source.currency == target.currency:
             if rate is not None:
@@ -759,10 +765,14 @@ class TransactionService:
                 planned_transaction_id=planned,
             )
 
-        legs = await self.create_transfer(
-            leg(source.id, data.amount, TransferDirection.OUT),
-            leg(target.id, incoming_amount, TransferDirection.IN),
-        )
+        try:
+            legs = await self.create_transfer(
+                leg(source.id, data.amount, TransferDirection.OUT),
+                leg(target.id, incoming_amount, TransferDirection.IN),
+            )
+        except IntegrityError as exc:
+            await self._refuse_lost_race(exc, data.planned_transaction_id, data.date)
+            raise
         if rate is not None:
             await CurrencyRateService(self.session).record_transfer_rate(
                 data.date, source.currency, target.currency, rate
@@ -1236,20 +1246,50 @@ class TransactionService:
             last_line=last if last is not None and last > 0 else None,
         )
 
-    async def _check_planned(self, planned_id: int | None, date: datetime.date) -> None:
-        """The plan exists, and its occurrence on ``date`` has no row yet.
+    async def _check_planned(
+        self,
+        planned_id: int | None,
+        date: datetime.date,
+        *,
+        account_id: int,
+        tx_type: TransactionType,
+    ) -> None:
+        """The row settles a real occurrence of a plan of its own account and type.
 
         A row that names a plan settles that occurrence; a second one would
-        break the one-row-per-occurrence rule in the database.
+        break the one-row-per-occurrence rule in the database, and a row of
+        another account, another type or a date the plan never falls on
+        would settle nothing while the real occurrence stays due.
         """
         if planned_id is None:
             return
-        if await self.session.get(PlannedTransaction, planned_id) is None:
+        # Imported here: the planned service imports this one.
+        from kaleta.services.planned_transaction_service import PlannedTransactionService
+
+        planned = PlannedTransactionService(self.session)
+        plan = await planned.get(planned_id)
+        if plan is None:
             raise NotFoundError(
                 f"Planned transaction {planned_id} not found.",
                 message_key="errors.transaction.planned_not_found",
                 params={"planned_transaction_id": planned_id},
                 field="planned_transaction_id",
+            )
+        if plan.account_id != account_id or plan.type != tx_type:
+            raise ValidationError(
+                f"Plan {planned_id} is of another account or type.",
+                message_key="errors.transaction.planned_mismatch",
+                field="planned_transaction_id",
+            )
+        occurrences = await planned.get_occurrences(
+            date, date, active_only=False, planned_id=planned_id
+        )
+        if not occurrences:
+            raise ValidationError(
+                f"{date.isoformat()} is not an occurrence of plan {planned_id}.",
+                message_key="errors.transaction.planned_not_an_occurrence",
+                params={"date": date.isoformat()},
+                field="date",
             )
         posted = await self.session.scalar(
             select(Transaction.id)
@@ -1261,12 +1301,32 @@ class TransactionService:
             .limit(1)
         )
         if posted is not None:
-            raise ConflictError(
-                f"The occurrence on {date} is already recorded.",
-                message_key="errors.transaction.planned_already_posted",
-                params={"date": date.isoformat()},
-                field="planned_transaction_id",
-            )
+            raise self._already_posted(date)
+
+    async def _flush_planned(self, planned_id: int | None, date: datetime.date) -> None:
+        """Flush a new row, answering a lost race for its occurrence as 409."""
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            await self._refuse_lost_race(exc, planned_id, date)
+            raise
+
+    async def _refuse_lost_race(
+        self, exc: IntegrityError, planned_id: int | None, date: datetime.date
+    ) -> None:
+        """Two posts of one occurrence at once: the database kept the other one."""
+        if planned_id is not None and "uq_transactions_planned_occurrence" in str(exc.orig):
+            await self.session.rollback()
+            raise self._already_posted(date) from exc
+
+    @staticmethod
+    def _already_posted(date: datetime.date) -> ConflictError:
+        return ConflictError(
+            f"The occurrence on {date} is already recorded.",
+            message_key="errors.transaction.planned_already_posted",
+            params={"date": date.isoformat()},
+            field="planned_transaction_id",
+        )
 
     async def _check_references(self, account_id: int | None, payee_id: int | None) -> None:
         """Refuse an account or a payee that is not there, before the database does."""

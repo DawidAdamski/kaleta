@@ -128,6 +128,8 @@ class TransactionCreate(TransactionBase):
     account_id: _RowId
     category_id: _RowId | None = None
     payee_id: _RowId | None = None
+    linked_transaction_id: _RowId | None = None
+    planned_transaction_id: _RowId | None = None
     exchange_rate: ExchangeRate | None = None
     splits: list[TransactionSplitCreate] = Field(default_factory=list)
     tag_ids: list[_RowId] = Field(default_factory=list)
@@ -169,8 +171,8 @@ class TransactionUpdate(BaseModel):
     notes: Notes = None
     is_internal_transfer: bool | None = None
     is_split: bool | None = None
-    linked_transaction_id: int | None = None
-    planned_transaction_id: int | None = None
+    linked_transaction_id: _RowId | None = None
+    planned_transaction_id: _RowId | None = None
     tag_ids: list[_RowId] | None = None
     splits: list[TransactionSplitCreate] | None = None
     payee_name: str | None = Field(default=None, max_length=200)

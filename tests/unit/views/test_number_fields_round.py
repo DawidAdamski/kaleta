@@ -78,10 +78,10 @@ def test_an_unknown_format_is_refused() -> None:
 def test_the_scan_finds_the_views_number_fields() -> None:
     """A scan that matched nothing would pass every check below.
 
-    There were 41. Each page that moves to the SPA takes its own along: lower the
+    There were 41; 37 after /transactions moved. Each page that moves to the SPA takes its own along: lower the
     number with it, to the count that is left.
     """
-    assert len(_formatted_fields()) >= 39
+    assert len(_formatted_fields()) >= 37
 
 
 def test_every_formatted_number_field_has_the_matching_precision() -> None:
