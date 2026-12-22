@@ -529,7 +529,7 @@ export interface paths {
         };
         /**
          * List transactions (paginated)
-         * @description Returns a paginated list of transactions. All filters are optional and combinable. `account_ids` and `category_ids` accept multiple values. `type` accepts multiple values: `income`, `expense`, `transfer`. `search` performs a case-insensitive substring match on the description field.
+         * @description Returns a paginated list of transactions. All filters are optional and combinable. `account_ids` and `category_ids` accept multiple values. `type` accepts multiple values: `income`, `expense`, `transfer`. `search` performs a case-insensitive substring match on the description field. `tag_ids` keeps rows with any of the tags, `user_ids` the rows those members added. The ledger screen uses `GET /api/v1/ledger`, which pages, signs and groups.
          */
         get: operations["list_transactions_api_v1_transactions__get"];
         put?: never;
@@ -652,6 +652,72 @@ export interface paths {
         post?: never;
         /** Delete a transaction */
         delete: operations["delete_transaction_api_v1_transactions__transaction_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One page of the ledger
+         * @description The transactions that match every filter, newest first, one page at a time: each row signed (money in positive), with its account, category (`Parent → Child`) or split lines, payee, tags, who added it and whether it counts in a net. A page past the end serves the last one; `page` says which was served.
+         *
+         *     `grouping` cuts the page into week or month bands, each with the net of its recorded rows (transfers left out). Weeks follow `week_start`.
+         *
+         *     The first page is headed by the planned payments due from today to `upcoming_days` ahead (within the date filter), unless a tag or `user_ids` filter is set: a plan has no tags and nobody has added it yet. They are not counted in `total` and never in a net.
+         *
+         *     `search` looks in descriptions (and plan names), case-insensitive. It reads at most the newest 100,000 rows of the other filters; `search_truncated` says when older rows were left unread.
+         */
+        get: operations["ledger_page_api_v1_ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ledger/net": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The net of a selection
+         * @description What the listed transactions did to the money, signed as the ledger signs them; transfers count as nothing. One id that is not a transaction refuses the whole sum. At most 1,000 ids.
+         */
+        post: operations["ledger_net_api_v1_ledger_net_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ledger/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who can have added a row
+         * @description The family's members by id with the name the ledger's "Added by" shows, and whether there is more than one of them (only then does the ledger show the column and its filter).
+         */
+        get: operations["ledger_members_api_v1_ledger_members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3670,6 +3736,174 @@ export interface components {
             /** Category Id */
             category_id?: number | null;
         };
+        /** LedgerCategory */
+        LedgerCategory: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * LedgerGroup
+         * @description A band over consecutive rows of the page: one week or one month.
+         */
+        LedgerGroup: {
+            /** Key */
+            key: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Index */
+            index: number | null;
+            /** First Row */
+            first_row: number;
+            /** Row Count */
+            row_count: number;
+            /** Net */
+            net: string | null;
+        };
+        /**
+         * LedgerGrouping
+         * @description How the rows of a page are cut into bands.
+         * @enum {string}
+         */
+        LedgerGrouping: "none" | "week" | "month";
+        /** LedgerMember */
+        LedgerMember: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** LedgerMembersResponse */
+        LedgerMembersResponse: {
+            /** Members */
+            members: components["schemas"]["LedgerMember"][];
+            /** Is Household */
+            is_household: boolean;
+        };
+        /** LedgerNetRequest */
+        LedgerNetRequest: {
+            /** Ids */
+            ids: number[];
+        };
+        /** LedgerNetResponse */
+        LedgerNetResponse: {
+            /** Count */
+            count: number;
+            /** Net */
+            net: string;
+        };
+        /** LedgerPageResponse */
+        LedgerPageResponse: {
+            /** Rows */
+            rows: components["schemas"]["LedgerRow"][];
+            /** Groups */
+            groups: components["schemas"]["LedgerGroup"][];
+            grouping: components["schemas"]["LedgerGrouping"];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Pages */
+            pages: number;
+            /** Upcoming Count */
+            upcoming_count: number;
+            /** Search Truncated */
+            search_truncated: boolean;
+        };
+        /**
+         * LedgerPlanned
+         * @description What makes an upcoming row a promise and not a record.
+         */
+        LedgerPlanned: {
+            /** Key */
+            key: string;
+            /** Plan Id */
+            plan_id: number;
+            /** Plan Name */
+            plan_name: string;
+            /** Days Ahead */
+            days_ahead: number;
+        };
+        /** LedgerRow */
+        LedgerRow: {
+            /** Id */
+            id: number | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            type: components["schemas"]["TransactionType"];
+            transfer_direction: components["schemas"]["TransferDirection"] | null;
+            /** Account Id */
+            account_id: number;
+            /** Account Name */
+            account_name: string;
+            category: components["schemas"]["LedgerCategory"] | null;
+            /** Splits */
+            splits: components["schemas"]["LedgerSplitLine"][];
+            /** Payee Id */
+            payee_id: number | null;
+            /** Payee Name */
+            payee_name: string | null;
+            /** Description */
+            description: string;
+            /** Notes */
+            notes: string | null;
+            /** Has Notes */
+            has_notes: boolean;
+            /** Tags */
+            tags: components["schemas"]["LedgerTag"][];
+            /** User Id */
+            user_id: number | null;
+            /** Linked Transaction Id */
+            linked_transaction_id: number | null;
+            /** Is Internal Transfer */
+            is_internal_transfer: boolean;
+            /** Planned Transaction Id */
+            planned_transaction_id: number | null;
+            /** Investment Contribution */
+            investment_contribution: boolean;
+            /** Counts In Net */
+            counts_in_net: boolean;
+            planned: components["schemas"]["LedgerPlanned"] | null;
+        };
+        /** LedgerSplitLine */
+        LedgerSplitLine: {
+            /** Amount */
+            amount: string;
+            category: components["schemas"]["LedgerCategory"] | null;
+            /** Note */
+            note: string;
+        };
+        /** LedgerTag */
+        LedgerTag: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+            /** Icon */
+            icon: string;
+        };
         /**
          * LoanDirection
          * @description Who owes whom.
@@ -5045,6 +5279,10 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Tags */
+            tags?: components["schemas"]["TransactionTagResponse"][];
+            /** User Id */
+            user_id?: number | null;
         };
         /** TransactionSplitCreate */
         TransactionSplitCreate: {
@@ -5070,6 +5308,17 @@ export interface components {
             amount: string;
             /** Note */
             note: string;
+        };
+        /** TransactionTagResponse */
+        TransactionTagResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string | null;
+            /** Icon */
+            icon: string | null;
         };
         /**
          * TransactionType
@@ -5261,6 +5510,12 @@ export interface components {
             /** Unit Price */
             unit_price: number | string;
         };
+        /**
+         * WeekStartMode
+         * @description Where a week begins.
+         * @enum {string}
+         */
+        WeekStartMode: "iso_monday" | "month_day_1";
         /** YTDSummaryResponse */
         YTDSummaryResponse: {
             /** Year */
@@ -6925,6 +7180,10 @@ export interface operations {
                 type?: components["schemas"]["TransactionType"][];
                 /** @description Search in description */
                 search?: string | null;
+                /** @description Only rows with one of these tags */
+                tag_ids?: number[];
+                /** @description Only rows these members added */
+                user_ids?: number[];
                 /** @description Page number (1-based) */
                 page?: number;
                 /** @description Items per page */
@@ -7249,6 +7508,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ledger_page_api_v1_ledger_get: {
+        parameters: {
+            query?: {
+                /** @description Only these accounts */
+                account_ids?: number[];
+                /** @description Only rows with one of these categories */
+                category_ids?: number[];
+                /** @description Only rows with one of these tags */
+                tag_ids?: number[];
+                /** @description Only rows these members added */
+                user_ids?: number[];
+                /** @description Only these types */
+                type?: components["schemas"]["TransactionType"][];
+                /** @description First day (inclusive) */
+                date_from?: string | null;
+                /** @description Last day (inclusive) */
+                date_to?: string | null;
+                search?: string | null;
+                /** @description Page number (1-based) */
+                page?: number;
+                page_size?: number;
+                grouping?: components["schemas"]["LedgerGrouping"];
+                week_start?: components["schemas"]["WeekStartMode"];
+                /** @description Days ahead for planned rows; 0 is off */
+                upcoming_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerPageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ledger_net_api_v1_ledger_net_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerNetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerNetResponse"];
+                };
+            };
+            /** @description A transaction does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ledger_members_api_v1_ledger_members_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerMembersResponse"];
                 };
             };
         };

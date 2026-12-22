@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import PagedResponse, PaginationParams, get_session
 from kaleta.models.transaction import TransactionType
+from kaleta.schemas.ledger import LEDGER_MAX_IDS, LedgerId
 from kaleta.schemas.transaction import (
     TransactionBulkCategory,
     TransactionBulkCategoryResponse,
@@ -38,7 +39,9 @@ router = APIRouter(prefix="/transactions", tags=["Transactions"])
         "Returns a paginated list of transactions. All filters are optional and combinable. "
         "`account_ids` and `category_ids` accept multiple values. "
         "`type` accepts multiple values: `income`, `expense`, `transfer`. "
-        "`search` performs a case-insensitive substring match on the description field."
+        "`search` performs a case-insensitive substring match on the description field. "
+        "`tag_ids` keeps rows with any of the tags, `user_ids` the rows those members added. "
+        "The ledger screen uses `GET /api/v1/ledger`, which pages, signs and groups."
     ),
 )
 async def list_transactions(
@@ -50,6 +53,12 @@ async def list_transactions(
         default=[], alias="type", description="Filter by transaction types"
     ),
     search: str | None = Query(None, max_length=200, description="Search in description"),
+    tag_ids: list[LedgerId] = Query(
+        default=[], max_length=LEDGER_MAX_IDS, description="Only rows with one of these tags"
+    ),
+    user_ids: list[LedgerId] = Query(
+        default=[], max_length=LEDGER_MAX_IDS, description="Only rows these members added"
+    ),
     pagination: PaginationParams = Depends(),
     session: AsyncSession = Depends(get_session),
 ) -> PagedResponse[TransactionResponse]:
@@ -63,6 +72,8 @@ async def list_transactions(
         search=search,
         limit=pagination.page_size,
         offset=pagination.offset,
+        tag_ids=tag_ids or None,
+        user_ids=user_ids or None,
     )
     total = await svc.count(
         account_ids=account_ids or None,
@@ -71,6 +82,8 @@ async def list_transactions(
         date_to=date_to,
         tx_types=tx_types or None,
         search=search,
+        tag_ids=tag_ids or None,
+        user_ids=user_ids or None,
     )
     return PagedResponse.build(items, total, pagination)  # type: ignore[arg-type]
 

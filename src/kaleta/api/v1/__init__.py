@@ -14,6 +14,7 @@ from kaleta.api.v1.housekeeping import router as housekeeping_router
 from kaleta.api.v1.import_rules import router as import_rules_router
 from kaleta.api.v1.imports import router as imports_router
 from kaleta.api.v1.institutions import router as institutions_router
+from kaleta.api.v1.ledger import router as ledger_router
 from kaleta.api.v1.net_worth import router as net_worth_router
 from kaleta.api.v1.notifications import router as notifications_router
 from kaleta.api.v1.payees import router as payees_router
@@ -37,6 +38,7 @@ v1_router.include_router(categorisation_rules_router)
 v1_router.include_router(tags_router)
 v1_router.include_router(imports_router)
 v1_router.include_router(transactions_router)
+v1_router.include_router(ledger_router)
 v1_router.include_router(transfer_pairs_router)
 v1_router.include_router(budgets_router)
 v1_router.include_router(payees_router)

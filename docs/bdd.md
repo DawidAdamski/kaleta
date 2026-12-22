@@ -1429,6 +1429,78 @@ Feature: Transaction Pagination and Grouping
     And the figure is the net of the rows on this page
     And transfers are left out of it, the same way the selection total
       leaves them out
+
+  KAL-PAG-006 @automated
+  Scenario: An API client gets one page of the ledger, cut by the server
+    Given 60 transactions
+    When an API client asks GET /api/v1/ledger for page 1 with a page size of 25
+    Then it gets 25 rows, newest first, with the total 60 and 3 pages
+    And an expense of 50.00 reads -50.00 and counts in the net
+    When it asks for page 9
+    Then it is served page 3 with 10 rows, and the answer says page 3
+    And a page size below 25 or above 500 is refused
+    And a page with more rows, tags and payees takes no more queries
+    And another family's rows are not there, and nobody signed out gets any
+
+  KAL-PAG-007 @automated
+  Scenario: A ledger row says what the ledger shows about it
+    Given an expense of 84.20 in "Jedzenie → Zakupy" at payee "Lidl" with a note
+    And the tags "online", "Subscription" and "Card"
+    And a split expense of 60.00 "Jedzenie → Zakupy" and 40.00 "Jedzenie → Kawiarnia"
+    When an API client reads the ledger page
+    Then the first row's category reads "Jedzenie → Zakupy", its payee "Lidl",
+      its tags "Card", "online", "Subscription", and it says who added it
+    And the split row has no category of its own, and its lines name theirs
+    And GET /api/v1/transactions/{id} carries the same tags and who added the row
+    And the ledger and GET /api/v1/transactions/ filter by tag and by "Added by"
+
+  KAL-PAG-008 @automated
+  Scenario: The ledger page cuts its rows into bands with their nets
+    Given the week from 29 June to 5 July 2026 holds an income of 9240.00,
+      an expense of 128.74 and a transfer of 1000.00 between two accounts
+    When an API client asks for the page grouped by week
+    Then one band from 2026-06-29 to 2026-07-05, week 27, covers 4 rows
+      with the net 9111.26
+    And the transfer's two rows do not count in the net
+    When it asks for the page grouped by month
+    Then July nets -128.74 and June 9240.00
+    When the weeks start on the 1st of the month
+    Then the bands are 1 to 7 July and 29 to 30 June
+
+  KAL-PAG-009 @automated
+  Scenario: Upcoming planned rows head the first page of the API's ledger
+    Given 30 recorded transactions and the plan "Czynsz" of 2500.00 due in 2 days
+    When an API client asks for page 1 with 7 days of upcoming rows
+    Then the first row is the plan's, with its key, plan id and name, 2 days ahead,
+      reading -2500.00, not counted in the net and added by nobody
+    And the total still counts 30 rows
+    And its band, holding only the promise, has no net
+    And page 2, a tag filter and an "Added by" filter show no planned row
+
+  KAL-PAG-010 @automated
+  Scenario: The server totals a selection of ledger rows
+    Given the week of KAL-PAG-008
+    When an API client asks for the net of the income, the expense and one transfer leg
+    Then the answer is 3 rows and 9111.26
+    And an id that is not a transaction of the family refuses the whole sum
+    And an empty list, more than 1000 ids or an id out of range is refused
+
+  KAL-PAG-011 @automated
+  Scenario: The ledger's search says when it stopped reading
+    Given 5 transactions described "Zakupy 1" to "Zakupy 5"
+    And the search reads at most 3 rows
+    When an API client searches the ledger for "ZAKUPY"
+    Then it gets the 3 newest, and the answer says the search was cut short
+    And without the limit it gets all 5 and the answer says it was not
+    And a search longer than 200 characters is refused
+
+  KAL-PAG-012 @automated
+  Scenario: The API names who can have added a row
+    Given a family of one member
+    Then GET /api/v1/ledger/members lists that member and says it is no household
+    When "Ewa" and a member without a display name join
+    Then the list names "Ewa" and the start of the other's e-mail address, without the address
+    And it says the family is a household
 ```
 
 ## Feature: mBank CSV Import

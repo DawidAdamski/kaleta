@@ -19,6 +19,7 @@ __all__ = [
     "TransactionResponse",
     "TransactionSplitCreate",
     "TransactionSplitResponse",
+    "TransactionTagResponse",
     "TransactionType",
     "TransactionUpdate",
     "TransferCreate",
@@ -140,6 +141,19 @@ class TransactionUpdate(BaseModel):
     expected_updated_at: Annotated[datetime.datetime | None, AfterValidator(_as_aware)] = None
 
 
+def _tag_id(tag: TransactionTagResponse) -> int:
+    return tag.id
+
+
+class TransactionTagResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    color: str | None
+    icon: str | None
+
+
 class TransactionResponse(TransactionBase):
     model_config = ConfigDict(from_attributes=True)
 
@@ -150,6 +164,13 @@ class TransactionResponse(TransactionBase):
     investment_contribution: Annotated[bool, BeforeValidator(lambda v: bool(v))] = False
     created_at: datetime.datetime
     updated_at: datetime.datetime
+    #: The tags the row carries, by id. A client that edits tags must see them, or a
+    #: PUT with ``tag_ids`` wipes them.
+    tags: Annotated[
+        list[TransactionTagResponse], AfterValidator(lambda tags: sorted(tags, key=_tag_id))
+    ] = Field(default_factory=list)
+    #: The member who added the row ("Added by"); ``None`` before attribution.
+    user_id: int | None = None
 
     @model_validator(mode="wrap")
     @classmethod

@@ -217,21 +217,55 @@ class TransactionService:
         on the session for the next call and dropped at its next flush — a
         write in between can never be answered from it.
         """
+        return (await self._search_scan(base, search))[0]
+
+    async def _search_scan(
+        self, base: Select[Transaction], search: str
+    ) -> tuple[builtins.list[int], bool]:
+        """:meth:`_search_ids`, and whether older rows were left unread.
+
+        One row past the limit is read to tell "exactly the limit" from "more".
+        """
         compiled = base.compile()
         key = (str(compiled), repr(sorted(compiled.params.items())), search)
-        memo: tuple[tuple[str, str, str], builtins.list[int]] | None = self.session.info.get(
+        memo: tuple[tuple[str, str, str], builtins.list[int], bool] | None = self.session.info.get(
             _SEARCH_MEMO
         )
         if memo is not None and memo[0] == key:
-            return memo[1]
+            return memo[1], memo[2]
         needle = search.casefold()
         ids = base.with_only_columns(Transaction.id, Transaction.description).order_by(
             Transaction.date.desc(), Transaction.id.desc()
         )
-        rows = await self.session.execute(ids.limit(SEARCH_SCAN_LIMIT))
-        found = [tx_id for tx_id, description in rows.all() if needle in description.casefold()]
-        self.session.info[_SEARCH_MEMO] = (key, found)
-        return found
+        rows = (await self.session.execute(ids.limit(SEARCH_SCAN_LIMIT + 1))).all()
+        truncated = len(rows) > SEARCH_SCAN_LIMIT
+        found = [
+            tx_id
+            for tx_id, description in rows[:SEARCH_SCAN_LIMIT]
+            if needle in description.casefold()
+        ]
+        self.session.info[_SEARCH_MEMO] = (key, found, truncated)
+        return found, truncated
+
+    async def search_truncated(
+        self,
+        search: str,
+        account_ids: builtins.list[int] | None = None,
+        category_ids: builtins.list[int] | None = None,
+        date_from: datetime.date | None = None,
+        date_to: datetime.date | None = None,
+        tx_types: builtins.list[TransactionType] | None = None,
+        tag_ids: builtins.list[int] | None = None,
+        user_ids: builtins.list[int] | None = None,
+    ) -> bool:
+        """Whether a search under these filters stopped at ``SEARCH_SCAN_LIMIT`` rows.
+
+        Asked after :meth:`count` with the same filters, it costs no query.
+        """
+        base = self._base_stmt(
+            account_ids, category_ids, date_from, date_to, tx_types, None, tag_ids, user_ids
+        )
+        return (await self._search_scan(base, search))[1]
 
     async def count(
         self,
