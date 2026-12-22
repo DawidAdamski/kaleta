@@ -3,14 +3,15 @@ plan_id: spa-fidelity-sources
 title: The fidelity check photographs ported screens
 area: harness
 effort: small
-status: in-progress
+status: archived
+archived_at: 2026-12-22
 harness: true
-roadmap_ref: ../roadmap.md#leave-nicegui
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # The fidelity check photographs ported screens
 
-Parent: [leave-nicegui](leave-nicegui.md). Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
+Parent: [leave-nicegui](../leave-nicegui.md). Decision: [ADR-42](../../adr/042-vue-spa-replaces-nicegui.md).
 
 ## Intent
 
@@ -125,3 +126,26 @@ None: this is tooling, with no user-facing behaviour.
   not detected by mtimes; `npm run build` by hand covers that rare case.
 - Dark mode (`_go_dark`) and the drawer toggle remain NiceGUI-shaped; no
   ported artboard is dark yet, so this is left to the wave that ports one.
+
+## Implementation
+
+Landed on 2026-12-22 (PR #570).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `47c6e02b` | Dawid Adamski | 2026-12-22 | Merge pull request #570 from DawidAdamski/plan/spa-fidelity-sources |
+
+**Files changed:**
+- docs/harness/runs/spa-fidelity-sources.jsonl
+- docs/plans/README.md
+- docs/plans/spa-fidelity-sources.md
+- scripts/restyle_fidelity.py
+- tests/unit/harness/test_fidelity_spa_sources.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
