@@ -1142,8 +1142,14 @@ class Shooter:
         page.wait_for_timeout(800)
         page.get_by_role("button", name="Week", exact=True).click()
         page.wait_for_timeout(600)
-        boxes = page.get_by_role("checkbox", name=re.compile(r"^Select"))
-        for index in range(min(3, boxes.count())):
+        # Not a header "Select all": that one would select every row.
+        boxes = page.get_by_role("checkbox", name=re.compile(r"^Select(?! all)"))
+        if boxes.count() < 3:
+            raise FidelityError(
+                f"2a: {boxes.count()} row checkbox(es) named 'Select…' on the SPA ledger; "
+                "the artboard draws three rows selected"
+            )
+        for index in range(3):
             boxes.nth(index).click()
         page.mouse.move(0, 0)
         page.wait_for_timeout(400)
@@ -1255,12 +1261,17 @@ class FrontendBuild:
             self._index = BUILD_DIR / "index.html"
         return self._index
 
+    #: Beside ``web/src``, the files that change what a build produces.
+    BUILD_INPUTS = ("index.html", "vite.config.ts", "package-lock.json")
+
     def is_stale(self) -> bool:
-        """Is there no build, or a file under ``web/src`` newer than it?"""
+        """Is there no build, or a file under ``web/src`` (or a build input) newer than it?"""
         if not self.index.is_file():
             return True
         built = self.index.stat().st_mtime
-        return any(p.stat().st_mtime > built for p in (self._web / "src").rglob("*") if p.is_file())
+        inputs = [p for p in (self._web / "src").rglob("*") if p.is_file()]
+        inputs += [self._web / name for name in self.BUILD_INPUTS if (self._web / name).is_file()]
+        return any(p.stat().st_mtime > built for p in inputs)
 
     def ensure(self) -> None:
         """Build unless the build is newer than every source; a stale one is the wrong screen."""

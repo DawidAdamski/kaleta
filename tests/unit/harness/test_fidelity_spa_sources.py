@@ -134,3 +134,23 @@ def test_the_frontend_is_rebuilt_only_when_a_source_is_newer(
     newer = tmp_path / "web/src/screens/test/TestScreen.vue"
     os.utime(newer, (2_000_000_100, 2_000_000_100))
     assert build.is_stale() is True
+
+
+def test_a_newer_vite_config_also_makes_the_build_stale(
+    fidelity: ModuleType, tmp_path: Path
+) -> None:
+    _spa_tree(tmp_path)
+    for path in (tmp_path / "web").rglob("*"):
+        if path.is_file():
+            os.utime(path, (1_900_000_000, 1_900_000_000))
+    index = tmp_path / "web_dist/index.html"
+    index.parent.mkdir()
+    index.write_text("<!DOCTYPE html>\n")
+    os.utime(index, (2_000_000_000, 2_000_000_000))
+    build = fidelity.FrontendBuild(web_dir=tmp_path / "web", index=index)
+    assert build.is_stale() is False
+
+    config = tmp_path / "web/vite.config.ts"
+    config.write_text("export default {}\n")
+    os.utime(config, (2_000_000_100, 2_000_000_100))
+    assert build.is_stale() is True

@@ -95,8 +95,11 @@ None: this is tooling, with no user-facing behaviour.
   a target is ported. It also runs with `--base-url`, since that app serves
   the same `BUILD_DIR`.
 - **Ported test.** `Artboard.is_ported` calls `kaleta.spa.is_spa_path`, the
-  function `spa.py` uses to decide what it serves, imported lazily so `split`
-  and `check` on unported screens do not need the app's imports first.
+  function `security_headers.py` uses to tell an SPA path from a NiceGUI one,
+  over the same `PORTED_PATHS` `register_spa` serves. It is imported inside
+  the method, so loading the script and `split` do not import the app;
+  `check`, `critique` and `shoot` do import `kaleta.spa`, for every artboard,
+  ported or not, because each must know which side it is looking at.
   `all_sources()` and `active_prepare()` pick the side; `source_hash`,
   `source_files`, the critic's allowed reads and the shooter's prepare hook
   all go through them, so no caller reads `sources` or `prepare` directly.
@@ -112,6 +115,13 @@ None: this is tooling, with no user-facing behaviour.
   "source not found" error then points at the missing screen.
 - `_prepare_ledger_spa` uses only `get_by_label("Type")`, the `Expense`
   option, the `Week` button and checkboxes named `^Select`, then moves the
-  pointer to (0, 0). Not run against a real screen: there is none yet.
+  pointer to (0, 0). Not run against a real screen: there is none yet. A
+  header checkbox named `Select all…` is excluded, and fewer than three row
+  checkboxes is a `FidelityError`, not a shot of a ledger with nothing
+  selected (both raised by the critic).
+- **Staleness inputs.** Besides `web/src`, a newer `web/index.html`,
+  `web/vite.config.ts` or `web/package-lock.json` also counts as stale: each
+  changes the build as much as a source file does. A deleted source file is
+  not detected by mtimes; `npm run build` by hand covers that rare case.
 - Dark mode (`_go_dark`) and the drawer toggle remain NiceGUI-shaped; no
   ported artboard is dark yet, so this is left to the wave that ports one.
