@@ -67,6 +67,11 @@ VIEWS = "src/kaleta/views"
 #: Every screen wears the shell and the tokens, so a change to either is a
 #: change to every screen.
 SHELL_SOURCES = (f"{VIEWS}/theme.py", f"{VIEWS}/layout.py")
+#: The same for a screen ported to the SPA (ADR-42): its shell and its tokens.
+SPA_SHELL_SOURCES = ("web/src/shell", "web/src/style.css")
+#: What a source folder holds that can change the picture: views, SFCs, scripts, styles.
+SOURCE_SUFFIXES = (".py", ".vue", ".ts", ".css")
+WEB_DIR = ROOT / "web"
 
 PORT = 8082  # 8080 is the developer's app, 8081 is the e2e suite's.
 #: ``scripts/reset_demo.py``'s defaults: the demo family's login and passphrase.
@@ -110,6 +115,36 @@ class Artboard:
     #: The dashboard is drawn with the 236px drawer, every working screen with
     #: the 64px mini one. ``None`` where there is no drawer (phone, login).
     drawer: str | None = "mini"
+    #: Once the route is ported to the SPA: the screen's sources under ``web/``
+    #: and the ``Shooter._prepare_*`` hook that reaches its state there. Each
+    #: wave that ports a screen with an artboard adds them, in a harness plan.
+    spa_sources: tuple[str, ...] = ()
+    spa_prepare: str | None = None
+
+    def is_ported(self) -> bool:
+        """Does the SPA answer this route? The test ``kaleta.spa`` serves it by."""
+        from kaleta import spa
+
+        return spa.is_spa_path(self.route)
+
+    def all_sources(self) -> tuple[str, ...]:
+        """The shell's sources and the screen's, on whichever side serves the route."""
+        if not self.is_ported():
+            return (*SHELL_SOURCES, *self.sources)
+        if not self.spa_sources:
+            raise FidelityError(
+                f"{self.id}: {self.route} is served by the SPA, and the harness does not "
+                "know its SPA sources yet - give the artboard spa_sources and spa_prepare "
+                "in scripts/restyle_fidelity.py (a harness plan)"
+            )
+        return (*SPA_SHELL_SOURCES, *self.spa_sources)
+
+    def active_prepare(self) -> str | None:
+        """The prepare hook for whichever side serves the route."""
+        if not self.is_ported():
+            return self.prepare
+        self.all_sources()  # raises when the SPA side is not described
+        return self.spa_prepare
 
 
 _DASHBOARD = (f"{VIEWS}/dashboard.py", f"{VIEWS}/dashboard_widgets")
@@ -126,6 +161,8 @@ ARTBOARDS: tuple[Artboard, ...] = (
         "/transactions",
         (f"{VIEWS}/transactions", f"{VIEWS}/components"),
         prepare="ledger",
+        spa_sources=("web/src/screens/transactions", "web/src/components"),
+        spa_prepare="ledger_spa",
     ),
     Artboard(
         "2b",
@@ -188,6 +225,13 @@ BY_ID = {a.id: a for a in ARTBOARDS}
 
 class FidelityError(Exception):
     """A step could not do its job; the message says what to fix."""
+
+
+def _files_under(root: Path) -> list[Path]:
+    """``root`` itself, or every source file under it, sorted."""
+    if not root.is_dir():
+        return [root]
+    return sorted(p for p in root.rglob("*") if p.is_file() and p.suffix in SOURCE_SUFFIXES)
 
 
 # ── split ────────────────────────────────────────────────────────────────
@@ -436,10 +480,8 @@ class Report:
 
     def source_hash(self) -> str:
         digest = hashlib.sha256()
-        for source in (*SHELL_SOURCES, *self.artboard.sources):
-            root = ROOT / source
-            files = sorted(root.rglob("*.py")) if root.is_dir() else [root]
-            for file in files:
+        for source in self.artboard.all_sources():
+            for file in _files_under(ROOT / source):
                 if not file.exists():
                     raise FidelityError(f"{self.artboard.id}: source not found: {source}")
                 digest.update(file.relative_to(ROOT).as_posix().encode())
@@ -448,9 +490,8 @@ class Report:
 
     def source_files(self) -> list[Path]:
         files: list[Path] = []
-        for source in (*SHELL_SOURCES, *self.artboard.sources):
-            root = ROOT / source
-            files.extend(sorted(root.rglob("*.py")) if root.is_dir() else [root])
+        for source in self.artboard.all_sources():
+            files.extend(_files_under(ROOT / source))
         return files
 
     # ── writing ──
@@ -746,7 +787,7 @@ class Critic:
     def allowed_tools(report: Report) -> str:
         """Read, and only on the pictures, the artboard and the screen's sources."""
         paths = [f"{report.shots}/**", str(ARTBOARD_DIR / f"{report.artboard.id}.html")]
-        for source in (*SHELL_SOURCES, *report.artboard.sources):
+        for source in report.artboard.all_sources():
             root = ROOT / source
             paths.append(f"{root}/**" if root.is_dir() else str(root))
         return ",".join(f"Read(/{path})" for path in paths)
@@ -1007,8 +1048,9 @@ class Shooter:
             page.set_viewport_size({"width": width, "height": height})
             page.goto(f"{self._base_url}{artboard.route}")
             self._set_drawer(page, artboard.drawer)
-            if artboard.prepare is not None:
-                getattr(self, f"_prepare_{artboard.prepare}")(page)
+            prepare = artboard.active_prepare()
+            if prepare is not None:
+                getattr(self, f"_prepare_{prepare}")(page)
             page.wait_for_load_state("networkidle")
             page.wait_for_timeout(artboard.settle_ms)
             shot = out / f"app-{width}.png"
@@ -1084,6 +1126,32 @@ class Shooter:
         boxes = page.locator(".k-ledger-card tbody .q-checkbox")
         for index in range(min(3, boxes.count())):
             boxes.nth(index).click()
+        page.wait_for_timeout(400)
+
+    @staticmethod
+    def _prepare_ledger_spa(page: Page) -> None:
+        """`2a` on the SPA ledger, reached through roles and labels only.
+
+        This is the contract the SPA transactions screen must meet: a control
+        labelled ``Type`` that offers ``Expense``, a button named ``Week``, and
+        row checkboxes whose accessible names start with ``Select``.
+        """
+        page.get_by_label("Type", exact=True).click()
+        page.get_by_role("option", name="Expense", exact=True).click()
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(800)
+        page.get_by_role("button", name="Week", exact=True).click()
+        page.wait_for_timeout(600)
+        # Not a header "Select all": that one would select every row.
+        boxes = page.get_by_role("checkbox", name=re.compile(r"^Select(?! all)"))
+        if boxes.count() < 3:
+            raise FidelityError(
+                f"2a: {boxes.count()} row checkbox(es) named 'Select…' on the SPA ledger; "
+                "the artboard draws three rows selected"
+            )
+        for index in range(3):
+            boxes.nth(index).click()
+        page.mouse.move(0, 0)
         page.wait_for_timeout(400)
 
     @staticmethod
@@ -1178,6 +1246,45 @@ class Shooter:
         )
 
 
+class FrontendBuild:
+    """The SPA as the app will serve it: built from ``web/src`` as it is now."""
+
+    def __init__(self, web_dir: Path | None = None, index: Path | None = None) -> None:
+        self._web = web_dir or WEB_DIR
+        self._index = index
+
+    @property
+    def index(self) -> Path:
+        if self._index is None:
+            from kaleta.spa import BUILD_DIR
+
+            self._index = BUILD_DIR / "index.html"
+        return self._index
+
+    #: Beside ``web/src``, the files that change what a build produces.
+    BUILD_INPUTS = ("index.html", "vite.config.ts", "package-lock.json")
+
+    def is_stale(self) -> bool:
+        """Is there no build, or a file under ``web/src`` (or a build input) newer than it?"""
+        if not self.index.is_file():
+            return True
+        built = self.index.stat().st_mtime
+        inputs = [p for p in (self._web / "src").rglob("*") if p.is_file()]
+        inputs += [self._web / name for name in self.BUILD_INPUTS if (self._web / name).is_file()]
+        return any(p.stat().st_mtime > built for p in inputs)
+
+    def ensure(self) -> None:
+        """Build unless the build is newer than every source; a stale one is the wrong screen."""
+        if not self.is_stale():
+            return
+        print("[build] web/: npm run build")
+        done = subprocess.run(
+            ["npm", "run", "build"], cwd=self._web, capture_output=True, text=True
+        )
+        if done.returncode != 0:
+            raise FidelityError(f"npm run build failed in web/:\n{done.stdout}\n{done.stderr}")
+
+
 # ── cli ──────────────────────────────────────────────────────────────────
 
 
@@ -1232,6 +1339,11 @@ class Cli:
     @staticmethod
     def _shoot(targets: list[Artboard], base_url: str | None) -> int:
         from playwright.sync_api import sync_playwright
+
+        if any(a.is_ported() for a in targets):
+            for artboard in targets:
+                artboard.all_sources()  # stop before the build if one is not described
+            FrontendBuild().ensure()
 
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
