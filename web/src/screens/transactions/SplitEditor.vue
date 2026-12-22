@@ -22,11 +22,17 @@ export interface SplitLine {
 
 type Option = components['schemas']['CategoryOption'];
 
-const { balance = null, error = undefined } = defineProps<{
+const {
+  balance = null,
+  pending = false,
+  error = undefined,
+} = defineProps<{
   categories: readonly Option[];
   type: Option['type'];
   /** What the lines leave of the amount, as the API worked it out; null while unknown. */
   balance?: components['schemas']['SplitBalance'] | null;
+  /** The lines changed and the API's answer for them is not back yet. */
+  pending?: boolean;
   /** No amount yet to split. */
   noTotal?: boolean;
   /** The API's refusal of the lines, when there is one. */
@@ -56,7 +62,7 @@ function onAmountKey(event: KeyboardEvent, index: number): void {
 /** The last line gets what the API says balances the lines. */
 function fillLast(): void {
   const last = lines.value.at(-1);
-  if (last && balance?.last_line) last.amount = balance.last_line;
+  if (last && balance?.last_line && !pending) last.amount = balance.last_line;
 }
 
 function remove(index: number): void {
@@ -118,6 +124,7 @@ defineExpose({ focusCategory });
         no-caps
         color="primary"
         :label="t('transactions.fill_last')"
+        :disable="pending"
         @click="fillLast"
       />
       <span class="spa-grow" />

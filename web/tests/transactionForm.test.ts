@@ -378,18 +378,26 @@ function saveButton(): HTMLButtonElement {
 test('the server says what the split lines leave, and fills the last one', async () => {
   const left = { remaining: '14.50', balanced: false, last_line: '34.50' };
   const even = { remaining: '0.00', balanced: true, last_line: null };
-  const sent = await open({ [BALANCE]: [Response.json(left), Response.json(even)] });
+  const whole = { remaining: '214.50', balanced: false, last_line: null };
+  const sent = await open({
+    [BALANCE]: [Response.json(whole), Response.json(left), Response.json(even)],
+  });
   await type('Kwota', '214,50');
   find('form [role="switch"]').click();
-  await flushPromises();
+  // The switch asks on its own; let that answer come first, however slow the run.
+  await vi.waitFor(() => expect(writes(sent, 'POST', BALANCE)).toHaveLength(1));
+  await vi.waitFor(() =>
+    expect(find('[data-testid="split-balance"]').textContent).toContain('214.50'),
+  );
   const [first, last] = document.querySelectorAll<HTMLInputElement>('.split-amount input');
   if (first === undefined || last === undefined) throw new Error('No split lines');
   first.value = '180';
   first.dispatchEvent(new Event('input'));
   last.value = '20';
   last.dispatchEvent(new Event('input'));
+  await vi.waitFor(() => expect(writes(sent, 'POST', BALANCE)).toHaveLength(2));
   await vi.waitFor(() =>
-    expect(find('[data-testid="split-balance"]').textContent).toContain('14.50'),
+    expect(find('[data-testid="split-balance"]').textContent?.trim()).toMatch(/^14\.50\b/),
   );
   expect(saveButton().disabled).toBe(true);
   const asked = writes(sent, 'POST', BALANCE).at(-1);
@@ -458,4 +466,33 @@ test('a planned transfer settles its occurrence', async () => {
     date: '2026-12-10',
     planned_transaction_id: 8,
   });
+});
+
+test('"Fill last" waits for the answer to the lines as they are now', async () => {
+  const whole = { remaining: '214.50', balanced: false, last_line: null };
+  const left = { remaining: '14.50', balanced: false, last_line: '34.50' };
+  const sent = await open({ [BALANCE]: [Response.json(whole), Response.json(left)] });
+  await type('Kwota', '214,50');
+  find('form [role="switch"]').click();
+  await vi.waitFor(() => expect(writes(sent, 'POST', BALANCE)).toHaveLength(1));
+  const [first, last] = document.querySelectorAll<HTMLInputElement>('.split-amount input');
+  if (first === undefined || last === undefined) throw new Error('No split lines');
+  first.value = '180';
+  first.dispatchEvent(new Event('input'));
+  last.value = '20';
+  last.dispatchEvent(new Event('input'));
+  await vi.waitFor(() => expect(writes(sent, 'POST', BALANCE)).toHaveLength(2));
+  await flushPromises();
+  // A line changes again: the answer on screen is for the old lines until the next one.
+  first.value = '170';
+  first.dispatchEvent(new Event('input'));
+  await flushPromises();
+  const fill = [...document.querySelectorAll('button')].find((button) =>
+    button.textContent.includes('Uzupełnij ostatni'),
+  );
+  expect(fill?.hasAttribute('disabled') || fill?.classList.contains('disabled')).toBe(true);
+  fill?.click();
+  await flushPromises();
+  expect(last.value).toBe('20');
+  expect(saveButton().disabled).toBe(true);
 });

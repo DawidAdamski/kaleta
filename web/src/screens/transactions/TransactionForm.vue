@@ -386,8 +386,11 @@ watch(() => form.amount, requote);
 const balance = shallowRef<Schemas['SplitBalance'] | null>(null);
 /** The lines do not add up: saving waits until they do (KAL-SPL-002). */
 const unbalanced = computed(
-  () => form.split && !transfer.value && balance.value?.balanced === false,
+  () =>
+    form.split && !transfer.value && (balancePending.value || balance.value?.balanced === false),
 );
+/** The lines changed since the last answer: "Fill last" and Save wait for the next one. */
+const balancePending = ref(false);
 let balanceTimer: ReturnType<typeof setTimeout> | undefined;
 let balanceTurn = 0;
 
@@ -404,16 +407,20 @@ async function rebalance(): Promise<void> {
   const query = form.split ? balanceQuery() : null;
   if (query === null) {
     balance.value = null;
+    balancePending.value = false;
     return;
   }
   const { data } = await api.POST('/api/v1/transactions/split-balance', { body: query });
-  if (turn === balanceTurn) balance.value = data ?? null;
+  if (turn !== balanceTurn) return;
+  balance.value = data ?? null;
+  balancePending.value = false;
 }
 
 watch(
   () => [form.split, form.amount, ...form.lines.map((line) => line.amount)],
   () => {
     clearTimeout(balanceTimer);
+    balancePending.value = form.split;
     balanceTimer = setTimeout(() => void rebalance(), 300);
   },
 );
@@ -762,6 +769,7 @@ function onKey(event: KeyboardEvent): void {
         :categories="categories"
         :type="categoryType"
         :balance="balance"
+        :pending="balancePending"
         :no-total="form.amount === ''"
         :error="errorProps('splits').errorMessage || undefined"
       />
