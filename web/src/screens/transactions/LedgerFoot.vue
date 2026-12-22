@@ -129,7 +129,7 @@ const groupingChoices = GROUPINGS.map((value) => ({
   color: var(--k-muted);
 }
 .foot-size {
-  width: 74px;
+  width: 60px;
 }
 .foot-pager {
   display: flex;

@@ -55,7 +55,7 @@ function dayAndMonth(iso: string, withMonth: boolean): string {
   return withMonth && name !== undefined ? `${day} ${t(name)}` : String(day);
 }
 
-/** "Week 27 · 29 June – 5 July", or "July 2026": the band's heading. */
+/** "Week 27 · 29 June – 5 July 2026", or "July 2026": the band's heading. */
 export function bandLabel(group: Group, grouping: 'week' | 'month'): string {
   const start = parts(group.start);
   if (grouping === 'month') {
@@ -69,7 +69,7 @@ export function bandLabel(group: Group, grouping: 'week' | 'month'): string {
   return t('transactions.group_week_label', {
     week: group.index ?? '',
     start: dayAndMonth(group.start, start.month !== end.month),
-    end: dayAndMonth(group.end, true),
+    end: `${dayAndMonth(group.end, true)} ${end.year}`,
   });
 }
 
