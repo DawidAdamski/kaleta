@@ -29,8 +29,13 @@ export interface SentRequest {
   readonly method: string;
   readonly path: string;
   readonly csrf: string | null;
-  /** What was sent, as text: an empty one for a call without a body. */
-  readonly body: Promise<string>;
+}
+
+const bodies = new WeakMap<SentRequest, Promise<string>>();
+
+/** What a request sent, as text: an empty one for a call without a body. */
+export function bodyOf(request: SentRequest): Promise<string> {
+  return bodies.get(request) ?? Promise.resolve('');
 }
 
 type Answer = Response | Promise<Response> | Error;
@@ -47,12 +52,9 @@ export function mockFetch(answers: Record<string, Answer | readonly Answer[]>): 
       },
     );
     const path = new URL(request.url).pathname;
-    sent.push({
-      method: request.method,
-      path,
-      csrf: request.headers.get('X-Kaleta-CSRF'),
-      body: input instanceof Request ? input.clone().text() : Promise.resolve(''),
-    });
+    const one = { method: request.method, path, csrf: request.headers.get('X-Kaleta-CSRF') };
+    sent.push(one);
+    if (input instanceof Request) bodies.set(one, input.clone().text());
     const queue = queues.get(path) ?? [];
     const answer = queue.length > 1 ? queue.shift() : queue[0];
     if (answer === undefined) return Promise.reject(new Error(`No answer for ${path}`));

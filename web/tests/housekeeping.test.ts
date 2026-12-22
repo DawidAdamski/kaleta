@@ -8,7 +8,7 @@ import { loadLanguage } from '../src/i18n';
 import { reportFailure } from '../src/report';
 import HousekeepingScreen from '../src/screens/housekeeping/HousekeepingScreen.vue';
 import { useSessionStore } from '../src/stores/session';
-import { mockFetch, refusal, session } from './support';
+import { bodyOf, mockFetch, refusal, session } from './support';
 
 const TRANSACTIONS = '/api/v1/housekeeping/transactions';
 const CATEGORIES = '/api/v1/housekeeping/categories';
@@ -263,7 +263,8 @@ test('a row left out is not merged, and the question counts only the others', as
   await click('.q-dialog .bg-negative');
   await flushPromises();
   const merge = sent.find(({ method }) => method === 'POST');
-  expect(JSON.parse((await merge?.body) ?? '')).toEqual({ keep_id: 4, merge_ids: [5] });
+  if (merge === undefined) throw new Error('Nothing was merged');
+  expect(JSON.parse(await bodyOf(merge))).toEqual({ keep_id: 4, merge_ids: [5] });
   screen.unmount();
 });
 
