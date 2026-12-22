@@ -4,8 +4,8 @@ import { QInput, Quasar } from 'quasar';
 import { nextTick } from 'vue';
 import { beforeEach, expect, test } from 'vitest';
 import AmountField from '../src/components/AmountField.vue';
-import { loadLanguage } from '../src/i18n';
-import { amountText, moneyText, readAmount, sameAmount } from '../src/money';
+import { loadLanguage, tParts } from '../src/i18n';
+import { amountText, countText, moneyText, readAmount, sameAmount } from '../src/money';
 
 beforeEach(async () => {
   await loadLanguage('pl');
@@ -123,4 +123,22 @@ test('a text that is no amount stays, for the member to correct', async () => {
 test('only an amount that may be negative gives up the keypad without a minus sign', () => {
   expect(field('1').input.attributes('inputmode')).toBe('decimal');
   expect(field('1', true).input.attributes('inputmode')).toBe('text');
+});
+
+test('a count is grouped with spaces, as the ledger groups its figures', () => {
+  expect(countText(7)).toBe('7');
+  expect(countText(1284)).toBe('1 284');
+  expect(countText(1234567)).toBe('1 234 567');
+});
+
+test('a text is cut at its values, so a template can set them apart', async () => {
+  await loadLanguage('en');
+  expect(tParts('transactions.showing')).toEqual([
+    { text: 'Showing ' },
+    { param: 'from' },
+    { text: '–' },
+    { param: 'to' },
+    { text: ' of ' },
+    { param: 'total' },
+  ]);
 });

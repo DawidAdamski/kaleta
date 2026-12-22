@@ -53,6 +53,23 @@ export function t(key: MessageKey, params: Params = {}): string {
   return translated(key, params) ?? key;
 }
 
+/** One piece of a text cut by `tParts`: words, or the name of the value that goes there. */
+export type TextPart = { readonly text: string } | { readonly param: string };
+
+/**
+ * The text for `key` cut at its `{name}` places, for a template that sets the values
+ * apart from the words, as in "Showing **1–50** of **1 284**".
+ */
+export function tParts(key: MessageKey): TextPart[] {
+  return t(key)
+    .split(/(\{\w+\})/)
+    .filter((piece) => piece !== '')
+    .map((piece) => {
+      const name = /^\{(\w+)\}$/.exec(piece)?.[1];
+      return name === undefined ? { text: piece } : { param: name };
+    });
+}
+
 /** The same for a key that comes from the API, which may name one this build does not have. */
 export function translated(key: string, params: Params = {}): string | undefined {
   let node: string | Catalog | undefined = catalog;
