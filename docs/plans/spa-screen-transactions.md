@@ -11,7 +11,7 @@ roadmap_ref: ../roadmap.md#leave-nicegui
 
 Parent: [spa-screens-ledger](spa-screens-ledger.md). Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
 API: [spa-api-transactions](archive/spa-api-transactions.md) (merged). Fidelity
-tooling: [spa-fidelity-sources](spa-fidelity-sources.md) (harness, run by the
+tooling: [spa-fidelity-sources](archive/spa-fidelity-sources.md) (harness, run by the
 maintainer before this plan's fidelity criterion can pass).
 
 ## Intent
