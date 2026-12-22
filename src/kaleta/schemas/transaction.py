@@ -33,8 +33,18 @@ __all__ = [
     "TransferQuote",
 ]
 
+CHOOSE_KEY = "errors.field.choose"
+
+
+def _chosen(value: object) -> object:
+    """An id of 0 or below is nothing chosen: said so, not as a number too small."""
+    if isinstance(value, int) and not isinstance(value, bool) and value < 1:
+        raise PydanticCustomError("not_chosen", "Choose one", {"message_key": CHOOSE_KEY})
+    return value
+
+
 #: An id the database can hold; a larger one would fail there instead of here.
-_RowId = Annotated[int, Field(ge=1, le=2**31 - 1)]
+_RowId = Annotated[int, BeforeValidator(_chosen), Field(ge=1, le=2**31 - 1)]
 
 #: What ``Numeric(15, 6)`` holds: nine digits before the point, six after.
 RATE_LIMIT = Decimal("1000000000")
@@ -132,23 +142,8 @@ class TransactionCreate(TransactionBase):
             raise ValueError("A transfer leg needs transfer_direction ('out' or 'in').")
         if self.type != TransactionType.TRANSFER and self.transfer_direction is not None:
             raise ValueError("Only a transfer leg has a transfer_direction.")
-        if self.type in (TransactionType.INCOME, TransactionType.EXPENSE):
-            if self.is_split:
-                if not self.splits:
-                    raise ValueError("Split transactions must have at least one split.")
-                if self.category_id is not None:
-                    raise ValueError("Split transactions must not set a top-level category.")
-                split_total = sum((s.amount for s in self.splits), start=Decimal("0"))
-                if split_total != self.amount:
-                    remaining = self.amount - split_total
-                    raise ValueError(
-                        f"Split amounts must sum to {self.amount}; {remaining:+.2f} remaining."
-                    )
-            else:
-                if self.category_id is None:
-                    raise ValueError(
-                        f"{self.type.value.capitalize()} transactions require a category."
-                    )
+        # Category and split lines are the service's to check (``TransactionService.
+        # check_shape``), so that a refusal names its field in the member's language.
         return self
 
 
@@ -298,3 +293,5 @@ class TransferCreate(BaseModel):
     exchange_rate: ExchangeRate | None = None
     #: What arrives, when the bank says so; defaults to amount × rate.
     to_amount: ColumnAmount | None = Field(default=None, gt=Decimal("0"), decimal_places=2)
+    #: The plan whose occurrence on ``date`` this transfer posts; the outgoing leg carries it.
+    planned_transaction_id: _RowId | None = None

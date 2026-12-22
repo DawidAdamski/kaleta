@@ -27,6 +27,14 @@ _VALIDATION_KEYS = {
     "decimal_parsing": "errors.field.number",
     "decimal_type": "errors.field.number",
     "finite_number": "errors.field.number",
+    "missing": "errors.field.required",
+    "date_type": "errors.field.date",
+    "date_parsing": "errors.field.date",
+    "date_from_datetime_parsing": "errors.field.date",
+    "date_from_datetime_inexact": "errors.field.date",
+    # Their params are the bound from Pydantic's context: ``ge`` or ``gt``.
+    "greater_than_equal": "errors.field.at_least",
+    "greater_than": "errors.field.above",
 }
 
 
