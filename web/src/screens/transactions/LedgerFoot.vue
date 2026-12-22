@@ -3,7 +3,8 @@
 /** Under the rows, in the same card (artboard `2a`): the count, the grouping, the paging. */
 import { computed } from 'vue';
 import IconButton from '../../components/IconButton.vue';
-import { t, tPlural } from '../../i18n';
+import { t, tParts, tPlural } from '../../i18n';
+import { countText } from '../../money';
 import { GROUPINGS, PAGE_SIZES, type Grouping, type PageSize } from './ledgerQuery';
 
 const props = defineProps<{
@@ -23,6 +24,23 @@ const emit = defineEmits<{
 }>();
 
 const first = computed(() => (props.page - 1) * props.pageSize + 1);
+/** The figures of the two lines, grouped as the ledger's amounts are. */
+const showingValues = computed<Readonly<Record<string, string>>>(() => ({
+  from: countText(first.value),
+  to: countText(first.value + props.recorded - 1),
+  total: countText(props.total),
+}));
+const pageValues = computed<Readonly<Record<string, string>>>(() => ({
+  current: countText(props.page),
+  total: countText(props.pages),
+}));
+const showing = tParts('transactions.showing');
+const pageParts = tParts('transactions.page');
+
+/** A piece with no letter in it, such as the dash of `1–50`, belongs to the figures. */
+function isFigure(part: { text: string } | { param: string }): boolean {
+  return 'param' in part || !/\p{L}/u.test(part.text);
+}
 const groupingChoices = GROUPINGS.map((value) => ({
   value,
   label: t(`transactions.group_${value}`),
@@ -31,14 +49,20 @@ const groupingChoices = GROUPINGS.map((value) => ({
 
 <template>
   <div class="k-ledger-foot ledger-foot" data-ledger-foot>
-    <span class="k-muted spa-text-small" data-ledger-count>
+    <!-- 12.5px, the size `2a` gives both lines: the theme's field label carries it. -->
+    <span class="k-field-label foot-text k-muted" data-ledger-count>
       <template v-if="total === 0 && upcoming > 0">{{
         tPlural('transactions.upcoming_only', upcoming)
       }}</template>
       <template v-else-if="total === 0">{{ t('transactions.no_results') }}</template>
-      <template v-else>{{
-        t('transactions.showing', { from: first, to: first + recorded - 1, total })
-      }}</template>
+      <template v-else
+        ><span
+          v-for="(part, index) in showing"
+          :key="index"
+          :class="{ 'k-mono': isFigure(part), 'k-ink': isFigure(part) }"
+          >{{ 'param' in part ? showingValues[part.param] : part.text }}</span
+        ></template
+      >
     </span>
     <div class="spa-grow" />
     <span class="k-muted spa-text-small">{{ t('transactions.grouping') }}</span>
@@ -71,9 +95,14 @@ const groupingChoices = GROUPINGS.map((value) => ({
         :disable="page <= 1"
         @click="emit('page', page - 1)"
       />
-      <span class="spa-text-small k-ink-2" data-ledger-page>{{
-        t('transactions.page', { current: page, total: pages })
-      }}</span>
+      <span class="k-field-label foot-text" data-ledger-page
+        ><span
+          v-for="(part, index) in pageParts"
+          :key="index"
+          :class="{ 'k-mono': 'param' in part }"
+          >{{ 'param' in part ? pageValues[part.param] : part.text }}</span
+        ></span
+      >
       <icon-button
         icon="chevron_right"
         :name="t('common.next')"
@@ -91,6 +120,13 @@ const groupingChoices = GROUPINGS.map((value) => ({
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.foot-text {
+  width: auto;
+  flex: none;
+}
+.foot-text.k-muted {
+  color: var(--k-muted);
 }
 .foot-size {
   width: 74px;
