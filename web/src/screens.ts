@@ -42,4 +42,8 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'nav.tags',
     load: () => import('./screens/tags/TagsScreen.vue'),
   },
+  '/transactions': {
+    titleKey: 'nav.transactions',
+    load: () => import('./screens/transactions/TransactionsScreen.vue'),
+  },
 };

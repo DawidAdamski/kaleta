@@ -158,7 +158,6 @@ def _register_views() -> None:
         safety_funds,
         settings,
         subscriptions,
-        transactions,
         unlock,
         wizard,
         wizard_salary,
@@ -176,7 +175,6 @@ def _register_views() -> None:
     change_password.register()
     admin.register()
     dashboard.register()
-    transactions.register()
     investments.register()
     budgets.register()
     budget_plan.register()

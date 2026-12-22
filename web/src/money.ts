@@ -20,6 +20,16 @@ export function figuresText(amount: string): string {
   return isAmount(amount) ? IN_LISTS.format(amount) : amount;
 }
 
+const SIGNED = new Intl.NumberFormat('en-US', { ...TWO_PLACES, signDisplay: 'exceptZero' });
+
+/**
+ * A signed figure as the ledger writes it: `+9 240.00`, `-128.74`, and `0.00` with no
+ * sign, for nothing moved (`TransactionService.format_net`, grouped with spaces).
+ */
+export function signedFiguresText(amount: string): string {
+  return isAmount(amount) ? SIGNED.format(amount).replace(/,/g, ' ') : amount;
+}
+
 /** For reading: `1,234.50 PLN`. */
 export function moneyText(amount: string, currency: string): string {
   return `${figuresText(amount)} ${currency}`;

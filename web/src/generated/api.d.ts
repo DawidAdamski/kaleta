@@ -737,7 +737,7 @@ export interface paths {
          * One page of the ledger
          * @description The transactions that match every filter, newest first, one page at a time: each row signed (money in positive), with its account, category (`Parent → Child`) or split lines, payee, tags, who added it and whether it counts in a net. A page past the end serves the last one; `page` says which was served.
          *
-         *     `grouping` cuts the page into week or month bands, each with the net of its recorded rows (transfers left out). Weeks follow `week_start`.
+         *     `grouping` cuts the page into week or month bands, each with the nets of its recorded rows (transfers left out), one per currency: amounts of two currencies are never added up. Weeks follow `week_start`.
          *
          *     The first page is headed by the planned payments due from today to `upcoming_days` ahead (within the date filter), unless a tag or `user_ids` filter is set: a plan has no tags and nobody has added it yet. They are not counted in `total` and never in a net.
          *
@@ -763,7 +763,7 @@ export interface paths {
         put?: never;
         /**
          * The net of a selection
-         * @description What the listed transactions did to the money, signed as the ledger signs them; transfers count as nothing. One id that is not a transaction refuses the whole sum. At most 1,000 ids.
+         * @description What the listed transactions did to the money, signed as the ledger signs them, one net per currency (never added across currencies); transfers count as nothing. One id that is not a transaction refuses the whole sum. At most 1,000 ids.
          */
         post: operations["ledger_net_api_v1_ledger_net_post"];
         delete?: never;
@@ -3028,6 +3028,16 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * CurrencyNet
+         * @description What rows of one currency did to the money. Nets are never added across currencies.
+         */
+        CurrencyNet: {
+            /** Currency */
+            currency: string;
+            /** Net */
+            net: string;
+        };
+        /**
          * CurrencyTotalsResponse
          * @description Value, cost and gain of the holdings still held in one currency.
          */
@@ -3885,8 +3895,8 @@ export interface components {
             first_row: number;
             /** Row Count */
             row_count: number;
-            /** Net */
-            net: string | null;
+            /** Nets */
+            nets: components["schemas"]["CurrencyNet"][];
         };
         /** LedgerMember */
         LedgerMember: {
@@ -3911,8 +3921,8 @@ export interface components {
         LedgerNetResponse: {
             /** Count */
             count: number;
-            /** Net */
-            net: string;
+            /** Nets */
+            nets: components["schemas"]["CurrencyNet"][];
         };
         /** LedgerPageResponse */
         LedgerPageResponse: {

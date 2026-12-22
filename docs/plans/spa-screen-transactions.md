@@ -163,4 +163,24 @@ end-to-end test and become `@automated`.
 
 ## Implementation notes
 
-(empty)
+### Lane A notes
+
+- Nets: a band or selection with nothing that counts (planned rows alone, transfers
+  alone) has `nets: []`; the selection bar then reads `0.00` with no sign (KAL-TXN-015).
+  Every net carries its currency code (`-128.74 PLN`), also when there is one currency.
+- The form is mounted while it is open: the ledger renders `TransactionForm` only while
+  a form is wanted and drops it on `closed`. `?new=1` leaves the address before the form
+  opens, as a Quasar dialog closes when the route changes under it.
+- Filters live in the address: `account_id`, `category_id`, `tag_id`, `user_id`, `type`
+  (repeatable), `date_from`, `date_to`, `search`, `page`, `page_size`, `grouping`;
+  values out of range are dropped. Page size and grouping changed on the page are not
+  saved to the session (as on the old page); Settings' values are the defaults.
+- After an edit, a pairing, a recategorisation or a delete the ledger reads the same
+  page again and scrolls back; a new row goes to page 1 (as the old page did). The old
+  page went to page 1 after a delete too.
+- The table is `q-markup-table`, not `DataTable`: the rows come sorted and paged from the
+  server, and bands sit between them.
+- The ledger widens `.spa-page` to 96rem through `:has()`, the old page's
+  `page_layout(wide=True)`; the shell has no wide option.
+- `screen-inventory.md` keeps `/transactions` as `nicegui` until the view is deleted:
+  `screen_inventory.py check` reads the view's `ui.page`.

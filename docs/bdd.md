@@ -1377,6 +1377,15 @@ Feature: Manual Transaction Entry
     When an API client moves the fourth one to "Spożywcze"
     Then the answer carries a rule suggestion for "Żabka" in "Spożywcze", from 4 rows
     And a save that does not change the category carries none
+
+  KAL-TXN-034 @automated
+  Scenario: Nets of PLN and EUR rows are kept apart
+    Given an expense of 128.74 on a PLN account
+    And expenses of 20.00 and 4.50 on a EUR account, in the same week
+    When an API client asks for the page grouped by week
+    Then the week's band has two nets: EUR -24.50 and PLN -128.74, never one sum
+    And the net of a selection of the three rows is the same two nets
+    And a selection of transfers alone has no net at all
 ```
 
 ## Feature: Quick Entry

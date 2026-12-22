@@ -94,7 +94,6 @@ FAILING_IMPACTS = {"serious", "critical"}
 _CHORE_TABS = "docs/plans/chores.md: inactive tabs are too pale"
 _CHORE_ACCENT = "docs/plans/chores.md: accent text on the page ground"
 _CHORE_SPLIT = "docs/plans/chores.md: split bar segments have a label and no role"
-_CHORE_CHECKBOX = "docs/plans/chores.md: row checkbox has no name"
 
 #: (path, width, axe rule id) -> the plan or chore that fixes it.
 KNOWN: dict[tuple[str, int, str], str] = {
@@ -102,8 +101,6 @@ KNOWN: dict[tuple[str, int, str], str] = {
     ("/reports", DESKTOP, "color-contrast"): _CHORE_ACCENT,
     ("/", PHONE, "aria-prohibited-attr"): _CHORE_SPLIT,
     ("/net-worth", DESKTOP, "aria-prohibited-attr"): _CHORE_SPLIT,
-    ("/transactions", DESKTOP, "aria-toggle-field-name"): _CHORE_CHECKBOX,
-    ("/transactions", PHONE, "aria-toggle-field-name"): _CHORE_CHECKBOX,
 }
 
 

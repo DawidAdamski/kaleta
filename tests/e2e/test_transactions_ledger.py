@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""E2E tests for the SPA ledger: page size, paging and bands, filtered from the address.
+
+Covers: KAL-PAG-001, KAL-PAG-002, KAL-PAG-003, KAL-PAG-004, KAL-TXN-034
+Page URL: /transactions
+
+The scenarios' 25 rows a page are the ledger's 50 here: the page offers 50, 100, 200
+and 500 (the inventory's note on KAL-PAG-001 and 004).
+"""
+
+from __future__ import annotations
+
+import datetime
+import re
+import uuid
+
+from playwright.sync_api import Locator, Page, expect
+
+from tests.e2e.seed_helpers import seed_account, seed_category, seed_transaction
+
+
+class LedgerPage:
+    """The selectors of the ledger, in one place."""
+
+    def __init__(self, page: Page) -> None:
+        self.page = page
+        self.foot = page.locator("[data-ledger-foot]")
+        self.rows = page.locator("tbody tr.ledger-row")
+        self.bands = page.locator("td.k-sep-row")
+
+    def open(self, base_url: str, query: str) -> None:
+        self.page.goto(f"{base_url}/transactions?{query}")
+        expect(self.foot).to_be_visible(timeout=15000)
+
+    def group_by(self, label: str) -> None:
+        self.foot.get_by_role("button", name=label, exact=True).click()
+
+    def page_size(self, size: int) -> None:
+        self.foot.locator(".q-select").click()
+        self.page.get_by_role("option", name=str(size), exact=True).click()
+
+    def band(self, index: int) -> Locator:
+        return self.bands.nth(index)
+
+
+def test_page_size_paging_and_bands(page: Page, base_url: str) -> None:
+    """Covers: KAL-PAG-001, KAL-PAG-002, KAL-PAG-003, KAL-PAG-004"""
+    tag = uuid.uuid4().hex[:6]
+    account_id = seed_account(f"Ledger Paging {tag}")
+    category_id = seed_category(f"Ledger Paging {tag}")
+    today = datetime.date.today()
+    for i in range(60):
+        seed_transaction(
+            account_id,
+            category_id,
+            10.0,
+            date=today - datetime.timedelta(days=i),
+            description=f"Paging {i:02d}",
+        )
+    ledger = LedgerPage(page)
+    ledger.open(base_url, f"account_id={account_id}&grouping=none")
+    expect(ledger.foot).to_contain_text("Page 1 / 2")
+    expect(ledger.rows).to_have_count(50)
+
+    # PageDown turns the page, as the chevron does (KAL-PAG-004).
+    page.keyboard.press("PageDown")
+    expect(ledger.foot).to_contain_text("Page 2 / 2")
+    expect(ledger.rows).to_have_count(10)
+    assert "page=2" in page.url
+
+    ledger.page_size(100)
+    expect(ledger.foot).to_contain_text("Page 1 / 1")
+    expect(ledger.rows).to_have_count(60)
+
+    ledger.group_by("Month")
+    expect(ledger.bands.first).to_be_visible()
+    assert ledger.bands.count() >= 2
+    ledger.group_by("Week")
+    expect(ledger.band(0)).to_contain_text(re.compile(r"Week \d+ · "))
+    assert ledger.bands.count() >= 9
+
+
+def test_a_week_band_keeps_currencies_apart(page: Page, base_url: str) -> None:
+    """Covers: KAL-TXN-034"""
+    tag = uuid.uuid4().hex[:6]
+    pln = seed_account(f"Ledger PLN {tag}")
+    eur = seed_account(f"Ledger EUR {tag}", currency="EUR")
+    category_id = seed_category(f"Ledger Nets {tag}")
+    day = datetime.date.today() - datetime.timedelta(days=1)
+    seed_transaction(pln, category_id, 128.74, date=day, description="Biedronka")
+    seed_transaction(eur, category_id, 20.0, date=day, description="Bäckerei")
+
+    ledger = LedgerPage(page)
+    ledger.open(base_url, f"account_id={pln}&account_id={eur}&grouping=week")
+    expect(ledger.band(0)).to_contain_text("-20.00 EUR · -128.74 PLN")
+
+    for row in range(2):
+        ledger.rows.nth(row).locator(".q-checkbox").click()
+    total = page.locator("[data-selected-total]")
+    expect(total).to_contain_text("-20.00 EUR")
+    expect(total).to_contain_text("-128.74 PLN")
