@@ -3,7 +3,7 @@ plan_id: spa-fidelity-sources
 title: The fidelity check photographs ported screens
 area: harness
 effort: small
-status: draft
+status: in-progress
 harness: true
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
@@ -85,4 +85,33 @@ None: this is tooling, with no user-facing behaviour.
 
 ## Implementation notes
 
-(empty)
+- **Build output path.** The Scope says `web/dist/index.html`, but Vite's
+  `build.outDir` is `src/kaleta/web_dist` (`kaleta.spa.BUILD_DIR`), which is
+  what the app serves. `FrontendBuild` compares against
+  `BUILD_DIR / "index.html"`; a check on `web/dist` would never find a build
+  and would rebuild on every shoot.
+- **Open question (build in `shoot` or the caller):** default taken, the
+  build is in `shoot`. It runs once, before the browser starts, and only when
+  a target is ported. It also runs with `--base-url`, since that app serves
+  the same `BUILD_DIR`.
+- **Ported test.** `Artboard.is_ported` calls `kaleta.spa.is_spa_path`, the
+  function `spa.py` uses to decide what it serves, imported lazily so `split`
+  and `check` on unported screens do not need the app's imports first.
+  `all_sources()` and `active_prepare()` pick the side; `source_hash`,
+  `source_files`, the critic's allowed reads and the shooter's prepare hook
+  all go through them, so no caller reads `sources` or `prepare` directly.
+- **Stop before the build.** `shoot` checks every target's sources before it
+  builds, so a ported artboard with no `spa_sources` fails at once with the
+  `FidelityError`, not after a minute of `npm run build`.
+- **Suffixes.** A source folder now hashes `.py`, `.vue`, `.ts` and `.css`.
+  No file under `src/kaleta/views` has the new suffixes, so every existing
+  report's `views_hash` is unchanged (checked against `main`: the 13 hashes
+  are identical).
+- **`2a` SPA sources.** `web/src/screens/transactions` does not exist yet;
+  nothing reads it until `/transactions` is in `PORTED_PATHS`, and the
+  "source not found" error then points at the missing screen.
+- `_prepare_ledger_spa` uses only `get_by_label("Type")`, the `Expense`
+  option, the `Week` button and checkboxes named `^Select`, then moves the
+  pointer to (0, 0). Not run against a real screen: there is none yet.
+- Dark mode (`_go_dark`) and the drawer toggle remain NiceGUI-shaped; no
+  ported artboard is dark yet, so this is left to the wave that ports one.
