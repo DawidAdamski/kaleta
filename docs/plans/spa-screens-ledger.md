@@ -22,7 +22,7 @@ merge or drop entries.
 
 The five screens of the Setup menu that are left, accounts, institutions, categories,
 rules and housekeeping, share one plan and one pull request:
-[spa-ledger-setup](spa-ledger-setup.md). The owner asked for fewer pull requests.
+[spa-ledger-setup](archive/spa-ledger-setup.md). The owner asked for fewer pull requests.
 Transactions follow alone.
 
 ## Screens

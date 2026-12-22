@@ -3,16 +3,17 @@ plan_id: spa-ledger-setup
 title: Port accounts, institutions, categories, rules and housekeeping
 area: frontend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-22
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Port accounts, institutions, categories, rules and housekeeping
 
-Parent: [spa-screens-ledger](spa-screens-ledger.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
-[porting-a-screen](../architecture/porting-a-screen.md). What each page does today:
-[screens/ledger](../architecture/screens/ledger.md).
+Parent: [spa-screens-ledger](../spa-screens-ledger.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md). Method:
+[porting-a-screen](../../architecture/porting-a-screen.md). What each page does today:
+[screens/ledger](../../architecture/screens/ledger.md).
 
 ## Intent
 
@@ -311,3 +312,174 @@ server answered nobody.
 Categories show their parent. Descriptions are not cut after 60 characters. The newest
 duplicates come first. The success messages can be read, because the page no longer reloads.
 Badge and buttons look as on `/payees`; on a phone the fields have a line each.
+
+## Implementation
+
+Landed on 2026-12-22 (PR #565).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `2564b0c6` | Dawid Adamski | 2026-12-22 | Merge pull request #565 from DawidAdamski/plan/spa-ledger-setup |
+
+**Files changed:**
+- .claude/agents/i18n-verifier.md
+- docs/architecture.md
+- docs/architecture/porting-a-screen.md
+- docs/architecture/screen-inventory.md
+- docs/architecture/screens/identity.md
+- docs/bdd.md
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/spa-ledger-setup.md
+- docs/plans/spa-screens-ledger.md
+- docs/tech-stack.md
+- scripts/export_web.py
+- src/kaleta/api/body.py
+- src/kaleta/api/deps.py
+- src/kaleta/api/errors.py
+- src/kaleta/api/v1/__init__.py
+- src/kaleta/api/v1/accounts.py
+- src/kaleta/api/v1/categories.py
+- src/kaleta/api/v1/categorisation_rules.py
+- src/kaleta/api/v1/category_templates.py
+- src/kaleta/api/v1/housekeeping.py
+- src/kaleta/api/v1/imports.py
+- src/kaleta/api/v1/institutions.py
+- src/kaleta/api/v1/payees.py
+- src/kaleta/api/v1/session.py
+- src/kaleta/auth/session.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/models/institution.py
+- src/kaleta/models/payee_merge.py
+- src/kaleta/schemas/account.py
+- src/kaleta/schemas/auth.py
+- src/kaleta/schemas/categorisation_rule.py
+- src/kaleta/schemas/category.py
+- src/kaleta/schemas/category_template.py
+- src/kaleta/schemas/fields.py
+- src/kaleta/schemas/housekeeping.py
+- src/kaleta/schemas/institution.py
+- src/kaleta/schemas/payee_identity.py
+- src/kaleta/security_headers.py
+- src/kaleta/services/account_service.py
+- src/kaleta/services/category_service.py
+- src/kaleta/services/category_template_service.py
+- src/kaleta/services/dedupe_service.py
+- src/kaleta/services/duplicate_merge.py
+- src/kaleta/services/institution_service.py
+- src/kaleta/services/payee_merge_service.py
+- src/kaleta/services/payee_service.py
+- src/kaleta/services/rule_service.py
+- src/kaleta/spa.py
+- src/kaleta/views/__init__.py
+- src/kaleta/views/accounts.py
+- src/kaleta/views/categories.py
+- src/kaleta/views/components/payee_merge.py
+- src/kaleta/views/housekeeping.py
+- src/kaleta/views/institution_avatar.py
+- src/kaleta/views/institutions.py
+- src/kaleta/views/rules.py
+- src/kaleta/views/settings/data_tab.py
+- src/kaleta/views/settings/general_tab.py
+- src/kaleta/views/settings/user_prefs.py
+- tests/e2e/accounts_page.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_account_balances.py
+- tests/e2e/test_accounts.py
+- tests/e2e/test_categories.py
+- tests/e2e/test_categories_add.py
+- tests/e2e/test_category_templates.py
+- tests/e2e/test_dialog_enter.py
+- tests/e2e/test_housekeeping.py
+- tests/e2e/test_icon_button_names.py
+- tests/e2e/test_institutions.py
+- tests/e2e/test_payees.py
+- tests/e2e/test_rules.py
+- tests/e2e/test_spa_shell.py
+- tests/integration/test_accounts.py
+- tests/integration/test_api_rules_tags.py
+- tests/integration/test_categories_screen_api.py
+- tests/integration/test_category_tree_races.py
+- tests/integration/test_dedupe_merge_links.py
+- tests/integration/test_dedupe_merges.py
+- tests/integration/test_error_i18n_core_cohort.py
+- tests/integration/test_housekeeping_api.py
+- tests/integration/test_institution_logo.py
+- tests/integration/test_institutions.py
+- tests/integration/test_payee_merge_safety.py
+- tests/integration/test_payees_screen_api.py
+- tests/integration/test_rules_screen_api.py
+- tests/integration/test_session_shell.py
+- tests/integration/test_session_writes.py
+- tests/integration/test_tenant_isolation.py
+- tests/unit/schemas/test_institution_schemas.py
+- tests/unit/services/test_account_balances.py
+- tests/unit/services/test_dedupe_service.py
+- tests/unit/services/test_institution_service.py
+- tests/unit/services/test_payee_merge_service.py
+- tests/unit/services/test_payee_service.py
+- tests/unit/services/test_wizard_mentor_service.py
+- tests/unit/views/test_number_fields_round.py
+- web/src/api/client.ts
+- web/src/api/list.ts
+- web/src/components/AmountField.vue
+- web/src/components/CategoryPicker.vue
+- web/src/components/ColorField.vue
+- web/src/components/ConfirmDialog.vue
+- web/src/components/DataTable.vue
+- web/src/components/FileField.vue
+- web/src/components/FormDialog.vue
+- web/src/components/IconPicker.vue
+- web/src/components/InstitutionAvatar.vue
+- web/src/components/PageTitle.vue
+- web/src/components/PayeeMergeSuggestion.vue
+- web/src/components/institutionLogo.ts
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/i18n.ts
+- web/src/money.ts
+- web/src/screens.ts
+- web/src/screens/accounts/AccountForm.vue
+- web/src/screens/accounts/AccountGroup.vue
+- web/src/screens/accounts/AccountRow.vue
+- web/src/screens/accounts/AccountsScreen.vue
+- web/src/screens/accounts/accountGroups.ts
+- web/src/screens/categories/CategoriesScreen.vue
+- web/src/screens/categories/CategoryForm.vue
+- web/src/screens/categories/CategoryGroup.vue
+- web/src/screens/categories/CategoryRow.vue
+- web/src/screens/categories/TemplatePicker.vue
+- web/src/screens/categories/tree.ts
+- web/src/screens/housekeeping/DuplicateRow.vue
+- web/src/screens/housekeeping/HousekeepingScreen.vue
+- web/src/screens/housekeeping/HousekeepingSection.vue
+- web/src/screens/housekeeping/MergeGroup.vue
+- web/src/screens/housekeeping/RecentMerges.vue
+- web/src/screens/housekeeping/percent.ts
+- web/src/screens/institutions/InstitutionCard.vue
+- web/src/screens/institutions/InstitutionForm.vue
+- web/src/screens/institutions/InstitutionsScreen.vue
+- web/src/screens/payees/MergeDialog.vue
+- web/src/screens/rules/RuleForm.vue
+- web/src/screens/rules/RuleRow.vue
+- web/src/screens/rules/RulesScreen.vue
+- web/src/screens/tags/TagForm.vue
+- web/src/shell/ShellHeader.vue
+- web/src/stores/session.ts
+- web/tests/accounts.test.ts
+- web/tests/categories.test.ts
+- web/tests/categoryPicker.test.ts
+- web/tests/housekeeping.test.ts
+- web/tests/institutions.test.ts
+- web/tests/money.test.ts
+- web/tests/rules.test.ts
+- web/tests/support.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
