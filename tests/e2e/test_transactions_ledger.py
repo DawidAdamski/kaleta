@@ -3,9 +3,6 @@
 
 Covers: KAL-PAG-001, KAL-PAG-002, KAL-PAG-003, KAL-PAG-004, KAL-TXN-034
 Page URL: /transactions
-
-The scenarios' 25 rows a page are the ledger's 50 here: the page offers 50, 100, 200
-and 500 (the inventory's note on KAL-PAG-001 and 004).
 """
 
 from __future__ import annotations
@@ -58,15 +55,25 @@ def test_page_size_paging_and_bands(page: Page, base_url: str) -> None:
             description=f"Paging {i:02d}",
         )
     ledger = LedgerPage(page)
-    ledger.open(base_url, f"account_id={account_id}&grouping=none")
-    expect(ledger.foot).to_contain_text("Page 1 / 2")
-    expect(ledger.rows).to_have_count(50)
+    ledger.open(base_url, f"account_id={account_id}&grouping=none&page_size=100")
+    expect(ledger.rows).to_have_count(60)
 
-    # PageDown turns the page, as the chevron does (KAL-PAG-004).
-    page.keyboard.press("PageDown")
+    # KAL-PAG-001: 50 a page.
+    ledger.page_size(50)
+    expect(ledger.rows).to_have_count(50)
+    expect(ledger.foot).to_contain_text("Page 1 / 2")
+
+    # KAL-PAG-004: the next page holds the other 10.
+    ledger.foot.get_by_role("button", name="Next", exact=True).click()
     expect(ledger.foot).to_contain_text("Page 2 / 2")
     expect(ledger.rows).to_have_count(10)
     assert "page=2" in page.url
+
+    # PageUp and PageDown turn the pages as the chevrons do.
+    page.keyboard.press("PageUp")
+    expect(ledger.foot).to_contain_text("Page 1 / 2")
+    page.keyboard.press("PageDown")
+    expect(ledger.foot).to_contain_text("Page 2 / 2")
 
     ledger.page_size(100)
     expect(ledger.foot).to_contain_text("Page 1 / 1")
