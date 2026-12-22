@@ -126,7 +126,7 @@ const groupingChoices = GROUPINGS.map((value) => ({
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 .foot-text {
   width: auto;
