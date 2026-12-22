@@ -9,7 +9,7 @@
  * its refusals stand at their field.
  */
 import { Notify } from 'quasar';
-import { computed, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue';
 import { api } from '../../api/client';
 import { onRefusal } from '../../api/session';
 import AmountField from '../../components/AmountField.vue';
@@ -257,8 +257,15 @@ async function start(): Promise<void> {
       : props.plannedKey !== undefined
         ? await readPlanned(props.plannedKey)
         : await readDefaults());
-  if (ready) open.value = true;
-  else emit('closed');
+  if (!ready) {
+    emit('closed');
+    return;
+  }
+  open.value = true;
+  if (form.split && !adding.value) {
+    await nextTick();
+    await splitEditor.value?.focusCategory(0);
+  }
 }
 void start();
 
@@ -292,11 +299,13 @@ function changeType(kind: Kind): void {
   }
 }
 
-function toggleSplit(on: boolean): void {
+async function toggleSplit(on: boolean): Promise<void> {
   form.split = on;
   if (!on) return;
   form.lines = withTwoLines(form.lines);
-  void splitEditor.value?.focusCategory(0);
+  // The editor is there only from the next render on.
+  await nextTick();
+  await splitEditor.value?.focusCategory(0);
 }
 
 /** What the payee was booked to last time, into the fields still empty. */
