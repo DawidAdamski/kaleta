@@ -218,7 +218,9 @@ def test_the_critic_is_told_which_tiles_to_explain_and_may_only_read(
     assert 'named by a "deviation" row' in prompt
     assert "D4, C3, A1" in prompt
     assert "artboard.png" in prompt and "app-1360.png" in prompt
-    assert "src/kaleta/views/transactions/" in prompt
+    # `/transactions` is served by the SPA: the critic reads its sources there.
+    assert "web/src/screens/transactions/" in prompt
+    assert "src/kaleta/views/transactions/" not in prompt
     assert all(tool.startswith("Read(//") for tool in tools.split(","))
     assert "Bash" in fidelity.CRITIC_DENIED and "Write" in fidelity.CRITIC_DENIED
 
