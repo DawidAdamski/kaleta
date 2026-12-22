@@ -112,7 +112,8 @@ function open(event: MouseEvent): void {
     </q-td>
     <q-td class="k-tags-cell">
       <!-- The outlined 11px pill of the contribution chip beside the category is the
-           shape `2a` draws a tag in; the tag's own colour replaces the accent. -->
+           shape `2a` draws a tag in, with no icon; the tag's own colour replaces the
+           accent. -->
       <div v-if="row.tags.length" class="ledger-tags">
         <span
           v-for="tag in row.tags"
@@ -120,7 +121,7 @@ function open(event: MouseEvent): void {
           class="k-contribution-chip ledger-tag"
           :style="{ borderColor: tag.color, color: tag.color }"
         >
-          <q-icon v-if="tag.icon" :name="tag.icon" class="ledger-tag-icon" />{{ tag.name }}
+          {{ tag.name }}
         </span>
       </div>
     </q-td>
@@ -129,18 +130,20 @@ function open(event: MouseEvent): void {
       <q-tooltip>{{ addedBy }}</q-tooltip>
     </q-td>
     <q-td class="text-right ledger-actions">
-      <q-chip v-if="row.planned" dense outline class="k-planned-chip spa-text-small">
-        <icon-button
-          icon="open_in_new"
-          size="sm"
-          class="k-row-action"
-          :name="t('transactions.open_planned')"
-          :tooltip="false"
-          @click.stop="emit('planned')"
-        />
-        <span>{{ t('transactions.planned_chip') }}</span>
+      <!-- One outlined button, the word its face: with an icon beside the word it did not
+           fit the 76px actions track of `2a`. -->
+      <q-btn
+        v-if="row.planned"
+        outline
+        dense
+        no-caps
+        class="k-planned-chip spa-text-small ledger-planned"
+        :label="t('transactions.planned_chip')"
+        :aria-label="`${t('transactions.planned_chip')}: ${t('transactions.open_planned')}`"
+        @click.stop="emit('planned')"
+      >
         <q-tooltip>{{ t('transactions.planned_row_tooltip') }}</q-tooltip>
-      </q-chip>
+      </q-btn>
       <template v-else>
         <icon-button
           icon="edit"
@@ -229,6 +232,15 @@ function open(event: MouseEvent): void {
 }
 /* The buttons keep their 24px target, but take 20px of the row's height: `2a` draws the
    row 44px high around 17px icons. */
+.ledger-planned {
+  min-height: 0;
+  padding: 0 8px;
+  border-radius: 999px;
+  vertical-align: top;
+}
+.ledger-planned::before {
+  border-color: var(--k-chip-dash);
+}
 .ledger-actions .k-row-action {
   margin-top: -2px;
   margin-bottom: -2px;
