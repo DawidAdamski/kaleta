@@ -184,19 +184,20 @@ def build_add_dialog(
                 )
 
         def _on_fx_rate_change() -> None:
-            src_amt = float(amount_input.value or 0)
-            rate = float(fx_rate_input.value or 0)
+            src_amt = Decimal(str(amount_input.value or 0))
+            rate = Decimal(str(fx_rate_input.value or 0))
             if src_amt > 0 and rate > 0:
-                computed_dest = src_amt * rate
-                dest_amount_input.set_value(round(computed_dest, 2))
+                # The service rounds, so the preview is what the save stores (KAL-TXN-031).
+                quote = TransactionService.transfer_quote(src_amt, exchange_rate=rate)
+                dest_amount_input.set_value(float(quote.to_amount))
             _update_fx()
 
         def _on_dest_amount_change() -> None:
-            src_amt = float(amount_input.value or 0)
-            dst_amt = float(dest_amount_input.value or 0)
+            src_amt = Decimal(str(amount_input.value or 0))
+            dst_amt = Decimal(str(dest_amount_input.value or 0))
             if src_amt > 0 and dst_amt > 0:
-                computed_rate = dst_amt / src_amt
-                fx_rate_input.set_value(round(computed_rate, 6))
+                quote = TransactionService.transfer_quote(src_amt, to_amount=dst_amt)
+                fx_rate_input.set_value(float(quote.exchange_rate))
             _update_fx()
 
         fx_rate_input.on_value_change(lambda _: _on_fx_rate_change())
@@ -257,7 +258,9 @@ def build_add_dialog(
                 return
 
             async def _load(session: Any) -> Any:
-                return await PayeeService(session).last_used_for(payee_id)
+                # Of the entry's own type, so the category fits it (KAL-TXN-032).
+                tx_type = TransactionType(tx_type_sel.value)
+                return await PayeeService(session).last_used_for(payee_id, tx_type)
 
             last_used = await with_session(_load)
             if last_used is None:
@@ -368,7 +371,9 @@ def build_add_dialog(
                             return
                         dest_amt = Decimal(str(dest_amount_input.value or 0))
                         if dest_amt <= 0:
-                            dest_amt = Decimal(str(amount_input.value)) * rate
+                            dest_amt = TransactionService.transfer_quote(
+                                Decimal(str(amount_input.value)), exchange_rate=rate
+                            ).to_amount
                     else:
                         rate = None
                         dest_amt = Decimal(str(amount_input.value))

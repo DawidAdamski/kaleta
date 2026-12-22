@@ -252,11 +252,12 @@ def seed_transaction(
 ) -> int:
     """Create a single transaction; returns its ID.
 
-    A transfer leg defaults to ``out`` (money leaving *account_id*).
+    A transfer leg defaults to ``out`` (money leaving *account_id*), and takes no
+    category: *category_id* is left out for it (KAL-TXN-025).
     """
     body: dict[str, Any] = {
         "account_id": account_id,
-        "category_id": category_id,
+        "category_id": None if tx_type == "transfer" else category_id,
         "amount": str(amount),
         "type": tx_type,
         "date": str(date or datetime.date.today()),
@@ -273,6 +274,39 @@ def seed_transaction(
     resp = _client.post(f"{API_BASE}/transactions/", json=body)
     resp.raise_for_status()
     return resp.json()["id"]
+
+
+def seed_imported_transaction(
+    account_id: int, category_id: int, amount: float, description: str
+) -> int:
+    """An expense stored the way an import stores it, which a form would refuse.
+
+    A bank's 0.00 line, say: the API refuses a new amount of zero (KAL-TXN-024).
+    """
+    from decimal import Decimal
+
+    from kaleta.db import AsyncSessionFactory
+    from kaleta.schemas.transaction import TransactionCreate, TransactionType
+    from kaleta.services import TransactionService
+
+    async def _create() -> int:
+        async with AsyncSessionFactory() as session:
+            row = TransactionCreate(
+                account_id=account_id,
+                category_id=category_id,
+                amount=Decimal(str(amount)),
+                type=TransactionType.EXPENSE,
+                date=datetime.date.today(),
+                description=description,
+            )
+            (staged,) = TransactionService(session).stage_bulk([row])
+            await session.flush()
+            new_id = staged.id
+            await session.commit()
+            return new_id
+
+    created: int = _run_async_worker(_create)
+    return created
 
 
 def import_statement(

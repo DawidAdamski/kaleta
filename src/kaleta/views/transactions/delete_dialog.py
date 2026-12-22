@@ -8,8 +8,10 @@ from typing import Any
 
 from nicegui import ui
 
+from kaleta.exceptions import KaletaError
 from kaleta.i18n import t
 from kaleta.services import TransactionService, with_session
+from kaleta.views.error_handling import notify_kaleta_error
 
 
 def build_delete_dialog(
@@ -26,11 +28,17 @@ def build_delete_dialog(
             ids = list(selected_tx_ids)
 
             async def _delete(session: Any) -> None:
-                svc = TransactionService(session)
-                for tx_id in ids:
-                    await svc.delete(tx_id)
+                # All or none, the other side of a transfer included (KAL-TXN-028, 029).
+                await TransactionService(session).delete_many(ids)
 
-            await with_session(_delete)
+            try:
+                await with_session(_delete)
+            except KaletaError as exc:
+                # A row deleted meanwhile: nothing went; the reload shows what is left.
+                delete_confirm_dialog.close()
+                notify_kaleta_error(exc)
+                on_deleted()
+                return
             delete_confirm_dialog.close()
             ui.notify(t("transactions.deleted"), type="positive")
             on_deleted()
