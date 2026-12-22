@@ -47,9 +47,33 @@ export interface paths {
         head?: never;
         /**
          * Save how this browser shows Kaleta
-         * @description Dark mode, the collapsed sidebar, and the grouping and folded groups of the accounts page, kept with this browser's session. Works while the family is locked.
+         * @description Dark mode, the collapsed sidebar, the grouping and folded groups of the accounts page, and how the ledger opens, kept with this browser's session; the same values Settings writes. Nothing is kept when one field is refused: a `default_account_id` the family does not have answers 404. Works while the family is locked.
          */
         patch: operations["save_preferences_api_v1_session_patch"];
+        trace?: never;
+    };
+    "/api/v1/session/new-transaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where a new transaction starts
+         * @description The account and date the add form of this browser preselects: the account of the last save while it exists, else the default account of Settings while it exists, else the first by name; the date of the last save on the day it was saved, else today. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["new_transaction_defaults_api_v1_session_new_transaction_get"];
+        /**
+         * Remember the account and date of a save
+         * @description Send after a transaction was saved from the add form, so that the next one starts on the same account, and on the same date until midnight on the server. An account the family does not have answers 404.
+         */
+        put: operations["remember_new_transaction_api_v1_session_new_transaction_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/accounts/": {
@@ -2492,6 +2516,31 @@ export interface components {
              */
             housekeeping_duplicate_days: number;
             /**
+             * Transactions Page Size
+             * @description How many rows a page of the ledger opens with
+             * @enum {integer}
+             */
+            transactions_page_size: 50 | 100 | 200 | 500;
+            /**
+             * Transactions Grouping
+             * @description How the ledger opens grouped
+             * @enum {string}
+             */
+            transactions_grouping: "none" | "week" | "month";
+            /**
+             * Transactions Upcoming Days
+             * @description How many days ahead the ledger shows planned rows; 0 is off
+             * @enum {integer}
+             */
+            transactions_upcoming_days: 0 | 7 | 30;
+            /** @description Where a week of the ledger's bands begins: on Monday (ISO), or in sevens from the 1st of the month */
+            week_start_mode: components["schemas"]["WeekStartMode"];
+            /**
+             * Default Account Id
+             * @description The account Settings preselects for a new transaction, or null; it may name an account deleted since, so a new transaction asks `GET /session/new-transaction`
+             */
+            default_account_id: number | null;
+            /**
              * Locked
              * @description True while the data passphrase is needed; data routes then answer 423
              */
@@ -2969,7 +3018,8 @@ export interface components {
         };
         /**
          * DisplayPreferencesUpdate
-         * @description How this browser shows Kaleta. A field left out, or null, stays as it is.
+         * @description How this browser shows Kaleta. A field left out, or null, stays as it is,
+         *     except `default_account_id`, which a null forgets.
          */
         DisplayPreferencesUpdate: {
             /**
@@ -2992,6 +3042,28 @@ export interface components {
              * @description Every folded group of the accounts page: `type:<type>`, `institution:<id>` or `institution:none`
              */
             accounts_collapsed?: string[] | null;
+            /**
+             * Transactions Page Size
+             * @description Rows a page of the ledger opens with
+             */
+            transactions_page_size?: (50 | 100 | 200 | 500) | null;
+            /**
+             * Transactions Grouping
+             * @description How the ledger opens grouped
+             */
+            transactions_grouping?: ("none" | "week" | "month") | null;
+            /**
+             * Transactions Upcoming Days
+             * @description How many days ahead the ledger shows planned rows; 0 is off
+             */
+            transactions_upcoming_days?: (0 | 7 | 30) | null;
+            /** @description Where a week of the ledger's bands begins */
+            week_start_mode?: components["schemas"]["WeekStartMode"] | null;
+            /**
+             * Default Account Id
+             * @description An account of the family to preselect for a new transaction; null forgets it, left out keeps it
+             */
+            default_account_id?: number | null;
         };
         /** DuplicateMerge */
         DuplicateMerge: {
@@ -4059,6 +4131,23 @@ export interface components {
             has_unknown_rates: boolean;
         };
         /**
+         * NewTransactionDefaultsResponse
+         * @description Where a new transaction starts, as the add form of this browser opens.
+         */
+        NewTransactionDefaultsResponse: {
+            /**
+             * Account Id
+             * @description The account to preselect: the one of the last save while it exists, else the default account of Settings, else the first by name; null when the family has no account
+             */
+            account_id: number | null;
+            /**
+             * Date
+             * Format: date
+             * @description The date to preselect: the one of the last save on the day it was saved, else today on the server
+             */
+            date: string;
+        };
+        /**
          * NotificationKind
          * @enum {string}
          */
@@ -4661,6 +4750,23 @@ export interface components {
             units?: number | string | null;
             /** Unit Price */
             unit_price?: number | string | null;
+        };
+        /**
+         * QuickEntrySave
+         * @description The account and date of a transaction just saved, for the next one to start with.
+         */
+        QuickEntrySave: {
+            /**
+             * Account Id
+             * @description The account the transaction was saved on
+             */
+            account_id: number;
+            /**
+             * Date
+             * Format: date
+             * @description The date the transaction was saved with
+             */
+            date: string;
         };
         /**
          * RealizationNoteKind
@@ -5644,6 +5750,57 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DisplayPreferencesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_transaction_defaults_api_v1_session_new_transaction_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewTransactionDefaultsResponse"];
+                };
+            };
+        };
+    };
+    remember_new_transaction_api_v1_session_new_transaction_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuickEntrySave"];
             };
         };
         responses: {

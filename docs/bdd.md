@@ -1322,6 +1322,23 @@ Feature: Quick Entry
     When I save a transaction with "save and add next"
     Then the form clears amount and payee but stays open
     And the account and date persist for the next entry
+
+  KAL-QIK-004 @automated
+  Scenario: Through the API, a new transaction starts where the last one was saved
+    Given accounts "Alior" and "mBank", and "mBank" is the default account in Settings
+    When a page asks where a new transaction starts
+    Then the answer is "mBank" and today
+    When a transaction on "Alior" dated 2026-07-05 is saved and the page says so
+    Then a new transaction starts on "Alior" and 2026-07-05
+    And on a later day it starts on "Alior" and that day
+
+  KAL-QIK-005 @automated
+  Scenario: Through the API, a remembered account that is gone falls back
+    Given the last save was on an account deleted since, and no default account is set
+    When a page asks where a new transaction starts
+    Then the answer is the first account by name
+    And a family with no account gets no account and today
+    And remembering an account of another family is refused, nothing kept
 ```
 
 ## Feature: Transaction Splits
@@ -5635,6 +5652,23 @@ Feature: Settings — weekly grouping and the debug panel
     And there is no separate "Demo data" card
     And "Clear all data" sits with Backup/Restore under "Backups & clearing"
     And opening the reset asks to confirm before it overwrites anything
+
+  KAL-SET-034 @automated
+  Scenario: The ledger's preferences read the same through the API as in Settings
+    Given I chose 200 rows per page and grouping by month in Settings
+    When my browser reads its session from the API
+    Then it says 200 rows per page and "month"
+    And a value an older version stored that is not on offer reads as the default
+    When a page saves 100 rows per page and no grouping through the API
+    Then Settings shows 100 and None
+
+  KAL-SET-035 @automated
+  Scenario: The API refuses a ledger preference that is not on offer
+    Given I am signed in
+    When a page saves 25 rows per page, a grouping by year, 14 upcoming days,
+      a week that starts on Sunday, or a default account of another family
+    Then it is refused, the account with "Account 2 not found." at its field
+    And none of the preferences in that request is kept
 ```
 
 ## Feature: Currency rates — NBP Table A

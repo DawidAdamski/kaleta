@@ -11,6 +11,7 @@ from typing import Any
 
 from nicegui import ui
 
+from kaleta.auth.ledger_preferences import LedgerPreferenceStore
 from kaleta.i18n import t
 from kaleta.schemas.transaction import (
     TransactionCreate,
@@ -19,9 +20,7 @@ from kaleta.schemas.transaction import (
     TransferDirection,
 )
 from kaleta.services import CurrencyRateService, PayeeService, TransactionService, with_session
-from kaleta.views.settings.user_prefs import get_default_account_id
 from kaleta.views.transactions.payee_field import build_payee_select, split_payee_value
-from kaleta.views.transactions.quick_entry import QuickEntryMemory
 from kaleta.views.transactions.split_editor import build_split_editor
 
 
@@ -284,7 +283,7 @@ def build_add_dialog(
         payee_sel.on("update:model-value", lambda _: _on_payee_change())
 
         def _after_save(parsed_date: datetime.date, *, keep_open: bool) -> None:
-            QuickEntryMemory.remember(account_sel.value, parsed_date)
+            LedgerPreferenceStore.remember_quick_entry(account_sel.value, parsed_date)
             ui.notify(t("transactions.saved"), type="positive")
             if keep_open:
                 _clear_for_next()
@@ -498,13 +497,11 @@ def build_add_dialog(
         amount_input.run_method("focus")
 
     def _apply_remembered_context() -> None:
-        """Preselect the account and date of the last save (see ``QuickEntryMemory``)."""
-        context = QuickEntryMemory.load()
+        """Preselect the account and date of the last save (see ``QuickEntryContext``)."""
+        context = LedgerPreferenceStore.quick_entry()
         if account_options:
-            default_id = get_default_account_id()
-            if default_id is None or default_id not in account_options:
-                default_id = next(iter(account_options))
-            account_sel.set_value(context.account_for(set(account_options), default_id))
+            preferred_id = LedgerPreferenceStore.read().default_account_id
+            account_sel.set_value(context.account_for(list(account_options), preferred_id))
         date_text.set_value(context.date_for(datetime.date.today()).isoformat())
 
     def _open() -> None:

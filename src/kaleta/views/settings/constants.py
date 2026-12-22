@@ -4,6 +4,14 @@
 from __future__ import annotations
 
 from kaleta.core.weeks import DEFAULT_WEEK_START_MODE as _DEFAULT_WEEK_START_MODE
+from kaleta.schemas.ledger_preferences import (
+    DEFAULT_LEDGER_GROUPING,
+    DEFAULT_LEDGER_PAGE_SIZE,
+    DEFAULT_UPCOMING_DAYS,
+    LEDGER_GROUPINGS,
+    LEDGER_PAGE_SIZES,
+    UPCOMING_DAYS_CHOICES,
+)
 from kaleta.services.dedupe_service import DEFAULT_PAYEE_MAX_DISTANCE
 from kaleta.services.transaction_service import (
     DEFAULT_TRANSFER_AMOUNT_TOLERANCE,
@@ -26,18 +34,20 @@ DEFAULT_PAYEE_AUTOMERGE_ENABLED = False
 DEFAULT_IMPORT_SKIP_DUPLICATES = True
 DEFAULT_EVENTS_ENABLED = True
 DEFAULT_EVENT_RETENTION_DAYS = 7
-DEFAULT_TRANSACTIONS_UPCOMING_DAYS = 7
+#: The ledger's preferences are defined in ``kaleta.schemas.ledger_preferences``,
+#: which the API reads too; these names are what the Settings page has used.
+DEFAULT_TRANSACTIONS_UPCOMING_DAYS = DEFAULT_UPCOMING_DAYS
 #: The only windows the ledger offers for upcoming planned rows. ``0`` is off.
-TRANSACTIONS_UPCOMING_DAYS_CHOICES = (0, 7, 30)
+TRANSACTIONS_UPCOMING_DAYS_CHOICES = UPCOMING_DAYS_CHOICES
 #: How many rows the ledger shows per page by default.
-DEFAULT_TRANSACTIONS_PAGE_SIZE = 50
+DEFAULT_TRANSACTIONS_PAGE_SIZE = DEFAULT_LEDGER_PAGE_SIZE
 #: The page sizes the ledger offers. Kept in step with the in-page selector's
 #: ``PAGE_SIZES`` (a unit test asserts they match).
-TRANSACTIONS_PAGE_SIZE_CHOICES = (50, 100, 200, 500)
+TRANSACTIONS_PAGE_SIZE_CHOICES = LEDGER_PAGE_SIZES
 #: How the ledger groups rows by default; the ledger's own toggle can override.
-DEFAULT_TRANSACTIONS_GROUPING = "none"
+DEFAULT_TRANSACTIONS_GROUPING = DEFAULT_LEDGER_GROUPING
 #: The groupings the ledger offers, matching the ledger toggle's options.
-TRANSACTIONS_GROUPING_CHOICES = ("none", "week", "month")
+TRANSACTIONS_GROUPING_CHOICES = LEDGER_GROUPINGS
 
 __all__ = [
     "DEFAULT_AUTO_POST_DUE_ON_STARTUP",
