@@ -547,3 +547,139 @@ async def test_a_null_in_a_required_field_changes_nothing(api_client: AsyncClien
     kept = ("type", "account_id", "amount", "date")
     assert {key: after[key] for key in kept} == {key: row[key] for key in kept}
     assert after["notes"] == "Paragon"
+
+
+# ── A transfer has no lines; a rate and an id stop where their column does ─
+
+
+async def test_a_transfer_is_never_split(api_client: AsyncClient) -> None:
+    """Covers: KAL-TXN-025 — split lines would give a transfer categories."""
+    w = await _world(api_client)
+    lines = [
+        {"category_id": w["food"], "amount": "30.00"},
+        {"category_id": w["transport"], "amount": "15.99"},
+    ]
+    leg = _expense(w, type="transfer", transfer_direction="out", category_id=None)
+    created = await api_client.post(f"{TX}/", json=leg | {"is_split": True, "splits": lines})
+    _refusal(created, 422, "errors.transaction.transfer_not_split", "splits")
+
+    split = await _post(api_client, _expense(w, category_id=None, is_split=True, splits=lines))
+    turned = await api_client.put(f"{TX}/{split['id']}", json={"type": "transfer"})
+    _refusal(turned, 422, "errors.transaction.transfer_not_split", "splits")
+    plain = await _post(api_client, _expense(w))
+    with_lines = {"type": "transfer", "category_id": None, "splits": lines}
+    resp = await api_client.put(f"{TX}/{plain['id']}", json=with_lines)
+    _refusal(resp, 422, "errors.transaction.transfer_not_split", "splits")
+    stored = (await api_client.get(f"{TX}/{split['id']}")).json()
+    assert (stored["type"], stored["is_split"], len(stored["splits"])) == ("expense", True, 2)
+
+    # Unsplit in the same save, it may become a transfer: its lines go.
+    unsplit = {"type": "transfer", "is_split": False, "category_id": None}
+    resp = await api_client.put(f"{TX}/{split['id']}", json=unsplit)
+    assert resp.status_code == 200, resp.text
+    assert (resp.json()["type"], resp.json()["is_split"], resp.json()["splits"]) == (
+        "transfer",
+        False,
+        [],
+    )
+
+
+async def _eur(client: AsyncClient) -> int:
+    account = await create_account(client, name="Revolut EUR", balance="0.00", currency="EUR")
+    return int(account["id"])
+
+
+async def test_a_rate_is_stored_and_echoed_to_six_places(api_client: AsyncClient) -> None:
+    """Covers: KAL-TXN-031"""
+    w = await _world(api_client)
+    body = {
+        "from_account_id": w["mkonto"],
+        "to_account_id": await _eur(api_client),
+        "amount": "100.00",
+        "date": "2026-11-05",
+        "exchange_rate": "0.2315",
+    }
+    resp = await api_client.post(f"{TX}/transfers", json=body)
+    assert resp.status_code == 201, resp.text
+    legs = resp.json()
+    assert (legs["outgoing"]["exchange_rate"], legs["incoming"]["amount"]) == ("0.231500", "23.15")
+
+    seven = await api_client.post(f"{TX}/transfers", json=body | {"exchange_rate": "0.2315001"})
+    _refusal(seven, 422, "errors.transaction.exchange_rate_invalid", "exchange_rate")
+
+
+@pytest.mark.parametrize("route", ["transfers", "transactions"])
+async def test_a_rate_beyond_its_column_is_refused(api_client: AsyncClient, route: str) -> None:
+    """Covers: KAL-TXN-031 — at the field, not as a server error."""
+    w = await _world(api_client)
+    if route == "transfers":
+        url, body = (
+            f"{TX}/transfers",
+            {
+                "from_account_id": w["mkonto"],
+                "to_account_id": await _eur(api_client),
+                "amount": "100.00",
+                "date": "2026-11-05",
+            },
+        )
+    else:
+        url, body = f"{TX}/", _expense(w)
+    resp = await api_client.post(url, json=body | {"exchange_rate": "10000000000"})
+    _refusal(resp, 422, "errors.transaction.exchange_rate_invalid", "exchange_rate")
+
+
+async def test_what_arrives_beyond_its_column_is_refused(api_client: AsyncClient) -> None:
+    """Covers: KAL-TXN-031"""
+    w = await _world(api_client)
+    body = {
+        "from_account_id": w["mkonto"],
+        "to_account_id": await _eur(api_client),
+        "amount": "9999999999.00",
+        "date": "2026-11-05",
+        "exchange_rate": "100000",
+    }
+    resp = await api_client.post(f"{TX}/transfers", json=body)
+    _refusal(resp, 422, "errors.transaction.to_amount_too_large", "exchange_rate")
+    assert await _total(api_client) == 0
+
+    quote = {"amount": "9999999999.00", "exchange_rate": "100000"}
+    resp = await api_client.get(f"{TX}/transfers/quote", params=quote)
+    _refusal(resp, 422, "errors.transaction.to_amount_too_large", "exchange_rate")
+    quote = {"amount": "0.01", "to_amount": "99999999.00"}
+    resp = await api_client.get(f"{TX}/transfers/quote", params=quote)
+    _refusal(resp, 422, "errors.transaction.exchange_rate_invalid", "to_amount")
+    quote = {"amount": "100.00", "exchange_rate": "0.2315001"}
+    resp = await api_client.get(f"{TX}/transfers/quote", params=quote)
+    _refusal(resp, 422, "errors.transaction.exchange_rate_invalid", "exchange_rate")
+
+
+@pytest.mark.parametrize("field", ["account_id", "category_id", "payee_id"])
+async def test_an_id_beyond_int32_is_refused(api_client: AsyncClient, field: str) -> None:
+    """Covers: KAL-TXN-025 — a 422 at the field, not a server error."""
+    w = await _world(api_client)
+    created = await api_client.post(f"{TX}/", json=_expense(w, **{field: 2**31}))
+    assert created.status_code == 422, created.text
+    assert created.json()["error"]["field"] == field
+    row = await _post(api_client, _expense(w))
+    changed = await api_client.put(f"{TX}/{row['id']}", json={field: 2**31})
+    assert changed.status_code == 422, changed.text
+    assert changed.json()["error"]["field"] == field
+
+
+async def test_line_tag_and_account_ids_beyond_int32_are_refused(api_client: AsyncClient) -> None:
+    """Covers: KAL-TXN-025"""
+    w = await _world(api_client)
+    lines = [{"category_id": 2**31, "amount": "45.99"}]
+    split = _expense(w, category_id=None, is_split=True, splits=lines)
+    assert (await api_client.post(f"{TX}/", json=split)).status_code == 422
+    assert (await api_client.post(f"{TX}/", json=_expense(w, tag_ids=[2**31]))).status_code == 422
+    row = await _post(api_client, _expense(w))
+    tagged = await api_client.put(f"{TX}/{row['id']}", json={"tag_ids": [2**31]})
+    assert tagged.status_code == 422, tagged.text
+    transfer = {
+        "from_account_id": 2**31,
+        "to_account_id": w["savings"],
+        "amount": "10.00",
+        "date": "2026-11-05",
+    }
+    assert (await api_client.post(f"{TX}/transfers", json=transfer)).status_code == 422

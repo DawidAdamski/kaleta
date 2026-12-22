@@ -196,6 +196,21 @@ tenth), local Postgres: `delete_many` of 1 row 29 ms / 9 queries, 50 rows 83 ms 
 1000 rows 1.4 s / 12 (it was 2.9 s / 4104 before split lines and tags were loaded with
 the lock); `update` 7 ms / 16 queries; `update_and_suggest` with a category change
 21 ms / 22.
+- **Review fixes.** A transfer is never split: a new transfer with lines, and a type change
+  to transfer of a split row unless the same save sends `is_split: false`, are 422
+  `transfer_not_split` at `splits` (refusing was simpler than clearing lines silently).
+  Only an API client could store one before (the dialogs hide the switch, pairing refuses
+  split rows); budgets read `type = expense`, so such lines were counted nowhere.
+- Every request `exchange_rate` holds what `Numeric(15, 6)` holds (above zero, below 10^9,
+  six places) or is 422 `exchange_rate_invalid`; `transfer_quote` computes what arrives
+  from the rate as stored, and both legs carry that rate, so the answer echoes 0.231500.
+- A quote or transfer whose product leaves the amount column is 422
+  `to_amount_too_large` at `exchange_rate`; a rate from `to_amount` out of range is 422
+  at `to_amount`. The quote route checks its rate in the service, so the refusal names
+  its field.
+- Ids in requests (account, category, payee, split line category, tags, transfer
+  accounts, bulk category) use `_RowId` (int32), so 2^31 is a 422, not a 500. Only on
+  `TransactionCreate`, not the base the response shares.
 
 ### Coordinator notes
 

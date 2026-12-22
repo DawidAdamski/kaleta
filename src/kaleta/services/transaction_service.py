@@ -36,13 +36,16 @@ from kaleta.models.transaction import (
     TransferDirection,
 )
 from kaleta.schemas.categorisation_rule import CategorisationRuleSuggestion
+from kaleta.schemas.fields import MAX_AMOUNT
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.schemas.transaction import (
+    EXCHANGE_RATE_INVALID_KEY,
     TransactionCreate,
     TransactionSplitCreate,
     TransactionUpdate,
     TransferCreate,
     TransferQuote,
+    rate_fits_column,
 )
 from kaleta.services.audit_service import AuditService
 from kaleta.services.currency_rate_service import CurrencyRateService
@@ -405,6 +408,16 @@ class TransactionService:
                 field="amount",
             )
 
+    @staticmethod
+    def _refuse_split_transfer(split: bool) -> None:
+        """A transfer has no lines: through them it would carry categories."""
+        if split:
+            raise ValidationError(
+                "A transfer is not split.",
+                message_key="errors.transaction.transfer_not_split",
+                field="splits",
+            )
+
     async def _check_categories(
         self,
         tx_type: TransactionType,
@@ -472,12 +485,31 @@ class TransactionService:
                 message_key="errors.transaction.amount_positive",
                 field="amount",
             )
-        if exchange_rate is not None and exchange_rate > 0:
+        if exchange_rate is not None and not rate_fits_column(exchange_rate):
+            raise ValidationError(
+                "An exchange rate is above zero, below 1,000,000,000 and has at most six places.",
+                message_key=EXCHANGE_RATE_INVALID_KEY,
+                field="exchange_rate",
+            )
+        if exchange_rate is not None:
+            # What arrives follows the rate as the column keeps it, not as typed.
             rate = exchange_rate.quantize(_RATE_PLACES, ROUND_HALF_UP)
-            arrives = to_amount or (amount * exchange_rate).quantize(_CENT, ROUND_HALF_UP)
+            arrives = to_amount or (amount * rate).quantize(_CENT, ROUND_HALF_UP)
+            if arrives > MAX_AMOUNT:
+                raise ValidationError(
+                    "The amount that arrives would be too large.",
+                    message_key="errors.transaction.to_amount_too_large",
+                    field="exchange_rate",
+                )
         elif to_amount is not None and to_amount > 0:
             arrives = to_amount
             rate = (to_amount / amount).quantize(_RATE_PLACES, ROUND_HALF_UP)
+            if not rate_fits_column(rate):
+                raise ValidationError(
+                    "The exchange rate this amount gives is out of range.",
+                    message_key=EXCHANGE_RATE_INVALID_KEY,
+                    field="to_amount",
+                )
         else:
             raise ValidationError(
                 "Give the exchange rate or the amount that arrives.",
@@ -494,6 +526,8 @@ class TransactionService:
         kept as the bank sent it (KAL-TXN-017).
         """
         self._check_amount(data.amount)
+        if data.type == TransactionType.TRANSFER:
+            self._refuse_split_transfer(data.is_split or bool(data.splits))
         await self._check_references(data.account_id, data.payee_id)
         await self._check_categories(
             data.type, data.category_id, [line.category_id for line in data.splits]
@@ -681,9 +715,9 @@ class TransactionService:
                     f"A transfer from {source.currency} to {target.currency} needs an "
                     "exchange_rate."
                 )
-            incoming_amount = (
-                data.to_amount or self.transfer_quote(data.amount, exchange_rate=rate).to_amount
-            )
+            quote = self.transfer_quote(data.amount, exchange_rate=rate, to_amount=data.to_amount)
+            # Both legs carry the rate as stored, so the answer echoes it as stored.
+            rate, incoming_amount = quote.exchange_rate, quote.to_amount
 
         def leg(
             account_id: int, amount: Decimal, direction: TransferDirection
@@ -1199,6 +1233,12 @@ class TransactionService:
             )
 
         if effective_type == TransactionType.TRANSFER:
+            # A split row becomes a transfer only when the same save unsplits it.
+            self._refuse_split_transfer(
+                splits is not None
+                or is_split is True
+                or (transaction.is_split and is_split is not False)
+            )
             # The other side of the move is an account of ours, not a payee: the
             # stored one (an importer's) stays, and no category is ever set.
             await self._check_categories(effective_type, updates.get("category_id"))

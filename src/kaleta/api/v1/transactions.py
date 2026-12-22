@@ -208,7 +208,8 @@ async def delete_transactions_bulk(
 )
 async def transfer_quote(
     amount: Decimal = Query(..., max_digits=15, decimal_places=2),
-    exchange_rate: Decimal | None = Query(None, gt=0, max_digits=15, decimal_places=6),
+    # Its range is the service's to refuse, at the field, in the member's language.
+    exchange_rate: Decimal | None = Query(None, max_digits=30),
     to_amount: Decimal | None = Query(None, gt=0, max_digits=15, decimal_places=2),
     # Nothing is read; the dependency still checks who is asking.
     _session: AsyncSession = Depends(get_session),

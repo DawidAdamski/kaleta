@@ -63,6 +63,9 @@ _TRANSACTION_COHORT: dict[str, dict[str, object]] = {
     "errors.transaction.transfer_no_category": {},
     "errors.transaction.rows_gone": {},
     "errors.transaction.rate_or_amount_needed": {},
+    "errors.transaction.transfer_not_split": {},
+    "errors.transaction.exchange_rate_invalid": {},
+    "errors.transaction.to_amount_too_large": {},
 }
 
 
