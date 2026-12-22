@@ -1416,7 +1416,9 @@ class TransactionService:
                 | Transaction.linked_transaction_id.in_(wanted)
             )
             .order_by(Transaction.id)
-            .with_for_update()
+            .with_for_update(of=Transaction)
+            # What the delete cascades to, loaded up front: not a query per row.
+            .options(selectinload(Transaction.splits), selectinload(Transaction.tags))
             .execution_options(populate_existing=True)
         )
         rows = builtins.list(result.scalars())
