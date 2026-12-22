@@ -150,6 +150,7 @@ reserved: KAL-SPA-001–014.
 | 6a | [spa-ledger-setup](archive/spa-ledger-setup.md) | archived | large | 5b; accounts, institutions, categories, rules and housekeeping together |
 | 6b | [spa-api-transactions](archive/spa-api-transactions.md) | archived | large | 6a; the API of `/transactions`, before its screen |
 | 6c | [spa-fidelity-sources](archive/spa-fidelity-sources.md) | archived | small (`harness: true`) | 6b; the fidelity check learns ported screens |
+| 6e | [spa-fidelity-drawer](spa-fidelity-drawer.md) | draft | small (`harness: true`) | 6c; the shooter waits for the SPA shell |
 | 7 | [spa-screens-ledger](spa-screens-ledger.md) | draft | large (parent) | 6, ledger wave |
 | 8 | [spa-screens-planning](spa-screens-planning.md) | draft | large (parent) | 6, planning wave; 7 |
 | 9 | [spa-screens-insight](spa-screens-insight.md) | draft | large (parent) | 6, insight wave; 7 |
