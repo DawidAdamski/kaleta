@@ -141,7 +141,12 @@
       "file_format": "Tego rodzaju pliku nie można tu użyć. Wybierz jeden z: {formats}.",
       "file_too_large": "Ten plik jest za duży. Limit to {limit} MB.",
       "number": "Wpisz liczbę, na przykład 1234,56.",
-      "too_long": "Najwyżej {max_length} znaków."
+      "too_long": "Najwyżej {max_length} znaków.",
+      "required": "Uzupełnij to pole.",
+      "date": "Wpisz datę.",
+      "choose": "Wybierz jedną z pozycji.",
+      "at_least": "Wpisz {ge} lub więcej.",
+      "above": "Wpisz więcej niż {gt}."
     },
     "session": {
       "csrf_failed": "Sesja zmieniła się od otwarcia tej strony. Spróbuj ponownie."
@@ -193,9 +198,13 @@
       "rate_or_amount_needed": "Podaj kurs wymiany albo kwotę, która dociera.",
       "split_cannot_be_transfer": "Transakcja podzielona nie może być częścią przelewu.",
       "split_needs_at_least_one": "Transakcja podzielona musi mieć co najmniej jedną pozycję.",
-      "split_sum_mismatch": "Kwoty pozycji muszą sumować się do {amount}; pozostało {remaining:+.2f}.",
+      "split_sum_mismatch": "Kwoty pozycji muszą sumować się do {amount}; pozostało {remaining}.",
+      "split_no_category": "Transakcja podzielona bierze kategorie ze swoich pozycji.",
+      "planned_not_found": "Tej zaplanowanej transakcji już nie ma.",
+      "planned_already_posted": "Ta zaplanowana transakcja jest już zapisana na {date}.",
+      "transfer_needs_rate": "Przelew z {from_currency} na {to_currency} wymaga kursu wymiany.",
       "split_amount_needs_splits": "Nie można zmienić kwoty transakcji podzielonej bez zaktualizowania pozycji.",
-      "type_requires_category": "Transakcje typu {transaction_type} wymagają kategorii.",
+      "type_requires_category": "Wybierz kategorię.",
       "stale_write_by_member": "Tę transakcję zmienił(a) {changed_by} przed chwilą.",
       "stale_write_elsewhere": "Ta transakcja została zmieniona w innym miejscu przed chwilą.",
       "transfer_leg_needs_direction": "Strona przelewu wymaga kierunku transfer_direction („out” lub „in”)."

@@ -252,11 +252,16 @@ async function remove(): Promise<void> {
 
 // ── The form and the planned rows ───────────────────────────────────────────
 /** What the form is open for; `null` while it is closed. */
-const form = shallowRef<{ transactionId?: number; plannedKey?: string } | null>(null);
+const form = shallowRef<{ transactionId?: number; plannedKey?: string; split?: boolean } | null>(
+  null,
+);
+/** A new key per opening: the form reads its props once, when it is mounted. */
+let formKey = 0;
 const plannedRow = shallowRef<Row | null>(null);
 const plannedOpen = ref(false);
 
-function openForm(what: { transactionId?: number; plannedKey?: string }): void {
+function openForm(what: { transactionId?: number; plannedKey?: string; split?: boolean }): void {
+  formKey += 1;
   form.value = what;
 }
 
@@ -409,7 +414,7 @@ const EXPORT = '/api/v1/transactions/export';
               "
               @select="(on) => tick(row, on)"
               @edit="row.id !== null && openForm({ transactionId: row.id })"
-              @split="row.id !== null && openForm({ transactionId: row.id })"
+              @split="row.id !== null && openForm({ transactionId: row.id, split: true })"
               @planned="openPlanned(row)"
             />
           </template>
@@ -438,7 +443,13 @@ const EXPORT = '/api/v1/transactions/export';
     </div>
   </div>
 
-  <transaction-form v-if="form !== null" v-bind="form" @saved="saved" @closed="form = null" />
+  <transaction-form
+    v-if="form !== null"
+    :key="formKey"
+    v-bind="form"
+    @saved="saved"
+    @closed="form = null"
+  />
   <planned-dialog
     v-model="plannedOpen"
     :row="plannedRow"

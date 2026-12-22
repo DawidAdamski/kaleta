@@ -657,6 +657,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transactions/split-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Work out what split lines leave of an amount
+         * @description `remaining` is the amount less the lines (a line without an amount counts as nothing), `balanced` whether that is 0.00, and `last_line` what the last line would be to balance them, when that is above zero. Nothing is stored: a form shows this while the member types, and a save is checked the same way. At most 1000 lines.
+         */
+        post: operations["split_balance_api_v1_transactions_split_balance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transactions/transfers": {
         parameters: {
             query?: never;
@@ -668,7 +688,7 @@ export interface paths {
         put?: never;
         /**
          * Create a transfer between two accounts
-         * @description Creates both legs of an internal transfer in one commit, linked to each other. Between two currencies `exchange_rate` is required, and the incoming leg is `to_amount` or `amount × exchange_rate` rounded half up to the cent; the rate is recorded. To pair two rows that already exist, use `/transfer-pairs`.
+         * @description Creates both legs of an internal transfer in one commit, linked to each other. Between two currencies `exchange_rate` is required, and the incoming leg is `to_amount` or `amount × exchange_rate` rounded half up to the cent; the rate is recorded. With `planned_transaction_id` the outgoing leg records that plan's occurrence on `date`, as `POST /transactions/` does. To pair two rows that already exist, use `/transfer-pairs`.
          */
         post: operations["create_transfer_api_v1_transactions_transfers_post"];
         delete?: never;
@@ -5105,6 +5125,28 @@ export interface components {
             /** Total */
             total: string;
         };
+        /**
+         * SplitBalance
+         * @description What the lines leave of the amount, worked out where money is added up.
+         */
+        SplitBalance: {
+            /** Remaining */
+            remaining: string;
+            /** Balanced */
+            balanced: boolean;
+            /** Last Line */
+            last_line?: string | null;
+        };
+        /**
+         * SplitBalanceRequest
+         * @description The amount of a row and its split lines, to see what is left to split.
+         */
+        SplitBalanceRequest: {
+            /** Amount */
+            amount: number | string;
+            /** Lines */
+            lines?: (number | string | null)[];
+        };
         /** SubscriptionCreate */
         SubscriptionCreate: {
             /** Name */
@@ -5640,6 +5682,8 @@ export interface components {
             exchange_rate?: number | string | null;
             /** To Amount */
             to_amount?: (number | string) | null;
+            /** Planned Transaction Id */
+            planned_transaction_id?: number | null;
         };
         /**
          * TransferDirection
@@ -7713,6 +7757,39 @@ export interface operations {
             };
         };
     };
+    split_balance_api_v1_transactions_split_balance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitBalanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitBalance"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_transfer_api_v1_transactions_transfers_post: {
         parameters: {
             query?: never;
@@ -7735,8 +7812,15 @@ export interface operations {
                     "application/json": components["schemas"]["TransferPairResponse"];
                 };
             };
-            /** @description An account does not exist */
+            /** @description An account, or the planned transaction, does not exist */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description That planned occurrence is already recorded */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

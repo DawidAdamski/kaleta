@@ -141,7 +141,12 @@
       "file_format": "This kind of file cannot be used here. Choose one of: {formats}.",
       "file_too_large": "This file is too large. The limit is {limit} MB.",
       "number": "Write a number, for example 1234.56.",
-      "too_long": "At most {max_length} characters."
+      "too_long": "At most {max_length} characters.",
+      "required": "Fill this in.",
+      "date": "Enter a date.",
+      "choose": "Choose one.",
+      "at_least": "Enter {ge} or more.",
+      "above": "Enter more than {gt}."
     },
     "session": {
       "csrf_failed": "Your session has changed since this page opened. Please try again."
@@ -193,7 +198,11 @@
       "rate_or_amount_needed": "Enter the exchange rate or the amount that arrives.",
       "split_cannot_be_transfer": "A split transaction cannot be part of a transfer.",
       "split_needs_at_least_one": "Split transactions must have at least one split.",
-      "split_sum_mismatch": "Split amounts must sum to {amount}; {remaining:+.2f} remaining.",
+      "split_sum_mismatch": "Split amounts must sum to {amount}; {remaining} remaining.",
+      "split_no_category": "A split transaction takes its categories from its lines.",
+      "planned_not_found": "That planned transaction no longer exists.",
+      "planned_already_posted": "This planned transaction is already recorded for {date}.",
+      "transfer_needs_rate": "A transfer from {from_currency} to {to_currency} needs an exchange rate.",
       "split_amount_needs_splits": "Cannot change amount on a split transaction without updating splits.",
       "type_requires_category": "{transaction_type} transactions require a category.",
       "stale_write_by_member": "This transaction was changed by {changed_by} a moment ago.",

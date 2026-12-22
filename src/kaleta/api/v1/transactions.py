@@ -5,13 +5,16 @@ import datetime
 from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import PagedResponse, PaginationParams, get_session
+from kaleta.exceptions import NotFoundError
 from kaleta.models.transaction import TransactionType
 from kaleta.schemas.ledger import LEDGER_MAX_IDS, QueryRowId
 from kaleta.schemas.transaction import (
+    SplitBalance,
+    SplitBalanceRequest,
     TransactionBulkCategory,
     TransactionBulkCategoryResponse,
     TransactionBulkCreate,
@@ -34,6 +37,11 @@ _413: dict[int | str, dict[str, Any]] = {
 }
 
 router = APIRouter(prefix="/transactions", tags=["Transactions"])
+
+
+def _gone() -> NotFoundError:
+    """The row is not there: deleted, or another family's."""
+    return NotFoundError("Transaction not found", message_key="errors.transaction.not_found")
 
 
 @router.get(
@@ -220,6 +228,25 @@ async def transfer_quote(
 
 
 @router.post(
+    "/split-balance",
+    response_model=SplitBalance,
+    summary="Work out what split lines leave of an amount",
+    description=(
+        "`remaining` is the amount less the lines (a line without an amount counts as "
+        "nothing), `balanced` whether that is 0.00, and `last_line` what the last line would "
+        "be to balance them, when that is above zero. Nothing is stored: a form shows this "
+        "while the member types, and a save is checked the same way. At most 1000 lines."
+    ),
+)
+async def split_balance(
+    data: SplitBalanceRequest,
+    # Nothing is read; the dependency still checks who is asking.
+    _session: AsyncSession = Depends(get_session),
+) -> SplitBalance:
+    return TransactionService.split_balance_of(data.amount, data.lines)
+
+
+@router.post(
     "/transfers",
     response_model=TransferPairResponse,
     status_code=201,
@@ -228,10 +255,13 @@ async def transfer_quote(
         "Creates both legs of an internal transfer in one commit, linked to each other. "
         "Between two currencies `exchange_rate` is required, and the incoming leg is "
         "`to_amount` or `amount × exchange_rate` rounded half up to the cent; the rate "
-        "is recorded. To pair two rows that already exist, use `/transfer-pairs`."
+        "is recorded. With `planned_transaction_id` the outgoing leg records that plan's "
+        "occurrence on `date`, as `POST /transactions/` does. To pair two rows that already "
+        "exist, use `/transfer-pairs`."
     ),
     responses={
-        404: {"description": "An account does not exist"},
+        404: {"description": "An account, or the planned transaction, does not exist"},
+        409: {"description": "That planned occurrence is already recorded"},
         422: {"description": "The same account twice, or a rate that does not fit"},
     },
 )
@@ -278,7 +308,7 @@ async def get_transaction(
 ) -> TransactionResponse:
     tx = await TransactionService(session).get(transaction_id)
     if not tx:
-        raise HTTPException(status_code=404, detail="Transaction not found")
+        raise _gone()
     return TransactionResponse.model_validate(tx)
 
 
@@ -317,7 +347,7 @@ async def update_transaction(
 ) -> TransactionUpdateResponse:
     saved = await TransactionService(session).update_and_suggest(transaction_id, data)
     if saved is None:
-        raise HTTPException(status_code=404, detail="Transaction not found")
+        raise _gone()
     updated, suggestion = saved
     response = TransactionUpdateResponse.model_validate(updated)
     response.rule_suggestion = suggestion
@@ -339,4 +369,4 @@ async def delete_transaction(
     session: AsyncSession = Depends(get_session),
 ) -> None:
     if not await TransactionService(session).delete(transaction_id):
-        raise HTTPException(status_code=404, detail="Transaction not found")
+        raise _gone()
