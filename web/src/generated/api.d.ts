@@ -617,6 +617,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transactions/bulk/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete many transactions at once
+         * @description Deletes every listed row in one commit, all or none, and says which rows went. The other side of a transfer goes with its row, so a transfer is never left half in one account. Split lines, tags and dismissed transfer suggestions go with their row; a loan, a repayment or a holding purchase that named a row stays, without the link. 1 to 1000 ids; one that no longer exists refuses the request as a whole (`404`, nothing deleted).
+         */
+        post: operations["delete_transactions_bulk_api_v1_transactions_bulk_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/transfers/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Work out a transfer between two currencies
+         * @description From `exchange_rate`, the amount that arrives is `amount × exchange_rate`, rounded half up to the cent; from `to_amount`, the rate is `to_amount ÷ amount`, half up to six places. Both given, both are kept. Nothing is stored: a form shows this while the member types, and `POST /transfers` rounds the same way.
+         */
+        get: operations["transfer_quote_api_v1_transactions_transfers_quote_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transactions/transfers": {
         parameters: {
             query?: never;
@@ -671,10 +711,15 @@ export interface paths {
          * @description Partially updates a transaction. Only fields included in the request body are changed. When `splits` is provided, all existing split rows are replaced. Split line amounts must sum to the transaction `amount` (updated amount when `amount` is included).
          *
          *     Setting `linked_transaction_id` pairs the row with that transaction as one internal transfer, checked as `POST /api/v1/transfer-pairs` checks it (two accounts, one currency, the same amount within 0.01, one leg out and one in, neither linked elsewhere) and written on **both** legs: `422` or `409` when the check fails. Clearing it (`null`) clears the partner's link too; both rows stay transfers. There is no unpairing yet: to undo a wrong pair, clear the link and edit both legs.
+         *
+         *     A changed `amount` is above zero; a stored 0.00 keeps any other edit. A plain income or expense keeps a category of its own type, and split lines take one of the row's type. A transfer keeps its payee (payee fields are ignored) and has no category. With `expected_updated_at`, a row changed since is refused with `409` `stale_write`, whose `params` carry `changed_at` and, when another member made the change, `changed_by`. When the save moved a plain row to another category, `rule_suggestion` offers a categorisation rule; none is created.
          */
         put: operations["update_transaction_api_v1_transactions__transaction_id__put"];
         post?: never;
-        /** Delete a transaction */
+        /**
+         * Delete a transaction
+         * @description Deletes the row, and the other side of its transfer with it, as `POST /transactions/bulk/delete` does.
+         */
         delete: operations["delete_transaction_api_v1_transactions__transaction_id__delete"];
         options?: never;
         head?: never;
@@ -1090,7 +1135,7 @@ export interface paths {
         };
         /**
          * How this payee was last booked
-         * @description Returns the category and tags of the payee's most recent categorised, non-transfer transaction — the learned default a client can pre-fill a new entry with. 404 when the payee does not exist or has no such history.
+         * @description Returns the category and tags of the payee's most recent categorised, non-transfer transaction — the learned default a client can pre-fill a new entry with. With `type`, only that type's rows count, so the category fits an entry of that type. 404 when the payee does not exist or has no such history.
          */
         get: operations["payee_last_used_api_v1_payees__payee_id__last_used_get"];
         put?: never;
@@ -5275,6 +5320,27 @@ export interface components {
             /** Ids */
             ids: number[];
         };
+        /**
+         * TransactionBulkDelete
+         * @description Rows to delete, all of them or none.
+         */
+        TransactionBulkDelete: {
+            /**
+             * Transaction Ids
+             * @description The rows to delete; the other side of a transfer goes with its row
+             */
+            transaction_ids: number[];
+        };
+        /** TransactionBulkDeleteResponse */
+        TransactionBulkDeleteResponse: {
+            /**
+             * Deleted Count
+             * @description How many rows are gone, other sides included
+             */
+            deleted_count: number;
+            /** Deleted Ids */
+            deleted_ids: number[];
+        };
         /** TransactionCreate */
         TransactionCreate: {
             /** Account Id */
@@ -5465,6 +5531,72 @@ export interface components {
             expected_updated_at?: string | null;
         };
         /**
+         * TransactionUpdateResponse
+         * @description The saved row, and a rule worth offering when the save changed its category.
+         */
+        TransactionUpdateResponse: {
+            /** Account Id */
+            account_id: number;
+            /** Category Id */
+            category_id?: number | null;
+            /** Payee Id */
+            payee_id?: number | null;
+            /** Amount */
+            amount: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            type: components["schemas"]["TransactionType"];
+            transfer_direction?: components["schemas"]["TransferDirection"] | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Is Internal Transfer
+             * @default false
+             */
+            is_internal_transfer: boolean;
+            /**
+             * Is Split
+             * @default false
+             */
+            is_split: boolean;
+            /** Linked Transaction Id */
+            linked_transaction_id?: number | null;
+            /** Planned Transaction Id */
+            planned_transaction_id?: number | null;
+            /** Id */
+            id: number;
+            /** Payee Name */
+            payee_name?: string | null;
+            /** Splits */
+            splits?: components["schemas"]["TransactionSplitResponse"][];
+            /**
+             * Investment Contribution
+             * @default false
+             */
+            investment_contribution: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            rule_suggestion?: components["schemas"]["CategorisationRuleSuggestion"] | null;
+        };
+        /**
          * TransferCreate
          * @description A new transfer between two of the user's accounts, both legs at once.
          *
@@ -5552,6 +5684,18 @@ export interface components {
             amount: string;
             /** Currency */
             currency: string;
+        };
+        /**
+         * TransferQuote
+         * @description Both sides of a transfer between two currencies, rounded as they are stored.
+         */
+        TransferQuote: {
+            /** Amount */
+            amount: string;
+            /** Exchange Rate */
+            exchange_rate: string;
+            /** To Amount */
+            to_amount: string;
         };
         /**
          * TransferWindow
@@ -7486,6 +7630,75 @@ export interface operations {
             };
         };
     };
+    delete_transactions_bulk_api_v1_transactions_bulk_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionBulkDelete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionBulkDeleteResponse"];
+                };
+            };
+            /** @description A transaction no longer exists; nothing is deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No ids, more than 1000, or an id out of range */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    transfer_quote_api_v1_transactions_transfers_quote_get: {
+        parameters: {
+            query: {
+                amount: number | string;
+                exchange_rate?: number | string | null;
+                to_amount?: number | string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferQuote"];
+                };
+            };
+            /** @description No amount above zero, or neither rate nor to_amount */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     create_transfer_api_v1_transactions_transfers_post: {
         parameters: {
             query?: never;
@@ -7603,7 +7816,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TransactionResponse"];
+                    "application/json": components["schemas"]["TransactionUpdateResponse"];
                 };
             };
             /** @description Transaction not found */
@@ -7613,7 +7826,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description A leg is already linked to another row */
+            /** @description A leg is already linked to another row, or the row is stale */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8555,7 +8768,10 @@ export interface operations {
     };
     payee_last_used_api_v1_payees__payee_id__last_used_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only rows of this type: income or expense */
+                type?: components["schemas"]["CategoryType"] | null;
+            };
             header?: never;
             path: {
                 payee_id: number;

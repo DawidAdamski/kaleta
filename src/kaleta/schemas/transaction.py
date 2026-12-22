@@ -8,6 +8,7 @@ from typing import Annotated, Any, cast
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from kaleta.models.transaction import TransactionType, TransferDirection
+from kaleta.schemas.categorisation_rule import CategorisationRuleSuggestion
 
 __all__ = [
     "TransactionBase",
@@ -15,6 +16,8 @@ __all__ = [
     "TransactionBulkCategoryResponse",
     "TransactionBulkCreate",
     "TransactionBulkCreateResponse",
+    "TransactionBulkDelete",
+    "TransactionBulkDeleteResponse",
     "TransactionCreate",
     "TransactionResponse",
     "TransactionSplitCreate",
@@ -22,9 +25,14 @@ __all__ = [
     "TransactionTagResponse",
     "TransactionType",
     "TransactionUpdate",
+    "TransactionUpdateResponse",
     "TransferCreate",
     "TransferDirection",
+    "TransferQuote",
 ]
+
+#: An id the database can hold; a larger one would fail there instead of here.
+_RowId = Annotated[int, Field(ge=1, le=2**31 - 1)]
 
 
 def _normalise_notes(value: str | None) -> str | None:
@@ -181,6 +189,14 @@ class TransactionResponse(TransactionBase):
         return obj
 
 
+class TransactionUpdateResponse(TransactionResponse):
+    """The saved row, and a rule worth offering when the save changed its category."""
+
+    #: Set when a plain row moved to another category and that pattern was booked
+    #: there often enough (``RuleService.suggest_from_corrections``); never created.
+    rule_suggestion: CategorisationRuleSuggestion | None = None
+
+
 class TransactionBulkCreate(BaseModel):
     """Many simple rows stored in one commit, or none of them."""
 
@@ -202,6 +218,32 @@ class TransactionBulkCategory(BaseModel):
 
 class TransactionBulkCategoryResponse(BaseModel):
     updated_count: int
+
+
+class TransactionBulkDelete(BaseModel):
+    """Rows to delete, all of them or none."""
+
+    transaction_ids: list[_RowId] = Field(
+        min_length=1,
+        max_length=1000,
+        description="The rows to delete; the other side of a transfer goes with its row",
+    )
+
+
+class TransactionBulkDeleteResponse(BaseModel):
+    deleted_count: int = Field(description="How many rows are gone, other sides included")
+    #: Every row that went, lowest id first.
+    deleted_ids: list[int]
+
+
+class TransferQuote(BaseModel):
+    """Both sides of a transfer between two currencies, rounded as they are stored."""
+
+    amount: Decimal
+    #: Units of the target currency per unit of the source one, to six places.
+    exchange_rate: Decimal
+    #: What arrives, to the cent.
+    to_amount: Decimal
 
 
 class TransferCreate(BaseModel):

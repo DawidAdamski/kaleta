@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import builtins
 import datetime
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from sqlalchemy import Select, event, func, select
+from sqlalchemy import Select, event, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, aliased, selectinload
 
 from kaleta.config import settings
 from kaleta.core.weeks import DEFAULT_WEEK_START_MODE, WeekStartMode, week_bucket
@@ -34,17 +35,20 @@ from kaleta.models.transaction import (
     TransactionType,
     TransferDirection,
 )
+from kaleta.schemas.categorisation_rule import CategorisationRuleSuggestion
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.schemas.transaction import (
     TransactionCreate,
     TransactionSplitCreate,
     TransactionUpdate,
     TransferCreate,
+    TransferQuote,
 )
 from kaleta.services.audit_service import AuditService
 from kaleta.services.currency_rate_service import CurrencyRateService
 from kaleta.services.member_name_service import MemberNameService
 from kaleta.services.payee_service import PayeeService
+from kaleta.services.rule_service import RuleService
 from kaleta.services.text_order import by_name
 
 #: The most rows a text search reads (newest first). Descriptions are
@@ -86,6 +90,10 @@ DEFAULT_TRANSFER_PAIRING_DAYS = 3
 #: currency: one grosz/cent absorbs a bank rounding. One value for the
 #: suggester, accepting a suggestion, pairing by hand and linking through PUT.
 DEFAULT_TRANSFER_AMOUNT_TOLERANCE = Decimal("0.01")
+
+#: Places of an amount (``Numeric(15, 2)``) and of a rate (``Numeric(15, 6)``).
+_CENT = Decimal("0.01")
+_RATE_PLACES = Decimal("0.000001")
 
 
 @dataclass(frozen=True, slots=True)
@@ -383,7 +391,108 @@ class TransactionService:
             return tag_ids
         return builtins.list(last_used.tag_ids)
 
+    @staticmethod
+    def _check_amount(amount: Decimal | None) -> None:
+        """An amount a member enters is above zero; the type says which way it went."""
+        if amount is None or amount <= 0:
+            raise ValidationError(
+                "The amount must be greater than zero.",
+                message_key="errors.transaction.amount_positive",
+                field="amount",
+            )
+
+    async def _check_categories(
+        self,
+        tx_type: TransactionType,
+        category_id: int | None,
+        line_category_ids: Iterable[int | None] = (),
+    ) -> None:
+        """The row's category and its lines' are of the row's type; a transfer has none.
+
+        One query for all of them. A line without a category stays allowed, as
+        the split editor allows it.
+        """
+        if tx_type == TransactionType.TRANSFER:
+            if category_id is not None:
+                raise ValidationError(
+                    "A transfer has no category.",
+                    message_key="errors.transaction.transfer_no_category",
+                    field="category_id",
+                )
+            return
+        lines = {line for line in line_category_ids if line is not None}
+        wanted = {category_id, *lines} - {None}
+        if not wanted:
+            return
+        result = await self.session.execute(
+            select(Category.id, Category.type).where(Category.id.in_(wanted))
+        )
+        types: dict[int, CategoryType] = {row.id: row.type for row in result}
+        expected = CategoryType(tx_type.value)
+        checks = [(category_id, "category_id")] if category_id is not None else []
+        checks += [(line, "splits") for line in sorted(lines)]
+        for checked, field in checks:
+            if checked not in types:
+                raise ValidationError(
+                    f"Category {checked} not found.",
+                    message_key="errors.transaction.category_not_found",
+                    params={"category_id": checked},
+                    field=field,
+                )
+            found = types[checked]
+            if found != expected:
+                raise ValidationError(
+                    f"A {found.value} category can only go on {found.value} rows.",
+                    message_key="errors.transaction.category_type_mismatch",
+                    params={"category_type": found.value},
+                    field=field,
+                )
+
+    @staticmethod
+    def transfer_quote(
+        amount: Decimal,
+        *,
+        exchange_rate: Decimal | None = None,
+        to_amount: Decimal | None = None,
+    ) -> TransferQuote:
+        """The other side of a transfer between two currencies, as it is stored.
+
+        From a rate, what arrives is ``amount × rate`` to the cent; from what
+        arrives, the rate is ``to_amount ÷ amount`` to six places. Both given,
+        both are kept: the bank's figure wins over the product. Half up, in
+        ``Decimal``: the one definition the add dialog's preview and the API share.
+        """
+        if amount <= 0:
+            raise ValidationError(
+                "The amount must be greater than zero.",
+                message_key="errors.transaction.amount_positive",
+                field="amount",
+            )
+        if exchange_rate is not None and exchange_rate > 0:
+            rate = exchange_rate.quantize(_RATE_PLACES, ROUND_HALF_UP)
+            arrives = to_amount or (amount * exchange_rate).quantize(_CENT, ROUND_HALF_UP)
+        elif to_amount is not None and to_amount > 0:
+            arrives = to_amount
+            rate = (to_amount / amount).quantize(_RATE_PLACES, ROUND_HALF_UP)
+        else:
+            raise ValidationError(
+                "Give the exchange rate or the amount that arrives.",
+                message_key="errors.transaction.rate_or_amount_needed",
+                field="exchange_rate",
+            )
+        return TransferQuote(amount=amount, exchange_rate=rate, to_amount=arrives)
+
     async def create(self, data: TransactionCreate) -> Transaction:
+        """Store one row the way a member enters it: the amount above zero, and
+        each category, of the row and of its lines, of the row's own type.
+
+        The import stores through ``stage_bulk`` instead: a bank's 0.00 line is
+        kept as the bank sent it (KAL-TXN-017).
+        """
+        self._check_amount(data.amount)
+        await self._check_categories(
+            data.type, data.category_id, [line.category_id for line in data.splits]
+        )
         payee_id = await self._resolve_payee_id(data)
         tag_ids = await self._payee_tag_defaults(payee_id, builtins.list(data.tag_ids))
         # Load tags up-front so we can pass them to the constructor — assigning
@@ -474,6 +583,12 @@ class TransactionService:
                     "use POST /api/v1/transactions/transfers.",
                     code="unsupported_in_bulk",
                 )
+            if row.amount <= 0:
+                raise ValidationError(
+                    f"Row {index}: the amount must be greater than zero.",
+                    message_key="errors.transaction.amount_positive",
+                    params={"row": index},
+                )
         references: builtins.list[tuple[Any, set[int], str, str]] = [
             (Account, {r.account_id for r in creates}, "Accounts", "unknown_account"),
             (
@@ -561,8 +676,8 @@ class TransactionService:
                     f"A transfer from {source.currency} to {target.currency} needs an "
                     "exchange_rate."
                 )
-            incoming_amount = data.to_amount or (data.amount * rate).quantize(
-                Decimal("0.01"), ROUND_HALF_UP
+            incoming_amount = (
+                data.to_amount or self.transfer_quote(data.amount, exchange_rate=rate).to_amount
             )
 
         def leg(
@@ -1011,6 +1126,15 @@ class TransactionService:
             )
 
     async def update(self, transaction_id: int, data: TransactionUpdate) -> Transaction | None:
+        """Apply the fields the request sets, under the rules a member's edit follows.
+
+        A changed amount is above zero; a stored 0.00 keeps any other edit
+        (KAL-TXN-024). A plain income or expense keeps a category of its own
+        type, and split lines take one of the row's type (KAL-TXN-025, 026).
+        A transfer keeps its payee and has no category (KAL-TXN-027). A row
+        whose type and category the request leaves as they are is not checked,
+        so an old row stays editable.
+        """
         transaction = await self.get(transaction_id)
         if transaction is None:
             return None
@@ -1027,15 +1151,15 @@ class TransactionService:
                 "linked_transaction_id",
             },
         )
-        # A typed payee resolves to an id here too, so the edit dialog can name a
-        # payee that does not exist yet. No learned defaults on update: the row
-        # already has the values the user chose, and we do not overwrite them.
-        if data.payee_name:
-            updates["payee_id"] = await self._resolve_payee_id(data)
         splits = data.splits if "splits" in fields_set else None
         is_split = data.is_split if "is_split" in fields_set else None
         tag_ids = data.tag_ids if "tag_ids" in fields_set else None
+        effective_type = (
+            data.type if "type" in fields_set and data.type is not None else transaction.type
+        )
 
+        if "amount" in fields_set and data.amount != transaction.amount:
+            self._check_amount(data.amount)
         if (
             transaction.is_split
             and "amount" in updates
@@ -1047,20 +1171,21 @@ class TransactionService:
                 message_key="errors.transaction.split_amount_needs_splits",
             )
 
-        effective_type = (
-            data.type if "type" in fields_set and data.type is not None else transaction.type
-        )
-        if (
-            is_split is False
-            and transaction.is_split
-            and effective_type in (TransactionType.INCOME, TransactionType.EXPENSE)
-            and ("category_id" not in fields_set or data.category_id is None)
-        ):
-            raise ValidationError(
-                f"{effective_type.value.capitalize()} transactions require a category.",
-                message_key="errors.transaction.type_requires_category",
-                params={"transaction_type": effective_type.value.capitalize()},
+        if effective_type == TransactionType.TRANSFER:
+            # The other side of the move is an account of ours, not a payee: the
+            # stored one (an importer's) stays, and no category is ever set.
+            await self._check_categories(effective_type, updates.get("category_id"))
+            updates.pop("payee_id", None)
+            updates["category_id"] = None
+        else:
+            await self._check_update_categories(
+                transaction, data, effective_type, splits=splits, is_split=is_split
             )
+            # A typed payee resolves to an id here too, so the edit dialog can name a
+            # payee that does not exist yet. No learned defaults on update: the row
+            # already has the values the user chose, and we do not overwrite them.
+            if data.payee_name:
+                updates["payee_id"] = await self._resolve_payee_id(data)
 
         previous_type = transaction.type
         for field, value in updates.items():
@@ -1088,6 +1213,43 @@ class TransactionService:
             transaction.tags = await self._load_tags(tag_ids)
         await self.session.commit()
         return await self.get(transaction_id)
+
+    async def _check_update_categories(
+        self,
+        transaction: Transaction,
+        data: TransactionUpdate,
+        effective_type: TransactionType,
+        *,
+        splits: builtins.list[TransactionSplitCreate] | None,
+        is_split: bool | None,
+    ) -> None:
+        """The categories an income or expense edit leaves on the row, checked.
+
+        Only what the edit changes: an old row whose type and category stay as
+        they were saves its other fields whatever they are.
+        """
+        if splits is not None:
+            await self._check_categories(effective_type, None, [s.category_id for s in splits])
+            return
+        will_split = is_split if is_split is not None else transaction.is_split
+        type_changed = effective_type != transaction.type
+        if will_split:
+            if type_changed and transaction.is_split:
+                lines = [line.category_id for line in transaction.splits]
+                await self._check_categories(effective_type, None, lines)
+            return
+        fields_set = data.model_fields_set
+        category_id = data.category_id if "category_id" in fields_set else transaction.category_id
+        if not (type_changed or transaction.is_split or category_id != transaction.category_id):
+            return
+        if category_id is None:
+            raise ValidationError(
+                f"{effective_type.value.capitalize()} transactions require a category.",
+                message_key="errors.transaction.type_requires_category",
+                params={"transaction_type": effective_type.value.capitalize()},
+                field="category_id",
+            )
+        await self._check_categories(effective_type, category_id)
 
     async def _apply_link_update(
         self, transaction: Transaction, data: TransactionUpdate, previous_type: TransactionType
@@ -1204,6 +1366,8 @@ class TransactionService:
         )
         if current is None or current == expected:
             return
+        # When the newer change was saved: the version a reloaded editor gets.
+        changed_at = current.isoformat()
         changed_by: str | None = None
         user_id = await AuditService(self.session).last_changed_by("transactions", transaction.id)
         ctx = current_tenant()
@@ -1216,12 +1380,13 @@ class TransactionService:
                 f"This transaction was changed by {changed_by} a moment ago.",
                 changed_by=changed_by,
                 message_key="errors.transaction.stale_write_by_member",
-                params={"changed_by": changed_by},
+                params={"changed_by": changed_by, "changed_at": changed_at},
             )
         raise StaleWriteError(
             "This transaction was changed elsewhere a moment ago.",
             changed_by=changed_by,
             message_key="errors.transaction.stale_write_elsewhere",
+            params={"changed_at": changed_at},
         )
 
     @staticmethod
@@ -1251,12 +1416,97 @@ class TransactionService:
             )
 
     async def delete(self, transaction_id: int) -> bool:
-        transaction = await self.get(transaction_id)
-        if transaction is None:
+        """Delete one row, and the other side of its transfer; ``False`` when it is gone."""
+        try:
+            await self.delete_many([transaction_id])
+        except NotFoundError:
             return False
-        await self.session.delete(transaction)
-        await self.session.commit()
         return True
+
+    async def delete_many(self, transaction_ids: Iterable[int]) -> builtins.list[int]:
+        """Delete the rows, all or none, in one commit; return every id that went.
+
+        The rows and the other sides of their transfers are locked in one query,
+        lowest id first, and a row that is gone refuses the whole request, as a
+        housekeeping merge does. A transfer is one move of money: its other side
+        goes with it, or the other account would keep half of it (KAL-TXN-029).
+        Split lines, tags and dismissed pairs go with their row; a loan, a
+        repayment or a holding purchase that named it stays without the link,
+        and a plan's occurrence it settled is due again (the foreign keys).
+        Deleted through the ORM, so the audit log sees each row.
+        """
+        wanted = sorted(set(transaction_ids))
+        if not wanted:
+            return []
+        self._check_bulk_size(len(wanted))
+        partner = aliased(Transaction)
+        result = await self.session.execute(
+            select(Transaction)
+            .where(
+                Transaction.id.in_(wanted)
+                | Transaction.id.in_(
+                    select(partner.linked_transaction_id).where(partner.id.in_(wanted))
+                )
+                | Transaction.linked_transaction_id.in_(wanted)
+            )
+            .order_by(Transaction.id)
+            .with_for_update(of=Transaction)
+            # What the delete cascades to, loaded up front: not a query per row.
+            .options(selectinload(Transaction.splits), selectinload(Transaction.tags))
+            .execution_options(populate_existing=True)
+        )
+        rows = builtins.list(result.scalars())
+        if not set(wanted) <= {row.id for row in rows}:
+            raise NotFoundError(
+                "At least one of the transactions no longer exists.",
+                message_key="errors.transaction.rows_gone",
+            )
+        ids = [row.id for row in rows]
+        # The two sides name each other, so neither can go first. Cleared in the
+        # database only: the audit keeps each row as it was.
+        await self.session.execute(
+            update(Transaction)
+            .where(Transaction.id.in_(ids))
+            .values(linked_transaction_id=None)
+            .execution_options(synchronize_session=False)
+        )
+        # Neither side of a pair goes in the same flush as the other: the flush
+        # loads a deleted row's link, and with both sides deleted each would
+        # need the other gone first (a circle). The lower id goes second.
+        second = {
+            row.id
+            for row in rows
+            if row.linked_transaction_id in ids and row.id < row.linked_transaction_id
+        }
+        for batch in ([r for r in rows if r.id not in second], [r for r in rows if r.id in second]):
+            for row in batch:
+                await self.session.delete(row)
+            await self.session.flush()
+        await self.session.commit()
+        return ids
+
+    async def update_and_suggest(
+        self, transaction_id: int, data: TransactionUpdate
+    ) -> tuple[Transaction, CategorisationRuleSuggestion | None] | None:
+        """:meth:`update`, and a rule worth offering when it moved a plain row to
+        another category (KAL-TXN-033): the payee's name, or the description,
+        as they stand after the save. ``None`` when the row does not exist.
+        """
+        before = await self.session.scalar(
+            select(Transaction.category_id).where(Transaction.id == transaction_id)
+        )
+        updated = await self.update(transaction_id, data)
+        if updated is None:
+            return None
+        category_id = updated.category_id
+        if updated.is_split or category_id is None or category_id == before:
+            return updated, None
+        suggestion = await RuleService(self.session).suggest_from_corrections(
+            payee_name=updated.payee.name if updated.payee is not None else None,
+            description=updated.description,
+            category_id=category_id,
+        )
+        return updated, suggestion
 
     @staticmethod
     def category_display_label(transaction: Transaction) -> str:

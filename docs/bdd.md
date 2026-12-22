@@ -1288,6 +1288,95 @@ Feature: Manual Transaction Entry
     And a transaction that carries all three
     When I look at it in the ledger
     Then its tags read "Card", "online", "Subscription"
+
+  KAL-TXN-024 @automated
+  Scenario: An amount is more than zero
+    Given an account "mKonto" and an expense category "Spożywcze"
+    When an API client sends a new expense of 0.00, or of -12.50
+    Then the answer is 422 with message_key "errors.transaction.amount_positive" at the field "amount"
+    And a bulk request with a row of 0.00 stores none of its rows
+    And changing a stored expense of 45.99 to 0.00 is refused the same way
+    But an expense of 0.00 stored by an import can still get a new description,
+      and the amount it is sent back with is not checked while it stays 0.00
+
+  KAL-TXN-025 @automated
+  Scenario: A category goes on rows of its own type
+    Given an expense category "Spożywcze" and an income category "Wynagrodzenie"
+    When an API client sends an expense in "Wynagrodzenie"
+    Then the answer is 422 with message_key "errors.transaction.category_type_mismatch"
+      at the field "category_id"
+    And a split expense with a line in "Wynagrodzenie" is refused at the field "splits"
+    And turning an expense in "Spożywcze" into an income without a new category is refused
+    And a new transfer that names a category is refused
+    But an old expense stored in "Wynagrodzenie" still saves a new description
+
+  KAL-TXN-026 @automated
+  Scenario: A plain expense keeps its category
+    Given an expense of 45.99 in "Spożywcze"
+    When an API client saves it with category_id null
+    Then the answer is 422 with message_key "errors.transaction.type_requires_category"
+      at the field "category_id"
+    And the expense is still in "Spożywcze"
+
+  KAL-TXN-027 @automated
+  Scenario: Editing a transfer keeps its payee and gives it no category
+    Given a transfer of 200.00 from "mKonto" to "Oszczędności", whose outgoing side has the payee "Jan Kowalski"
+    When an API client saves that side with a new description, payee_id null and category_id null
+    Then the side still has the payee "Jan Kowalski" and no category
+    And saving it with the category "Spożywcze" is refused with message_key
+      "errors.transaction.transfer_no_category"
+
+  KAL-TXN-028 @automated
+  Scenario: Deleting a selection is all or none
+    Given three expenses, one of them split and one with a tag
+    When an API client posts their ids to /api/v1/transactions/bulk/delete
+    Then the answer says 3 rows went, and none of them, their split lines or their tags are left
+    And a request that names an id that is gone is 404 with message_key
+      "errors.transaction.rows_gone", and deletes nothing
+    And a request with no ids, more than 1000 ids or an id over 2147483647 is 422
+    And ids of another family are not there: 404
+    And a loan or a holding purchase that named a deleted row stays, without the link
+
+  KAL-TXN-029 @automated
+  Scenario: Deleting one side of a transfer deletes the transfer
+    Given a transfer of 200.00 from "mKonto" to "Oszczędności"
+    When I delete its outgoing side, alone or in a selection
+    Then both sides are gone, and the bulk answer says 2 rows went
+    And the balance of neither account still counts the transfer
+
+  KAL-TXN-030 @automated
+  Scenario: A stale save says who changed the row and when
+    Given an expense loaded by an API client
+    When it is saved from somewhere else first
+    And the client saves its copy with the expected_updated_at it loaded
+    Then the answer is 409 with code "stale_write", an English message,
+      message_key "errors.transaction.stale_write_elsewhere"
+      and the time of the newer change in params as changed_at
+    And when another member made the change, params name them as changed_by
+
+  KAL-TXN-031 @automated
+  Scenario: The server works out a transfer between two currencies
+    Given a transfer of 100.00 PLN to an EUR account
+    When an API client asks /api/v1/transactions/transfers/quote with exchange_rate 0.2315
+    Then the answer is a destination amount of 23.15
+    And asked with a destination amount of 23.00, the rate is 0.230000
+    And asked for 3.00 with a destination amount of 10.00, the rate is 3.333333
+
+  KAL-TXN-032 @automated
+  Scenario: A payee's last booking of the same type
+    Given the payee "Jan Kowalski" booked as an expense in "Spożywcze" on 2026-11-02
+    And as an income in "Wynagrodzenie" on 2026-11-10
+    When an API client asks for the payee's last booking of type expense
+    Then the answer is the category "Spożywcze"
+    And without a type it is still "Wynagrodzenie", the latest of any type
+
+  KAL-TXN-033 @automated
+  Scenario: A changed category comes back with a rule suggestion
+    Given three expenses of the payee "Żabka" in "Spożywcze"
+    And a fourth one in "Transport"
+    When an API client moves the fourth one to "Spożywcze"
+    Then the answer carries a rule suggestion for "Żabka" in "Spożywcze", from 4 rows
+    And a save that does not change the category carries none
 ```
 
 ## Feature: Quick Entry

@@ -157,7 +157,45 @@ payments' own pages.
 
 ### Writes notes
 
-(filled in as work progresses)
+Scenarios KAL-TXN-024 to 033; tests in `tests/integration/test_transaction_writes_api.py`
+and `test_transaction_delete.py`.
+
+- **Amount (KAL-TXN-024).** The rule is in `TransactionService.create`, `create_many`
+  and `update`, not in `TransactionCreate`: the import builds `TransactionCreate` rows
+  from bank lines, and a 0.00 line stays as the bank sent it (`stage_bulk` is not
+  checked). Open question decided as the default: a stored 0.00 saves other fields,
+  and the amount it is sent back with is checked only when it changes.
+  `TransactionSplitCreate` already had `gt=0`.
+- **Categories (025, 026).** `_check_categories` reads the row's and the lines'
+  categories in one query: unknown is 422 `category_not_found`, wrong type 422
+  `category_type_mismatch` at `category_id` or `splits`. An update is checked only when
+  it changes type, category or splitting, so an old row of the wrong type still saves
+  its description. A new transfer with a category is refused
+  (`transfer_no_category`); pairing already cleared it.
+- **Transfer edit (027).** For a transfer, the update ignores `payee_id`/`payee_name`
+  and sets the category to null; a category in the request is refused.
+- **Delete (028, 029).** Characterised first: DELETE of one side was a 500
+  (`transactions_linked_transaction_id_fkey`) and both rows stayed. Decided as the
+  default: both sides go. `delete_many` locks the rows and their other sides lowest id
+  first, refuses as a whole (404 `rows_gone`) when one is gone, clears the links in the
+  database and deletes through the ORM (audit sees each row) in one commit. Splits,
+  tags and dismissed pairs go by cascade; loans, repayments and holding purchases
+  stay without the link (SET NULL); a posted plan occurrence is due again. Single
+  `DELETE` uses the same method and keeps its 204. The two sides go in separate
+  flushes: in a session without autoflush (the pages') one flush found a circle.
+- **Stale write (030).** The envelope already carried `message_key` and `params`
+  through `ErrorDetails`; params gained `changed_at` (ISO), next to `changed_by`.
+- **FX (031).** `TransactionService.transfer_quote` is the one rounding; the add dialog's
+  preview and its fallback amount × rate call it (the fallback was unrounded and failed
+  the schema), `create_transfer_between` uses it. Stored rows are untouched.
+- **Payee (032).** `last_used_for(payee_id, tx_type)`; `GET /payees/{id}/last-used?type=`.
+- **Rule suggestion (033).** `update_and_suggest`, used by PUT and the edit dialog.
+
+Measured on 50,000 seeded rows (8 accounts, 60 categories, 300 payees, tags on a
+tenth), local Postgres: `delete_many` of 1 row 29 ms / 9 queries, 50 rows 83 ms / 10,
+1000 rows 1.4 s / 12 (it was 2.9 s / 4104 before split lines and tags were loaded with
+the lock); `update` 7 ms / 16 queries; `update_and_suggest` with a category change
+21 ms / 22.
 
 ### Preferences notes
 

@@ -43,8 +43,6 @@ def build_edit_dialog(
 ) -> EditDialogContext:
     edit_tx_id: dict[str, int | None] = {"value": None}
     edit_is_split: dict[str, bool] = {"value": False}
-    edit_original_category_id: dict[str, int | None] = {"value": None}
-    loaded_payee: dict[str, Any] = {"id": None, "name": None}
     #: The row's ``updated_at`` as loaded: a save over a newer version is refused.
     loaded_version: dict[str, datetime.datetime | None] = {"value": None}
     edit_split_rows: list[dict[str, Any]] = []
@@ -247,19 +245,10 @@ def build_edit_dialog(
             # clearing whatever the importer attached to the leg. Assigning after
             # construction is what puts the fields in ``model_fields_set``, the
             # same way this dialog already sets ``splits`` and ``is_split``.
-            effective_payee_name: str | None = None
             if edit_payee_sel.visible:
                 payee_id, payee_name = split_payee_value(edit_payee_sel.value)
                 data.payee_id = payee_id
                 data.payee_name = payee_name
-                # The rule suggester needs the name as it stands at save time. A
-                # payee created after this page loaded is not in the options, so
-                # fall back to the name the row was loaded with.
-                effective_payee_name = (
-                    payee_options.get(payee_id) if payee_id is not None else payee_name
-                )
-                if effective_payee_name is None and payee_id == loaded_payee["id"]:
-                    effective_payee_name = loaded_payee["name"]
 
             if edit_is_split["value"]:
                 if not edit_split_rows:
@@ -299,19 +288,9 @@ def build_edit_dialog(
                     return
 
             async def _update(session: Any) -> CategorisationRuleSuggestion | None:
-                await TransactionService(session).update(tx_id, data)
-                new_category_id = data.category_id
-                if (
-                    edit_is_split["value"]
-                    or new_category_id is None
-                    or new_category_id == edit_original_category_id["value"]
-                ):
-                    return None
-                return await RuleService(session).suggest_from_corrections(
-                    payee_name=effective_payee_name,
-                    description=data.description or "",
-                    category_id=new_category_id,
-                )
+                # The service decides whether the save is worth a rule (KAL-TXN-033).
+                saved = await TransactionService(session).update_and_suggest(tx_id, data)
+                return saved[1] if saved is not None else None
 
             try:
                 suggestion = await with_session(_update)
@@ -388,7 +367,6 @@ def build_edit_dialog(
         edit_tx_id["value"] = tx_id
         loaded_version["value"] = tx.updated_at
         stale_row.set_visibility(False)
-        edit_original_category_id["value"] = tx.category_id
         edit_split_rows.clear()
         if tx.is_split:
             edit_split_rows.extend(
@@ -415,8 +393,6 @@ def build_edit_dialog(
         edit_category_sel.set_value(tx.category_id)
         edit_tag_sel.set_value([tg.id for tg in tx.tags])
         edit_payee_sel.set_value(tx.payee_id)
-        loaded_payee["id"] = tx.payee_id
-        loaded_payee["name"] = tx.payee.name if tx.payee else None
 
         is_transfer = tx.type == TransactionType.TRANSFER or tx.is_internal_transfer
         want_split = (tx.is_split or arm_split) and not is_transfer

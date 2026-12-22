@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime
+from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -15,10 +16,14 @@ from kaleta.schemas.transaction import (
     TransactionBulkCategoryResponse,
     TransactionBulkCreate,
     TransactionBulkCreateResponse,
+    TransactionBulkDelete,
+    TransactionBulkDeleteResponse,
     TransactionCreate,
     TransactionResponse,
     TransactionUpdate,
+    TransactionUpdateResponse,
     TransferCreate,
+    TransferQuote,
 )
 from kaleta.schemas.transfer_pair import TransferPairResponse
 from kaleta.services.transaction_service import TransactionService
@@ -165,6 +170,55 @@ async def set_category_bulk(
 
 
 @router.post(
+    "/bulk/delete",
+    response_model=TransactionBulkDeleteResponse,
+    summary="Delete many transactions at once",
+    description=(
+        "Deletes every listed row in one commit, all or none, and says which rows went. "
+        "The other side of a transfer goes with its row, so a transfer is never left half "
+        "in one account. Split lines, tags and dismissed transfer suggestions go with "
+        "their row; a loan, a repayment or a holding purchase that named a row stays, "
+        "without the link. 1 to 1000 ids; one that no longer exists refuses the request "
+        "as a whole (`404`, nothing deleted)."
+    ),
+    responses={
+        404: {"description": "A transaction no longer exists; nothing is deleted"},
+        422: {"description": "No ids, more than 1000, or an id out of range"},
+    },
+)
+async def delete_transactions_bulk(
+    data: TransactionBulkDelete,
+    session: AsyncSession = Depends(get_session),
+) -> TransactionBulkDeleteResponse:
+    ids = await TransactionService(session).delete_many(data.transaction_ids)
+    return TransactionBulkDeleteResponse(deleted_count=len(ids), deleted_ids=ids)
+
+
+@router.get(
+    "/transfers/quote",
+    response_model=TransferQuote,
+    summary="Work out a transfer between two currencies",
+    description=(
+        "From `exchange_rate`, the amount that arrives is `amount × exchange_rate`, "
+        "rounded half up to the cent; from `to_amount`, the rate is `to_amount ÷ amount`, "
+        "half up to six places. Both given, both are kept. Nothing is stored: a form "
+        "shows this while the member types, and `POST /transfers` rounds the same way."
+    ),
+    responses={422: {"description": "No amount above zero, or neither rate nor to_amount"}},
+)
+async def transfer_quote(
+    amount: Decimal = Query(..., max_digits=15, decimal_places=2),
+    exchange_rate: Decimal | None = Query(None, gt=0, max_digits=15, decimal_places=6),
+    to_amount: Decimal | None = Query(None, gt=0, max_digits=15, decimal_places=2),
+    # Nothing is read; the dependency still checks who is asking.
+    _session: AsyncSession = Depends(get_session),
+) -> TransferQuote:
+    return TransactionService.transfer_quote(
+        amount, exchange_rate=exchange_rate, to_amount=to_amount
+    )
+
+
+@router.post(
     "/transfers",
     response_model=TransferPairResponse,
     status_code=201,
@@ -229,7 +283,7 @@ async def get_transaction(
 
 @router.put(
     "/{transaction_id}",
-    response_model=TransactionResponse,
+    response_model=TransactionUpdateResponse,
     summary="Update a transaction",
     description=(
         "Partially updates a transaction. Only fields included in the request body are changed. "
@@ -241,26 +295,47 @@ async def get_transaction(
         "elsewhere) and written on **both** legs: `422` or `409` when the check fails. "
         "Clearing it (`null`) clears the partner's link too; both rows stay transfers. "
         "There is no unpairing yet: to undo a wrong pair, clear the link and edit both legs."
+        "\n\n"
+        "A changed `amount` is above zero; a stored 0.00 keeps any other edit. A plain "
+        "income or expense keeps a category of its own type, and split lines take one of "
+        "the row's type. A transfer keeps its payee (payee fields are ignored) and has no "
+        "category. With `expected_updated_at`, a row changed since is refused with `409` "
+        "`stale_write`, whose `params` carry `changed_at` and, when another member made "
+        "the change, `changed_by`. When the save moved a plain row to another category, "
+        "`rule_suggestion` offers a categorisation rule; none is created."
     ),
-    responses={**_404, 409: {"description": "A leg is already linked to another row"}},
+    responses={
+        **_404,
+        409: {"description": "A leg is already linked to another row, or the row is stale"},
+    },
 )
 async def update_transaction(
     transaction_id: int,
     data: TransactionUpdate,
     session: AsyncSession = Depends(get_session),
-) -> TransactionResponse:
-    updated = await TransactionService(session).update(transaction_id, data)
-    if updated is None:
+) -> TransactionUpdateResponse:
+    saved = await TransactionService(session).update_and_suggest(transaction_id, data)
+    if saved is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
-    return TransactionResponse.model_validate(updated)
+    updated, suggestion = saved
+    response = TransactionUpdateResponse.model_validate(updated)
+    response.rule_suggestion = suggestion
+    return response
 
 
-@router.delete("/{transaction_id}", status_code=204, summary="Delete a transaction", responses=_404)
+@router.delete(
+    "/{transaction_id}",
+    status_code=204,
+    summary="Delete a transaction",
+    description=(
+        "Deletes the row, and the other side of its transfer with it, as "
+        "`POST /transactions/bulk/delete` does."
+    ),
+    responses=_404,
+)
 async def delete_transaction(
     transaction_id: int,
     session: AsyncSession = Depends(get_session),
 ) -> None:
-    svc = TransactionService(session)
-    if not await svc.get(transaction_id):
+    if not await TransactionService(session).delete(transaction_id):
         raise HTTPException(status_code=404, detail="Transaction not found")
-    await svc.delete(transaction_id)

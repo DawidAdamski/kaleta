@@ -434,21 +434,27 @@ class PayeeService:
         if taken.first() is None:
             self.session.add(PayeeIdentity(payee_id=payee_id, pattern=name))
 
-    async def last_used_for(self, payee_id: int) -> PayeeLastUsed | None:
+    async def last_used_for(
+        self, payee_id: int, tx_type: TransactionType | None = None
+    ) -> PayeeLastUsed | None:
         """Category and tags of this payee's most recent categorised entry.
 
         Transfers are skipped — they carry no category and say nothing about how
         the payee is normally booked. Rows without a category (split parents) are
         skipped too, so the answer is always usable as a default; ``None`` means
-        the payee has nothing to learn from yet.
+        the payee has nothing to learn from yet. With ``tx_type``, only rows of
+        that type count, so the category fits an entry of that type (KAL-TXN-032).
         """
+        conditions = [
+            Transaction.payee_id == payee_id,
+            Transaction.type != TransactionType.TRANSFER,
+            Transaction.category_id.is_not(None),
+        ]
+        if tx_type is not None:
+            conditions.append(Transaction.type == tx_type)
         stmt = (
             select(Transaction)
-            .where(
-                Transaction.payee_id == payee_id,
-                Transaction.type != TransactionType.TRANSFER,
-                Transaction.category_id.is_not(None),
-            )
+            .where(*conditions)
             .options(selectinload(Transaction.tags))
             .order_by(Transaction.date.desc(), Transaction.id.desc())
             .limit(1)
