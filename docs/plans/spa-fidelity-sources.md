@@ -1,0 +1,88 @@
+---
+plan_id: spa-fidelity-sources
+title: The fidelity check photographs ported screens
+area: harness
+effort: small
+status: draft
+harness: true
+roadmap_ref: ../roadmap.md#leave-nicegui
+---
+
+# The fidelity check photographs ported screens
+
+Parent: [leave-nicegui](leave-nicegui.md). Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
+
+## Intent
+
+`scripts/restyle_fidelity.py` knows only the NiceGUI views. Each artboard
+names its sources under `src/kaleta/views`, hashes `*.py` files only, and
+its prepare hooks click NiceGUI classes (`.k-chip-types`, `.k-ledger-card`).
+When a screen with an artboard moves to the SPA, its view folder is deleted
+and `shoot`, `critique` and `check` stop with "source not found". The first
+such screen is `/transactions` (artboard `2a`, plan
+`spa-screen-transactions`); `3b` and `3d` follow in the insight and
+planning waves.
+
+This plan teaches the script about ported screens, so that Working
+Agreement §12 keeps applying after a port. The script is a protected
+harness file, so this is its own plan, run by the maintainer.
+
+## Scope
+
+- `Artboard` gets an optional `spa_sources: tuple[str, ...]` and an
+  optional `spa_prepare: str | None`.
+- An artboard counts as ported when its route is matched by
+  `kaleta.spa.PORTED_PATHS` (the same test `spa.py` uses to serve the SPA).
+  A ported artboard uses `spa_sources`, the SPA shell sources (`web/src/shell`,
+  `web/src/style.css`) and `spa_prepare`. A route that is ported but has no
+  `spa_sources` stops with a `FidelityError` that names the artboard and
+  says the harness needs its SPA sources.
+- `source_hash` and `source_files` cover `*.py`, `*.vue`, `*.ts` and
+  `*.css` under a source folder.
+- Before shooting a ported artboard, `shoot` builds the frontend
+  (`npm run build` in `web/`) unless `web/dist/index.html` is newer than
+  every file under `web/src`.
+- `2a` gets `spa_sources = ("web/src/screens/transactions", "web/src/components")`
+  and `spa_prepare = "ledger_spa"`. `_prepare_ledger_spa` reaches the state
+  the artboard draws through roles and labels only, which is the contract the
+  SPA screen must meet:
+  - the type filter is a control labelled `Type`; it is set to `Expense`;
+  - grouping is a button named `Week`, exact;
+  - the first three ledger rows are selected through checkboxes whose
+    accessible names start with `Select`;
+  - the pointer is moved to (0, 0) before the shot.
+- The other artboards get no `spa_sources` here; each wave that ports one
+  adds them, with its own prepare hook, in a harness plan of its own.
+
+## Not in scope
+
+- Changing what the critic compares, the tile threshold or the report format.
+- Fixing the `open` rows of the existing reports (chore of 2026-12-13).
+- The SPA transactions screen itself.
+
+## Acceptance criteria
+
+- `uv run pytest tests/unit/harness -q`
+- `uv run python -c "import importlib.util,sys; s=importlib.util.spec_from_file_location('rf','scripts/restyle_fidelity.py'); m=importlib.util.module_from_spec(s); sys.modules['rf']=m; s.loader.exec_module(m); a=m.BY_ID['2a']; assert a.spa_sources and a.spa_prepare=='ledger_spa'"`
+- `./scripts/verify.sh`
+
+## Tests
+
+- A unit test in `tests/unit/harness/` that a route listed in
+  `PORTED_PATHS` selects `spa_sources`, and that a ported route without them
+  raises `FidelityError` naming the artboard.
+- A unit test that `source_hash` changes when a `.vue` file under an SPA
+  source changes.
+
+## BDD
+
+None: this is tooling, with no user-facing behaviour.
+
+## Open questions
+
+- Should the build step live in `shoot` or be left to the caller? Default:
+  in `shoot`, because a stale `web/dist` would photograph the wrong screen.
+
+## Implementation notes
+
+(empty)
