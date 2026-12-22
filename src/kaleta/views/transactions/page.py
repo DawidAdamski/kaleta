@@ -3,20 +3,22 @@
 
 from __future__ import annotations
 
-import datetime
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from nicegui import ui
 
 from kaleta.exceptions import KaletaError
 from kaleta.i18n import plural_key, t
+from kaleta.schemas.ledger import LedgerGrouping
 from kaleta.schemas.transaction import TransactionType
 from kaleta.services import (
     AccountService,
     CategoryService,
+    LedgerFilters,
+    LedgerPage,
+    LedgerService,
     MemberNameService,
     PayeeService,
-    PlannedTransactionService,
     TagService,
     TransactionService,
     with_session,
@@ -57,9 +59,6 @@ from kaleta.views.transactions.delete_dialog import build_delete_dialog
 from kaleta.views.transactions.edit_dialog import build_edit_dialog
 from kaleta.views.transactions.planned_dialog import build_planned_dialog
 from kaleta.views.transactions.table_actions import render_table_actions
-
-if TYPE_CHECKING:  # import-linter excludes typing-only imports
-    from kaleta.services.planned_transaction_service import PlannedOccurrence
 
 
 async def transactions_page(*, open_new: bool = False) -> None:
@@ -142,9 +141,6 @@ async def transactions_page(*, open_new: bool = False) -> None:
     #: loser that must not paint, or it draws a second table under the winner
     #: and the eyebrow count disagrees with the one below it.
     render_seq = {"n": 0}
-
-    def _list_or_none(key: str) -> list[Any] | None:
-        return filters[key] if filters[key] else None
 
     table_actions_ui: Any
     filter_widgets: Any
@@ -271,94 +267,47 @@ async def transactions_page(*, open_new: bool = False) -> None:
         token = render_seq["n"]
         page_size = filters["page_size"]
         grouping = filters["grouping"]
-        today = datetime.date.today()
-        # Upcoming rows belong at the head of a newest-first list, so they ride
-        # on the first page only — repeating them under every page number would
-        # promise the same money once per page. A tag filter rules them out
-        # entirely: a plan carries no tags, so none of them can match — and so
-        # does "Added by", since nobody has added a plan's next row yet.
-        window = (
-            PlannedTransactionService.upcoming_window(
-                get_transactions_upcoming_days(),
-                today=today,
-                date_from=filters["date_from"],
-                date_to=filters["date_to"],
-            )
-            if filters["page"] == 0 and not filters["tag_ids"] and not filters["user_ids"]
-            else None
+        # One page composed by the service, as GET /api/v1/ledger serves it: the
+        # count, the page clamped to the last one, the upcoming planned rows on the
+        # first page (none under a tag or "Added by" filter) and the group nets.
+        filters_now = LedgerFilters(
+            date_from=filters["date_from"],
+            date_to=filters["date_to"],
+            account_ids=filters["account_ids"],
+            category_ids=filters["category_ids"],
+            tx_types=filters["tx_types"],
+            tag_ids=filters["tag_ids"],
+            user_ids=filters["user_ids"],
+            search=filters["search"] or None,
         )
+        week_mode = get_week_start_mode()
 
-        async def _fetch(session: Any) -> tuple[int, Any, list[PlannedOccurrence]]:
-            svc = TransactionService(session)
-            total = await svc.count(
-                account_ids=_list_or_none("account_ids"),
-                category_ids=_list_or_none("category_ids"),
-                date_from=filters["date_from"],
-                date_to=filters["date_to"],
-                tx_types=_list_or_none("tx_types"),
-                tag_ids=_list_or_none("tag_ids"),
-                search=filters["search"] or None,
-                user_ids=_list_or_none("user_ids"),
+        async def _fetch(session: Any) -> LedgerPage:
+            return await LedgerService(session).page(
+                filters_now,
+                page=filters["page"] + 1,
+                page_size=page_size,
+                grouping=LedgerGrouping(grouping),
+                week_mode=week_mode,
+                upcoming_days=get_transactions_upcoming_days(),
             )
-            txs = await svc.list(
-                account_ids=_list_or_none("account_ids"),
-                category_ids=_list_or_none("category_ids"),
-                date_from=filters["date_from"],
-                date_to=filters["date_to"],
-                tx_types=_list_or_none("tx_types"),
-                tag_ids=_list_or_none("tag_ids"),
-                search=filters["search"] or None,
-                limit=page_size,
-                offset=filters["page"] * page_size,
-                user_ids=_list_or_none("user_ids"),
-            )
-            upcoming: list[PlannedOccurrence] = []
-            if window is not None:
-                upcoming = await PlannedTransactionService(session).upcoming_for_ledger(
-                    window[0],
-                    window[1],
-                    account_ids=_list_or_none("account_ids"),
-                    category_ids=_list_or_none("category_ids"),
-                    tx_types=_list_or_none("tx_types"),
-                    search=filters["search"] or None,
-                )
-            return total, txs, upcoming
 
-        total, txs, upcoming = await with_session(_fetch)
+        ledger = await with_session(_fetch)
         if token != render_seq["n"]:
             # A newer refresh started while this one's query was running. It
             # will paint; this one must not, or two tables stack and the
             # eyebrow stops matching the rows below it.
             return
+        total = ledger.response.total
         eyebrow.set_text(_eyebrow_text(total))
-
-        total_pages = max(1, (total + page_size - 1) // page_size)
+        total_pages = ledger.response.pages
         filters["total_pages"] = total_pages
-        current_page = filters["page"]
-        if current_page >= total_pages:
-            # Keeping the page across an in-place edit assumes it still holds
-            # rows, but with a filter active an edit (or a pair) can push the
-            # last row off the final page and leave this offset past the end.
-            # Snap to the last real page and repaint once with the right offset.
-            filters["page"] = total_pages - 1
-            transaction_table.refresh()
-            return
-        week_mode = get_week_start_mode()
-        rows = attach_split_labels(
-            attach_type_labels(TransactionService.build_table_rows(txs, grouping, week_mode))
-        )
+        # An edit (or a pair) can push the last row off the final page; the
+        # service then served the last real page instead.
+        filters["page"] = current_page = ledger.response.page - 1
         rows = space_amounts(
             attach_group_labels(
-                TransactionService.merge_upcoming_rows(
-                    rows,
-                    attach_upcoming_labels(
-                        attach_type_labels(
-                            PlannedTransactionService.build_upcoming_rows(upcoming, today)
-                        )
-                    ),
-                    grouping,
-                    week_mode,
-                ),
+                attach_upcoming_labels(attach_split_labels(attach_type_labels(ledger.table_rows))),
                 grouping,
                 week_mode,
             )
@@ -419,7 +368,7 @@ async def transactions_page(*, open_new: bool = False) -> None:
             on_grouping_change=_set_grouping,
             on_page_size_change=_set_page_size,
             on_page_change=_go_page,
-            upcoming_count=len(upcoming),
+            upcoming_count=ledger.response.upcoming_count,
         )
 
     def _go_page(page: int) -> None:
