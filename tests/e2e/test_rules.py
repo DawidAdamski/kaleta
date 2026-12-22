@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from tests.e2e.ledger import search_ledger
+from tests.e2e.ledger import ledger_row, search_ledger
 from tests.e2e.pages import on_import_page
 from tests.e2e.seed_helpers import (
     delete_category,
@@ -116,7 +116,12 @@ class RulesPage:
         return option
 
     def pick_category(self, label: str) -> None:
-        self.category_option(self.open_categories(), label).click()
+        # Typed, as the picker is meant to be used: the suite's categories make a
+        # list whose option, unfiltered, may not be drawn at all.
+        self.category.click()
+        self.category.fill(label)
+        menu = self.page.locator(".q-menu").last
+        menu.get_by_role("option", name=label, exact=True).click()
 
     def save(self) -> None:
         self.dialog.get_by_role("button", name="Save").click()
@@ -323,7 +328,7 @@ def test_rules_apply_during_csv_import(page: Page, base_url: str) -> None:
 
         page.goto(f"{base_url}/transactions")
         search_ledger(page, "LIDL")
-        expect(page.get_by_text("LIDL Warszawa").first).to_be_visible(timeout=5000)
+        expect(ledger_row(page, "LIDL Warszawa").first).to_be_visible(timeout=10000)
         row = page.locator(".q-table tbody tr").filter(has_text="LIDL Warszawa")
         expect(row.get_by_text("Groceries").first).to_be_visible(timeout=5000)
     finally:

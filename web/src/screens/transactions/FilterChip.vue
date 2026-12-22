@@ -39,10 +39,9 @@ function label(): string {
         <div class="filter-menu-body"><slot /></div>
       </q-menu>
     </span>
-    <q-icon
+    <!-- The button is the span: a q-icon is always `aria-hidden`, which hid the control. -->
+    <span
       v-if="value"
-      name="close"
-      size="15px"
       class="k-muted filter-clear"
       role="button"
       tabindex="0"
@@ -50,7 +49,9 @@ function label(): string {
       @click="$emit('clear')"
       @keydown.enter.prevent="$emit('clear')"
       @keydown.space.prevent="$emit('clear')"
-    />
+    >
+      <q-icon name="close" size="15px" />
+    </span>
   </span>
 </template>
 
@@ -73,6 +74,7 @@ function label(): string {
   white-space: nowrap;
 }
 .filter-clear {
+  display: inline-flex;
   cursor: pointer;
 }
 .filter-menu-body {

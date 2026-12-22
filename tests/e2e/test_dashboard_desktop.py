@@ -37,9 +37,14 @@ MINI_WIDTH = 64
 
 
 def _open_desktop(page: Page, base_url: str, path: str = "/") -> None:
+    """Open *path* wide, once it is live: a NiceGUI page's socket, or the SPA's shell."""
     page.set_viewport_size(DESKTOP)
     page.goto(f"{base_url}{path}")
-    page.wait_for_function("() => window.did_handshake === true", timeout=20000)
+    page.wait_for_function(
+        """() => window.did_handshake === true
+            || document.querySelector('[data-testid="spa-shell"]') !== null""",
+        timeout=20000,
+    )
 
 
 def _drawer(page: Page) -> Locator:
@@ -86,9 +91,10 @@ def test_a_wide_viewport_gets_the_docked_drawer(page: Page, base_url: str) -> No
 
     # Docked, not an overlay: the page begins where the drawer ends, rather
     # than under it. `.q-page-container` spans the window and holds the gutter
-    # as padding; `main.q-page` is the box that gets pushed across.
+    # as padding; `main` is the box that gets pushed across (`main.q-page` on a
+    # NiceGUI page, `main.spa-page` on the SPA's).
     page_left = page.evaluate(
-        "() => Math.round(document.querySelector('main.q-page').getBoundingClientRect().left)"
+        "() => Math.round(document.querySelector('main').getBoundingClientRect().left)"
     )
     assert page_left == DRAWER_WIDTH, page_left
 

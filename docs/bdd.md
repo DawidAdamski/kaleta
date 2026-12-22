@@ -1078,7 +1078,7 @@ Feature: Manual Transaction Entry
     Given there is an account "PKO Main"
     And there is an expense category "Food"
     And I am on the Transactions page
-    When I press Ctrl+N
+    When I press Alt+N or click "New transaction"
     And I select type "Expense"
     And I fill in "Amount" with "45.50"
     And I fill in "Description" with "Supermarket"
@@ -1086,36 +1086,36 @@ Feature: Manual Transaction Entry
     And I click "Save"
     Then I see a transaction for "45.50" with description "Supermarket" in the list
 
-  KAL-TXN-002 @manual
+  KAL-TXN-002 @automated
   Scenario: Add an income transaction
     Given there is an account "PKO Main"
     And there is an income category "Salary"
     And I am on the Transactions page
-    When I press Ctrl+N
+    When I press Alt+N or click "New transaction"
     And I select type "Income"
     And I fill in "Amount" with "5000.00"
     And I select category "Salary"
     And I click "Save"
-    Then I see a transaction for "+5,000.00" in the list
+    Then I see a transaction for "+5 000.00" in the list
 
-  KAL-TXN-003 @manual
+  KAL-TXN-003 @automated
   Scenario: Add a transfer between two accounts
     Given there is an account "PKO Main"
     And there is an account "mBank Savings"
     And I am on the Transactions page
-    When I press Ctrl+N
+    When I press Alt+N or click "New transaction"
     And I select type "Transfer"
     And I fill in "Amount" with "1000.00"
     And I select source account "PKO Main"
     And I select destination account "mBank Savings"
     And I click "Save"
-    Then I see a transfer transaction for "1,000.00" in the list
+    Then I see a transfer of "-1 000.00" on "PKO Main" in the list
 
-  KAL-TXN-004 @manual
+  KAL-TXN-004 @automated
   Scenario: Transaction requires an amount
     Given there is an account "PKO Main"
     And I am on the Transactions page
-    When I press Ctrl+N
+    When I press Alt+N or click "New transaction"
     And I leave "Amount" empty
     And I click "Save"
     Then I see a validation error
@@ -1128,7 +1128,7 @@ Feature: Manual Transaction Entry
     When I filter by account "PKO Main"
     Then I only see transactions for "PKO Main"
 
-  KAL-TXN-006 @manual
+  KAL-TXN-006 @automated
   Scenario: Transaction type column uses translated labels
     Given the UI language is set to Polish
     And there are expense, income, and transfer transactions
@@ -1140,7 +1140,7 @@ Feature: Manual Transaction Entry
   Scenario: Add a transaction with a long-form note
     Given there is an account "PKO Main"
     And I am on the Transactions page
-    When I press Ctrl+N
+    When I press Alt+N or click "New transaction"
     And I fill in "Amount" with "120.00"
     And I fill in "Notes (optional)" with "Bought for mum's birthday"
     And I click "Save"
@@ -1505,35 +1505,35 @@ Feature: Transaction Pagination and Grouping
   I want to control how many transactions I see and group them by time
   So that I can navigate large datasets efficiently
 
-  KAL-PAG-001 @manual
+  KAL-PAG-001 @automated
   Scenario: Change page size
     Given there are 60 transactions in the database
-    And I am on the Transactions page
-    When I select "25" in the page size selector
-    Then I see exactly 25 transaction rows
-    And the pagination shows "Page 1 / 3"
+    And I am on the Transactions page with page size 100
+    When I select "50" in the page size selector
+    Then I see exactly 50 transaction rows
+    And the pagination shows "Page 1 / 2"
 
-  KAL-PAG-002 @manual
+  KAL-PAG-002 @automated
   Scenario: Group transactions by month
     Given there are transactions from different months
     And I am on the Transactions page
     When I select "Month" in the grouping toggle
     Then I see month separator rows between groups of transactions
 
-  KAL-PAG-003 @manual
+  KAL-PAG-003 @automated
   Scenario: Group transactions by week
     Given there are transactions from different weeks
     And I am on the Transactions page
     When I select "Week" in the grouping toggle
-    Then I see week separator rows (e.g. "W12 2025") between groups
+    Then I see week separator rows (e.g. "Week 12 · 16 – 22 March") between groups
 
-  KAL-PAG-004 @manual
+  KAL-PAG-004 @automated
   Scenario: Navigate to next page
     Given there are 60 transactions
-    And I am on the Transactions page with page size 25
+    And I am on the Transactions page with page size 50
     When I click the next page button
-    Then I see the next 25 transactions
-    And the pagination shows "Page 2 / 3"
+    Then I see the next 10 transactions
+    And the pagination shows "Page 2 / 2"
 
   KAL-PAG-005 @automated
   Scenario: A group separator carries that group's net

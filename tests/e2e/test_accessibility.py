@@ -305,6 +305,50 @@ def test_the_payee_dialogs_have_no_accessibility_problem(
 
 
 @pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_ledger_and_its_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — a filter set, a row ticked, the form with a refusal and
+    split lines, the edit form, the planned row's dialog and the delete question.
+    """
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/transactions?search={PURCHASE}")
+    _wait_until_finished(page, page.locator(f'main >> text="{PURCHASE}"'))
+    row = page.locator("tbody tr.ledger-row").filter(has_text=PURCHASE)
+    row.get_by_role("checkbox").click()
+    expect(page.get_by_text("1 selected", exact=True)).to_be_visible()
+    _check(page, "/transactions", width)
+
+    page.get_by_role("button", name="Delete", exact=True).click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    _check(page, "/transactions", width, within=".q-dialog")
+    page.get_by_role("button", name="Cancel").click()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+    page.get_by_role("button", name="New transaction").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="Save", exact=True).click()
+    expect(dialog.get_by_role("alert").first).to_be_visible()
+    dialog.get_by_role("switch", name="Split").click()
+    expect(dialog.get_by_test_id("split-editor")).to_be_visible()
+    _check(page, "/transactions", width, within=".q-dialog")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
+    row.get_by_role("button", name="Edit", exact=True).click()
+    expect(dialog.get_by_role("heading", name="Edit Transaction")).to_be_visible()
+    _check(page, "/transactions", width, within=".q-dialog")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
+    page.goto(f"{base_url}/transactions?search={PLAN}")
+    planned = page.locator("tbody tr.ledger-row").filter(has_text=PLAN).first
+    planned.get_by_role("button", name="Open the plan").click()
+    expect(dialog.get_by_role("button", name="Record it")).to_be_visible()
+    _check(page, "/transactions", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
 def test_the_rule_dialogs_have_no_accessibility_problem(
     page: Page, base_url: str, small_ledger: None, width: int
 ) -> None:

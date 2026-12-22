@@ -11,6 +11,7 @@ import re
 
 from playwright.sync_api import Page, expect
 
+from tests.e2e.ledger import close_menus, open_filter
 from tests.e2e.seed_helpers import seed_account, seed_category, seed_transaction
 
 TOKEN = "QZXSEARCHTOKEN"
@@ -27,10 +28,11 @@ def test_typing_in_search_leaves_a_single_table(page: Page, base_url: str) -> No
     """Covers: KAL-TXN-020
 
     The search box used to fire one async table refresh per keystroke, and
-    because the render awaits the database, two could be in flight at once —
+    because the render awaits the database, two could be in flight at once:
     the slower one painted a second table under the faster one, with the
-    eyebrow count disagreeing with the rows below it. Typing a word now leaves
-    exactly one table whose count matches its own footer.
+    eyebrow count disagreeing with the rows below it. The SPA waits for a
+    pause in the typing and drops an answer that a newer question replaced.
+    Typing a word leaves exactly one table whose count matches its footer.
     """
     account = seed_account("Search Race Account")
     category = seed_category("Search Race Category")
@@ -39,18 +41,15 @@ def test_typing_in_search_leaves_a_single_table(page: Page, base_url: str) -> No
 
     page.goto(f"{base_url}/transactions")
 
-    chip = page.locator(".k-chip-search")
-    expect(chip).to_be_visible(timeout=10000)
-    chip.click()
-    search = page.get_by_label("Search description", exact=True)
-    expect(search).to_be_visible(timeout=5000)
+    menu = open_filter(page, "Search description")
+    search = menu.get_by_role("textbox", name="Search description")
+    expect(search).to_be_focused(timeout=5000)
 
     # Type character by character with no delay — faster than a DB round-trip,
     # so the per-keystroke refreshes the old code fired genuinely overlap (one
     # table per letter without the fix). `fill` would emit once and never race.
     search.press_sequentially(TOKEN, delay=0)
-    page.keyboard.press("Escape")
-    expect(page.locator(".q-menu")).to_have_count(0, timeout=10000)
+    close_menus(page)
 
     ledger = page.locator(".k-ledger-card")
     # The symptom was a second table stacked under the first.

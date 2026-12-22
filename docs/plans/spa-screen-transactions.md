@@ -208,3 +208,22 @@ end-to-end test and become `@automated`.
   needs ("Fill last"); the form asks it debounced and Save waits while unbalanced.
 - One field order for add and edit (the add dialog's); the edit dialog had payee and
   category above the amount.
+
+### Lane C (tests and docs) notes
+
+- `tests/e2e/ledger.py` holds every selector of the SPA ledger: `filter_chip` and
+  `open_filter` (a chip is a button named by its words, "Account" or "Account: PKO"), `search_ledger`,
+  `filter_ledger_by_account`, `ledger_row(s)`, and `TransactionForm` for the add and edit
+  form. `labelled_select` and `pick_open_menu_option` stay for the other screens.
+- Ported on purpose to a documented decision: a net carries its currency code
+  (`+9 111.26 PLN`, lane A); the form opens with Alt+N or "New transaction" (KAL-TXN-001..004,
+  007); the page size is 50 (KAL-PAG-001, 004); the transfer edit has no payee or category
+  field at all rather than a hidden one; the planned dialog opens and closes again with
+  the refusal when its plan is gone (KAL-PLN-025: the old page did not open it).
+- "Fill last" fills what the server last answered, which is up to ~0.3 s (debounce) and a
+  round trip behind the typing. The tests wait for the remainder the member reads
+  ("40.00 remaining") before they press it.
+- NiceGUI pages had `window.did_handshake`; the shell tests that pass through `/transactions`
+  wait for it or for `[data-testid=spa-shell]`, as `test_navigation.py` already did.
+- Scenario text: KAL-TXN-002 and 003 now use the ledger's figures (`+5 000.00`,
+  `-1 000.00`); KAL-PAG-003's example band reads "Week 12 · 16 – 22 March".
