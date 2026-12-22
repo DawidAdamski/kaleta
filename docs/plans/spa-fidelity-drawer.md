@@ -3,7 +3,7 @@ plan_id: spa-fidelity-drawer
 title: The fidelity shooter waits for the SPA shell before setting the drawer
 area: harness
 effort: small
-status: draft
+status: in-progress
 harness: true
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
@@ -49,4 +49,23 @@ None: tooling.
 
 ## Implementation notes
 
-(empty)
+- The wait polls `toggle.count()` every `Shooter.DRAWER_POLL_MS` (100 ms) for
+  at most `Shooter.DRAWER_WAIT_MS` (10 s), counted in polls, not wall-clock
+  time. Chosen over `networkidle` or `locator.wait_for(state="visible")`:
+  `wait_for` raises playwright's `TimeoutError`, which would need a runtime
+  playwright import in a module that imports it only under `TYPE_CHECKING`,
+  and `networkidle` says nothing about whether the toggle was drawn. Counting
+  polls also keeps the stub test deterministic.
+- NiceGUI screens: `src/kaleta/views/layout.py` renders the toggle with the
+  page, so the first `count()` finds it and no wait happens; the behaviour is
+  unchanged. A shell that never draws a toggle is still shot as it stands,
+  now after the bounded wait.
+- `_set_drawer` became a `classmethod` to read the two constants; the call
+  site (`self._set_drawer(page, artboard.drawer)`) is unchanged.
+- Tests: `tests/unit/harness/test_fidelity_drawer.py` (toggle drawn after five
+  waits → clicked into mini; toggle present at once → no poll; already mini →
+  no click; never drawn → gives up after exactly the bounded number of polls;
+  `state=None` → page untouched).
+- `uv run mypy scripts/restyle_fidelity.py` reports 4 errors on `main` too
+  (`gate_log`, `kaleta` without `py.typed`, one `no-any-return`); none come
+  from this change, and verify.sh's mypy covers `src/`.
