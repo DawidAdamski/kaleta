@@ -282,7 +282,10 @@ async def test_every_deleted_row_is_in_the_audit_log(session: AsyncSession) -> N
 
     logged = await session.execute(
         select(AuditLog.record_id).where(
-            AuditLog.table_name == "transactions", AuditLog.operation == "DELETE"
+            AuditLog.table_name == "transactions",
+            AuditLog.operation == "DELETE",
+            # The suite shares one family: other tests leave deletions of their own.
+            AuditLog.record_id.in_([out_id, in_id]),
         )
     )
     assert sorted(logged.scalars()) == [out_id, in_id]
