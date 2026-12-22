@@ -28,10 +28,12 @@
   margin: 0;
   letter-spacing: normal;
 }
+/* Line-height 1, as every artboard draws a page title (`font:300 32px/1`): a taller
+   line box pushed the title's actions and everything under them 16px down. */
 .spa-text-title {
   font-size: 32px;
   font-weight: 300;
-  line-height: 48px;
+  line-height: 1;
   letter-spacing: -0.02em;
 }
 .spa-text-heading {
