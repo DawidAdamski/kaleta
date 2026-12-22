@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from playwright.sync_api import Page, expect
 
-from tests.e2e.ledger import filter_ledger_by_account
+from tests.e2e.ledger import filter_ledger_by_account, ledger_row
 from tests.e2e.seed_helpers import seed_account, seed_category, seed_transaction
 
 
@@ -38,20 +38,24 @@ def test_bulk_assign_category_to_selected_rows(page: Page, base_url: str) -> Non
 
     # Tick all three rows.
     for i in range(3):
-        row = page.locator(".q-table tbody tr").filter(has_text=f"BulkCat {i:02d}")
+        row = ledger_row(page, f"BulkCat {i:02d}")
         expect(row).to_have_count(1, timeout=10000)
         row.get_by_role("checkbox").click()
+        expect(page.get_by_text(f"{i + 1} selected", exact=True)).to_be_visible(timeout=10000)
 
     # The selection bar offers "Change category" once rows are ticked.
     page.get_by_role("button", name="Change category", exact=True).click()
 
     dialog = page.get_by_role("dialog")
     expect(dialog).to_be_visible(timeout=5000)
-    dialog.get_by_label("Category").click()
-    page.locator(".q-menu").get_by_text(new_cat, exact=True).click()
+    picker = dialog.get_by_role("combobox", name="Category")
+    picker.click()
+    picker.fill(new_cat)
+    page.locator(".q-menu").get_by_role("option", name=new_cat, exact=True).click()
     dialog.get_by_role("button", name="Assign", exact=True).click()
+    expect(dialog).to_have_count(0, timeout=10000)
 
     # Every selected row now reads the new category; the ledger stays in place.
     for i in range(3):
-        row = page.locator(".q-table tbody tr").filter(has_text=f"BulkCat {i:02d}")
+        row = ledger_row(page, f"BulkCat {i:02d}")
         expect(row.get_by_text(new_cat, exact=True)).to_be_visible(timeout=10000)
