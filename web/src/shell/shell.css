@@ -101,6 +101,14 @@
 .q-drawer--mini .spa-nav {
   gap: 0;
 }
+/* Its tiles are 43px squares 2px apart, centred: the theme's mini rule stretches them
+   across the rail (with !important, so this answers in kind). */
+.q-drawer--mini .spa-nav-item.q-item {
+  width: 43px;
+  min-height: 43px;
+  margin: 1px auto !important;
+  padding: 0 !important;
+}
 .spa-nav-group {
   display: flex;
   flex-direction: column;
