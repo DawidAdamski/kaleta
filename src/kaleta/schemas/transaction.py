@@ -10,9 +10,11 @@ from pydantic_core import PydanticCustomError
 
 from kaleta.models.transaction import TransactionType, TransferDirection
 from kaleta.schemas.categorisation_rule import CategorisationRuleSuggestion
-from kaleta.schemas.fields import ColumnAmount
+from kaleta.schemas.fields import ColumnAmount, MoneyAmount
 
 __all__ = [
+    "SplitBalance",
+    "SplitBalanceRequest",
     "TransactionBase",
     "TransactionBulkCategory",
     "TransactionBulkCategoryResponse",
@@ -273,6 +275,24 @@ class TransferQuote(BaseModel):
     exchange_rate: Decimal
     #: What arrives, to the cent.
     to_amount: Decimal
+
+
+class SplitBalanceRequest(BaseModel):
+    """The amount of a row and its split lines, to see what is left to split."""
+
+    amount: MoneyAmount
+    #: A line without an amount yet is ``null`` and counts as nothing.
+    lines: list[MoneyAmount | None] = Field(default_factory=list, max_length=1000)
+
+
+class SplitBalance(BaseModel):
+    """What the lines leave of the amount, worked out where money is added up."""
+
+    #: The amount less the lines; ``0.00`` when they add up.
+    remaining: Decimal
+    balanced: bool
+    #: What the last line would be to balance them, when that is above zero.
+    last_line: Decimal | None = None
 
 
 class TransferCreate(BaseModel):

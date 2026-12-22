@@ -13,6 +13,8 @@ from kaleta.exceptions import NotFoundError
 from kaleta.models.transaction import TransactionType
 from kaleta.schemas.ledger import LEDGER_MAX_IDS, QueryRowId
 from kaleta.schemas.transaction import (
+    SplitBalance,
+    SplitBalanceRequest,
     TransactionBulkCategory,
     TransactionBulkCategoryResponse,
     TransactionBulkCreate,
@@ -223,6 +225,25 @@ async def transfer_quote(
     return TransactionService.transfer_quote(
         amount, exchange_rate=exchange_rate, to_amount=to_amount
     )
+
+
+@router.post(
+    "/split-balance",
+    response_model=SplitBalance,
+    summary="Work out what split lines leave of an amount",
+    description=(
+        "`remaining` is the amount less the lines (a line without an amount counts as "
+        "nothing), `balanced` whether that is 0.00, and `last_line` what the last line would "
+        "be to balance them, when that is above zero. Nothing is stored: a form shows this "
+        "while the member types, and a save is checked the same way. At most 1000 lines."
+    ),
+)
+async def split_balance(
+    data: SplitBalanceRequest,
+    # Nothing is read; the dependency still checks who is asking.
+    _session: AsyncSession = Depends(get_session),
+) -> SplitBalance:
+    return TransactionService.split_balance_of(data.amount, data.lines)
 
 
 @router.post(

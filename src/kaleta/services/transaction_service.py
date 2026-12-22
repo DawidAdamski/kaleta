@@ -40,6 +40,7 @@ from kaleta.schemas.fields import MAX_AMOUNT
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.schemas.transaction import (
     EXCHANGE_RATE_INVALID_KEY,
+    SplitBalance,
     TransactionCreate,
     TransactionSplitCreate,
     TransactionUpdate,
@@ -1218,6 +1219,22 @@ class TransactionService:
                 field="category_id",
             )
         TransactionService._validate_split_sum(data.amount, data.splits)
+
+    @staticmethod
+    def split_balance_of(amount: Decimal, lines: builtins.list[Decimal | None]) -> SplitBalance:
+        """What the lines leave of ``amount``, and what the last one would need to be.
+
+        A line without an amount counts as nothing. ``last_line`` is the amount
+        that balances the lines when put on the last one, if it is above zero.
+        """
+        known = [line or Decimal("0") for line in lines]
+        balanced, remaining = TransactionService.split_balance(amount, known)
+        last = (known[-1] + remaining) if known and not balanced else None
+        return SplitBalance(
+            remaining=remaining,
+            balanced=balanced,
+            last_line=last if last is not None and last > 0 else None,
+        )
 
     async def _check_planned(self, planned_id: int | None, date: datetime.date) -> None:
         """The plan exists, and its occurrence on ``date`` has no row yet.

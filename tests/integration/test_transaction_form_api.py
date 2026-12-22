@@ -298,3 +298,59 @@ async def test_a_row_that_is_gone_says_so_in_both_languages(
     kwargs: dict[str, Any] = {"json": {"description": "x"}} if method == "PUT" else {}
     resp = await api_client.request(method, f"{TX}/999999", **kwargs)
     _refused(resp, 404, "errors.transaction.not_found", None)
+
+
+# --- The split remainder -------------------------------------------------------------------
+
+
+async def test_the_server_says_what_the_lines_leave(api_client: AsyncClient) -> None:
+    """Covers: KAL-SPL-002"""
+    resp = await api_client.post(
+        f"{TX}/split-balance", json={"amount": "214.50", "lines": ["180.00", "20.00"]}
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"remaining": "14.50", "balanced": False, "last_line": "34.50"}
+
+
+async def test_lines_that_add_up_are_balanced(api_client: AsyncClient) -> None:
+    resp = await api_client.post(
+        f"{TX}/split-balance", json={"amount": "214.50", "lines": ["180.00", "34.50"]}
+    )
+    assert resp.json() == {"remaining": "0.00", "balanced": True, "last_line": None}
+
+
+async def test_an_empty_line_counts_as_nothing(api_client: AsyncClient) -> None:
+    resp = await api_client.post(
+        f"{TX}/split-balance", json={"amount": "214.50", "lines": ["180.00", None]}
+    )
+    assert resp.json() == {"remaining": "34.50", "balanced": False, "last_line": "34.50"}
+
+
+async def test_lines_over_the_amount_cannot_be_filled_from_the_last(
+    api_client: AsyncClient,
+) -> None:
+    resp = await api_client.post(
+        f"{TX}/split-balance", json={"amount": "100.00", "lines": ["150.00", "10.00"]}
+    )
+    assert resp.json() == {"remaining": "-60.00", "balanced": False, "last_line": None}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"amount": "100.00", "lines": ["1.00"] * 1001},
+        {"amount": "abc", "lines": []},
+        {"amount": "100.00", "lines": ["x"]},
+    ],
+    ids=["over-1000-lines", "no-amount", "a-line-no-amount"],
+)
+async def test_a_balance_of_what_is_no_money_is_refused(
+    api_client: AsyncClient, body: dict[str, Any]
+) -> None:
+    resp = await api_client.post(f"{TX}/split-balance", json=body)
+    assert resp.status_code == 422, resp.text
+
+
+async def test_a_balance_needs_a_member(api_client_unauth: AsyncClient) -> None:
+    resp = await api_client_unauth.post(f"{TX}/split-balance", json={"amount": "1.00", "lines": []})
+    assert resp.status_code == 401
