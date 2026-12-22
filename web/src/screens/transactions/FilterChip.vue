@@ -13,9 +13,9 @@ defineEmits<{ clear: [] }>();
 defineSlots<{ default(): unknown }>();
 const open = ref(false);
 
+/** The words on the pill, so a voice command or a screen reader finds what is seen. */
 function label(): string {
-  const opens = t('transactions.open_filter', { field: props.name });
-  return props.value ? `${opens}: ${props.value} ${props.extra ?? ''}`.trim() : opens;
+  return props.value ? `${props.name}: ${props.value} ${props.extra ?? ''}`.trim() : props.name;
 }
 </script>
 

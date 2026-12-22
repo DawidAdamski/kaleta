@@ -12,6 +12,7 @@ import { parseQuery, queryOf } from '../src/screens/transactions/ledgerQuery';
 import TransactionsScreen from '../src/screens/transactions/TransactionsScreen.vue';
 import { useSessionStore } from '../src/stores/session';
 import { bodyOf, mockFetch, refusal, session } from './support';
+import { t } from '../src/i18n';
 
 const LEDGER = '/api/v1/ledger';
 const NET = '/api/v1/ledger/net';
@@ -265,8 +266,16 @@ test('PageDown and PageUp turn the pages, not past the ends', async () => {
 });
 
 test('?new=1 opens the form and leaves the address', async () => {
-  const { screen, router } = await open({}, '/transactions?new=1&account_id=1');
+  const { screen, router } = await open(
+    {
+      '/api/v1/payees/': Response.json([]),
+      '/api/v1/session/new-transaction': Response.json({ account_id: null, date: null }),
+    },
+    '/transactions?new=1&account_id=1',
+  );
+  await flushPromises();
   expect(router.currentRoute.value.query).toEqual({ account_id: '1' });
-  expect(document.querySelector('[data-transaction-form]')).not.toBeNull();
+  const form = document.querySelector('[role="dialog"]');
+  expect(form?.textContent).toContain(t('transactions.add'));
   screen.unmount();
 });

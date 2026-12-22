@@ -57,6 +57,14 @@ const tagsText = computed(() => summary(props.query.tag_ids, props.tags));
 const membersText = computed(() => summary(props.query.user_ids, props.members ?? []));
 const count = computed(() => filterCount(props.query));
 
+/** One type in or out of the filter; the list keeps the order the choices are offered in. */
+function toggleType(type: (typeof TYPES)[number]): void {
+  const on = props.query.types.includes(type)
+    ? props.query.types.filter((one) => one !== type)
+    : [...props.query.types, type];
+  emit('change', { types: TYPES.filter((one) => on.includes(one)) });
+}
+
 const search = ref(props.query.search);
 let waiting: ReturnType<typeof setTimeout> | undefined;
 watch(
@@ -147,18 +155,29 @@ function shown(choices: readonly Choice[]): Choice[] {
       :extra="typesText[1]"
       @clear="emit('change', { types: [] })"
     >
-      <q-select
-        class="filter-select"
+      <q-list
         dense
-        multiple
-        use-chips
-        emit-value
-        map-options
-        :label="t('transactions.types')"
-        :options="typeChoices"
-        :model-value="query.types"
-        @update:model-value="(picked: LedgerQuery['types']) => emit('change', { types: picked })"
-      />
+        role="listbox"
+        aria-multiselectable="true"
+        :aria-label="t('transactions.filter_type_list')"
+      >
+        <q-item
+          v-for="choice in typeChoices"
+          :key="choice.value"
+          clickable
+          role="option"
+          :aria-selected="query.types.includes(choice.value)"
+          @click="toggleType(choice.value)"
+        >
+          <q-item-section side>
+            <q-icon
+              size="18px"
+              :name="query.types.includes(choice.value) ? 'check_box' : 'check_box_outline_blank'"
+            />
+          </q-item-section>
+          <q-item-section>{{ choice.label }}</q-item-section>
+        </q-item>
+      </q-list>
     </filter-chip>
 
     <filter-chip
@@ -185,7 +204,7 @@ function shown(choices: readonly Choice[]): Choice[] {
     </filter-chip>
 
     <filter-chip
-      :name="t('transactions.tags')"
+      :name="t('transactions.filter_tag')"
       :value="tagsText[0]"
       :extra="tagsText[1]"
       @clear="emit('change', { tag_ids: [] })"
