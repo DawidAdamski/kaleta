@@ -3843,12 +3843,6 @@ export interface components {
             /** Net */
             net: string | null;
         };
-        /**
-         * LedgerGrouping
-         * @description How the rows of a page are cut into bands.
-         * @enum {string}
-         */
-        LedgerGrouping: "none" | "week" | "month";
         /** LedgerMember */
         LedgerMember: {
             /** Id */
@@ -3881,7 +3875,11 @@ export interface components {
             rows: components["schemas"]["LedgerRow"][];
             /** Groups */
             groups: components["schemas"]["LedgerGroup"][];
-            grouping: components["schemas"]["LedgerGrouping"];
+            /**
+             * Grouping
+             * @enum {string}
+             */
+            grouping: "none" | "week" | "month";
             /** Total */
             total: number;
             /** Page */
@@ -7690,7 +7688,7 @@ export interface operations {
                 /** @description Page number (1-based) */
                 page?: number;
                 page_size?: number;
-                grouping?: components["schemas"]["LedgerGrouping"];
+                grouping?: "none" | "week" | "month";
                 week_start?: components["schemas"]["WeekStartMode"];
                 /** @description Days ahead for planned rows; 0 is off */
                 upcoming_days?: number;

@@ -127,6 +127,11 @@ payments' own pages.
 - `TransactionResponse` gains `tags` (id, name, colour, icon; by id) and `user_id`.
   `GET /transactions/` gains `tag_ids` and `user_ids` (and its count); `page_size` stays at 200.
 - No "uncategorised" category filter: the page has none.
+- Types shared with the preferences lane: `grouping` is `LedgerGrouping` and `week_start` is
+  `WeekStartMode`; the selection's ids are `RowId`. Ids in a query string use `QueryRowId`
+  (the same int32 range, not strict, because a query string is text and a strict int refuses
+  it). The route's `page_size` keeps 25 to 500 and `upcoming_days` 0 to 366, wider than the
+  stored preference (50/100/200/500 and 0/7/30), so a client can ask for any page the plan allows.
 - Measured on 50,000 encrypted transactions (5 years, 8 accounts, 60 categories, 300 payees,
   tags on a tenth, two members), through the route with a bearer token, median of 5, on the
   owner's machine against the lane's PostgreSQL container:

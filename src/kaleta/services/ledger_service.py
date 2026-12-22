@@ -29,7 +29,6 @@ from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.ledger import (
     LedgerCategory,
     LedgerGroup,
-    LedgerGrouping,
     LedgerMember,
     LedgerMembersResponse,
     LedgerPageResponse,
@@ -38,6 +37,7 @@ from kaleta.schemas.ledger import (
     LedgerSplitLine,
     LedgerTag,
 )
+from kaleta.schemas.ledger_preferences import LedgerGrouping
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.services.category_service import CategoryService
 from kaleta.services.member_name_service import MemberNameService
@@ -103,7 +103,7 @@ class LedgerService:
         *,
         page: int = 1,
         page_size: int = 50,
-        grouping: LedgerGrouping = LedgerGrouping.NONE,
+        grouping: LedgerGrouping = "none",
         week_mode: WeekStartMode = DEFAULT_WEEK_START_MODE,
         upcoming_days: int = 0,
         today: datetime.date | None = None,
@@ -125,9 +125,9 @@ class LedgerService:
         upcoming = await self._upcoming(filters, served, upcoming_days, today)
 
         table_rows = TransactionService.merge_upcoming_rows(
-            TransactionService.build_table_rows(rows, grouping.value, week_mode),
+            TransactionService.build_table_rows(rows, grouping, week_mode),
             PlannedTransactionService.build_upcoming_rows(upcoming, today),
-            grouping.value,
+            grouping,
             week_mode,
         )
         categories = await self._category_labels(rows, upcoming)
@@ -305,7 +305,7 @@ class LedgerService:
         The net is the one the band's separator shows (``attach_group_nets``): the
         recorded rows without transfers, and none at all over planned rows alone.
         """
-        if grouping is LedgerGrouping.NONE:
+        if grouping == "none":
             return []
         starts = [i for i, row in enumerate(table_rows) if row.get("sep_label")]
         bands: builtins.list[LedgerGroup] = []
@@ -313,7 +313,7 @@ class LedgerService:
             end = starts[n + 1] if n + 1 < len(starts) else len(table_rows)
             members = table_rows[first:end]
             day = datetime.date.fromisoformat(str(members[0]["date"]))
-            if grouping is LedgerGrouping.WEEK:
+            if grouping == "week":
                 bucket = week_bucket(day, week_mode)
                 key, start, last, index = (
                     bucket.start.isoformat(),

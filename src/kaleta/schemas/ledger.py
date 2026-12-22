@@ -7,13 +7,13 @@ The server filters, pages, signs, groups and totals; a client draws what it is g
 from __future__ import annotations
 
 import datetime
-import enum
 from decimal import Decimal
 from typing import Annotated
 
 from pydantic import BaseModel, Field
 
 from kaleta.models.transaction import TransactionType, TransferDirection
+from kaleta.schemas.ledger_preferences import LedgerGrouping, RowId
 
 __all__ = [
     "LEDGER_MAX_IDS",
@@ -23,8 +23,6 @@ __all__ = [
     "LEDGER_UPCOMING_DAYS_MAX",
     "LedgerCategory",
     "LedgerGroup",
-    "LedgerGrouping",
-    "LedgerId",
     "LedgerMember",
     "LedgerMembersResponse",
     "LedgerNetRequest",
@@ -34,6 +32,7 @@ __all__ = [
     "LedgerRow",
     "LedgerSplitLine",
     "LedgerTag",
+    "QueryRowId",
 ]
 
 #: The page sizes a client may ask for. The ledger offers 50 to 500; 25 is a narrow screen.
@@ -46,16 +45,8 @@ LEDGER_UPCOMING_DAYS_MAX = 366
 #: The most ids in one filter or one selection.
 LEDGER_MAX_IDS = 1000
 
-#: A row id as the database holds it (``int4``).
-LedgerId = Annotated[int, Field(ge=1, le=2**31 - 1)]
-
-
-class LedgerGrouping(enum.StrEnum):
-    """How the rows of a page are cut into bands."""
-
-    NONE = "none"
-    WEEK = "week"
-    MONTH = "month"
+#: ``RowId``'s range for an id in a query string: not strict, as a query string is text.
+QueryRowId = Annotated[int, Field(ge=1, le=2**31 - 1)]
 
 
 class LedgerTag(BaseModel):
@@ -158,7 +149,7 @@ class LedgerPageResponse(BaseModel):
 
 
 class LedgerNetRequest(BaseModel):
-    ids: list[LedgerId] = Field(..., min_length=1, max_length=LEDGER_MAX_IDS)
+    ids: list[RowId] = Field(..., min_length=1, max_length=LEDGER_MAX_IDS)
 
 
 class LedgerNetResponse(BaseModel):

@@ -9,7 +9,6 @@ from nicegui import ui
 
 from kaleta.exceptions import KaletaError
 from kaleta.i18n import plural_key, t
-from kaleta.schemas.ledger import LedgerGrouping
 from kaleta.schemas.transaction import TransactionType
 from kaleta.services import (
     AccountService,
@@ -287,7 +286,7 @@ async def transactions_page(*, open_new: bool = False) -> None:
                 filters_now,
                 page=filters["page"] + 1,
                 page_size=page_size,
-                grouping=LedgerGrouping(grouping),
+                grouping=grouping,
                 week_mode=week_mode,
                 upcoming_days=get_transactions_upcoming_days(),
             )

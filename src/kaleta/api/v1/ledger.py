@@ -18,13 +18,13 @@ from kaleta.schemas.ledger import (
     LEDGER_PAGE_SIZE_MIN,
     LEDGER_SEARCH_MAX,
     LEDGER_UPCOMING_DAYS_MAX,
-    LedgerGrouping,
-    LedgerId,
     LedgerMembersResponse,
     LedgerNetRequest,
     LedgerNetResponse,
     LedgerPageResponse,
+    QueryRowId,
 )
+from kaleta.schemas.ledger_preferences import LedgerGrouping
 from kaleta.services.ledger_service import LedgerFilters, LedgerService
 
 router = APIRouter(prefix="/ledger", tags=["Ledger"])
@@ -56,10 +56,10 @@ def _ids(description: str) -> Any:
     ),
 )
 async def ledger_page(
-    account_ids: list[LedgerId] = _ids("Only these accounts"),
-    category_ids: list[LedgerId] = _ids("Only rows with one of these categories"),
-    tag_ids: list[LedgerId] = _ids("Only rows with one of these tags"),
-    user_ids: list[LedgerId] = _ids("Only rows these members added"),
+    account_ids: list[QueryRowId] = _ids("Only these accounts"),
+    category_ids: list[QueryRowId] = _ids("Only rows with one of these categories"),
+    tag_ids: list[QueryRowId] = _ids("Only rows with one of these tags"),
+    user_ids: list[QueryRowId] = _ids("Only rows these members added"),
     tx_types: list[TransactionType] = Query(
         default=[], alias="type", max_length=len(TransactionType), description="Only these types"
     ),
@@ -68,7 +68,7 @@ async def ledger_page(
     search: str | None = Query(None, max_length=LEDGER_SEARCH_MAX),
     page: int = Query(1, ge=1, le=2**31 - 1, description="Page number (1-based)"),
     page_size: int = Query(50, ge=LEDGER_PAGE_SIZE_MIN, le=LEDGER_PAGE_SIZE_MAX),
-    grouping: LedgerGrouping = Query(LedgerGrouping.NONE),
+    grouping: LedgerGrouping = Query("none"),
     week_start: WeekStartMode = Query(DEFAULT_WEEK_START_MODE),
     upcoming_days: int = Query(
         0, ge=0, le=LEDGER_UPCOMING_DAYS_MAX, description="Days ahead for planned rows; 0 is off"

@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import PagedResponse, PaginationParams, get_session
 from kaleta.models.transaction import TransactionType
-from kaleta.schemas.ledger import LEDGER_MAX_IDS, LedgerId
+from kaleta.schemas.ledger import LEDGER_MAX_IDS, QueryRowId
 from kaleta.schemas.transaction import (
     TransactionBulkCategory,
     TransactionBulkCategoryResponse,
@@ -53,10 +53,10 @@ async def list_transactions(
         default=[], alias="type", description="Filter by transaction types"
     ),
     search: str | None = Query(None, max_length=200, description="Search in description"),
-    tag_ids: list[LedgerId] = Query(
+    tag_ids: list[QueryRowId] = Query(
         default=[], max_length=LEDGER_MAX_IDS, description="Only rows with one of these tags"
     ),
-    user_ids: list[LedgerId] = Query(
+    user_ids: list[QueryRowId] = Query(
         default=[], max_length=LEDGER_MAX_IDS, description="Only rows these members added"
     ),
     pagination: PaginationParams = Depends(),
