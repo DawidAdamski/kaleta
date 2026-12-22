@@ -21,6 +21,7 @@ __all__ = [
     "LEDGER_PAGE_SIZE_MIN",
     "LEDGER_SEARCH_MAX",
     "LEDGER_UPCOMING_DAYS_MAX",
+    "CurrencyNet",
     "LedgerCategory",
     "LedgerGroup",
     "LedgerMember",
@@ -116,6 +117,13 @@ class LedgerRow(BaseModel):
     planned: LedgerPlanned | None
 
 
+class CurrencyNet(BaseModel):
+    """What rows of one currency did to the money. Nets are never added across currencies."""
+
+    currency: str
+    net: Decimal
+
+
 class LedgerGroup(BaseModel):
     """A band over consecutive rows of the page: one week or one month."""
 
@@ -128,9 +136,9 @@ class LedgerGroup(BaseModel):
     #: Where the band starts in ``rows``, and how many rows it covers.
     first_row: int
     row_count: int
-    #: What the band's recorded rows did to the money, transfers left out; ``None``
-    #: when the band holds only planned rows.
-    net: Decimal | None
+    #: What the band's recorded rows did to the money, transfers left out: one net per
+    #: currency, by currency code; empty when no row of the band counts in a net.
+    nets: list[CurrencyNet]
 
 
 class LedgerPageResponse(BaseModel):
@@ -154,8 +162,9 @@ class LedgerNetRequest(BaseModel):
 
 class LedgerNetResponse(BaseModel):
     count: int
-    #: What the rows did to the money, transfers left out.
-    net: Decimal
+    #: What the rows did to the money, transfers left out: one net per currency, by
+    #: currency code; empty when no row counts in a net.
+    nets: list[CurrencyNet]
 
 
 class LedgerMember(BaseModel):
