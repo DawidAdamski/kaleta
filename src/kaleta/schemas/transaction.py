@@ -9,6 +9,7 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 
 from kaleta.models.transaction import TransactionType, TransferDirection
 from kaleta.schemas.categorisation_rule import CategorisationRuleSuggestion
+from kaleta.schemas.fields import ColumnAmount
 
 __all__ = [
     "TransactionBase",
@@ -48,7 +49,7 @@ Notes = Annotated[str | None, AfterValidator(_normalise_notes)]
 
 class TransactionSplitCreate(BaseModel):
     category_id: int | None = None
-    amount: Decimal = Field(..., decimal_places=2, gt=Decimal("0"))
+    amount: ColumnAmount = Field(..., decimal_places=2, gt=Decimal("0"))
     note: str = Field(default="", max_length=255)
 
 
@@ -66,7 +67,7 @@ class TransactionBase(BaseModel):
     account_id: int
     category_id: int | None = None
     payee_id: int | None = None
-    amount: Decimal = Field(..., decimal_places=2)
+    amount: ColumnAmount = Field(..., decimal_places=2)
     # Exchange rate for cross-currency transfers: dest_currency per 1 src_currency unit
     exchange_rate: Decimal | None = None
     type: TransactionType
@@ -130,7 +131,7 @@ class TransactionUpdate(BaseModel):
     account_id: int | None = None
     category_id: int | None = None
     payee_id: int | None = None
-    amount: Decimal | None = Field(default=None, decimal_places=2)
+    amount: ColumnAmount | None = Field(default=None, decimal_places=2)
     type: TransactionType | None = None
     transfer_direction: TransferDirection | None = None
     date: datetime.date | None = None
@@ -255,7 +256,7 @@ class TransferCreate(BaseModel):
 
     from_account_id: int
     to_account_id: int
-    amount: Decimal = Field(..., gt=Decimal("0"), decimal_places=2)
+    amount: ColumnAmount = Field(..., gt=Decimal("0"), decimal_places=2)
     date: datetime.date
     description: str = Field(default="", max_length=500)
     notes: Notes = None
@@ -263,4 +264,4 @@ class TransferCreate(BaseModel):
     #: between two currencies, refused within one.
     exchange_rate: Decimal | None = Field(default=None, gt=Decimal("0"))
     #: What arrives, when the bank says so; defaults to amount × rate.
-    to_amount: Decimal | None = Field(default=None, gt=Decimal("0"), decimal_places=2)
+    to_amount: ColumnAmount | None = Field(default=None, gt=Decimal("0"), decimal_places=2)

@@ -140,6 +140,10 @@ def transfer_pair_key(id_a: int, id_b: int) -> tuple[int, int]:
     return (id_a, id_b) if id_a < id_b else (id_b, id_a)
 
 
+#: Columns of a transaction that are never empty.
+_REQUIRED_COLUMNS = ("account_id", "amount", "type", "date", "description")
+
+
 class TransactionService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -490,6 +494,7 @@ class TransactionService:
         kept as the bank sent it (KAL-TXN-017).
         """
         self._check_amount(data.amount)
+        await self._check_references(data.account_id, data.payee_id)
         await self._check_categories(
             data.type, data.category_id, [line.category_id for line in data.splits]
         )
@@ -1125,6 +1130,23 @@ class TransactionService:
                 params={"amount": amount, "remaining": remaining},
             )
 
+    async def _check_references(self, account_id: int | None, payee_id: int | None) -> None:
+        """Refuse an account or a payee that is not there, before the database does."""
+        if account_id is not None and await self.session.get(Account, account_id) is None:
+            raise NotFoundError(
+                f"Account {account_id} not found.",
+                message_key="errors.transaction.account_not_found",
+                params={"account_id": account_id},
+                field="account_id",
+            )
+        if payee_id is not None and await self.session.get(Payee, payee_id) is None:
+            raise NotFoundError(
+                f"Payee {payee_id} not found.",
+                message_key="errors.transaction.payee_not_found",
+                params={"payee_id": payee_id},
+                field="payee_id",
+            )
+
     async def update(self, transaction_id: int, data: TransactionUpdate) -> Transaction | None:
         """Apply the fields the request sets, under the rules a member's edit follows.
 
@@ -1151,6 +1173,11 @@ class TransactionService:
                 "linked_transaction_id",
             },
         )
+        for column in _REQUIRED_COLUMNS:
+            # These columns cannot be empty: a null in the request leaves them as they are.
+            if column in updates and updates[column] is None:
+                del updates[column]
+        await self._check_references(updates.get("account_id"), updates.get("payee_id"))
         splits = data.splits if "splits" in fields_set else None
         is_split = data.is_split if "is_split" in fields_set else None
         tag_ids = data.tag_ids if "tag_ids" in fields_set else None
@@ -1158,7 +1185,7 @@ class TransactionService:
             data.type if "type" in fields_set and data.type is not None else transaction.type
         )
 
-        if "amount" in fields_set and data.amount != transaction.amount:
+        if "amount" in updates and data.amount != transaction.amount:
             self._check_amount(data.amount)
         if (
             transaction.is_split

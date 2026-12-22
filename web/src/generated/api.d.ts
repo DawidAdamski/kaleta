@@ -5594,6 +5594,10 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Tags */
+            tags?: components["schemas"]["TransactionTagResponse"][];
+            /** User Id */
+            user_id?: number | null;
             rule_suggestion?: components["schemas"]["CategorisationRuleSuggestion"] | null;
         };
         /**

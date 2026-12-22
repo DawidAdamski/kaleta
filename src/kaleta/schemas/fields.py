@@ -68,12 +68,18 @@ def _icon_name(value: str | None) -> str | None:
     return value
 
 
-def _to_cents(value: Decimal) -> Decimal:
-    """Rounded half up. The limit comes first: rounding a huge number fails."""
+def _within_column(value: Decimal) -> Decimal:
+    """Refuse what ``Numeric(15, 2)`` cannot hold, before the database does."""
     if not -MAX_AMOUNT <= value <= MAX_AMOUNT:
         raise PydanticCustomError(
             "amount_too_large", "The amount is too large", {"message_key": AMOUNT_TOO_LARGE_KEY}
         )
+    return value
+
+
+def _to_cents(value: Decimal) -> Decimal:
+    """Rounded half up. The limit comes first: rounding a huge number fails."""
+    _within_column(value)
     # Adding zero turns a rounded -0.00 into 0.00.
     return value.quantize(_CENT, rounding=ROUND_HALF_UP) + 0
 
@@ -95,3 +101,6 @@ IconName = Annotated[str | None, BeforeValidator(_blank_is_null), AfterValidator
 
 #: An amount of money, rounded to two places and no larger than its column.
 MoneyAmount = Annotated[Decimal, AfterValidator(_to_cents)]
+
+#: An amount of money no larger than its column, with its places as they were sent.
+ColumnAmount = Annotated[Decimal, AfterValidator(_within_column)]

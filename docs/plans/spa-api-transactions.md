@@ -197,6 +197,16 @@ tenth), local Postgres: `delete_many` of 1 row 29 ms / 9 queries, 50 rows 83 ms 
 the lock); `update` 7 ms / 16 queries; `update_and_suggest` with a category change
 21 ms / 22.
 
+### Coordinator notes
+
+- After the merge: an amount larger than the column, an account or payee that is not
+  there, and a null in a required field (type, account, amount, date, description) were
+  server errors (500). The first two are refused at their field now; a null leaves the
+  value as it is, as it does on `/accounts`. That replaced the lane's refusal of a null
+  amount.
+- The NiceGUI delete question now says that a transfer's other side goes too, because a
+  delete takes both sides since this plan.
+
 ### Preferences notes
 
 - Where each value lives. All six already lived in the browser's `app.storage.user`

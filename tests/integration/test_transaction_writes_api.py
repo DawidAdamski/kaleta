@@ -128,8 +128,9 @@ async def test_a_changed_amount_must_be_above_zero(api_client: AsyncClient) -> N
     row = await _post(api_client, _expense(w))
     resp = await api_client.put(f"{TX}/{row['id']}", json={"amount": "0.00"})
     _refusal(resp, 422, "errors.transaction.amount_positive", "amount")
+    # A null leaves the amount as it is, as it does every required field.
     resp = await api_client.put(f"{TX}/{row['id']}", json={"amount": None})
-    _refusal(resp, 422, "errors.transaction.amount_positive", "amount")
+    assert resp.status_code == 200, resp.text
     assert (await api_client.get(f"{TX}/{row['id']}")).json()["amount"] == "45.99"
 
 
@@ -509,3 +510,40 @@ async def test_rows_keep_their_type_in_the_database(
             await session.execute(select(Transaction.type).where(Transaction.id == row["id"]))
         ).scalar_one()
     assert stored == TransactionType.EXPENSE
+
+
+# ── What the database would refuse is refused first ──────────────────────
+
+
+async def test_an_amount_the_column_cannot_hold_is_refused(api_client: AsyncClient) -> None:
+    """Covers: KAL-TXN-024 — at its field, not as a server error."""
+    w = await _world(api_client)
+    resp = await api_client.post(f"{TX}/", json=_expense(w, amount="99999999999999.00"))
+    _refusal(resp, 422, "errors.field.amount_too_large", "amount")
+
+
+@pytest.mark.parametrize("field", ["account_id", "payee_id"])
+async def test_an_account_or_payee_that_is_not_there_is_refused(
+    api_client: AsyncClient, field: str
+) -> None:
+    """Covers: KAL-TXN-025 — on a new row and on a change, at its field."""
+    w = await _world(api_client)
+    key = {"account_id": "account_not_found", "payee_id": "payee_not_found"}[field]
+    created = await api_client.post(f"{TX}/", json=_expense(w, **{field: 2_000_000_000}))
+    _refusal(created, 404, f"errors.transaction.{key}", field)
+    row = await _post(api_client, _expense(w))
+    changed = await api_client.put(f"{TX}/{row['id']}", json={field: 2_000_000_000})
+    _refusal(changed, 404, f"errors.transaction.{key}", field)
+
+
+async def test_a_null_in_a_required_field_changes_nothing(api_client: AsyncClient) -> None:
+    """Covers: KAL-TXN-025 — the type, account, amount and date stay as they were."""
+    w = await _world(api_client)
+    row = await _post(api_client, _expense(w))
+    body = {"type": None, "account_id": None, "amount": None, "date": None, "notes": "Paragon"}
+    changed = await api_client.put(f"{TX}/{row['id']}", json=body)
+    assert changed.status_code == 200, changed.text
+    after = changed.json()
+    kept = ("type", "account_id", "amount", "date")
+    assert {key: after[key] for key in kept} == {key: row[key] for key in kept}
+    assert after["notes"] == "Paragon"
