@@ -61,22 +61,22 @@ def test_page_size_paging_and_bands(page: Page, base_url: str) -> None:
     # KAL-PAG-001: 50 a page.
     ledger.page_size(50)
     expect(ledger.rows).to_have_count(50)
-    expect(ledger.foot).to_contain_text("Page 1 / 2")
+    expect(ledger.foot).to_contain_text("Page 1 of 2")
 
     # KAL-PAG-004: the next page holds the other 10.
     ledger.foot.get_by_role("button", name="Next", exact=True).click()
-    expect(ledger.foot).to_contain_text("Page 2 / 2")
+    expect(ledger.foot).to_contain_text("Page 2 of 2")
     expect(ledger.rows).to_have_count(10)
     assert "page=2" in page.url
 
     # PageUp and PageDown turn the pages as the chevrons do.
     page.keyboard.press("PageUp")
-    expect(ledger.foot).to_contain_text("Page 1 / 2")
+    expect(ledger.foot).to_contain_text("Page 1 of 2")
     page.keyboard.press("PageDown")
-    expect(ledger.foot).to_contain_text("Page 2 / 2")
+    expect(ledger.foot).to_contain_text("Page 2 of 2")
 
     ledger.page_size(100)
-    expect(ledger.foot).to_contain_text("Page 1 / 1")
+    expect(ledger.foot).to_contain_text("Page 1 of 1")
     expect(ledger.rows).to_have_count(60)
 
     ledger.group_by("Month")

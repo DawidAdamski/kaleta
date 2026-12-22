@@ -1511,7 +1511,7 @@ Feature: Transaction Pagination and Grouping
     And I am on the Transactions page with page size 100
     When I select "50" in the page size selector
     Then I see exactly 50 transaction rows
-    And the pagination shows "Page 1 / 2"
+    And the pagination shows "Page 1 of 2"
 
   KAL-PAG-002 @automated
   Scenario: Group transactions by month
@@ -1533,7 +1533,7 @@ Feature: Transaction Pagination and Grouping
     And I am on the Transactions page with page size 50
     When I click the next page button
     Then I see the next 10 transactions
-    And the pagination shows "Page 2 / 2"
+    And the pagination shows "Page 2 of 2"
 
   KAL-PAG-005 @automated
   Scenario: A group separator carries that group's net

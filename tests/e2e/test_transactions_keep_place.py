@@ -51,14 +51,14 @@ def test_editing_a_row_keeps_the_current_page(page: Page, base_url: str) -> None
     filter_ledger_by_account(page, account_name)
 
     foot = page.locator("[data-ledger-foot]")
-    expect(foot).to_contain_text("Page 1 /", timeout=10000)
+    expect(foot).to_contain_text("Page 1 of", timeout=10000)
     # The account filter repaints the table; a click on the chevron before
     # that lands on the unfiltered ledger and the repaint puts it back on page 1.
     expect(foot).to_contain_text("of 55", timeout=10000)
 
     # Step to page 2 via the forward chevron.
     foot.get_by_role("button", name="Next", exact=True).click()
-    expect(foot).to_contain_text("Page 2 /", timeout=10000)
+    expect(foot).to_contain_text("Page 2 of", timeout=10000)
 
     # Edit the first row on page 2, stamping a marker so we can prove the save
     # landed and that the marked row is the one still in view.
@@ -69,5 +69,5 @@ def test_editing_a_row_keeps_the_current_page(page: Page, base_url: str) -> None
     form.save_and_close()
 
     # The whole point of #22: the save does not yank us back to page 1.
-    expect(foot).to_contain_text("Page 2 /", timeout=10000)
+    expect(foot).to_contain_text("Page 2 of", timeout=10000)
     expect(page.get_by_text("KeepPlace EDITED").first).to_be_visible(timeout=5000)
