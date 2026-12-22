@@ -303,5 +303,7 @@ function shown(choices: readonly Choice[]): Choice[] {
 }
 .filter-manage {
   display: inline-flex;
+  /* The icon is the link: no underline under a picture. */
+  text-decoration: none;
 }
 </style>
