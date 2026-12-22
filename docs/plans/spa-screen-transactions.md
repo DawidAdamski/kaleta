@@ -163,4 +163,19 @@ end-to-end test and become `@automated`.
 
 ## Implementation notes
 
-(empty)
+### Lane B (form) notes
+
+- `TransactionForm.vue` with `SplitEditor.vue` and `PayeeField.vue`; existing API only.
+  Interface as planned, plus an optional `split?: boolean` (edit with the lines open,
+  the row's "Split" action, KAL-SPL-006). Mount it with a `:key` per opening: it reads
+  its props once, when mounted.
+- `saved` comes after each save, `closed` once the form (and a rule suggestion after
+  it) is gone. A 404 on an edit's save emits `saved([])` and closes.
+- `FormDialog` gained an `actions` slot for "Save and add next".
+- Refusals the API sends without `message_key` or `field` are shown as the API words
+  them: no category on a new income or expense, split lines that do not add up, an
+  empty date or no account (English, at the field), two currencies without a rate,
+  the same account twice. The split remainder is not shown while typing: no route
+  works it out, and the SPA adds up no money. Both wait for server work.
+- One field order for add and edit (the add dialog's); the edit dialog had payee and
+  category above the amount.
