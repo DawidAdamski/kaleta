@@ -92,3 +92,31 @@ the Implementation notes:
 ## Implementation notes
 
 (filled in as work progresses; each lane writes under its own heading)
+
+### Lane A4 notes
+
+- API: `/api/v1/payment-calendar` with `GET /month`, `POST /post`, `POST /post-due`,
+  `GET /occurrences/{planned_id}/{occurrence_date}/link-candidates` and
+  `POST /occurrences/{planned_id}/{occurrence_date}/link`. Skip, undo skip and
+  quick add use the routes of `/planned-transactions`. The view's rules (day marks,
+  "late only before today", the sign of an amount, the stored window) are in
+  `PaymentCalendarService`, with unit and integration tests.
+- Stricter requests: a new plan's name is stripped and must not be blank
+  (`planned.name_required`, at `name`), as the old quick add refused it itself.
+  Posting refuses a date after today (`errors.planned_transaction.not_due`) and a date
+  that is not an occurrence of its plan, and posts all of a list or none of it.
+  "Post all due" is one savepoint now; the old page committed one occurrence at a time.
+- The session answer carries `payment_calendar_overdue_days` (the stored value, 30 when
+  it is missing or zero, at most 366). Settings, still NiceGUI, writes it; PATCH does
+  not take it.
+- Kept as the old page did it: the month's totals leave subscription charges out; the
+  overdue list looks back from the 1st of the month shown, so an item late since earlier
+  this month is not in the strip; the quick add offers every category and no target
+  account for a transfer.
+- Changed on purpose: below 768px the panel goes under the grid and the cells drop
+  their figure and "Today" mark (the old page was 90px wider than a phone). "Today" also
+  picks today. As `3c` draws them, the month's In and Out figures are green and red (the
+  theme's order made them ink), the picked day has a 1.5px edge and a bolder number,
+  the cells are 102px high and the panel 448px wide (open rows 6, 7 and 9 of
+  `fidelity/3c.md`).
+- Gone with the view: `overdue_age_label`, which the page never drew, and its tests.
