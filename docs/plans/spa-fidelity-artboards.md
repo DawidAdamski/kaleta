@@ -93,8 +93,11 @@ None: tooling.
   when `/budget-plan` is. `active_route()` also feeds the critic's prompt, the
   index page and the error message.
 - Hooks reused on both sides: `realization_tab`, `import_mapping`,
-  `calendar_day`, `report_run`, `login_error`, `rest_pointer`. Their first
-  action waits for its element, so a late SPA draw does not matter.
+  `calendar_day`, `report_run`, `login_error`, `rest_pointer`. The first action
+  of each but `rest_pointer` waits for its element, so a late SPA draw does not
+  matter there. `rest_pointer` waits for no element: its screens (`1c`, `1d`,
+  `1f`, `3a`, `3b`) rely on the `networkidle` and `settle_ms` waits in
+  `_shoot_one`, and `1f` has no drawer to wait for either.
 - `3d` has its own hook, `wizard_setup_open_spa`, with the contract unchanged.
   The NiceGUI hook asks `is_visible()` once, without waiting. Before the SPA has
   drawn the section the answer is no, and the click then closes a section that
