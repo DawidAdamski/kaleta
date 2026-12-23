@@ -70,8 +70,11 @@ const DOTS = { in: 'k-cal-dot--in', out: 'k-cal-dot--out', flat: 'k-cal-dot--fla
   min-height: 102px;
   min-width: 0;
 }
+/* A narrow column (the drawer open at 1280px) puts TODAY under the number rather than
+   past the cell's edge. */
 .cal-cell-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 4px;

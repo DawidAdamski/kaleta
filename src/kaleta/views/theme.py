@@ -1031,6 +1031,8 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
    as the artboard's font shorthand does: 95px a card. Scoped, because the
    forecast and calendar cards were matched to their own artboards at 1.15. */
 .k-budget-stats .k-eyebrow,.k-budget-stats .k-stat-figure{line-height:normal}
+/* Two cards a row on a phone: a smaller figure on one line, never '5' over '300.00'. */
+@media (max-width:767.98px){.k-budget-stats .k-stat-figure{font-size:22px;white-space:nowrap}}
 .k-forecast-kpis .k-eyebrow,.k-forecast-kpis .k-stat-figure{line-height:normal}
 .k-forecast-card-head .k-card-title,.k-forecast-card-head .k-chart-footnote{line-height:normal}
 /* The Budgets title block: the eyebrow's line box is the artboard's 12px, not
