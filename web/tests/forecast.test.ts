@@ -35,7 +35,11 @@ async function open(answers: Parameters<typeof mockFetch>[0]) {
   const sent = mockFetch(answers);
   mount(ForecastScreen, {
     attachTo: document.body,
-    global: { plugins: [createPinia(), [Quasar, { plugins: { Notify } }]] },
+    global: {
+      plugins: [createPinia(), [Quasar, { plugins: { Notify } }]],
+      // A canvas is not drawn here; the chart has tests of its own in the browser.
+      stubs: { EChart: true },
+    },
   });
   await flushPromises();
   return sent;
@@ -63,4 +67,69 @@ test('a model that gave no answer is said on the page, not in a toast', async ()
 test('settings that do not load offer to try again', async () => {
   await open({ [SETTINGS]: refusal(500, 'error') });
   expect(document.body.textContent).toContain(t('common.try_again'));
+});
+
+const point = (date: string, value: string, isForecast: boolean) => ({
+  date,
+  value,
+  lower: value,
+  upper: value,
+  spread: '0.00',
+  is_forecast: isForecast,
+});
+const answered = {
+  account_id: 3,
+  account_name: 'Konto osobiste',
+  horizon_days: 90,
+  preset: 'baseline',
+  forecaster_model: 'prophet',
+  insufficient_data: false,
+  history_days: 1,
+  points: [point('2026-09-10', '100.00', false), point('2026-09-11', '110.00', true)],
+  baseline: [],
+  upcoming: [point('2026-09-11', '110.00', true)],
+  kpis: {
+    balance_today: '100.00',
+    balance_date: '2026-09-10',
+    predicted: '110.00',
+    change: '10.00',
+    confidence: '0.00',
+    horizon_date: '2026-09-11',
+  },
+  planned: [],
+  scenarios: [],
+  default_scenario_date: '2026-09-11',
+  today: '2026-09-10',
+};
+
+function eyebrow(): string {
+  return document.querySelector('[data-page-eyebrow]')?.textContent ?? '';
+}
+
+function horizonButton(label: string): HTMLElement {
+  const found = [...document.querySelectorAll<HTMLElement>('.k-segment button')].find(
+    (b) => b.textContent.trim() === label,
+  );
+  if (found === undefined) throw new Error(`No button "${label}"`);
+  return found;
+}
+
+test('with Prophet a change waits for Re-run and says so, until it is undone', async () => {
+  const sent = await open({
+    [SETTINGS]: Response.json({ ...settings, forecaster_model: 'prophet' }),
+    [VIEW]: Response.json(answered),
+  });
+  const views = () => sent.filter((request) => request.path === VIEW).length;
+  expect(views()).toBe(1);
+
+  horizonButton(t('forecast.days_30')).click();
+  await flushPromises();
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  expect(eyebrow()).toBe(t('forecast.stale_hint'));
+  expect(views()).toBe(1);
+
+  horizonButton(t('forecast.days_90')).click();
+  await flushPromises();
+  expect(eyebrow()).not.toBe(t('forecast.stale_hint'));
+  expect(views()).toBe(1);
 });
