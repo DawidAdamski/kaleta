@@ -3,21 +3,18 @@
 
 from __future__ import annotations
 
-import datetime
 from decimal import Decimal
 
 from nicegui import app
 
 from kaleta.auth.ledger_preferences import LedgerPreferenceStore
 from kaleta.core.weeks import WeekStartMode
-from kaleta.services import budget_service
 from kaleta.services.payee_merge_service import (
     AUTO_MERGE_THRESHOLD_MAX,
     AUTO_MERGE_THRESHOLD_MIN,
     DEFAULT_AUTO_MERGE_THRESHOLD,
 )
 from kaleta.views.settings.constants import (
-    DEFAULT_BUDGET_MONTH_START_DAY,
     DEFAULT_EVENT_RETENTION_DAYS,
     DEFAULT_EVENTS_ENABLED,
     DEFAULT_IMPORT_SKIP_DUPLICATES,
@@ -28,9 +25,6 @@ from kaleta.views.settings.constants import (
 )
 
 __all__ = [
-    "budget_period_for",
-    "budget_period_for_date",
-    "get_budget_month_start_day",
     "get_default_account_id",
     "get_event_retention_days",
     "get_events_enabled",
@@ -50,26 +44,6 @@ __all__ = [
 def get_number_format() -> str:
     raw = app.storage.user.get("number_format", DEFAULT_NUMBER_FORMAT)
     return str(raw) if raw in {"eu", "us"} else DEFAULT_NUMBER_FORMAT
-
-
-def get_budget_month_start_day() -> int:
-    raw = app.storage.user.get("budget_month_start_day", DEFAULT_BUDGET_MONTH_START_DAY)
-    try:
-        day = int(raw)
-    except (TypeError, ValueError):
-        return DEFAULT_BUDGET_MONTH_START_DAY
-    return max(1, min(28, day))
-
-
-def budget_period_for(on_date: datetime.date | None = None) -> tuple[int, int]:
-    """Return ``(year, month)`` for the budget period containing ``on_date``."""
-    day = on_date or datetime.date.today()
-    return budget_period_for_date(day, start_day=get_budget_month_start_day())
-
-
-def budget_period_for_date(on_date: datetime.date, *, start_day: int) -> tuple[int, int]:
-    """Pure helper — budget calendar month for ``on_date`` given a start day."""
-    return budget_service.budget_period_for_date(on_date, start_day=start_day)
 
 
 def get_default_account_id() -> int | None:

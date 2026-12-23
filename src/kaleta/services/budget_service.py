@@ -125,11 +125,6 @@ def category_yearly_total(budget_map: dict[tuple[int, int], Decimal], category_i
     )
 
 
-def per_month_from_yearly_total(total: Decimal) -> Decimal:
-    """Spread a yearly total evenly across 12 months (rounded to cents)."""
-    return (total / MONTHS_PER_YEAR).quantize(Decimal("0.01"))
-
-
 _CENT = Decimal("0.01")
 #: The months a yearly total's rounding remainder goes to, a cent at a time.
 _REMAINDER_MONTHS = (12, 11, 10)
@@ -782,17 +777,6 @@ class BudgetService:
         await self.session.delete(budget)
         await self.session.commit()
         return True
-
-    async def delete_all_for_category_year(self, category_id: int, year: int) -> int:
-        """Delete all budget entries for a category in a year. Returns count deleted."""
-        result = await self.session.execute(
-            select(Budget).where(Budget.category_id == category_id, Budget.year == year)
-        )
-        budgets = builtins.list(result.scalars().all())
-        for b in budgets:
-            await self.session.delete(b)
-        await self.session.commit()
-        return len(budgets)
 
     async def require_expense_category(self, category_id: int) -> Category:
         """The expense category a budget is written for, or a refusal at ``category_id``."""
