@@ -430,7 +430,7 @@ const build = computed(() => {
             @keydown.enter.prevent="formOpen = true"
             @keydown.space.prevent="formOpen = true"
           >
-            <q-icon name="add" size="14px" />
+            <q-icon name="add" size="15px" />
             <span>{{ t('forecast.scenario_add') }}</span>
           </span>
         </div>

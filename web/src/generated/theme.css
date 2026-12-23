@@ -715,7 +715,7 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   transition:background-color .12s ease,border-color .12s ease
 }
 .k-cal-day:hover{background:var(--k-row-hover)}
-.k-cal-day--today{border:2px solid var(--k-ink)}
+.k-cal-day--today{border:2px solid var(--k-ink);padding:7px 8px}
 .k-cal-day--selected{background:var(--k-surface-warm)}
 .k-cal-day--selected:hover{background:var(--k-surface-warm-strong)}
 /* Artboard `3c`: the picked day also gets a stronger edge and a bolder number
@@ -1218,12 +1218,13 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   border:1px solid var(--k-chip-dash);
   border-radius:999px;
   color:var(--k-muted);
-  min-height:28px;
+  min-height:30px;
   padding:0 13px
 }
+/* The chip that is on has no outline in `2c`: ink fill, two pixels narrower. */
 .q-btn.k-year-chip--on{
   background:var(--k-ink);
-  border-color:var(--k-ink);
+  border:0;
   color:var(--k-ground);
   font-weight:500
 }
