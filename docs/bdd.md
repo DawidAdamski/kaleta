@@ -2557,6 +2557,30 @@ Feature: Budget Builder
     When the plan is applied twice concurrently
     Then neither apply fails with a duplicate-row error
     And the category has exactly one budget row per month, each of 100.00
+
+  KAL-BBD-003 @automated
+  Scenario: A pulled subscription shows its month and its year
+    Given a subscription "Domena BBD" of 120.00 every 365 days
+    When I open the Budget Builder
+    Then Fixed expenses shows it as a Subscription, read-only
+    And it reads "10.00 / yearly" and 120.00 for the year
+
+  KAL-BBD-004 @automated
+  Scenario: Apply says when there is nothing to apply
+    Given a plan with only an income line
+    When I apply it
+    Then I am told there is nothing to apply, and no diff opens
+    Given a plan whose variable line of 1200.00 matches the budgets, 100.00 a month
+    When I apply it
+    Then I am told the budgets already match the plan, and no diff opens
+
+  KAL-BBD-005 @automated
+  Scenario: A line typed on the page reaches the monthly budgets
+    Given an empty plan and an expense category "Paliwo BBD"
+    When I add a variable line "Paliwo" of 1200 for "Paliwo BBD" and apply it
+    Then the diff shows "12 new · 0 updated · 0 unchanged"
+    And after I confirm, January's budget for "Paliwo BBD" is 100.00
+    And the plan keeps the line
 ```
 
 ## Feature: Budget Planning Comparisons

@@ -444,6 +444,33 @@ def seed_yearly_plan_variable(year: int, category_id: int, name: str, yearly_amo
     _run_async_worker(_create)
 
 
+def get_yearly_plan(year: int) -> dict[str, Any]:
+    """The Budget Builder's plan of a year, as the service keeps it (JSON-ready)."""
+    from kaleta.db import AsyncSessionFactory
+    from kaleta.services import YearlyPlanService
+
+    async def _read() -> dict[str, Any]:
+        async with AsyncSessionFactory() as session:
+            payload = await YearlyPlanService(session).get_payload(year)
+            return payload.model_dump(mode="json")
+
+    result: dict[str, Any] = _run_async_worker(_read)
+    return result
+
+
+def put_yearly_plan(plan: dict[str, Any]) -> None:
+    """Store a whole plan (the shape ``get_yearly_plan`` returns), budgets untouched."""
+    from kaleta.db import AsyncSessionFactory
+    from kaleta.schemas.yearly_plan import YearlyPlanPayload
+    from kaleta.services import YearlyPlanService
+
+    async def _write() -> None:
+        async with AsyncSessionFactory() as session:
+            await YearlyPlanService(session).upsert(YearlyPlanPayload.model_validate(plan))
+
+    _run_async_worker(_write)
+
+
 def seed_many_transactions(
     account_id: int,
     category_id: int,
