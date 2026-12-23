@@ -7,7 +7,7 @@
 import IconButton from '../../components/IconButton.vue';
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
-import { occurrenceText, toneClass } from './calendarText';
+import { occurrenceLine, occurrenceText, toneClass } from './calendarText';
 import OccurrenceMenu from './OccurrenceMenu.vue';
 
 defineProps<{ occurrence: components['schemas']['CalendarOccurrence'] }>();
@@ -18,8 +18,8 @@ defineEmits<{ post: []; link: []; skip: [] }>();
   <div class="k-day-item">
     <div class="day-item-text">
       <div class="k-ink spa-text-cell spa-strong day-item-name">{{ occurrence.name }}</div>
-      <div class="k-muted spa-text-small day-item-name">
-        {{ [occurrence.account_name, occurrence.category_name].filter(Boolean).join(' · ') }}
+      <div class="k-muted spa-text-small day-item-name day-item-sub">
+        {{ occurrenceLine(occurrence) }}
       </div>
     </div>
     <span class="k-amount spa-text-cell spa-strong" :class="toneClass(occurrence.direction)">
@@ -47,6 +47,9 @@ defineEmits<{ post: []; link: []; skip: [] }>();
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.day-item-sub {
+  margin-top: 2px;
 }
 .k-day-item > .k-amount {
   white-space: nowrap;

@@ -26,7 +26,12 @@ from kaleta.services import SubscriptionService
 from kaleta.services.payment_calendar_service import PaymentCalendarService
 from kaleta.services.planned_transaction_service import PlannedTransactionService
 from tests.integration.browser_sessions import Browser, World
-from tests.integration.conftest import create_account, create_category, transaction_payload
+from tests.integration.conftest import (
+    create_account,
+    create_category,
+    create_payee,
+    transaction_payload,
+)
 
 BASE = "/api/v1/payment-calendar"
 PLANNED = "/api/v1/planned-transactions"
@@ -118,6 +123,56 @@ async def test_each_day_says_what_it_comes_to(
     quiet = _day(month, AHEAD + datetime.timedelta(days=1))
     assert (quiet["net_direction"], quiet["dots"], quiet["occurrences"]) == (None, [], [])
     assert _day(month, AHEAD)["weekday"] == AHEAD.weekday()
+
+
+async def test_the_day_says_how_often_and_where_from(
+    api_client: AsyncClient, session: AsyncSession
+) -> None:
+    """Covers: KAL-PLN-039 — a plan's cadence, a charge's account and its renewal step."""
+    main = (await create_account(api_client, name="Konto Główne"))["id"]
+    card = (await create_account(api_client, name="Karta Wirtualna"))["id"]
+    category = (await create_category(api_client, name="Usługi", type="expense"))["id"]
+    payee = (await create_payee(api_client, name="Chmura Sp. z o.o."))["id"]
+    # The older charge left from the main account, the newer one from the card:
+    # the newer one says where the subscription is paid from now.
+    for account, date in ((main, FIRST - datetime.timedelta(days=60)), (card, LATE)):
+        payload = transaction_payload(
+            account, category, amount="12.99", date=date.isoformat(), payee_id=payee
+        )
+        assert (await api_client.post("/api/v1/transactions/", json=payload)).status_code == 201
+    await _plan(api_client, main, name="Rata", frequency="monthly")
+    await _plan(api_client, main, name="Woda", frequency="weekly", interval=2)
+    service = SubscriptionService(session)
+    await service.create(
+        SubscriptionCreate(
+            name="Chmura 200 GB",
+            amount=Decimal("12.99"),
+            cadence_days=30,
+            payee_id=payee,
+            next_expected_at=AHEAD,
+        )
+    )
+    await service.create(
+        SubscriptionCreate(
+            name="Domena roczna", amount=Decimal("60.00"), cadence_days=365, next_expected_at=AHEAD
+        )
+    )
+    await session.commit()
+
+    day = _day(await _month(api_client, year=AHEAD.year, month=AHEAD.month), AHEAD)
+
+    assert sorted((o["name"], o["frequency"], o["interval"]) for o in day["occurrences"]) == [
+        ("Rata", "monthly", 1),
+        ("Woda", "weekly", 2),
+    ]
+    assert sorted(
+        (c["name"], c["account_name"], c["cadence_unit"], c["cadence_count"])
+        for c in day["charges"]
+    ) == [
+        ("Chmura 200 GB", "Karta Wirtualna", "month", 1),
+        # No payee, so no charge to read an account from.
+        ("Domena roczna", None, "year", 1),
+    ]
 
 
 async def test_only_what_is_before_today_is_late(api_client: AsyncClient) -> None:

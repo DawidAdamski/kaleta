@@ -241,7 +241,7 @@ def test_the_calendar_quick_add_has_no_accessibility_problem(
     page.goto(f"{base_url}/payment-calendar")
     _wait_until_finished(page, page.locator(f'main >> text="{PLAN}"'))
 
-    page.locator(".k-day-panel").get_by_role("button", name="Add on").click()
+    page.locator(".k-day-panel").get_by_role("button", name="Add for").click()
     page.get_by_role("dialog").get_by_role("button", name="Save").click()
     expect(page.get_by_text("Give the plan a name.")).to_be_visible()
     _check(page, "/payment-calendar", width, within=".q-dialog")

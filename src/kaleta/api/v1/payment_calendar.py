@@ -27,10 +27,12 @@ from kaleta.schemas.payment_calendar import (
     PostedResponse,
     PostOccurrencesRequest,
 )
+from kaleta.schemas.wizard_projections import SubscriptionCharge
 from kaleta.services.payment_calendar_service import (
     DEFAULT_OVERDUE_DAYS,
     MAX_OVERDUE_DAYS,
     CalendarDay,
+    ChargeSource,
     PaymentCalendarService,
     direction_of,
     signed_amount,
@@ -60,10 +62,25 @@ def _occurrence(occ: PlannedOccurrence, today: datetime.date) -> CalendarOccurre
         account_name=occ.account_name,
         category_name=occ.category_name,
         can_post=occ.date <= today,
+        frequency=occ.frequency,
+        interval=occ.interval,
     )
 
 
-def _day(day: CalendarDay, today: datetime.date) -> CalendarDayResponse:
+def _charge(charge: SubscriptionCharge, source: ChargeSource | None) -> CalendarCharge:
+    return CalendarCharge(
+        subscription_id=charge.subscription_id,
+        name=charge.name,
+        amount=0 - charge.amount,
+        account_name=source.account_name if source else None,
+        cadence_unit=source.cadence_unit.value if source else "month",
+        cadence_count=source.cadence_count if source else 1,
+    )
+
+
+def _day(
+    day: CalendarDay, today: datetime.date, sources: dict[int, ChargeSource]
+) -> CalendarDayResponse:
     net = day.marks.net
     return CalendarDayResponse(
         date=day.date,
@@ -78,10 +95,7 @@ def _day(day: CalendarDay, today: datetime.date) -> CalendarDayResponse:
         dots=list(day.marks.dots),
         more=day.marks.overflow,
         occurrences=[_occurrence(occ, today) for occ in day.occurrences],
-        charges=[
-            CalendarCharge(subscription_id=c.subscription_id, name=c.name, amount=0 - c.amount)
-            for c in day.charges
-        ],
+        charges=[_charge(c, sources.get(c.subscription_id)) for c in day.charges],
         skipped=[
             CalendarSkip(planned_id=s.planned_id, date=s.date, name=s.name) for s in day.skipped
         ],
@@ -125,7 +139,7 @@ async def calendar_month(
         total_out=shown.total_out,
         total_net=shown.total_net,
         overdue=[_occurrence(occ, today) for occ in shown.overdue],
-        days=[_day(day, today) for day in shown.days],
+        days=[_day(day, today, shown.charge_sources) for day in shown.days],
     )
 
 

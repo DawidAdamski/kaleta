@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
+from kaleta.models.planned_transaction import RecurrenceFrequency
 from kaleta.models.transaction import TransactionType
 
 #: The id of a row: within the range of an int32 column.
@@ -16,6 +17,9 @@ RowId = Annotated[int, Field(ge=1, le=2**31 - 1)]
 
 #: Which way an item moves money: in, out, or between the member's own accounts.
 Direction = Literal["in", "out", "flat"]
+
+#: The step a subscription renews by: every ``count`` days, months or years.
+CadenceUnit = Literal["day", "month", "year"]
 
 #: The most occurrences one request may post.
 MAX_POSTED = 1000
@@ -38,6 +42,8 @@ class CalendarOccurrence(BaseModel):
     can_post: bool = Field(
         description="Dated today or earlier: it may be posted, linked or skipped now"
     )
+    frequency: RecurrenceFrequency = Field(description="How often the plan repeats")
+    interval: int = Field(description="Every this many of `frequency`; 1 for each one")
 
 
 class CalendarCharge(BaseModel):
@@ -46,6 +52,14 @@ class CalendarCharge(BaseModel):
     subscription_id: int
     name: str
     amount: Decimal = Field(description="Money leaving, so below zero")
+    account_name: str | None = Field(
+        description=(
+            "The account the subscription's newest charge left from: the newest expense "
+            "to its payee; null without a payee or such an expense"
+        )
+    )
+    cadence_unit: CadenceUnit = Field(description="What the subscription renews by")
+    cadence_count: int = Field(description="Renews every this many of `cadence_unit`")
 
 
 class CalendarSkip(BaseModel):

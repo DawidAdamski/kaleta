@@ -3034,6 +3034,21 @@ Feature: Planned and Recurring Transactions
     Then "PGNIG GAZ" is offered
     When I link it
     Then the strip no longer lists "Gaz Powiazanie E2E"
+
+  KAL-PLN-039 @automated
+  Scenario: The day sheet says how often a plan repeats and where a charge is paid from
+    Given a monthly planned expense "Rata" on a day
+      And a monthly subscription whose newest charge left from "Karta Wirtualna" on the same day
+    When I open that day's sheet
+    Then "Rata" reads its account, its category and "monthly" under its name
+      And the subscription reads "Karta Wirtualna · renews monthly" under its name
+
+  KAL-PLN-040 @automated
+  Scenario: Post a whole day from its sheet
+    Given today carries two due planned expenses
+    When I press "Post this day" in today's sheet
+    Then both are posted, and only they
+      And a day with nothing due offers "Post this day" switched off
 ```
 
 ## Feature: Recurring Payment Detection

@@ -39,6 +39,9 @@
      bar #EFE3D6, while `2d`'s unparseable-rows note and `3c`'s Overdue card
      and strip are a step lighter. */
   --k-surface-notice:#F4E9DC;
+  /* A calendar cell of the month either side (`3c`): a step between the
+     ground and a card, so the blanks read as paper rather than as holes. */
+  --k-cal-blank:#F8F4EB;
   --k-ink:#1C1A15;
   --k-ink-2:#4A443A;
   --k-muted:#6B6353;
@@ -112,6 +115,7 @@
   --k-surface-warm:#262420;
   --k-surface-warm-strong:var(--k-surface-sunken);
   --k-surface-notice:#332B22;
+  --k-cal-blank:#1C1B17;
   --k-ink:#F0EBDF;
   --k-ink-2:#CFC7B6;
   --k-muted:#A8A08D;
@@ -681,7 +685,7 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-cal-day{
   padding:8px 9px;
   border:1px solid var(--k-hairline);
-  border-radius:10px;
+  border-radius:8px;
   background:var(--k-surface);
   cursor:pointer;
   transition:background-color .12s ease,border-color .12s ease
@@ -695,12 +699,12 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-cal-day--selected:not(.k-cal-day--today){border:1.5px solid var(--k-border-strong)}
 .k-cal-day--selected .k-mono{font-weight:600}
 .k-cal-day--blank{
-  border:1px dashed var(--k-hairline);
-  border-radius:10px;
-  background:transparent
+  border:1px dashed var(--k-border);
+  border-radius:8px;
+  background:var(--k-cal-blank)
 }
-.k-cal-num{color:var(--k-muted-strong)}
-.k-cal-dot{width:6px;height:6px;border-radius:999px;flex:none}
+.k-cal-num{color:var(--k-ink-2)}
+.k-cal-dot{width:5px;height:5px;border-radius:999px;flex:none}
 .k-cal-dot--in{background:var(--k-income)}
 .k-cal-dot--out{background:var(--k-expense)}
 .k-cal-dot--flat{background:var(--k-border-strong)}
@@ -762,7 +766,13 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   border-radius:9px;
   padding:12px 14px
 }
-.k-day-panel-foot{margin-top:22px;padding-top:18px;border-top:1px solid var(--k-hairline)}
+/* Its two buttons share the row equally and stand as tall as `3c`'s 10px of
+   padding around a 12.5px label. */
+.k-day-panel-foot{
+  display:flex;gap:9px;
+  margin-top:22px;padding-top:18px;border-top:1px solid var(--k-hairline)
+}
+.k-day-panel .k-day-panel-foot > .q-btn{flex:1 1 0;min-width:0;min-height:35px;font-size:12.5px}
 .q-btn.k-btn-sunken{
   background:var(--k-surface-sunken);
   border-radius:8px;

@@ -119,3 +119,37 @@ export function cellText(amount: string): string {
 export function toneClass(direction: Occurrence['direction'] | 'in' | 'out'): string {
   return { in: 'k-amount--in', out: 'k-amount--out', flat: 'k-amount--neutral' }[direction];
 }
+
+type Charge = components['schemas']['CalendarCharge'];
+
+/** "monthly", "every 2 × weekly": a plan's cadence inside a line, so in lower case. */
+function cadenceText(occurrence: Pick<Occurrence, 'frequency' | 'interval'>): string {
+  const base = t(`planned.freq_${occurrence.frequency}`).toLowerCase();
+  return occurrence.interval === 1
+    ? base
+    : `${t('planned.every').toLowerCase()} ${occurrence.interval} × ${base}`;
+}
+
+/** "PKO Konto Główne · Kredyt · monthly": where from, filed under what, how often. */
+export function occurrenceLine(
+  occurrence: Pick<Occurrence, 'account_name' | 'category_name' | 'frequency' | 'interval'>,
+): string {
+  return [occurrence.account_name, occurrence.category_name, cadenceText(occurrence)]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/**
+ * "Revolut · renews monthly": the account its newest charge left from, and its step. A
+ * month or a year is always one step (the API's `cadence_count` is 1 for them).
+ */
+export function chargeLine(
+  charge: Pick<Charge, 'account_name' | 'cadence_unit' | 'cadence_count'>,
+): string {
+  const renews = {
+    month: () => t('payment_calendar.renews_monthly'),
+    year: () => t('payment_calendar.renews_yearly'),
+    day: () => t('payment_calendar.renews_every_days', { count: charge.cadence_count }),
+  }[charge.cadence_unit]();
+  return [charge.account_name, renews].filter(Boolean).join(' · ');
+}
