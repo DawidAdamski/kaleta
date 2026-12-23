@@ -74,7 +74,7 @@ const stats = computed(() => [
     />
   </div>
   <div v-else class="realization">
-    <div class="realization-stats">
+    <div class="k-budget-stats realization-stats">
       <div v-for="stat in stats" :key="stat.label" class="k-stat-card">
         <div class="k-eyebrow">{{ stat.label }}</div>
         <div class="k-stat-figure" :class="stat.tone">{{ stat.figure }}</div>

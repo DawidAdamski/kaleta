@@ -146,8 +146,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 
 <template>
   <load-failed v-if="period.value.value === null && period.failed.value" @retry="period.reload" />
-  <div v-else class="budgets-screen">
-    <div class="budgets-head">
+  <div v-else class="budgets-screen" :class="{ 'budgets-screen--plan': tab === 'plan' }">
+    <div class="k-budgets-head budgets-head">
       <div class="budgets-title">
         <div v-if="tab === 'plan'" class="k-eyebrow k-page-eyebrow" data-page-eyebrow>
           {{ t('budget_plan.help_text') }}
@@ -274,5 +274,14 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 /* The page is as wide as the old one (`page_layout(wide=True)`). */
 .spa-page:has(.budgets-screen) {
   max-width: 96rem;
+}
+/* The Plan tab's sides are 32px (artboard `2c`), the theme's `.k-page--tight`; the
+   page column is the shell's, so the screen asks for it from here. A phone keeps
+   the page's own 20px. */
+@media (min-width: 768px) {
+  .spa-page:has(.budgets-screen--plan) {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
 }
 </style>

@@ -1024,6 +1024,14 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   margin-top:6px
 }
 .k-stat-figure--sm{font-size:24px;margin-top:5px}
+/* The Budgets cards (artboard `2b`) set label and figure at line-height normal,
+   as the artboard's font shorthand does: 95px a card. Scoped, because the
+   forecast and calendar cards were matched to their own artboards at 1.15. */
+.k-budget-stats .k-eyebrow,.k-budget-stats .k-stat-figure{line-height:normal}
+/* The Budgets title block: the eyebrow's line box is the artboard's 12px, not
+   Quasar's 15, so the title and the Plan tab's chips sit where `2b`/`2c` draw
+   them (as `.k-cal-head` does for the calendar). */
+.k-budgets-head .k-page-eyebrow{line-height:normal}
 /* A figure's tone outranks the stat figure's ink: a remaining amount below zero reads red. */
 .k-stat-figure.k-amount--in{color:var(--k-income)}
 .k-stat-figure.k-amount--out{color:var(--k-expense)}
