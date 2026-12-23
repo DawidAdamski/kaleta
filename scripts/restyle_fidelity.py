@@ -116,16 +116,22 @@ class Artboard:
     #: the 64px mini one. ``None`` where there is no drawer (phone, login).
     drawer: str | None = "mini"
     #: Once the route is ported to the SPA: the screen's sources under ``web/``
-    #: and the ``Shooter._prepare_*`` hook that reaches its state there. Each
-    #: wave that ports a screen with an artboard adds them, in a harness plan.
+    #: and the ``Shooter._prepare_*`` hook that reaches its state there. What
+    #: the hook looks for is the contract the SPA screen must keep.
     spa_sources: tuple[str, ...] = ()
     spa_prepare: str | None = None
+    #: Where the SPA has the screen, when that is not ``route``.
+    spa_route: str | None = None
 
     def is_ported(self) -> bool:
         """Does the SPA answer this route? The test ``kaleta.spa`` serves it by."""
         from kaleta import spa
 
-        return spa.is_spa_path(self.route)
+        return spa.is_spa_path(self.spa_route or self.route)
+
+    def active_route(self) -> str:
+        """The path to shoot, on whichever side serves the screen."""
+        return self.spa_route if self.spa_route and self.is_ported() else self.route
 
     def all_sources(self) -> tuple[str, ...]:
         """The shell's sources and the screen's, on whichever side serves the route."""
@@ -133,7 +139,7 @@ class Artboard:
             return (*SHELL_SOURCES, *self.sources)
         if not self.spa_sources:
             raise FidelityError(
-                f"{self.id}: {self.route} is served by the SPA, and the harness does not "
+                f"{self.id}: {self.active_route()} is served by the SPA, and the harness does not "
                 "know its SPA sources yet - give the artboard spa_sources and spa_prepare "
                 "in scripts/restyle_fidelity.py (a harness plan)"
             )
@@ -148,20 +154,47 @@ class Artboard:
 
 
 _DASHBOARD = (f"{VIEWS}/dashboard.py", f"{VIEWS}/dashboard_widgets")
+SPA_SCREENS = "web/src/screens"
 
 #: The owner's targets. `1a` (before-picture), `1b` and `1e` are on the canvas
 #: but are NOT targets — `1e` in particular was built once by mistake.
 ARTBOARDS: tuple[Artboard, ...] = (
-    Artboard("1c", "Dashboard, light", "/", _DASHBOARD, drawer="full"),
-    Artboard("1d", "Dashboard, dark", "/", _DASHBOARD, theme="dark", drawer="full"),
-    Artboard("1f", "Dashboard, phone", "/", _DASHBOARD, viewports=((390, 844),), drawer=None),
+    Artboard(
+        "1c",
+        "Dashboard, light",
+        "/",
+        _DASHBOARD,
+        drawer="full",
+        spa_sources=(f"{SPA_SCREENS}/dashboard",),
+        spa_prepare="rest_pointer",
+    ),
+    Artboard(
+        "1d",
+        "Dashboard, dark",
+        "/",
+        _DASHBOARD,
+        theme="dark",
+        drawer="full",
+        spa_sources=(f"{SPA_SCREENS}/dashboard",),
+        spa_prepare="rest_pointer",
+    ),
+    Artboard(
+        "1f",
+        "Dashboard, phone",
+        "/",
+        _DASHBOARD,
+        viewports=((390, 844),),
+        drawer=None,
+        spa_sources=(f"{SPA_SCREENS}/dashboard",),
+        spa_prepare="rest_pointer",
+    ),
     Artboard(
         "2a",
         "Transactions",
         "/transactions",
         (f"{VIEWS}/transactions", f"{VIEWS}/components"),
         prepare="ledger",
-        spa_sources=("web/src/screens/transactions", "web/src/components"),
+        spa_sources=(f"{SPA_SCREENS}/transactions", "web/src/components"),
         spa_prepare="ledger_spa",
     ),
     Artboard(
@@ -170,14 +203,28 @@ ARTBOARDS: tuple[Artboard, ...] = (
         "/budgets",
         (f"{VIEWS}/budgets",),
         prepare="realization_tab",
+        spa_sources=(f"{SPA_SCREENS}/budgets",),
+        spa_prepare="realization_tab",
     ),
-    Artboard("2c", "Budget Plan", "/budget-plan", (f"{VIEWS}/budget_plan",)),
+    # The owner merged Budget Plan into Budgets (2026-12-23): in the SPA it is
+    # a tab of /budgets, and it is ported when that route is.
+    Artboard(
+        "2c",
+        "Budget Plan",
+        "/budget-plan",
+        (f"{VIEWS}/budget_plan",),
+        spa_sources=(f"{SPA_SCREENS}/budgets",),
+        spa_prepare="plan_tab_spa",
+        spa_route="/budgets",
+    ),
     Artboard(
         "2d",
         "Import, step 3 (mapping)",
         "/import",
         (f"{VIEWS}/import_view",),
         prepare="import_mapping",
+        spa_sources=(f"{SPA_SCREENS}/import",),
+        spa_prepare="import_mapping",
     ),
     Artboard(
         "3a",
@@ -186,14 +233,25 @@ ARTBOARDS: tuple[Artboard, ...] = (
         (f"{VIEWS}/forecast.py", f"{VIEWS}/chart_utils.py"),
         settle_ms=6000,
         prepare="rest_pointer",
+        spa_sources=(f"{SPA_SCREENS}/forecast",),
+        spa_prepare="rest_pointer",
     ),
-    Artboard("3b", "Net Worth", "/net-worth", (f"{VIEWS}/net_worth.py",)),
+    Artboard(
+        "3b",
+        "Net Worth",
+        "/net-worth",
+        (f"{VIEWS}/net_worth.py",),
+        spa_sources=(f"{SPA_SCREENS}/net-worth",),
+        spa_prepare="rest_pointer",
+    ),
     Artboard(
         "3c",
         "Payment Calendar",
         "/payment-calendar",
         (f"{VIEWS}/payment_calendar.py",),
         prepare="calendar_day",
+        spa_sources=(f"{SPA_SCREENS}/payment-calendar",),
+        spa_prepare="calendar_day",
     ),
     Artboard(
         "3d",
@@ -201,6 +259,8 @@ ARTBOARDS: tuple[Artboard, ...] = (
         "/wizard",
         (f"{VIEWS}/wizard.py",),
         prepare="wizard_setup_open",
+        spa_sources=(f"{SPA_SCREENS}/wizard",),
+        spa_prepare="wizard_setup_open_spa",
     ),
     Artboard(
         "3e",
@@ -208,6 +268,8 @@ ARTBOARDS: tuple[Artboard, ...] = (
         "/reports/builder",
         (f"{VIEWS}/reports",),
         prepare="report_run",
+        spa_sources=(f"{SPA_SCREENS}/reports",),
+        spa_prepare="report_run",
     ),
     Artboard(
         "3f",
@@ -218,6 +280,8 @@ ARTBOARDS: tuple[Artboard, ...] = (
         needs_login=False,
         drawer=None,
         prepare="login_error",
+        spa_sources=(f"{SPA_SCREENS}/login",),
+        spa_prepare="login_error",
     ),
 )
 BY_ID = {a.id: a for a in ARTBOARDS}
@@ -770,7 +834,7 @@ class Critic:
         return CRITIC_TEMPLATE.format(
             id=a.id,
             title=a.title,
-            route=a.route,
+            route=a.active_route(),
             theme=a.theme,
             width=a.viewports[0][0],
             artboard_png=_rel(report.shots / "artboard.png"),
@@ -1046,7 +1110,7 @@ class Shooter:
         app_shots = []
         for width, height in artboard.viewports:
             page.set_viewport_size({"width": width, "height": height})
-            page.goto(f"{self._base_url}{artboard.route}")
+            page.goto(f"{self._base_url}{artboard.active_route()}")
             self._set_drawer(page, artboard.drawer)
             prepare = artboard.active_prepare()
             if prepare is not None:
@@ -1208,6 +1272,20 @@ class Shooter:
         page.locator('[data-section="setup"]').click()
         cards.wait_for(timeout=5000)
 
+    @classmethod
+    def _prepare_wizard_setup_open_spa(cls, page: Page) -> None:
+        """`3d` on the SPA, which draws the section after its scripts and data load.
+
+        ``_prepare_wizard_setup_open`` looks once whether the cards are there.
+        Asked before the section is drawn it would see none, and its click
+        would then close a section that opens by itself.
+        """
+        page.locator('[data-section="setup"]').wait_for(timeout=15000)
+        page.wait_for_load_state("networkidle")
+        cls._prepare_wizard_setup_open(page)
+        page.mouse.move(0, 0)
+        page.wait_for_timeout(400)
+
     @staticmethod
     def _prepare_report_run(page: Page) -> None:
         """Run the report: artboard `3e` draws the answer, not the empty frame."""
@@ -1235,6 +1313,13 @@ class Shooter:
         page.get_by_role("tab", name="Realization").click()
 
     @staticmethod
+    def _prepare_plan_tab_spa(page: Page) -> None:
+        """`2c` on the SPA: the tab of Budgets named exactly ``Plan``."""
+        page.get_by_role("tab", name="Plan", exact=True).click()
+        page.mouse.move(0, 0)
+        page.wait_for_timeout(400)
+
+    @staticmethod
     def _prepare_import_mapping(page: Page) -> None:
         page.locator('input[type="file"]').set_input_files(str(ROOT / "test_import.csv"))
         page.locator("[data-page-eyebrow]").filter(has_text="test_import.csv").wait_for(
@@ -1256,7 +1341,7 @@ class Shooter:
             "margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.3)}</style>"
             '<div class="pair">'
             f'<div><h2>Artboard {artboard.id}</h2><img src="artboard.png" alt="artboard"></div>'
-            f"<div><h2>App {artboard.route} ({artboard.theme})</h2>{apps}</div></div>"
+            f"<div><h2>App {artboard.active_route()} ({artboard.theme})</h2>{apps}</div></div>"
         )
 
 

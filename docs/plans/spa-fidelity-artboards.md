@@ -3,7 +3,7 @@ plan_id: spa-fidelity-artboards
 title: The fidelity check knows the SPA side of every remaining artboard
 area: harness
 effort: small
-status: draft
+status: in-progress
 harness: true
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
@@ -87,4 +87,30 @@ None: tooling.
 
 ## Implementation notes
 
-(empty)
+- Folder names: the default was taken; they follow the routes as listed in Scope.
+- `Artboard.spa_route` decides both whether the screen is ported and where it
+  is shot. `2c` therefore moves to the SPA side when `/budgets` is ported, not
+  when `/budget-plan` is. `active_route()` also feeds the critic's prompt, the
+  index page and the error message.
+- Hooks reused on both sides: `realization_tab`, `import_mapping`,
+  `calendar_day`, `report_run`, `login_error`, `rest_pointer`. Their first
+  action waits for its element, so a late SPA draw does not matter.
+- `3d` has its own hook, `wizard_setup_open_spa`, with the contract unchanged.
+  The NiceGUI hook asks `is_visible()` once, without waiting. Before the SPA has
+  drawn the section the answer is no, and the click then closes a section that
+  opened by itself. Seen in Chromium on a mock page that draws after 900 ms: the
+  NiceGUI hook ended in a timeout with the cards hidden, the SPA one with the
+  cards visible, whether the section started open or closed.
+- `2c`'s hook asks for the tab named exactly `Plan`: Playwright matches names by
+  substring otherwise, and `Planned` would match too.
+- `3b` uses `rest_pointer`: Scope names no state for it, but asks for a hook on
+  every artboard.
+- `web/src/components` is not a source of the new artboards, because Scope
+  lists only the screen folders. A change to a shared component therefore makes
+  only `2a`'s report stale.
+- On the NiceGUI side nothing changed: `views_hash`, route and active hook of
+  all 13 artboards are identical before and after.
+- Not tested: the hooks against the real SPA screens, which do not exist yet.
+- Local `main` was behind `origin/main` (a29eb2d3), so the gate would have
+  judged merged pull requests as part of this diff. It was fast-forwarded to
+  360130a5, as in `spa-fidelity-drawer`.
