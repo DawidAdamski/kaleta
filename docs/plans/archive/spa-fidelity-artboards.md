@@ -3,16 +3,17 @@ plan_id: spa-fidelity-artboards
 title: The fidelity check knows the SPA side of every remaining artboard
 area: harness
 effort: small
-status: in-progress
+status: archived
+archived_at: 2026-12-23
 harness: true
-roadmap_ref: ../roadmap.md#leave-nicegui
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # The fidelity check knows the SPA side of every remaining artboard
 
-Parent: [leave-nicegui](leave-nicegui.md). Follows
-[spa-fidelity-sources](archive/spa-fidelity-sources.md) and
-[spa-fidelity-drawer](archive/spa-fidelity-drawer.md).
+Parent: [leave-nicegui](../leave-nicegui.md). Follows
+[spa-fidelity-sources](spa-fidelity-sources.md) and
+[spa-fidelity-drawer](spa-fidelity-drawer.md).
 
 ## Intent
 
@@ -117,3 +118,26 @@ None: tooling.
 - Local `main` was behind `origin/main` (a29eb2d3), so the gate would have
   judged merged pull requests as part of this diff. It was fast-forwarded to
   360130a5, as in `spa-fidelity-drawer`.
+
+## Implementation
+
+Landed on 2026-12-23 (PR #576).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `22072b63` | Dawid Adamski | 2026-12-23 | Merge pull request #576 from DawidAdamski/plan/spa-fidelity-artboards |
+
+**Files changed:**
+- docs/harness/runs/spa-fidelity-artboards.jsonl
+- docs/plans/README.md
+- docs/plans/spa-fidelity-artboards.md
+- scripts/restyle_fidelity.py
+- tests/unit/harness/test_fidelity_spa_artboards.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
