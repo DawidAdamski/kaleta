@@ -70,6 +70,9 @@ const rangeText = computed(() =>
       <span class="k-muted spa-text-body">{{ rangeText }}</span>
     </template>
     <template v-else>
+      <!-- On Plan too, though artboard `2c` has none here: KAL-BUD-020 has one month and
+           year selector steer Realization and Plan both, and show the same month and year
+           after a switch of tab. The Plan tab's chips and copy row act on top of it. -->
       <q-select
         v-model="month"
         :options="monthOptions"

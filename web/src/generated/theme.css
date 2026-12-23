@@ -505,7 +505,7 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-accent-rule{border-left:3px solid var(--k-accent)}
 /* Budget plan grid: no card, no shadow — hairlines, and the paper is the
    table. The header and the totals band are the only strong rules. */
-.k-plan-grid{background:transparent}
+.k-plan-grid{background:transparent;line-height:normal}
 .k-plan-head{
   border-bottom:1px solid var(--k-border-strong);
   font-size:9.5px;
