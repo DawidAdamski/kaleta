@@ -3571,6 +3571,22 @@ export interface components {
              * @description Money leaving, so below zero
              */
             amount: string;
+            /**
+             * Account Name
+             * @description The account the subscription's newest charge left from: the newest expense to its payee; null without a payee or such an expense
+             */
+            account_name: string | null;
+            /**
+             * Cadence Unit
+             * @description What the subscription renews by
+             * @enum {string}
+             */
+            cadence_unit: "day" | "month" | "year";
+            /**
+             * Cadence Count
+             * @description Renews every this many of `cadence_unit`
+             */
+            cadence_count: number;
         };
         /** CalendarDayResponse */
         CalendarDayResponse: {
@@ -3714,6 +3730,13 @@ export interface components {
              * @description Dated today or earlier: it may be posted, linked or skipped now
              */
             can_post: boolean;
+            /** @description How often the plan repeats */
+            frequency: components["schemas"]["RecurrenceFrequency"];
+            /**
+             * Interval
+             * @description Every this many of `frequency`; 1 for each one
+             */
+            interval: number;
         };
         /**
          * CalendarSkip

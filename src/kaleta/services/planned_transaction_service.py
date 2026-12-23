@@ -112,6 +112,9 @@ class PlannedOccurrence:
     account_name: str
     category_id: int | None
     category_name: str | None
+    #: How often the plan repeats: every ``interval`` × ``frequency``.
+    frequency: RecurrenceFrequency = RecurrenceFrequency.ONCE
+    interval: int = 1
 
 
 @dataclass
@@ -1270,4 +1273,6 @@ class PlannedTransactionService:
             account_name=p.account.name if p.account else f"Account {p.account_id}",
             category_id=p.category_id,
             category_name=p.category.name if p.category else None,
+            frequency=p.frequency,
+            interval=p.interval,
         )

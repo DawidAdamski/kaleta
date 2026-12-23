@@ -13,13 +13,18 @@ import builtins
 import calendar
 import datetime
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal
 
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.core.cadence import CadenceUnit, CalendarCadence
 from kaleta.exceptions import ValidationError
+from kaleta.models.account import Account
+from kaleta.models.subscription import Subscription
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.wizard_projections import SubscriptionCharge
 from kaleta.services.day_totals import DayTotals
@@ -39,6 +44,7 @@ __all__ = [
     "MAX_OVERDUE_DAYS",
     "CalendarDay",
     "CalendarMonth",
+    "ChargeSource",
     "DayMarks",
     "Direction",
     "PaymentCalendarService",
@@ -100,6 +106,19 @@ class DayMarks:
 
 
 @dataclass(frozen=True, slots=True)
+class ChargeSource:
+    """Where a subscription's charges come from and how often they renew.
+
+    A subscription stores no account: the one shown is the account its newest
+    charge left from, read as the newest expense to the subscription's payee.
+    """
+
+    account_name: str | None
+    cadence_unit: CadenceUnit
+    cadence_count: int
+
+
+@dataclass(frozen=True, slots=True)
 class CalendarDay:
     """One day of the month, with everything the cell and the day panel show."""
 
@@ -124,6 +143,8 @@ class CalendarMonth:
     overdue: builtins.list[PlannedOccurrence]
     total_in: Decimal
     total_out: Decimal
+    #: Per subscription id, for every charge on the month's days.
+    charge_sources: dict[int, ChargeSource] = field(default_factory=dict)
 
     @property
     def total_net(self) -> Decimal:
@@ -221,7 +242,59 @@ class PaymentCalendarService:
             overdue=self.actually_overdue(grid.overdue, today),
             total_in=grid.total_inflow(),
             total_out=grid.total_outflow(),
+            charge_sources=await self.charge_sources(
+                {charge.subscription_id for charge in projection.subscription_charges}
+            ),
         )
+
+    async def charge_sources(self, subscription_ids: set[int]) -> dict[int, ChargeSource]:
+        """The account and the renewal step of each of these subscriptions, in three reads."""
+        if not subscription_ids:
+            return {}
+        subs = (
+            await self._session.execute(
+                select(Subscription.id, Subscription.payee_id, Subscription.cadence_days).where(
+                    Subscription.id.in_(subscription_ids)
+                )
+            )
+        ).all()
+        payee_ids = {payee_id for _, payee_id, _ in subs if payee_id is not None}
+        account_of_payee: dict[int, int] = {}
+        if payee_ids:
+            newest = (
+                select(Transaction.payee_id, Transaction.account_id)
+                .where(
+                    Transaction.payee_id.in_(payee_ids),
+                    Transaction.type == TransactionType.EXPENSE,
+                    Transaction.is_internal_transfer.is_(False),
+                )
+                .ext(distinct_on(Transaction.payee_id))
+                .order_by(Transaction.payee_id, Transaction.date.desc(), Transaction.id.desc())
+            )
+            account_of_payee = {
+                payee_id: account_id
+                for payee_id, account_id in (await self._session.execute(newest)).all()
+                if payee_id is not None
+            }
+        names: dict[int, str] = {}
+        if account_of_payee:
+            rows = await self._session.execute(
+                select(Account.id, Account.name).where(
+                    Account.id.in_(set(account_of_payee.values()))
+                )
+            )
+            names = {int(account_id): str(name) for account_id, name in rows.all()}
+        sources: dict[int, ChargeSource] = {}
+        for sub_id, payee_id, cadence_days in subs:
+            # The anchor does not matter: only the step is read.
+            cadence = CalendarCadence.from_days(cadence_days, datetime.date.min)
+            account_id = account_of_payee.get(payee_id) if payee_id is not None else None
+            sources[sub_id] = ChargeSource(
+                account_name=names.get(account_id) if account_id is not None else None,
+                cadence_unit=cadence.unit,
+                cadence_count=cadence.count,
+            )
+        return sources
 
     async def post(
         self,
