@@ -1844,7 +1844,6 @@
     "name_required": "Name is required.",
     "account_required": "Account is required.",
     "amount_required": "Amount must be greater than 0.",
-    "start_required": "Start date is required.",
     "post": "Post due",
     "posted": "Posted {count} due occurrence(s) for \"{name}\".",
     "posted_none": "No due occurrences to post for \"{name}\".",

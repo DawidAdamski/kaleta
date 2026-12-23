@@ -1844,7 +1844,6 @@
     "name_required": "Nazwa jest wymagana.",
     "account_required": "Konto jest wymagane.",
     "amount_required": "Kwota musi być większa od 0.",
-    "start_required": "Data początkowa jest wymagana.",
     "post": "Zaksięguj zaległe",
     "posted": "Zaksięgowano {count} zaległych wystąpień dla \"{name}\".",
     "posted_none": "Brak zaległych wystąpień do zaksięgowania dla \"{name}\".",
