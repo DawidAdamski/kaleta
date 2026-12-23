@@ -3,7 +3,7 @@
 
 Page URL: /wizard/budget-builder
 
-Covers: KAL-BBD-003, KAL-BBD-004, KAL-BBD-005
+Covers: KAL-BBD-001, KAL-BBD-003, KAL-BBD-004, KAL-BBD-005, KAL-BBD-006, KAL-BBD-008
 
 ``BudgetBuilderPage`` holds every selector. The plan of the current year is the
 family's, shared with other files: each test sets the one it needs and puts the
@@ -109,6 +109,20 @@ class BudgetBuilderPage:
     def apply(self) -> None:
         self.apply_button.click()
 
+    def confirm(self) -> None:
+        self.dialog.get_by_role("button", name="Apply to budgets").click()
+
+    def count_applies(self) -> list[str]:
+        """The apply requests the page sends from now on."""
+        sent: list[str] = []
+        self.page.on(
+            "request",
+            lambda request: (
+                sent.append(request.url) if "/yearly-plans/apply" in request.url else None
+            ),
+        )
+        return sent
+
 
 def test_a_pulled_subscription_shows_its_month_and_its_year(page: Page, base_url: str) -> None:
     """Covers: KAL-BBD-003"""
@@ -148,12 +162,19 @@ def test_a_typed_line_reaches_the_monthly_budgets(page: Page, base_url: str, cat
     builder = BudgetBuilderPage(page, base_url)
     builder.add_line("Variable expenses")
     builder.pick_last_category("Variable expenses", "Paliwo BBD")
-    builder.fill_last_line("Variable expenses", "Paliwo", "1200")
+    builder.fill_last_line("Variable expenses", "  ", "1200")
+    # KAL-BBD-006: the total follows the amount before anything is applied.
+    expect(builder.section("Variable expenses")).to_contain_text("Total: 1,200.00")
 
+    builder.apply()
+    expect(builder.section("Variable expenses")).to_contain_text("This must not be blank.")
+    expect(builder.dialog).to_have_count(0)
+    builder.fill_last_line("Variable expenses", "Paliwo", "1200")
     builder.apply()
     expect(builder.dialog).to_contain_text("Review changes")
     expect(builder.dialog).to_contain_text("12 new · 0 updated · 0 unchanged")
-    builder.dialog.get_by_role("button", name="Apply to budgets").click()
+    expect(builder.dialog).to_contain_text("Paliwo BBD · 01/")
+    builder.confirm()
     expect(builder.notice(APPLIED)).to_be_visible(timeout=5000)
 
     january = [b for b in list_budgets(YEAR, 1) if b["category_id"] == category]
@@ -162,3 +183,33 @@ def test_a_typed_line_reaches_the_monthly_budgets(page: Page, base_url: str, cat
     assert [(x["name"], Decimal(x["amount"]), x["category_id"]) for x in stored] == [
         ("Paliwo", Decimal("1200.00"), category)
     ]
+
+
+def test_confirm_applies_the_plan_once_after_reopening_the_diff(
+    page: Page, base_url: str, category: int
+) -> None:
+    """Covers: KAL-BBD-001
+
+    The NiceGUI page once stacked a confirm handler per opening of the diff, so one
+    click applied the plan as often as the diff had been opened. The guard is the
+    number of apply requests one click sends, and a double click sends no second.
+    """
+    line = {"name": "Groceries", "amount": "1200.00", "category_id": category}
+    put_yearly_plan(_plan(variable_lines=[line]))
+    builder = BudgetBuilderPage(page, base_url)
+
+    builder.apply()
+    expect(builder.dialog).to_contain_text("Review changes")
+    builder.dialog.get_by_role("button", name="Cancel").click()
+    expect(builder.dialog).to_have_count(0)
+    builder.apply()
+    expect(builder.dialog).to_contain_text("Review changes")
+
+    sent = builder.count_applies()
+    builder.dialog.get_by_role("button", name="Apply to budgets").dblclick()
+    expect(builder.notice(APPLIED)).to_be_visible(timeout=5000)
+    page.wait_for_timeout(500)
+    assert len(sent) == 1, f"expected one apply request from the confirm click, saw {len(sent)}"
+
+    january = [b for b in list_budgets(YEAR, 1) if b["category_id"] == category]
+    assert [b["amount"] for b in january] == ["100.00"]

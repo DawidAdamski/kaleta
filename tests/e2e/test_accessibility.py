@@ -77,6 +77,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/settings", DESKTOP, "main .q-tab-panel"),
     ("/import", DESKTOP, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),
+    ("/wizard/budget-builder", DESKTOP, f'main >> text="{PLAN}"'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
     ("/transactions", PHONE, f'main >> text="{PURCHASE}"'),
@@ -86,6 +87,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
+    ("/wizard/budget-builder", PHONE, f'main >> text="{PLAN}"'),
 ]
 
 RULE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
@@ -462,3 +464,20 @@ def test_the_more_count_on_the_actions_banner_has_enough_contrast(
     finally:
         for loan_id in loan_ids:
             delete_personal_loan(loan_id)
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_budget_builder_diff_has_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the diff before Apply. It writes nothing."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/wizard/budget-builder")
+    _wait_until_finished(page, page.locator(f'main >> text="{PLAN}"'))
+
+    section = page.locator(".q-card").filter(has=page.get_by_text("Variable expenses", exact=True))
+    section.get_by_role("button", name="Add line").click()
+    section.get_by_label("Yearly amount").last.fill("1234.56")
+    page.get_by_role("button", name="Apply plan").click()
+    expect(page.get_by_role("dialog")).to_contain_text("Review changes")
+    _check(page, "/wizard/budget-builder", width, within=".q-dialog")
