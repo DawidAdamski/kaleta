@@ -2780,6 +2780,16 @@ Feature: Planned and Recurring Transactions
     When another plan's upcoming row is opened and I click "Skip this one"
     Then that upcoming row leaves the ledger and nothing is recorded
 
+  KAL-PLN-038 @automated
+  Scenario: A row that names a plan must be one of its occurrences
+    Given a planned monthly expense "Czynsz" of 1500.00 on "mKonto", due on the 5th
+    When a row naming that plan is saved on another account, as another type,
+    Or on a day the plan does not fall on
+    Then the save is refused at the field that is wrong, in my language
+    And nothing is recorded, and the occurrence stays due
+    When the occurrence is already recorded and another row names it
+    Then the save is refused as already recorded
+
   KAL-PLN-025 @automated
   Scenario: An upcoming row whose plan has since been deleted says so
     Given "Show upcoming planned transactions" is set to "7 days"
@@ -2788,7 +2798,7 @@ Feature: Planned and Recurring Transactions
     When the plan is deleted elsewhere
     And I click the "Netflix" upcoming row
     Then I am told the planned transaction no longer exists
-    And no detail dialog opens
+    And no detail dialog stays open
 
   KAL-PLN-023 @automated
   Scenario: An occurrence already posted is not promised a second time

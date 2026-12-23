@@ -242,7 +242,9 @@ async def test_a_plan_that_is_not_there_is_refused(api_client: AsyncClient) -> N
 
 
 async def test_a_transfer_settles_only_its_own_plans_occurrences(api_client: AsyncClient) -> None:
-    """A row of another account or a day the plan never falls on settles nothing: refused."""
+    """Covers: KAL-PLN-038
+
+    A row of another account or a day the plan never falls on settles nothing: refused."""
     w = await _world(api_client)
     savings = await create_account(api_client, name="Oszczędności", balance="0.00")
     w["savings"] = savings["id"]
@@ -272,7 +274,9 @@ async def test_a_transfer_settles_only_its_own_plans_occurrences(api_client: Asy
 async def test_a_lost_race_for_an_occurrence_is_a_conflict(
     api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Two posts of one occurrence at once: the check passed for both, the database kept one."""
+    """Covers: KAL-PLN-038
+
+    Two posts of one occurrence at once: the check passed for both, the database kept one."""
     w = await _world(api_client)
     savings = await create_account(api_client, name="Oszczędności", balance="0.00")
     w["savings"] = savings["id"]
@@ -299,7 +303,9 @@ async def test_a_lost_race_for_an_occurrence_is_a_conflict(
 async def test_a_lost_race_for_an_expense_occurrence_is_a_conflict(
     api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The same race on a plain row: the database keeps one, the other gets 409."""
+    """Covers: KAL-PLN-038
+
+    The same race on a plain row: the database keeps one, the other gets 409."""
     w = await _world(api_client)
     plan = await api_client.post(
         "/api/v1/planned-transactions/",
