@@ -156,7 +156,7 @@ const copyOptions = MONTHS.map((value) => ({ value, label: monthName(value) }));
 
 <template>
   <div class="plan">
-    <div class="plan-copy">
+    <div class="plan-copy k-plan-copy">
       <span class="k-muted spa-text-small">{{ t('budget_plan.copy_forward_into') }}</span>
       <q-select
         v-model="copyTarget"

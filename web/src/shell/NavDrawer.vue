@@ -25,7 +25,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <!-- Geometry of artboards 1c (236px) and 2a (64px), as in views/layout.py. -->
+  <!-- Geometry of artboards 1c (236px) and 2a (64px), as in views/layout.py. The artboards
+       draw the 1px rule outside those widths (no border-box), Quasar counts it in, so the
+       rail is 1px narrower than drawn: kept equal to the NiceGUI pages' rail, which the
+       same tests measure, until the last of them is ported (plan nicegui-removal). -->
   <q-drawer
     v-model="drawerOpen"
     class="k-drawer spa-drawer"
@@ -65,7 +68,7 @@ onMounted(async () => {
 <style scoped>
 .spa-nav .nav-rule {
   width: 28px;
-  margin: 6px auto;
+  margin: 7px auto;
   background: var(--k-rule);
 }
 </style>

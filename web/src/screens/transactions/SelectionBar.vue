@@ -3,6 +3,11 @@
 /**
  * What can be done with the ticked rows (artboard `2a`): pair two as a transfer, give
  * them one category, delete them. The total is the server's, one net per currency.
+ *
+ * Not the artboard's Categorise / Add tag / Delete: plan `spa-screen-transactions`
+ * (archived) set these actions — pair as transfer, change category, delete, and a
+ * cross to clear the selection, as the NiceGUI page had. Tags in bulk were not in it;
+ * "Change category" is the app's own wording of the same action.
  */
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';

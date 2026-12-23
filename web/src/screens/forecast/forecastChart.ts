@@ -253,6 +253,9 @@ function lines(view: View, colours: ChartColours, floor: number): Series {
       ...marks(view, colours, floor),
     },
   ];
+  // The Baseline line (and its key) is drawn only when the server sends one: it is the
+  // forecast without the chosen preset, so with the Baseline preset itself, or under the
+  // naive model, there is nothing to compare and no key (artboard `3a` draws a preset).
   if (view.baseline.length > 0) {
     series.push({
       name: t('forecast.baseline_reference'),

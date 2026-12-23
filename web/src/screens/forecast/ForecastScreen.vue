@@ -232,7 +232,7 @@ const build = computed(() => {
   />
   <div v-else-if="settings.value.value !== null" class="forecast-screen">
     <div class="forecast-title-row">
-      <div class="forecast-title">
+      <div class="forecast-title k-forecast-title">
         <div class="k-eyebrow k-page-eyebrow" data-page-eyebrow>{{ status }}</div>
         <h2 class="k-page-title spa-text-title">{{ t('forecast.title') }}</h2>
       </div>

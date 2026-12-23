@@ -1035,6 +1035,12 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
    Quasar's 15, so the title and the Plan tab's chips sit where `2b`/`2c` draw
    them (as `.k-cal-head` does for the calendar). */
 .k-budgets-head .k-page-eyebrow{line-height:normal}
+/* `2b` draws the edit icon 10px from its label; Quasar's dense on-left gives 6. */
+.k-budgets-head .q-btn.k-title-action--ink .q-icon.on-left{margin-right:10px}
+/* The copy-forward month reads in ink, as `2c` writes it, not the pill's ink-2. */
+.k-plan-copy .k-select-pill .q-field__native{color:var(--k-ink)}
+/* The forecast's title block and table heads on the artboard's normal line (`3a`). */
+.k-forecast-title .k-page-eyebrow{line-height:normal}
 /* A figure's tone outranks the stat figure's ink: a remaining amount below zero reads red. */
 .k-stat-figure.k-amount--in{color:var(--k-income)}
 .k-stat-figure.k-amount--out{color:var(--k-expense)}
@@ -1353,6 +1359,8 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-day-item-sub{font-size:11.5px;line-height:normal;color:var(--k-muted);margin-top:2px}
 .k-day-panel .k-rail-eyebrow{line-height:normal}
 .k-cal-strong{font-weight:600}
+/* The scale's classes set their own weight in shell.css, which loads after this. */
+.spa-text-body.k-cal-strong,.spa-text-cell.k-cal-strong{font-weight:600}
 .k-cal-dot--in{background:var(--k-income)}
 .k-cal-dot--out{background:var(--k-expense)}
 .k-cal-dot--flat{background:var(--k-border-strong)}
@@ -1383,6 +1391,7 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   display:grid;align-items:center;
   font-size:10px;font-weight:600;letter-spacing:.14em;
   text-transform:uppercase;color:var(--k-muted-strong);
+  line-height:normal;
   padding-bottom:9px;
   border-bottom:1px solid var(--k-border)
 }
