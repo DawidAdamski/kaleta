@@ -202,14 +202,21 @@ async def test_a_failure_half_way_changes_nothing(
 # ── Refusals ─────────────────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("path", ["totals", "diff", "apply"])
+_WRONG_AMOUNTS = [
+    ({"name": "Pensja", "amount": "-1"}, "income_lines.0.amount", "errors.field.at_least"),
+    ({"name": "Pensja", "amount": "abc"}, "income_lines.0.amount", "errors.field.number"),
+]
+_WRONG_NAMES = [
+    ({"name": "  ", "amount": "1.00"}, "income_lines.0.name", "errors.field.blank"),
+    ({"name": "x" * 101, "amount": "1.00"}, "income_lines.0.name", "errors.field.too_long"),
+]
+
+
 @pytest.mark.parametrize(
-    ("line", "field", "key"),
+    ("path", "line", "field", "key"),
     [
-        ({"name": "  ", "amount": "1.00"}, "income_lines.0.name", "errors.field.blank"),
-        ({"name": "x" * 101, "amount": "1.00"}, "income_lines.0.name", "errors.field.too_long"),
-        ({"name": "Pensja", "amount": "-1"}, "income_lines.0.amount", "errors.field.at_least"),
-        ({"name": "Pensja", "amount": "abc"}, "income_lines.0.amount", "errors.field.number"),
+        *[(path, *wrong) for path in ("totals", "diff", "apply") for wrong in _WRONG_AMOUNTS],
+        *[(path, *wrong) for path in ("diff", "apply") for wrong in _WRONG_NAMES],
     ],
 )
 async def test_a_wrong_line_is_refused_at_its_field(
@@ -219,6 +226,26 @@ async def test_a_wrong_line_is_refused_at_its_field(
     response = await api_client.post(f"{PLANS}/{path}", json=_plan(income_lines=[line]))
 
     assert _error(response) == (422, key, field)
+
+
+async def test_a_name_not_typed_yet_does_not_hold_the_totals_up(api_client: AsyncClient) -> None:
+    """Covers: KAL-BBD-006"""
+    plan = _plan(variable_lines=[{"name": " ", "amount": "1200", "category_id": None}])
+
+    response = await api_client.post(f"{PLANS}/totals", json=plan)
+
+    assert response.json()["variable"] == {"pulled": None, "total": "1200.00"}
+
+
+async def test_a_variable_line_without_its_category_is_refused_there(
+    api_client: AsyncClient,
+) -> None:
+    """Covers: KAL-BBD-008"""
+    plan = _plan(variable_lines=[{"name": "Paliwo", "amount": "1200", "category_id": None}])
+
+    response = await api_client.post(f"{PLANS}/diff", json=plan)
+
+    assert _error(response) == (422, "errors.field.choose", "variable_lines.0.category_id")
 
 
 async def test_a_category_that_is_gone_or_for_income_is_refused_at_its_line(

@@ -1031,7 +1031,7 @@ export interface paths {
         put?: never;
         /**
          * Total a plan being edited
-         * @description Each section's yearly total, typed lines and pulled rows. Writes nothing.
+         * @description Each section's yearly total, typed lines and pulled rows. Only the amounts are read, so the body of `diff` and `apply` does as well. Writes nothing.
          */
         post: operations["plan_totals_api_v1_yearly_plans_totals_post"];
         delete?: never;
@@ -4823,6 +4823,21 @@ export interface components {
             reserves: components["schemas"]["SectionTotal"];
         };
         /**
+         * PlanTotalsRequest
+         * @description The amounts of a plan being edited: all its totals need. Names and categories,
+         *     if sent, are not looked at, so a name not typed yet does not hold the totals up.
+         */
+        PlanTotalsRequest: {
+            /** Year */
+            year: number;
+            /** Income Lines */
+            income_lines?: components["schemas"]["_AmountOnly"][];
+            /** Fixed Lines */
+            fixed_lines?: components["schemas"]["_AmountOnly"][];
+            /** Variable Lines */
+            variable_lines?: components["schemas"]["_AmountOnly"][];
+        };
+        /**
          * PlannedOccurrenceResponse
          * @description One date a plan falls on, with what it moves that day.
          */
@@ -6074,7 +6089,7 @@ export interface components {
             /** Amount */
             amount: number | string;
             /** Category Id */
-            category_id: number;
+            category_id: number | null;
         };
         /**
          * WeekStartMode
@@ -6176,6 +6191,11 @@ export interface components {
             delta: string;
             /** Delta Pct */
             delta_pct: string | null;
+        };
+        /** _AmountOnly */
+        _AmountOnly: {
+            /** Amount */
+            amount: number | string;
         };
     };
     responses: never;
@@ -8883,7 +8903,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["YearlyPlanRequest"];
+                "application/json": components["schemas"]["PlanTotalsRequest"];
             };
         };
         responses: {

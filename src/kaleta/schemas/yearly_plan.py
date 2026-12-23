@@ -4,7 +4,8 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic_core import PydanticCustomError
 
 from kaleta.schemas.fields import CollapsedText, MoneyAmount
 from kaleta.schemas.wizard_projections import SourceKind
@@ -84,6 +85,14 @@ _YearlyAmount = Annotated[MoneyAmount, Field(ge=Decimal("0"))]
 _CategoryId = Annotated[int, Field(ge=1, le=2**31 - 1)]
 
 
+def _chosen(value: int | None) -> int:
+    if value is None:
+        raise PydanticCustomError(
+            "choose", "A variable line needs a category", {"message_key": "errors.field.choose"}
+        )
+    return value
+
+
 class IncomeLineIn(BaseModel):
     name: _LineName
     amount: _YearlyAmount
@@ -98,7 +107,8 @@ class FixedLineIn(BaseModel):
 class VariableLineIn(BaseModel):
     name: _LineName
     amount: _YearlyAmount
-    category_id: _CategoryId
+    #: Required; ``null`` is refused at the field, as a category not chosen yet.
+    category_id: Annotated[_CategoryId | None, AfterValidator(_chosen)]
 
 
 class YearlyPlanRequest(BaseModel):
@@ -116,6 +126,20 @@ class YearlyPlanRequest(BaseModel):
 
     def to_payload(self) -> YearlyPlanPayload:
         return YearlyPlanPayload.model_validate(self.model_dump())
+
+
+class _AmountOnly(BaseModel):
+    amount: _YearlyAmount
+
+
+class PlanTotalsRequest(BaseModel):
+    """The amounts of a plan being edited: all its totals need. Names and categories,
+    if sent, are not looked at, so a name not typed yet does not hold the totals up."""
+
+    year: int = Field(..., ge=2000, le=2100)
+    income_lines: list[_AmountOnly] = Field(default_factory=list, max_length=MAX_PLAN_LINES)
+    fixed_lines: list[_AmountOnly] = Field(default_factory=list, max_length=MAX_PLAN_LINES)
+    variable_lines: list[_AmountOnly] = Field(default_factory=list, max_length=MAX_PLAN_LINES)
 
 
 # ── What the Budget Builder reads ─────────────────────────────────────────────

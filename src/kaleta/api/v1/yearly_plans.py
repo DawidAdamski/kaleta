@@ -13,6 +13,7 @@ from kaleta.schemas.yearly_plan import (
     BudgetBuilderResponse,
     BudgetDiffResponse,
     PlanTotals,
+    PlanTotalsRequest,
     YearlyPlanApplied,
     YearlyPlanRequest,
 )
@@ -51,13 +52,16 @@ async def read_builder(
     "/totals",
     response_model=PlanTotals,
     summary="Total a plan being edited",
-    description="Each section's yearly total, typed lines and pulled rows. Writes nothing.",
+    description=(
+        "Each section's yearly total, typed lines and pulled rows. Only the amounts are "
+        "read, so the body of `diff` and `apply` does as well. Writes nothing."
+    ),
 )
 async def plan_totals(
-    data: YearlyPlanRequest,
+    data: PlanTotalsRequest,
     session: AsyncSession = Depends(get_session),
 ) -> PlanTotals:
-    return await BudgetBuilderService(session).totals(data.to_payload())
+    return await BudgetBuilderService(session).totals(data)
 
 
 @router.post(

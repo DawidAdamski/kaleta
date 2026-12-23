@@ -20,6 +20,7 @@ from kaleta.schemas.yearly_plan import (
     BudgetBuilderResponse,
     BudgetDiffResponse,
     PlanTotals,
+    PlanTotalsRequest,
     PulledLine,
     PulledLines,
     SectionTotal,
@@ -43,7 +44,9 @@ def _section(typed: Iterable[Decimal], pulled: list[PulledRow]) -> SectionTotal:
     return SectionTotal(pulled=pulled_sum if pulled else None, total=total)
 
 
-def _totals(plan: YearlyPlanPayload, projection: BudgetBuilderProjection) -> PlanTotals:
+def _totals(
+    plan: YearlyPlanPayload | PlanTotalsRequest, projection: BudgetBuilderProjection
+) -> PlanTotals:
     return PlanTotals(
         income=_section((x.amount for x in plan.income_lines), projection.income),
         fixed=_section((x.amount for x in plan.fixed_lines), projection.fixed),
@@ -93,7 +96,7 @@ class BudgetBuilderService:
             default_category_id=options[0].id if options else None,
         )
 
-    async def totals(self, plan: YearlyPlanPayload) -> PlanTotals:
+    async def totals(self, plan: PlanTotalsRequest) -> PlanTotals:
         """The totals of a plan as it is being edited, before it is applied."""
         projection = await self.projections.get_budget_builder_sources(plan.year)
         return _totals(plan, projection)
