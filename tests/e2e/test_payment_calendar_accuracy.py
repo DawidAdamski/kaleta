@@ -166,7 +166,7 @@ def test_a_plan_is_added_on_a_day_and_posted_from_it(page: Page, base_url: str) 
     dialog = page.locator(".q-dialog")
     expect(dialog).to_contain_text(f"Start date: {today.isoformat()}")
     dialog.get_by_role("button", name="Save").click()
-    expect(dialog.get_by_text("Name is required.")).to_be_visible(timeout=10000)
+    expect(dialog.get_by_text("Give the plan a name.")).to_be_visible(timeout=10000)
 
     dialog.get_by_label("Name").fill("Kwiaciarnia Szybka E2E")
     dialog.get_by_label("Amount").fill("42,50")
