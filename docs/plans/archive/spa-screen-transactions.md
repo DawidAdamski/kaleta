@@ -3,15 +3,16 @@ plan_id: spa-screen-transactions
 title: Port the transactions screen
 area: frontend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-23
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Port the transactions screen
 
-Parent: [spa-screens-ledger](spa-screens-ledger.md). Decision: [ADR-42](../adr/042-vue-spa-replaces-nicegui.md).
-API: [spa-api-transactions](archive/spa-api-transactions.md) (merged). Fidelity
-tooling: [spa-fidelity-sources](archive/spa-fidelity-sources.md) (harness, run by the
+Parent: [spa-screens-ledger](../spa-screens-ledger.md). Decision: [ADR-42](../../adr/042-vue-spa-replaces-nicegui.md).
+API: [spa-api-transactions](spa-api-transactions.md) (merged). Fidelity
+tooling: [spa-fidelity-sources](spa-fidelity-sources.md) (harness, run by the
 maintainer before this plan's fidelity criterion can pass).
 
 ## Intent
@@ -284,3 +285,115 @@ end-to-end test and become `@automated`.
 - The gate's first attempt found `src/kaleta/views/transactions/` still on disk: only
   `__pycache__` was left after `git rm`, and it was removed.
 
+
+## Implementation
+
+Landed on 2026-12-23 (PR #574).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `c0e81922` | Dawid Adamski | 2026-12-23 | Merge pull request #574 from DawidAdamski/plan/spa-screen-transactions |
+
+**Files changed:**
+- docs/architecture/screen-inventory.md
+- docs/architecture/screens/ledger.md
+- docs/bdd.md
+- docs/design/restyle/fidelity/2a.md
+- docs/harness/runs/spa-screen-transactions.jsonl
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/spa-screen-transactions.md
+- src/kaleta/api/errors.py
+- src/kaleta/api/v1/ledger.py
+- src/kaleta/api/v1/planned.py
+- src/kaleta/api/v1/transactions.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/schemas/ledger.py
+- src/kaleta/schemas/transaction.py
+- src/kaleta/services/ledger_service.py
+- src/kaleta/services/transaction_service.py
+- src/kaleta/spa.py
+- src/kaleta/views/__init__.py
+- src/kaleta/views/components/filter_bar.py
+- src/kaleta/views/components/payee_field.py
+- src/kaleta/views/components/transaction_table.py
+- src/kaleta/views/import_view/preview_section.py
+- src/kaleta/views/planned_transactions.py
+- src/kaleta/views/transactions/__init__.py
+- src/kaleta/views/transactions/add_dialog.py
+- src/kaleta/views/transactions/bulk_category_dialog.py
+- src/kaleta/views/transactions/delete_dialog.py
+- src/kaleta/views/transactions/edit_dialog.py
+- src/kaleta/views/transactions/page.py
+- src/kaleta/views/transactions/planned_dialog.py
+- src/kaleta/views/transactions/split_editor.py
+- src/kaleta/views/transactions/table_actions.py
+- tests/e2e/ledger.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_categories.py
+- tests/e2e/test_csv_import.py
+- tests/e2e/test_dashboard_desktop.py
+- tests/e2e/test_dashboard_mobile.py
+- tests/e2e/test_household.py
+- tests/e2e/test_navigation.py
+- tests/e2e/test_page_shell.py
+- tests/e2e/test_planned_transactions.py
+- tests/e2e/test_pwa_offline.py
+- tests/e2e/test_quick_entry.py
+- tests/e2e/test_rules.py
+- tests/e2e/test_transaction_cell_tooltip.py
+- tests/e2e/test_transaction_form.py
+- tests/e2e/test_transactions.py
+- tests/e2e/test_transactions_bulk_category.py
+- tests/e2e/test_transactions_keep_place.py
+- tests/e2e/test_transactions_ledger.py
+- tests/e2e/test_transactions_search_race.py
+- tests/integration/test_api_planned.py
+- tests/integration/test_error_i18n_transactions.py
+- tests/integration/test_ledger_page_api.py
+- tests/integration/test_transaction_form_api.py
+- tests/unit/harness/test_fidelity_check_author.py
+- tests/unit/schemas/test_transaction_schema.py
+- tests/unit/views/test_bulk_category.py
+- tests/unit/views/test_filter_chip_labels.py
+- tests/unit/views/test_household_ledger.py
+- tests/unit/views/test_import_preview_amounts.py
+- tests/unit/views/test_number_fields_round.py
+- tests/unit/views/test_transaction_split_labels.py
+- tests/unit/views/test_transaction_type_labels.py
+- tests/unit/views/test_upcoming_planned_rows.py
+- tests/unit/views/test_user_prefs.py
+- web/src/components/FormDialog.vue
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/i18n.ts
+- web/src/money.ts
+- web/src/screens.ts
+- web/src/screens/transactions/BulkCategoryDialog.vue
+- web/src/screens/transactions/FilterChip.vue
+- web/src/screens/transactions/LedgerFilters.vue
+- web/src/screens/transactions/LedgerFoot.vue
+- web/src/screens/transactions/LedgerRow.vue
+- web/src/screens/transactions/PayeeField.vue
+- web/src/screens/transactions/PlannedDialog.vue
+- web/src/screens/transactions/SelectionBar.vue
+- web/src/screens/transactions/SplitEditor.vue
+- web/src/screens/transactions/TransactionForm.vue
+- web/src/screens/transactions/TransactionsScreen.vue
+- web/src/screens/transactions/ledgerQuery.ts
+- web/src/screens/transactions/ledgerText.ts
+- web/src/shell/NavDrawer.vue
+- web/src/shell/shell.css
+- web/tests/money.test.ts
+- web/tests/transactionForm.test.ts
+- web/tests/transactions.test.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
