@@ -92,3 +92,30 @@ the Implementation notes:
 ## Implementation notes
 
 (filled in as work progresses; each lane writes under its own heading)
+
+### Lane A1 notes
+
+- Scenarios: KAL-BUD-011 now reads "a negative amount is taken as 0; 0
+  removes the month's budget" (the brief's default; the old page crashed on
+  0). KAL-BUD-008/009 name the page's year selector, which replaced the old
+  plan toolbar's own year field. BUD-003/004/008/009/011 are `@automated`
+  (`tests/e2e/test_budget_plan_editing.py`, `test_budget_plan.py`).
+- The yearly split is `split_yearly_total`: each month gets the total / 12
+  rounded half up, and the cents left over go to Dec, Nov, Oct, ... so the
+  twelve months sum exactly (the old split lost or added cents). A total
+  whose first month would be 0 is refused at the field.
+- Clear-all on a plan row asks first (ConfirmDialog); the old page cleared at
+  once. The yearly dialog's live per-month preview is replaced by a static
+  hint and a toast with the month amount.
+- Charts: `echarts` 6.1.0 (the version NiceGUI bundles), tree-shaken, loaded
+  with the Overview tab. Tooltips use `renderMode: 'richText'` because the
+  CSP forbids inline styles; colours come from the theme's CSS variables
+  and redraw when dark mode changes.
+- The plan years the user added are kept in BudgetsScreen, not PlanTab: the
+  tab panel mounts lazily and lost them on the first switch.
+- `/budget-plan` is a 302 to `/budgets?tab=plan` (`MOVED_PATHS` in
+  `spa.py`). Shell and navigation e2e tests that used /budgets as "a NiceGUI
+  page" now use /reports.
+- Removing `kaleta.views.budgets` exposed an import cycle
+  (error_handling -> settings.user_prefs -> settings page -> error_handling);
+  error_handling now imports the events preference inside the handler.
