@@ -117,3 +117,42 @@ the Implementation notes:
 - Not changed: edits only to income lines or fixed lines without a category still
   cannot be saved, since Apply stops when no budget row changes; removing a line does
   not clear budget rows written earlier.
+
+### Lane A5 notes
+
+- **The answer is composed on the server.** `compose_forecast` and
+  `ForecastService.forecast_view` do what the view did (preset, then what-ifs; the
+  reference line from the raw forecast with the same what-ifs; figures, the first 14
+  days, the pins and the default what-if date read off the result). `POST
+  /api/v1/forecast/view` serves it and stores nothing; a what-if or a preset asks again,
+  and the forecaster cache answers it without a model run, so the skeleton never shows
+  (KAL-FCT-013). Points gain `spread` (upper minus lower) so that the chart stacks its
+  band without arithmetic in TypeScript; the view gains `today` for the chart's marker.
+- **`ForecastUnavailableError` is raised now**, by `forecast_view` only, when the model
+  gives no answer on a history long enough to forecast (`ForecastResult.model_failed`).
+  Before, a Prophet failure read "Insufficient transaction history". `forecast_account`
+  and its other callers (dashboard, wizard, `/forecast/balance`) are unchanged. The page
+  shows the refusal in place of the chart (503 `forecast_unavailable`).
+- **What-ifs stay in session storage**, under the keys the NiceGUI page wrote
+  (`forecast_account`, `_horizon`, `_preset`, `_scenarios`), so they survive the cutover
+  and the privacy position is unchanged. `GET/PUT /forecast/settings` and `POST
+  /forecast/scenarios` (cookie sessions only, like `/session/new-transaction`). A stored
+  what-if passes the request schema or is left out on its own; the old float amounts read.
+- **Stricter than the page:** a what-if label is not blank, has its spaces collapsed and
+  at most 100 characters; at most 50 what-ifs; the amount is `MoneyAmount`. The old form
+  refused a blank label too, with a toast; now the refusal is at the field.
+- **Chart library: ECharts 6.1.0** (`web/src/components/EChart.vue`, `charts.ts`), the one
+  the NiceGUI pages draw with, registered piecewise. The tooltip is drawn on the canvas
+  (`renderMode: 'richText'`), as the SPA's policy allows no style attribute. About
+  178 kB gzipped, loaded only with the screen.
+- **Differences from the old page:** the four figures wrap two by two below about 900px
+  and the two tables stack below 768px (the old page overflowed by 67px on a phone); the
+  two tables end on one line (fidelity row 13); the title row sits 16px higher, as the
+  SPA's title has line-height 1. Kept as they were: figures with a dot decimal and " zł",
+  the change figure in ink (fidelity row 6 stays open: `.k-stat-figure` sets its colour
+  after `.k-amount--*` in theme.css), no Baseline key without a preset.
+- **The staleness rule** (`stale_action`) is now the `stale` computed of the screen, with
+  a component test; its unit tests went with the view. KAL-FCT-012 stays `@planned`: it
+  needs the Prophet extra and the owner's pass. KAL-FCT-004/005/006/008 and
+  KAL-PLN-013/014 describe controls the page does not have, so they stay `@manual`.
+- `views/components/forecast_chart.py` and `chart_utils.py` stay for `/wizard/scenarios`.

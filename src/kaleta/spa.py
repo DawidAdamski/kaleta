@@ -34,6 +34,7 @@ log = logging.getLogger(__name__)
 PORTED_PATHS: tuple[str, ...] = (
     "/accounts",
     "/categories",
+    "/forecast",
     "/housekeeping",
     "/institutions",
     "/payees",

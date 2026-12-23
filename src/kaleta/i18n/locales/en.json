@@ -1748,7 +1748,11 @@
     "kpi_confidence_at": "Confidence at day {days}",
     "upcoming_14_hint": "The first two weeks of the prediction, day by day",
     "planned_in_period_hint": "These are already inside the prediction above",
-    "planned_none": "Nothing planned in this period."
+    "planned_none": "Nothing planned in this period.",
+    "unavailable": "The forecast model gave no answer. Try again later.",
+    "scenarios_full": "You can keep at most {count} scenarios. Remove one first.",
+    "chart_label": "Balance chart: actual and predicted",
+    "money": "{amount} zł"
   },
   "payment_calendar": {
     "title": "Payment Calendar",

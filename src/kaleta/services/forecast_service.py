@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.db.tenant_context import current_tenant
-from kaleta.exceptions import NotFoundError
+from kaleta.exceptions import ForecastUnavailableError, NotFoundError
 from kaleta.models.account import Account
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.services.account_service import AccountService
@@ -68,6 +68,10 @@ class ForecastResult:
     insufficient_data: bool = False
     planned_occurrences: list[PlannedOccurrence] = field(default_factory=list)
     forecaster_model: str = "prophet"
+    #: The history was long enough, and the model still gave no answer (Prophet
+    #: failed). ``insufficient_data`` is set as well, so older readers see no
+    #: forecast; the Forecast page says that the model, not the history, failed.
+    model_failed: bool = False
 
     @property
     def historical(self) -> list[ForecastPoint]:
@@ -198,6 +202,13 @@ def point_shifted_by(result: ForecastResult, date: datetime.date) -> ForecastPoi
     return next((p for p in result.forecast if p.date == date), None)
 
 
+def planned_delta(occurrence: PlannedOccurrence) -> Decimal:
+    """How a planned occurrence moves the forecast: income up, anything else down."""
+    if occurrence.type == TransactionType.INCOME:
+        return occurrence.amount
+    return -occurrence.amount
+
+
 @dataclass(frozen=True, slots=True)
 class ForecastKpis:
     """The four figures artboard 3a puts above the chart.
@@ -248,6 +259,71 @@ def forecast_kpis(result: ForecastResult) -> ForecastKpis:
         change=change,
         confidence=round((horizon.upper - horizon.lower) / 2, 2),
         horizon_date=horizon.date,
+    )
+
+
+#: The horizons the Forecast page offers, in days, and the one it starts with.
+FORECAST_HORIZONS: tuple[int, ...] = (30, 60, 90)
+DEFAULT_FORECAST_HORIZON = 60
+
+#: How many forecast days the page lists under the chart.
+UPCOMING_DAYS = 14
+
+
+@dataclass(frozen=True, slots=True)
+class ScenarioPin:
+    """A what-if and the forecast point it moved: ``None`` when its date is no point."""
+
+    shift: ScenarioShift
+    point: ForecastPoint | None
+
+
+@dataclass(frozen=True, slots=True)
+class ForecastView:
+    """Everything the Forecast page draws, composed once on the server.
+
+    ``result`` is the forecast with the preset, then the what-ifs, applied; the
+    figures (``kpis``) are read off it, so they always agree with the line.
+    ``baseline`` is the raw forecast with the same what-ifs, the dotted reference
+    line, and only there when the preset is not the baseline.
+    """
+
+    result: ForecastResult
+    baseline: ForecastResult | None
+    kpis: ForecastKpis | None
+    pins: list[ScenarioPin]
+    #: The date a new what-if is offered: the first forecast point from today on.
+    default_scenario_date: datetime.date
+
+    @property
+    def upcoming(self) -> list[ForecastPoint]:
+        """The first forecast days, for the table under the chart."""
+        return self.result.forecast[:UPCOMING_DAYS]
+
+
+def compose_forecast(
+    raw: ForecastResult,
+    preset: ForecastPreset,
+    shifts: list[ScenarioShift],
+    today: datetime.date | None = None,
+) -> ForecastView:
+    """The preset first, then the what-ifs; the reference line gets the what-ifs only.
+
+    Neither step asks the forecaster again: both shift the run in hand, so a
+    what-if never costs a forecast (KAL-FCT-013).
+    """
+    day = today or datetime.date.today()
+    if raw.insufficient_data or not raw.points:
+        return ForecastView(raw, None, None, [], day)
+    result = apply_scenarios(apply_preset(raw, preset), shifts)
+    baseline = None if preset is ForecastPreset.BASELINE else apply_scenarios(raw, shifts)
+    pins = [ScenarioPin(shift, point_shifted_by(result, shift.date)) for shift in shifts]
+    return ForecastView(
+        result=result,
+        baseline=baseline,
+        kpis=forecast_kpis(result),
+        pins=pins,
+        default_scenario_date=default_scenario_date(result, day) or day,
     )
 
 
@@ -370,6 +446,7 @@ class ForecastService:
                 points=[],
                 insufficient_data=True,
                 forecaster_model=model,
+                model_failed=True,
             )
 
         history_dates = set(sorted_days)
@@ -397,8 +474,7 @@ class ForecastService:
         if planned_occs:
             delta_by_date: dict[datetime.date, float] = {}
             for occ in planned_occs:
-                amt = float(occ.amount)
-                delta = amt if occ.type == TransactionType.INCOME else -amt
+                delta = float(planned_delta(occ))
                 delta_by_date[occ.date] = delta_by_date.get(occ.date, 0.0) + delta
 
             cumulative = 0.0
@@ -415,3 +491,24 @@ class ForecastService:
             planned_occurrences=planned_occs,
             forecaster_model=model,
         )
+
+    async def forecast_view(
+        self,
+        account_id: int | None,
+        horizon_days: int,
+        preset: ForecastPreset,
+        shifts: list[ScenarioShift],
+        today: datetime.date | None = None,
+    ) -> ForecastView:
+        """The Forecast page's answer: the forecast, composed (``compose_forecast``).
+
+        Refused with ``ForecastUnavailableError`` when the model failed on a history
+        long enough to forecast; too short a history is an answer, not a refusal.
+        """
+        raw = await self.forecast_account(account_id, horizon_days)
+        if raw.model_failed:
+            raise ForecastUnavailableError(
+                "The forecast model gave no answer",
+                message_key="forecast.unavailable",
+            )
+        return compose_forecast(raw, preset, shifts, today)
