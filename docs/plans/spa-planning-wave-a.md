@@ -92,3 +92,28 @@ the Implementation notes:
 ## Implementation notes
 
 (filled in as work progresses; each lane writes under its own heading)
+
+### Lane A2 notes
+
+- API: `/api/v1/yearly-plans` with `GET /builder` (plan, pulled rows with their
+  monthly and yearly figure and cadence in the member's language, section totals,
+  the default category of a new variable line), `POST /totals` (reads amounts only),
+  `POST /diff` (adds `outcome`: `changes`, `nothing_to_change`, `empty_plan`) and
+  `POST /apply`. Rules moved to `BudgetBuilderService` and `YearlyPlanService`.
+- Stricter requests: names collapsed, not blank, at most 100 characters; amounts
+  `MoneyAmount` and 0 or more; at most 200 lines a section; category ids within int32,
+  existing (404) and for expenses (422), refused at the line's field
+  (`variable_lines.0.category_id`). The old page kept a name left blank and turned an
+  empty amount into 0; both are refused at the field now.
+- `ErrorDetails._field_at` gives a refusal inside a list its path
+  (`income_lines.0.name`); before, it had no field and became a toast.
+- Apply is one transaction (it committed the plan before the budget rows), and it
+  keeps the stored reserve lines, which the old page dropped.
+- Differences on purpose: totals follow typed amounts (the old page refreshed them
+  only on add or remove); the diff lists every row (the old one cut each group at 30
+  without saying so); pulled rows are no longer at 75% opacity (axe: contrast); on a
+  phone a line wraps (name and delete, then amount and category) instead of squeezing
+  four fields into 390 px; "View budgets" uses the darker accent text.
+- Not changed: edits only to income lines or fixed lines without a category still
+  cannot be saved, since Apply stops when no budget row changes; removing a line does
+  not clear budget rows written earlier.
