@@ -33,6 +33,7 @@ from kaleta.services.budget_service import (
     RealizationStatus,
     RealizationTotals,
     ScheduledExpense,
+    YearPlanSlice,
     budget_period_for_date,
     build_category_plan_row,
     category_yearly_total,
@@ -651,6 +652,26 @@ class TestBuildCategoryPlanRow:
         assert row.months[6].is_over_budget is True
         assert row.total_planned == Decimal("1250.00")
         assert row.total_actual == Decimal("160.00")
+
+
+class TestYearPlanSliceMonthOverTotals:
+    def test_a_month_is_over_only_above_a_plan(self) -> None:
+        zero = Decimal("0")
+        planned = (Decimal("500"), Decimal("500"), zero) + (zero,) * 9
+        actual = (Decimal("600"), Decimal("500"), Decimal("80")) + (zero,) * 9
+        slice_ = YearPlanSlice(
+            year=2026,
+            budget_map={},
+            rows=(),
+            month_planned_totals=planned,
+            month_actual_totals=actual,
+            grand_planned=Decimal("1000"),
+            grand_actual=Decimal("1180"),
+        )
+
+        # Above the plan; level with it; spending with nothing planned.
+        assert slice_.month_over_totals[:3] == (True, False, False)
+        assert len(slice_.month_over_totals) == 12
 
 
 class TestBuildAnnualPlanGrid:

@@ -70,7 +70,10 @@ class BudgetsPage:
         return self.page.locator(".q-tab-panel").filter(has=self.page.locator("[data-plan-cell]"))
 
     def year_chip(self, year: int) -> Locator:
-        return self.plan_panel().get_by_role("button", name=str(year), exact=True)
+        """A year's chip; they stand on the page's title row while Plan is open."""
+        return self.page.locator("[data-plan-years]").get_by_role(
+            "button", name=str(year), exact=True
+        )
 
     def plan_row(self, category: str) -> Locator:
         """A category's plan line with its actual line and reference lines under it."""
@@ -107,7 +110,7 @@ class BudgetsPage:
         expect(dialog).to_be_hidden(timeout=5000)
 
     def copy_forward(self) -> Locator:
-        return self.page.get_by_role("button", name="Copy from previous month")
+        return self.page.get_by_role("button", name="Copy forward")
 
     def expect_refused(self, dialog: Locator) -> None:
         """The dialog stays open and says why it did not save, at the field."""

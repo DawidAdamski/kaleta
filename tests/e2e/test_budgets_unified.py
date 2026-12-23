@@ -96,14 +96,15 @@ def test_one_month_steers_both_tabs(page: Page, base_url: str) -> None:
     plan_panel = page.locator(".q-tab-panel").filter(has=page.locator("[data-plan-cell]")).first
 
     def chip(year: int) -> Locator:
-        return plan_panel.get_by_role("button", name=str(year), exact=True)
+        # The chips stand on the page's title row while Plan is open (artboard `2c`).
+        return page.locator("[data-plan-years]").get_by_role("button", name=str(year), exact=True)
 
     on = re.compile(r"k-year-chip--on")
     expect(chip(next_year)).to_have_class(on)
     # This year was already ticked, so it stays on as a reference row under it.
     expect(chip(today.year)).to_have_class(on)
-    # The copy-forward control names months short ("Mar").
-    expect(plan_panel.locator(".q-select").first).to_contain_text(other_name[:3])
+    # The copy-forward control names the month in full ("March").
+    expect(plan_panel.locator(".q-select").first).to_contain_text(other_name)
 
     # Back to this year from the page's selector, while on the Plan tab: the
     # later year can no longer be planned under it, so its chip goes off.

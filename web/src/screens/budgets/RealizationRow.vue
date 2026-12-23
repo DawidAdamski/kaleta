@@ -39,6 +39,12 @@ function within(pct: number | null): string {
   return `${value.toFixed(2)}%`;
 }
 
+/* A bill paid in full on its day is spent as planned, not ahead of the month: the
+   server says so with its note, and the bar and the figure go neutral. */
+const paidInFull = computed(() => props.row.note?.kind === 'paid_in_full');
+const fill = computed(() => (paidInFull.value ? 'var(--k-neutral-bar)' : FILL[props.row.status]));
+const tone = computed(() => (paidInFull.value ? 'k-ink-2' : TONE[props.row.status]));
+
 const elapsed = computed(() => props.row.elapsed_pct.toFixed(0));
 const hint = computed(
   () =>
@@ -86,13 +92,10 @@ const editName = computed(() =>
     >
       {{ figures(row.remaining) }}
     </span>
-    <span class="text-right" :class="TONE[row.status]">{{ percent(row.used_pct) }}</span>
+    <span class="k-mono text-right" :class="tone">{{ percent(row.used_pct) }}</span>
     <div class="realization-bar">
       <div class="k-pace">
-        <div
-          class="k-pace__fill"
-          :style="{ width: within(row.used_pct), background: FILL[row.status] }"
-        />
+        <div class="k-pace__fill" :style="{ width: within(row.used_pct), background: fill }" />
         <div class="k-pace__tick" :style="{ left: within(row.elapsed_pct) }" />
         <q-tooltip>{{ hint }}</q-tooltip>
       </div>

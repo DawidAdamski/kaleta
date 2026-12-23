@@ -365,6 +365,8 @@ class BudgetPlanResponse(BaseModel):
     rows: list[BudgetPlanRow]
     month_planned_totals: list[Decimal]
     month_actual_totals: list[Decimal]
+    #: Per month, whether the actual total is above the planned one (none planned: no).
+    month_over_totals: list[bool]
     grand_planned: Decimal
     grand_actual: Decimal
     prev_december_actual_total: Decimal
