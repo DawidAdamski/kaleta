@@ -70,7 +70,8 @@ class BrowserSessionResponse(BaseModel):
     )
     payment_calendar_overdue_days: int = Field(
         description="How many days back due planned payments are looked for, 1 to 180; "
-        "for `lookback_days` of `POST /planned-transactions/{pt_id}/post-due`"
+        "for `overdue_days` of `GET /payment-calendar/month` and `lookback_days` of "
+        "`POST /planned-transactions/{pt_id}/post-due`"
     )
     transactions_page_size: LedgerPageSize = Field(
         description="How many rows a page of the ledger opens with"
