@@ -833,9 +833,13 @@ def list_planned_transactions() -> list[dict[str, Any]]:
                     "frequency": pt.frequency.value,
                     "interval": pt.interval,
                     "start_date": pt.start_date.isoformat(),
+                    "end_date": pt.end_date.isoformat() if pt.end_date else None,
+                    "type": pt.type.value,
                     "account_id": pt.account_id,
+                    "target_account_id": pt.target_account_id,
                     "category_id": pt.category_id,
                     "payee_id": pt.payee_id,
+                    "is_active": pt.is_active,
                 }
                 for pt in rows
             ]

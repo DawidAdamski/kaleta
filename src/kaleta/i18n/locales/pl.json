@@ -435,7 +435,14 @@
       "not_an_occurrence": "Plan nie ma wystąpienia {date}.",
       "occurrence_settled": "Wystąpienie z {date} jest już rozliczone.",
       "other_occurrence_date": "Ta płatność wypada w dniu innego wystąpienia tego planu ({date}): powiąż ją z nim.",
-      "transaction_linked": "Ta transakcja rozlicza już inne zaplanowane wystąpienie."
+      "transaction_linked": "Ta transakcja rozlicza już inne zaplanowane wystąpienie.",
+      "name_required": "Nadaj planowi nazwę.",
+      "end_before_start": "Data końca nie może być wcześniejsza niż data początku.",
+      "interval_too_large": "Wpisz {max} lub mniej.",
+      "category_on_transfer": "Przelew nie ma kategorii.",
+      "category_not_income": "Wybierz kategorię przychodu.",
+      "category_not_expense": "Wybierz kategorię wydatku.",
+      "target_requires_transfer": "Tylko przelew trafia na drugie konto."
     },
     "planned_price_drift": {
       "positive_amount": "Transakcja planowana wymaga dodatniej kwoty.",
@@ -1840,6 +1847,7 @@
     "every": "co",
     "start_date": "Data początkowa",
     "end_date": "Data końcowa (opcjonalnie)",
+    "end_date_column": "Data końca",
     "active": "Aktywna",
     "toggle_active": "Włącz lub wyłącz",
     "recurrence": "Cykl",
@@ -1860,7 +1868,6 @@
     "name_required": "Nazwa jest wymagana.",
     "account_required": "Konto jest wymagane.",
     "amount_required": "Kwota musi być większa od 0.",
-    "start_required": "Data początkowa jest wymagana.",
     "post": "Zaksięguj zaległe",
     "posted": "Zaksięgowano {count} zaległych wystąpień dla \"{name}\".",
     "posted_none": "Brak zaległych wystąpień do zaksięgowania dla \"{name}\".",

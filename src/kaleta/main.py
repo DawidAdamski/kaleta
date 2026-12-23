@@ -149,7 +149,6 @@ def _register_views() -> None:
         net_worth,
         payment_calendar,
         personal_loans,
-        planned_transactions,
         reports,
         reports_canned,
         reset_password,
@@ -177,7 +176,6 @@ def _register_views() -> None:
     budgets.register()
     budget_plan.register()
     import_view.register()
-    planned_transactions.register()
     payment_calendar.register()
     reports.register()
     reports_canned.register()

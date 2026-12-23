@@ -197,8 +197,9 @@ def test_every_operation_has_a_summary() -> None:
         if path.startswith("/api/v1/planned-transactions")
         for op in item.values()
     ]
-    # The seven plan operations, then skip and unskip one occurrence.
-    assert len(ops) == 9
+    # The seven plan operations, skip and unskip one occurrence, then the price
+    # changes, accepting one, and posting what is due.
+    assert len(ops) == 12
     assert all(op.get("summary") for op in ops)
 
 

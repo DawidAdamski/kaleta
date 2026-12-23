@@ -39,7 +39,7 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 | `/budget-plan` | [planning](screens/planning.md#page-budget-plan) | L | 4 | 10 | 2c | merge | nicegui |
 | `/wizard/budget-builder` | [planning](screens/planning.md#page-wizard-budget-builder) | M | 5 | 7 | — | port | ported |
 | `/payment-calendar` | [planning](screens/planning.md#page-payment-calendar) | L | 10 | 9 | 3c | port | nicegui |
-| `/planned` | [planning](screens/planning.md#page-planned) | M | 5 | 6 | — | port | nicegui |
+| `/planned` | [planning](screens/planning.md#page-planned) | M | 5 | 6 | — | port | ported |
 | `/forecast` | [planning](screens/planning.md#page-forecast) | L | 5 | 6 | 3a | port | ported |
 | `/wizard/subscriptions` | [planning](screens/planning.md#page-wizard-subscriptions) | L | 13 | 10 | — | port | nicegui |
 | `/wizard/safety-funds/{fund_id}` | [planning](screens/planning.md#page-wizard-safety-funds-fund-id) | L | 7 | 10 | — | port | nicegui |

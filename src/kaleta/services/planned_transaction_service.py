@@ -19,16 +19,27 @@ from sqlalchemy.orm import selectinload
 
 from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.account import Account
-from kaleta.models.category import Category
+from kaleta.models.category import Category, CategoryType
 from kaleta.models.payee import Payee
 from kaleta.models.planned_occurrence_skip import PlannedOccurrenceSkip
 from kaleta.models.planned_transaction import PlannedTransaction, RecurrenceFrequency
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
-from kaleta.schemas.planned_transaction import PlannedTransactionCreate, PlannedTransactionUpdate
+from kaleta.schemas.planned_transaction import (
+    END_BEFORE_START_KEY,
+    PlannedTransactionCreate,
+    PlannedTransactionUpdate,
+)
+from kaleta.services.payee_service import PayeeService
 from kaleta.services.text_order import text_key
 from kaleta.services.transaction_service import TransactionService
 
 logger = logging.getLogger(__name__)
+
+#: How many days back "Post due" looks when a member has chosen nothing, and at most.
+DEFAULT_OVERDUE_DAYS = 30
+MAX_OVERDUE_DAYS = 180
+
+CHOOSE_KEY = "errors.field.choose"
 
 # Columns a partial update may leave out but never clear: they are NOT NULL.
 _NOT_NULL_FIELDS = frozenset(
@@ -142,6 +153,33 @@ class MonthGrid:
         return self.total_inflow() - self.total_outflow()
 
 
+@dataclass(frozen=True)
+class PlannedListRow:
+    """One plan of the list of plans, with the names it points to and its next date."""
+
+    plan: PlannedTransaction
+    account_name: str
+    target_account_name: str | None
+    category_name: str | None
+    payee_name: str | None
+    signed_amount: Decimal
+    next_occurrence: datetime.date | None
+
+
+def overdue_window_days(stored: object) -> int:
+    """How many days back "Post due" looks: what a member chose, as it was kept.
+
+    Zero, nothing or no number means the default; more than the most is the most.
+    """
+    if not isinstance(stored, (int, float, str)) or isinstance(stored, bool):
+        return DEFAULT_OVERDUE_DAYS
+    try:
+        days = int(stored)
+    except (ValueError, OverflowError):
+        return DEFAULT_OVERDUE_DAYS
+    return min(days, MAX_OVERDUE_DAYS) if days > 0 else DEFAULT_OVERDUE_DAYS
+
+
 # ── Service ───────────────────────────────────────────────────────────────────
 
 
@@ -153,6 +191,42 @@ class PlannedTransactionService:
         return [
             selectinload(PlannedTransaction.account),
             selectinload(PlannedTransaction.category),
+        ]
+
+    async def list_rows(
+        self, *, today: datetime.date | None = None
+    ) -> builtins.list[PlannedListRow]:
+        """Every plan as the list of plans shows it, in the order of ``list``.
+
+        Three queries whatever the number of plans: the plans with their account
+        and category, their payees, and the accounts transfers arrive on.
+        """
+        today = today or datetime.date.today()
+        stmt = select(PlannedTransaction).options(
+            *self._opts(), selectinload(PlannedTransaction.payee)
+        )
+        plans = sorted(
+            (await self._session.execute(stmt)).scalars().all(),
+            key=lambda p: (p.start_date, text_key(p.name)),
+        )
+        target_ids = {p.target_account_id for p in plans if p.target_account_id is not None}
+        targets: dict[int, str] = {}
+        if target_ids:
+            found = await self._session.execute(select(Account).where(Account.id.in_(target_ids)))
+            targets = {account.id: account.name for account in found.scalars()}
+        return [
+            PlannedListRow(
+                plan=p,
+                account_name=p.account.name,
+                target_account_name=(
+                    targets.get(p.target_account_id) if p.target_account_id is not None else None
+                ),
+                category_name=p.category.name if p.category is not None else None,
+                payee_name=p.payee.name if p.payee is not None else None,
+                signed_amount=abs(p.amount) if p.type == TransactionType.INCOME else -abs(p.amount),
+                next_occurrence=self.next_occurrence(p, today),
+            )
+            for p in plans
         ]
 
     async def list(self, *, active: bool | None = None) -> builtins.list[PlannedTransaction]:
@@ -179,15 +253,62 @@ class PlannedTransactionService:
         payee_id: int | None = None,
     ) -> None:
         """Refuse an id that points nowhere before it reaches a foreign key."""
-        checks: builtins.list[tuple[int | None, type[Account | Category | Payee], str, str]] = [
-            (account_id, Account, "Account", "unknown_account"),
-            (target_account_id, Account, "Target account", "unknown_account"),
-            (category_id, Category, "Category", "unknown_category"),
-            (payee_id, Payee, "Payee", "unknown_payee"),
+        checks: builtins.list[
+            tuple[int | None, type[Account | Category | Payee], str, str, str]
+        ] = [
+            (account_id, Account, "Account", "unknown_account", "account_id"),
+            (target_account_id, Account, "Target account", "unknown_account", "target_account_id"),
+            (category_id, Category, "Category", "unknown_category", "category_id"),
+            (payee_id, Payee, "Payee", "unknown_payee", "payee_id"),
         ]
-        for ref_id, model, label, code in checks:
+        for ref_id, model, label, code, field in checks:
             if ref_id is not None and await self._session.get(model, ref_id) is None:
-                raise ValidationError(f"{label} {ref_id} does not exist", code=code)
+                raise ValidationError(
+                    f"{label} {ref_id} does not exist",
+                    code=code,
+                    message_key=CHOOSE_KEY,
+                    field=field,
+                )
+
+    async def _check_category(self, *, tx_type: TransactionType, category_id: int | None) -> None:
+        """A plan's category is of its own type; a transfer has none."""
+        if category_id is None:
+            return
+        if tx_type == TransactionType.TRANSFER:
+            raise ValidationError(
+                "A transfer has no category",
+                code="category_on_transfer",
+                message_key="errors.planned_transaction.category_on_transfer",
+                field="category_id",
+            )
+        category = await self._session.get(Category, category_id)
+        wanted = CategoryType.INCOME if tx_type == TransactionType.INCOME else CategoryType.EXPENSE
+        if category is not None and category.type != wanted:
+            raise ValidationError(
+                f"Category {category_id} is not an {wanted.value} category",
+                code="category_type",
+                message_key=f"errors.planned_transaction.category_not_{wanted.value}",
+                field="category_id",
+            )
+
+    @staticmethod
+    def _check_dates(start_date: datetime.date, end_date: datetime.date | None) -> None:
+        if end_date is not None and end_date < start_date:
+            raise ValidationError(
+                "The end date must not be before the start date",
+                code="end_before_start",
+                message_key=END_BEFORE_START_KEY,
+                field="end_date",
+            )
+
+    async def _payee_of(self, payee_id: int | None, payee_name: str | None) -> int | None:
+        """The payee a plan names: by id, or by a typed name matched or created now.
+
+        Not committed here: the plan's own commit keeps both, a refusal neither.
+        """
+        if payee_id is not None or payee_name is None:
+            return payee_id
+        return (await PayeeService(self._session).match_or_create_from_name(payee_name)).id
 
     @staticmethod
     def _check_target(
@@ -202,21 +323,37 @@ class PlannedTransactionService:
             return
         if tx_type != TransactionType.TRANSFER:
             raise ValidationError(
-                "Only a transfer can have a target account", code="target_requires_transfer"
+                "Only a transfer can have a target account",
+                code="target_requires_transfer",
+                message_key="errors.planned_transaction.target_requires_transfer",
+                field="target_account_id",
             )
         if target_account_id == account_id:
             raise ValidationError(
-                "The target account must differ from the account", code="target_is_source"
+                "The target account must differ from the account",
+                code="target_is_source",
+                message_key="transactions.dest_same_as_src",
+                field="target_account_id",
             )
 
     async def create(self, payload: PlannedTransactionCreate) -> PlannedTransaction:
+        """Refused as a whole: a payee typed by name is kept only with the plan."""
         await self._check_references(
             account_id=payload.account_id,
             target_account_id=payload.target_account_id,
             category_id=payload.category_id,
             payee_id=payload.payee_id,
         )
-        pt = PlannedTransaction(**payload.model_dump())
+        self._check_target(
+            tx_type=payload.type,
+            account_id=payload.account_id,
+            target_account_id=payload.target_account_id,
+        )
+        await self._check_category(tx_type=payload.type, category_id=payload.category_id)
+        self._check_dates(payload.start_date, payload.end_date)
+        values = payload.model_dump(exclude={"payee_name"})
+        values["payee_id"] = await self._payee_of(payload.payee_id, payload.payee_name)
+        pt = PlannedTransaction(**values)
         self._session.add(pt)
         await self._session.commit()
         return await self.get(pt.id)  # type: ignore[return-value]
@@ -250,6 +387,18 @@ class PlannedTransactionService:
                 account_id=data.get("account_id") or pt.account_id,
                 target_account_id=data.get("target_account_id", pt.target_account_id),
             )
+        if {"type", "category_id"} & data.keys():
+            await self._check_category(
+                tx_type=data.get("type") or pt.type,
+                category_id=data.get("category_id", pt.category_id),
+            )
+        if {"start_date", "end_date"} & data.keys():
+            self._check_dates(
+                data.get("start_date") or pt.start_date, data.get("end_date", pt.end_date)
+            )
+        payee_name = data.pop("payee_name", None)
+        if payee_name is not None and data.get("payee_id") is None:
+            data["payee_id"] = await self._payee_of(None, payee_name)
         for key, val in data.items():
             setattr(pt, key, val)
         await self._session.commit()
@@ -671,9 +820,8 @@ class PlannedTransactionService:
         if planned_id is not None:
             occurrences = [o for o in occurrences if o.planned_id == planned_id]
 
-        results: builtins.list[Transaction] = [
-            await self.post_occurrence(occ.planned_id, occ.date) for occ in occurrences
-        ]
+        # All of them or none: one savepoint and one commit.
+        results = await self.post_occurrences(occurrences)
         logger.info(
             "Posted %s due planned occurrence(s) (as_of=%s, lookback=%s)",
             len(results),

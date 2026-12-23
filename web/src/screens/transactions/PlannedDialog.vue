@@ -11,6 +11,7 @@ import type { components } from '../../generated/api';
 import { t } from '../../i18n';
 import { signedFiguresText } from '../../money';
 import AppLink from '../../shell/AppLink.vue';
+import { repeats } from '../planned/plannedText';
 import { amountTone } from './ledgerText';
 
 type Row = components['schemas']['LedgerRow'];
@@ -35,11 +36,6 @@ watch(open, async (now) => {
     emit('changed');
   }
 });
-
-function repeats(value: Plan): string {
-  const base = t(`planned.freq_${value.frequency}`);
-  return value.interval === 1 ? base : `${t('planned.every')} ${value.interval} × ${base}`;
-}
 
 function record(): void {
   const key = props.row?.planned?.key;
@@ -84,7 +80,7 @@ async function skip(): Promise<void> {
         <dd>{{ t(`common.${row.type}`) }}</dd>
         <template v-if="plan !== null">
           <dt class="k-muted">{{ t('transactions.planned_detail_frequency') }}</dt>
-          <dd>{{ repeats(plan) }}</dd>
+          <dd>{{ repeats(plan.frequency, plan.interval) }}</dd>
           <template v-if="plan.description">
             <dt class="k-muted">{{ t('common.description') }}</dt>
             <dd>{{ plan.description }}</dd>

@@ -435,7 +435,14 @@
       "not_an_occurrence": "The plan has no occurrence on {date}.",
       "occurrence_settled": "The occurrence on {date} is settled already.",
       "other_occurrence_date": "That payment falls on another occurrence of this plan ({date}): link it there.",
-      "transaction_linked": "That transaction already settles a planned occurrence."
+      "transaction_linked": "That transaction already settles a planned occurrence.",
+      "name_required": "Give the plan a name.",
+      "end_before_start": "The end date cannot be before the start date.",
+      "interval_too_large": "Enter {max} or less.",
+      "category_on_transfer": "A transfer has no category.",
+      "category_not_income": "Choose an income category.",
+      "category_not_expense": "Choose an expense category.",
+      "target_requires_transfer": "Only a transfer goes to a second account."
     },
     "planned_price_drift": {
       "positive_amount": "A planned transaction needs a positive amount",
@@ -1840,6 +1847,7 @@
     "every": "every",
     "start_date": "Start date",
     "end_date": "End date (optional)",
+    "end_date_column": "End date",
     "active": "Active",
     "toggle_active": "Switch on or off",
     "recurrence": "Recurrence",
@@ -1860,7 +1868,6 @@
     "name_required": "Name is required.",
     "account_required": "Account is required.",
     "amount_required": "Amount must be greater than 0.",
-    "start_required": "Start date is required.",
     "post": "Post due",
     "posted": "Posted {count} due occurrence(s) for \"{name}\".",
     "posted_none": "No due occurrences to post for \"{name}\".",
