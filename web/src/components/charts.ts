@@ -4,13 +4,15 @@
  * the parts a screen needs registered. A screen that needs another kind of chart
  * registers it here.
  */
-import { LineChart, type LineSeriesOption } from 'echarts/charts';
+import { BarChart, LineChart, type BarSeriesOption, type LineSeriesOption } from 'echarts/charts';
 import {
   GridComponent,
+  LegendComponent,
   MarkLineComponent,
   MarkPointComponent,
   TooltipComponent,
   type GridComponentOption,
+  type LegendComponentOption,
   type MarkLineComponentOption,
   type MarkPointComponentOption,
   type TooltipComponentOption,
@@ -19,8 +21,10 @@ import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 
 echarts.use([
+  BarChart,
   LineChart,
   GridComponent,
+  LegendComponent,
   MarkLineComponent,
   MarkPointComponent,
   TooltipComponent,
@@ -28,11 +32,13 @@ echarts.use([
 ]);
 
 export { echarts };
-export type { LineSeriesOption };
+export type { BarSeriesOption, LineSeriesOption };
 
 export type ChartOption = echarts.ComposeOption<
+  | BarSeriesOption
   | LineSeriesOption
   | GridComponentOption
+  | LegendComponentOption
   | MarkLineComponentOption
   | MarkPointComponentOption
   | TooltipComponentOption
@@ -47,6 +53,10 @@ export interface ChartColours {
   readonly band: string;
   readonly hairline: string;
   readonly surface: string;
+  readonly border: string;
+  readonly neutralBar: string;
+  readonly income: string;
+  readonly expense: string;
 }
 
 export function themeColours(element: Element): ChartColours {
@@ -60,6 +70,10 @@ export function themeColours(element: Element): ChartColours {
     band: read('--k-band'),
     hairline: read('--k-hairline'),
     surface: read('--k-surface'),
+    border: read('--k-border'),
+    neutralBar: read('--k-neutral-bar'),
+    income: read('--k-income'),
+    expense: read('--k-expense'),
   };
 }
 
