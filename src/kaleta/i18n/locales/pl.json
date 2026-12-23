@@ -1823,6 +1823,7 @@
     "every": "co",
     "start_date": "Data początkowa",
     "end_date": "Data końcowa (opcjonalnie)",
+    "end_date_column": "Data końca",
     "active": "Aktywna",
     "toggle_active": "Włącz lub wyłącz",
     "recurrence": "Cykl",

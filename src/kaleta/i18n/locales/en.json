@@ -1823,6 +1823,7 @@
     "every": "every",
     "start_date": "Start date",
     "end_date": "End date (optional)",
+    "end_date_column": "End date",
     "active": "Active",
     "toggle_active": "Switch on or off",
     "recurrence": "Recurrence",
