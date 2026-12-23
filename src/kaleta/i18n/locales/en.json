@@ -432,7 +432,14 @@
       "not_an_occurrence": "The plan has no occurrence on {date}.",
       "occurrence_settled": "The occurrence on {date} is settled already.",
       "other_occurrence_date": "That payment falls on another occurrence of this plan ({date}): link it there.",
-      "transaction_linked": "That transaction already settles a planned occurrence."
+      "transaction_linked": "That transaction already settles a planned occurrence.",
+      "name_required": "Give the plan a name.",
+      "end_before_start": "The end date cannot be before the start date.",
+      "interval_too_large": "Enter {max} or less.",
+      "category_on_transfer": "A transfer has no category.",
+      "category_not_income": "Choose an income category.",
+      "category_not_expense": "Choose an expense category.",
+      "target_requires_transfer": "Only a transfer goes to a second account."
     },
     "planned_price_drift": {
       "positive_amount": "A planned transaction needs a positive amount",

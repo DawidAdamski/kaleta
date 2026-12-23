@@ -1446,7 +1446,7 @@ export interface paths {
         };
         /**
          * List planned transactions
-         * @description Every plan by start date, then name; `active` keeps only active or paused ones.
+         * @description Every plan by start date, then name, with the names of its accounts, category and payee, and its next date; `active` keeps only active or paused ones.
          */
         get: operations["list_planned_api_v1_planned_transactions__get"];
         put?: never;
@@ -1455,6 +1455,26 @@ export interface paths {
          * @description Creates a plan. `target_account_id` makes it a transfer between two of your own accounts: the money leaves `account_id` and arrives on the target.
          */
         post: operations["create_planned_api_v1_planned_transactions__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-transactions/price-drifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plans whose price changed
+         * @description Active expense plans whose latest new payment came in more than 5% away from the planned amount, by name. Accept one with `POST /{pt_id}/accept-price`.
+         */
+        get: operations["list_price_drifts_api_v1_planned_transactions_price_drifts_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1500,6 +1520,46 @@ export interface paths {
          * @description Flips `is_active`. A paused plan is left out of the Payment Calendar.
          */
         post: operations["toggle_planned_api_v1_planned_transactions__pt_id__toggle_active_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-transactions/{pt_id}/post-due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post a plan's due occurrences
+         * @description Every occurrence of an active plan from `lookback_days` ago up to today that is not posted, skipped or settled yet becomes a transaction, all of them or none. A paused plan posts nothing. Posting again posts nothing new.
+         */
+        post: operations["post_planned_due_api_v1_planned_transactions__pt_id__post_due_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-transactions/{pt_id}/accept-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan at the price last paid
+         * @description Sets the plan's amount to the one its latest payment showed (`/price-drifts`).
+         */
+        post: operations["accept_planned_price_api_v1_planned_transactions__pt_id__accept_price_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2580,6 +2640,11 @@ export interface components {
              * @description How many days back to look for duplicate transactions; for `days` of `GET /housekeeping/transactions`
              */
             housekeeping_duplicate_days: number;
+            /**
+             * Payment Calendar Overdue Days
+             * @description How many days back due planned payments are looked for, 1 to 180; for `lookback_days` of `POST /planned-transactions/{pt_id}/post-due`
+             */
+            payment_calendar_overdue_days: number;
             /**
              * Transactions Page Size
              * @description How many rows a page of the ledger opens with
@@ -4680,6 +4745,48 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * PlannedPostDueResponse
+         * @description What one press of "Post due" wrote.
+         */
+        PlannedPostDueResponse: {
+            /**
+             * Posted
+             * @description How many due occurrences became transactions
+             */
+            posted: number;
+        };
+        /**
+         * PlannedPriceAccept
+         * @description The new price of a plan, as its latest payment showed it.
+         */
+        PlannedPriceAccept: {
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * PlannedPriceDrift
+         * @description A plan whose latest matching payment no longer costs what it planned.
+         *
+         *     ``change_pct`` is signed: positive when the price went up.
+         */
+        PlannedPriceDrift: {
+            /** Planned Id */
+            planned_id: number;
+            /** Name */
+            name: string;
+            /** Planned Amount */
+            planned_amount: string;
+            /** Payment Amount */
+            payment_amount: string;
+            /**
+             * Payment Date
+             * Format: date
+             */
+            payment_date: string;
+            /** Change Pct */
+            change_pct: string;
+        };
         /** PlannedTransactionCreate */
         PlannedTransactionCreate: {
             /** Name */
@@ -4697,6 +4804,8 @@ export interface components {
             description?: string | null;
             /** Payee Id */
             payee_id?: number | null;
+            /** Payee Name */
+            payee_name?: string | null;
             frequency: components["schemas"]["RecurrenceFrequency"];
             /**
              * Interval
@@ -4715,6 +4824,81 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+        };
+        /**
+         * PlannedTransactionListItem
+         * @description A plan as the list of plans shows it: with the names it points to and its next date.
+         */
+        PlannedTransactionListItem: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            type: components["schemas"]["TransactionType"];
+            /** Account Id */
+            account_id: number;
+            /** Target Account Id */
+            target_account_id?: number | null;
+            /** Category Id */
+            category_id: number | null;
+            /** Description */
+            description: string | null;
+            /** Payee Id */
+            payee_id?: number | null;
+            frequency: components["schemas"]["RecurrenceFrequency"];
+            /** Interval */
+            interval: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Account Name
+             * @description The account the money leaves, or arrives on
+             */
+            account_name: string;
+            /**
+             * Target Account Name
+             * @description For a transfer to an own account: the account it arrives on
+             */
+            target_account_name?: string | null;
+            /**
+             * Category Name
+             * @description The category's own name
+             */
+            category_name?: string | null;
+            /**
+             * Payee Name
+             * @description The payee's name
+             */
+            payee_name?: string | null;
+            /**
+             * Signed Amount
+             * @description The amount as the list writes it: above zero for income, below for the rest
+             */
+            signed_amount: string;
+            /**
+             * Next Occurrence
+             * @description The first date after today the plan falls on; null once it has ended
+             */
+            next_occurrence: string | null;
         };
         /** PlannedTransactionResponse */
         PlannedTransactionResponse: {
@@ -4773,6 +4957,8 @@ export interface components {
             category_id?: number | null;
             /** Payee Id */
             payee_id?: number | null;
+            /** Payee Name */
+            payee_name?: string | null;
             /** Description */
             description?: string | null;
             frequency?: components["schemas"]["RecurrenceFrequency"] | null;
@@ -9617,7 +9803,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlannedTransactionResponse"][];
+                    "application/json": components["schemas"]["PlannedTransactionListItem"][];
                 };
             };
             /** @description Validation Error */
@@ -9659,6 +9845,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_price_drifts_api_v1_planned_transactions_price_drifts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedPriceDrift"][];
+                };
             };
         };
     };
@@ -9811,6 +10017,87 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    post_planned_due_api_v1_planned_transactions__pt_id__post_due_post: {
+        parameters: {
+            query?: {
+                /** @description How many days back to look; `payment_calendar_overdue_days` of the session */
+                lookback_days?: number;
+            };
+            header?: never;
+            path: {
+                pt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedPostDueResponse"];
+                };
+            };
+            /** @description Planned transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_planned_price_api_v1_planned_transactions__pt_id__accept_price_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlannedPriceAccept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedTransactionResponse"];
+                };
+            };
+            /** @description Planned transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, an account, category or payee that does not exist, or a required field set to null */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
