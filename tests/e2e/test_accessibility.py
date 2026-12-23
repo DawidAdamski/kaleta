@@ -84,6 +84,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/housekeeping", PHONE, f'main >> text="{PAYEE} 12"'),
     ("/institutions", PHONE, f'main >> text="{INSTITUTION}"'),
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
+    ("/payment-calendar", PHONE, f'main >> text="{PLAN}"'),
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
 ]
@@ -220,6 +221,21 @@ def test_the_tag_dialogs_have_no_accessibility_problem(
     card.get_by_role("button", name="Delete").click()
     expect(page.get_by_role("dialog")).to_be_visible()
     _check(page, "/tags", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_calendar_quick_add_has_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the quick add with an error in it."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/payment-calendar")
+    _wait_until_finished(page, page.locator(f'main >> text="{PLAN}"'))
+
+    page.locator(".k-day-panel").get_by_role("button", name="Add on").click()
+    page.get_by_role("dialog").get_by_role("button", name="Save").click()
+    expect(page.get_by_text("Name is required.")).to_be_visible()
+    _check(page, "/payment-calendar", width, within=".q-dialog")
 
 
 @pytest.mark.parametrize("width", [DESKTOP, PHONE])
