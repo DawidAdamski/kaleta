@@ -3,7 +3,7 @@ plan_id: spa-screen-transactions
 title: Port the transactions screen
 area: frontend
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
