@@ -240,3 +240,53 @@ the Implementation notes:
 - Removing `kaleta.views.budgets` exposed an import cycle
   (error_handling -> settings.user_prefs -> settings page -> error_handling);
   error_handling now imports the events preference inside the handler.
+
+### Coordinator notes
+
+- **Merging the five lanes.** Lanes A3 and A4 both read the member's overdue
+  window and both refused a blank plan name. One rule each was kept:
+  `overdue_window_days` in `planned_transaction_service` (default 30, at most
+  180, the most Settings lets a member set), which `PaymentCalendarService` and
+  the session answer use, with `PostDueRequest` bounded to 180 too; and A3's
+  `errors.planned_transaction.name_required` ("Give the plan a name."), so the
+  calendar's quick add now says what `/planned` says. Lanes A1 and A5 both brought
+  ECharts 6.1.0; the budget chart now goes through A5's `components/EChart.vue`
+  and `charts.ts`, the SPA's one chart set-up. The number-field floor of
+  `test_number_fields_round.py` is the count left after the five pages: 28.
+- **The independent review** found one important defect: a yearly total under
+  about 0.21 split into months of 0.00 or -0.01 (0.06, 0.18), which `PUT
+  /budgets/plan/yearly-total` wrote and the Budget Builder's apply turned into a
+  500. `split_yearly_total` now falls back to rounding the twelfth down when the
+  usual split leaves a month at zero or below, the Builder uses it instead of its
+  own copy, and the plan refuses a total under 0.12 by checking every month (new
+  KAL-BUD-023, unit test over every total from 0.01 to 30.00). Its smaller findings
+  went to `chores.md`.
+- **Navigation test.** After the merge the drawer reaches `/payment-calendar` from
+  another SPA page, so the test looked for a heading named after the page inside
+  `main`. The calendar titles itself with the month, as `3c` draws it; for that
+  page the test reads the name in the top bar.
+- **Fidelity.** `2b`, `2c`, `3a`, `3c` (and `2a`, which shares the shell) took
+  eight critic rounds. What the rows changed beyond the five screens, all toward
+  the artboards, which every screen shares:
+  - the header row is 61px (60 and the rule under it) with its contents centred,
+    not 7px down as NiceGUI set it;
+  - the rail is 65px in the SPA and in `views/layout.py` (the artboards draw 64px
+    of rail with the rule outside it); its rules have 7px margins and the first
+    tile starts 14px down; the wordmark's tracking is -.01em;
+  - a stat figure's tone colours it (`.k-stat-figure.k-amount--*`), and page
+    eyebrows sit on a normal line;
+  - the year chip that is on has no outline.
+  Rows that stay different give their reason where the element is drawn: the
+  Used card's decimal and the Total row's whole (KAL-BUD-017, reworded with its
+  numbers), the month and year pickers on the Plan tab (KAL-BUD-020), the forecast's
+  presets only with Prophet (KAL-FCT-009) and the KPI period following the horizon,
+  the hyphen minus of `money.ts`, the 2a selection bar and `/tags` link (archived
+  plans).
+- **Scenarios changed by the lanes:** KAL-FCT-010 (no Run button: every change
+  reruns; with Prophet see KAL-FCT-012), KAL-BUD-017 (above), KAL-PLN-004 to 006 as
+  the plan's defaults; new KAL-PLN-039 and 040 (the calendar's sublines and "Post
+  this day") and KAL-BUD-023.
+- **Asked of the owner:** subscription charges are a grey ("flat") dot on the
+  calendar because a charge cannot be posted from it, while the cell's net counts
+  it as money out. Whether they should be red like other spending is the owner's
+  call; the server rule (`DayMarks`) is unchanged until then.
