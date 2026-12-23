@@ -69,7 +69,19 @@ class PlannedPage:
     def save(self) -> None:
         self.dialog.get_by_role("button", name="Save").click()
 
+    def dates(self, *, start: str, end: str) -> None:
+        """The first and the last day of a plan, as ``YYYY-MM-DD``."""
+        self.dialog.get_by_label("Start date").fill(start)
+        self.dialog.get_by_label("End date (optional)").fill(end)
+
+    def cell(self, name: str, column: str) -> Locator:
+        """What the row of plan ``name`` says under the heading ``column``."""
+        expect(self.row(name)).to_have_count(1, timeout=5000)
+        headings = self.page.get_by_role("columnheader").all_text_contents()
+        index = [heading.strip() for heading in headings].index(column)
+        return self.row(name).get_by_role("cell").nth(index)
+
     @property
     def drift_card(self) -> Locator:
         """The card of plans whose latest payment came in at another price."""
-        return self.page.locator(".q-card").filter(has_text="Price changes")
+        return self.page.get_by_role("region", name="Price changes")

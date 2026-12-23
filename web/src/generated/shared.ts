@@ -213,6 +213,7 @@ export const portedPaths = [
   "/housekeeping",
   "/institutions",
   "/payees",
+  "/planned",
   "/rules",
   "/tags",
   "/transactions"

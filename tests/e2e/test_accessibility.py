@@ -23,6 +23,7 @@ from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.accounts_page import AccountsPage
+from tests.e2e.planned_page import PlannedPage
 from tests.e2e.seed_helpers import (
     delete_account,
     delete_category,
@@ -72,6 +73,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/housekeeping", DESKTOP, f'main >> text="{PAYEE} 12"'),
     ("/institutions", DESKTOP, f'main >> text="{INSTITUTION}"'),
     ("/payees", DESKTOP, f'main td:text-is("{PAYEE}")'),
+    ("/planned", DESKTOP, f'main td:text-is("{PLAN}")'),
     ("/rules", DESKTOP, f'main td:text-is("{RULE}")'),
     ("/tags", DESKTOP, f'main >> text="{TAG}"'),
     ("/settings", DESKTOP, "main .q-tab-panel"),
@@ -84,6 +86,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/housekeeping", PHONE, f'main >> text="{PAYEE} 12"'),
     ("/institutions", PHONE, f'main >> text="{INSTITUTION}"'),
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
+    ("/planned", PHONE, f'main td:text-is("{PLAN}")'),
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
 ]
@@ -302,6 +305,25 @@ def test_the_payee_dialogs_have_no_accessibility_problem(
     suggestion.get_by_role("button", name="Merge").click()
     expect(page.get_by_role("dialog")).to_be_visible()
     _check(page, "/payees", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_planned_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the form with errors in it, and the question before a delete."""
+    page.set_viewport_size({"width": width, "height": 900})
+    planned = PlannedPage(page, base_url)
+    planned.open_add()
+    planned.save()
+    expect(page.get_by_text("Give the plan a name.")).to_be_visible()
+    _check(page, "/planned", width, within=".q-dialog")
+    page.keyboard.press("Escape")
+    expect(planned.dialog).to_have_count(0)
+
+    planned.press(PLAN, "Delete")
+    expect(planned.dialog).to_be_visible()
+    _check(page, "/planned", width, within=".q-dialog")
 
 
 @pytest.mark.parametrize("width", [DESKTOP, PHONE])

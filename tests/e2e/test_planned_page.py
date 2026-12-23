@@ -151,9 +151,70 @@ def test_create_recurring_transaction_with_end_date(page: Page, base_url: str) -
     planned.open_add()
     planned.fill(name="Gym membership Test", amount="120", account="PKO Main Planned EndDate")
     planned.choose("Frequency", "Monthly")
+    planned.dates(start="2025-01-31", end="2025-12-31")
     planned.save()
 
-    expect(planned.row("Gym membership Test")).to_have_count(1, timeout=5000)
+    expect(planned.cell("Gym membership Test", "End date")).to_have_text("2025-12-31")
+    # It has ended, so there is nothing next.
+    expect(planned.cell("Gym membership Test", "Next occurrence")).to_have_text("—")
+    assert _plan("Gym membership Test")["end_date"] == "2025-12-31"
+
+
+def test_an_income_that_ends_on_a_date(page: Page, base_url: str) -> None:
+    """Covers: KAL-PLN-004"""
+    seed_account("PKO Main Planned Contract")
+    seed_category("Salary Planned Contract", cat_type="income")
+
+    planned = PlannedPage(page, base_url)
+    planned.open_add()
+    planned.choose("Type", "Income")
+    planned.fill(name="Freelance contract", amount="3000", account="PKO Main Planned Contract")
+    planned.choose("Category", "Salary Planned Contract")
+    planned.dates(start="2099-01-10", end="2099-06-10")
+    planned.save()
+
+    expect(planned.cell("Freelance contract", "Amount")).to_have_text("+3,000.00")
+    expect(planned.cell("Freelance contract", "Next occurrence")).to_have_text("2099-01-10")
+    expect(planned.cell("Freelance contract", "End date")).to_have_text("2099-06-10")
+
+
+def test_a_recurring_transfer_between_accounts(page: Page, base_url: str) -> None:
+    """Covers: KAL-PLN-006"""
+    seed_account("PKO Main Planned Source")
+    seed_account("mBank Savings Planned Target")
+
+    planned = PlannedPage(page, base_url)
+    planned.open_add()
+    planned.choose("Type", "Transfer")
+    planned.fill(name="Monthly savings transfer", amount="500", account="PKO Main Planned Source")
+    planned.choose("To Account", "mBank Savings Planned Target")
+    planned.save()
+
+    expect(planned.cell("Monthly savings transfer", "Account")).to_have_text(
+        "PKO Main Planned Source"
+    )
+    expect(planned.cell("Monthly savings transfer", "To Account")).to_have_text(
+        "mBank Savings Planned Target"
+    )
+
+
+def test_a_plan_that_breaks_a_rule_says_so_at_the_field(page: Page, base_url: str) -> None:
+    """Covers: KAL-PLN-005 — the end may not come before the start."""
+    seed_account("PKO Main Planned Refused")
+
+    planned = PlannedPage(page, base_url)
+    planned.open_add()
+    planned.fill(name="Backwards plan", amount="10", account="PKO Main Planned Refused")
+    planned.dates(start="2099-05-01", end="2099-04-30")
+    planned.save()
+
+    expect(
+        planned.dialog.get_by_text("The end date cannot be before the start date.")
+    ).to_be_visible()
+    planned.dialog.get_by_label("End date (optional)").fill("2099-05-31")
+    planned.save()
+    expect(planned.dialog).to_have_count(0, timeout=5000)
+    expect(planned.row("Backwards plan")).to_have_count(1)
 
 
 def test_post_due_from_planned_list(page: Page, base_url: str) -> None:

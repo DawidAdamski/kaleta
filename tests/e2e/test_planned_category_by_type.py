@@ -38,7 +38,7 @@ def test_planned_category_list_narrows_by_type(page: Page, base_url: str) -> Non
 
     # Switch to Income — the category selection is cleared and the list swaps.
     planned.choose("Type", "Income")
-    expect(cat_select).not_to_contain_text("E2E Planned Expense Cat")
+    expect(cat_select.locator("input")).to_have_value("")
 
     cat_select.click()
     menu = page.locator(".q-menu").last

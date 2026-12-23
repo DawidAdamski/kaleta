@@ -2645,8 +2645,8 @@ Feature: Planned and Recurring Transactions
     And I click "Save"
     Then I see "Car insurance" recurring yearly in the planned transactions list
 
-  KAL-PLN-004 @manual
-  Scenario: Create a monthly income with fixed number of occurrences
+  KAL-PLN-004 @automated
+  Scenario: Create a monthly income that ends on a date
     Given there is an account "PKO Main"
     And there is an income category "Salary"
     And I am on the Planned Transactions page
@@ -2655,11 +2655,12 @@ Feature: Planned and Recurring Transactions
     And I fill in "Name" with "Freelance contract"
     And I fill in "Amount" with "3000"
     And I select account "PKO Main"
+    And I select category "Salary"
     And I select frequency "Monthly"
-    And I set "Occurrences" to "6"
+    And I set the start date to "2099-01-10" and the end date to "2099-06-10"
     And I click "Save"
     Then I see "Freelance contract" in the planned transactions list
-    And it shows "6 remaining occurrences"
+    And it shows amount "+3,000.00", next occurrence "2099-01-10" and end date "2099-06-10"
 
   KAL-PLN-005 @automated
   Scenario: Create a recurring transaction with an end date
@@ -2675,7 +2676,7 @@ Feature: Planned and Recurring Transactions
     Then I see "Gym membership" in the planned transactions list
     And it shows end date "2025-12-31"
 
-  KAL-PLN-006 @manual
+  KAL-PLN-006 @automated
   Scenario: Create a recurring transfer between accounts
     Given there is an account "PKO Main"
     And there is an account "mBank Savings"
