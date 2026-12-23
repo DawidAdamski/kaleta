@@ -98,6 +98,15 @@ export function plainText(amount: string): string {
   return PLAIN.format(amount as `${number}`).replace(/,/g, ' ');
 }
 
+/**
+ * What came in, always with its plus: `+0.00`, `+9 240.00`, as `3c` writes the sheet's
+ * In and the month's In card. The ledger's own rule (`signedFiguresText`) leaves zero
+ * unsigned, but In can only be zero or above, so its plus names the column.
+ */
+export function inText(amount: string): string {
+  return `+${plainText(amount)}`;
+}
+
 /** `+210.00` or `-210.00`, or a bare `500.00` for money between one's own accounts. */
 export function occurrenceText(occurrence: Pick<Occurrence, 'amount' | 'direction'>): string {
   return occurrence.direction === 'flat'

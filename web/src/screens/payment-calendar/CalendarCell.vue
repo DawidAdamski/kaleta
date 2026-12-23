@@ -32,8 +32,14 @@ const DOTS = { in: 'k-cal-dot--in', out: 'k-cal-dot--out', flat: 'k-cal-dot--fla
   >
     <span class="cal-cell-head">
       <span
-        class="k-mono spa-text-body spa-strong"
-        :class="day.is_today ? 'k-ink' : day.is_weekend ? 'k-muted' : 'k-cal-num'"
+        class="k-mono spa-text-body"
+        :class="
+          day.is_today
+            ? 'k-ink k-cal-strong'
+            : day.is_weekend
+              ? 'k-muted spa-strong'
+              : 'k-cal-num spa-strong'
+        "
       >
         {{ dayNumber(day.date) }}
       </span>

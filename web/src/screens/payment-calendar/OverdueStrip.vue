@@ -25,7 +25,9 @@ defineEmits<{ post: []; link: [occurrence: Occurrence]; skip: [occurrence: Occur
           {{ t('payment_calendar.overdue_since', { date: shortDate(item.date), name: item.name }) }}
         </span>
         <span class="k-overdue-amount">{{ occurrenceText(item) }}</span>
-        <occurrence-menu @link="$emit('link', item)" @skip="$emit('skip', item)" />
+        <span class="overdue-item-menu">
+          <occurrence-menu @link="$emit('link', item)" @skip="$emit('skip', item)" />
+        </span>
       </span>
     </template>
     <span class="spa-grow" />
@@ -43,8 +45,37 @@ defineEmits<{ post: []; link: [occurrence: Occurrence]; skip: [occurrence: Occur
 
 <style scoped>
 .overdue-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
+}
+/* `3c` draws a late item as its words and its amount. Linking and skipping lie over the
+   item's right end and show while the pointer is on it or the keyboard is in it (the
+   button stays in the tab order), as on the day sheet's rows. */
+.overdue-item-menu {
+  position: absolute;
+  top: 50%;
+  right: -4px;
+  display: flex;
+  padding-left: 20px;
+  background: linear-gradient(to right, transparent, var(--k-surface-notice) 16px);
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.overdue-item:hover > .overdue-item-menu,
+.overdue-item:focus-within > .overdue-item-menu {
+  opacity: 1;
+}
+/* No pointer to hover with: the menu sits after the amount, as it always did. */
+@media (hover: none) {
+  .overdue-item-menu {
+    position: static;
+    padding: 0;
+    background: none;
+    transform: none;
+    opacity: 1;
+  }
 }
 </style>
