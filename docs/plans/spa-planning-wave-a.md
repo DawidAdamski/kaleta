@@ -92,3 +92,32 @@ the Implementation notes:
 ## Implementation notes
 
 (filled in as work progresses; each lane writes under its own heading)
+
+### Lane A3 notes
+
+- `/planned` is on the SPA (`web/src/screens/planned/`); the NiceGUI view and its
+  payee combobox (`views/components/payee_field.py`) are deleted.
+- API: `GET /planned-transactions/` answers `PlannedTransactionListItem` (the old
+  fields plus account, target account, category and payee names, `signed_amount`
+  and `next_occurrence`), in three queries whatever the length of the list. New
+  routes: `GET /price-drifts`, `POST /{id}/post-due?lookback_days=` (1 to 180) and
+  `POST /{id}/accept-price`. The session answers `payment_calendar_overdue_days`
+  (the Settings value, 0 or nothing means 30, at most 180), which the screen sends
+  as `lookback_days`; `/payment-calendar` can use the same field.
+- Stricter requests, with refusals at their field: a name is required; the amount
+  is rounded to the grosz and must stay above zero; the step is 1 to 366 (a much larger
+  yearly step would carry a date past year 9999); the end date may not come before the
+  start; the category must be of the plan's type and a transfer has none; a create
+  checks the target account as an update did; an id of 0 is "Choose one". All but
+  the step limit and the end date were rules of the old form.
+- `payee_name` on create and update: a typed payee is matched or made in the plan's
+  own transaction, so a refused plan leaves no payee. `post_due` posts through
+  `post_occurrences`: all due occurrences or none (it used to commit one by one,
+  also for the calendar's "post all" and the auto-post).
+- BDD: KAL-PLN-004 corrected to the page (no occurrences count; an end date bounds
+  the plan) and automated; KAL-PLN-005/006 got the end-date and target-account
+  columns (plan default) and KAL-PLN-006 is automated.
+- Differences from the old page: the start and end dates are date fields, not two
+  open calendars; the category field is hidden for a transfer instead of empty;
+  "Calendar view" takes the accent text colour (the primary one failed contrast);
+  on a phone the row buttons stay in sight. Amounts keep the old `+7,200.00`.
