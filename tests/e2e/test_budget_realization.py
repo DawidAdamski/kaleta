@@ -16,6 +16,7 @@ import re
 
 from playwright.sync_api import Locator, Page, expect
 
+from tests.e2e.budgets_page import BudgetsPage
 from tests.e2e.seed_helpers import (
     seed_account,
     seed_budget,
@@ -101,14 +102,24 @@ def test_the_month_is_added_up_above_the_table_too(page: Page, base_url: str) ->
     reduction, so what this pins is that they agree.
     """
     today = datetime.date.today()
+    # The last year the selector offers: other tests on this worker budget this
+    # month, and the scenario's figures are of a month with this category alone.
+    year = today.year + 2
     category = "Zywnosc Stats E2E"
     account = "PKO Stats E2E"
     cat_id = seed_category(category)
     acc_id = seed_account(account)
-    seed_budget(cat_id, 600.0, today.month, today.year)
-    seed_transaction(acc_id, cat_id, 150.0, description="Lidl Stats E2E")
+    seed_budget(cat_id, 600.0, today.month, year)
+    seed_transaction(
+        acc_id,
+        cat_id,
+        150.0,
+        date=datetime.date(year, today.month, 1),
+        description="Lidl Stats E2E",
+    )
 
     _open_realization(page, base_url)
+    BudgetsPage(page, base_url).pick_year(year)
 
     cards = page.locator(".k-stat-card")
     expect(cards.first).to_be_visible(timeout=10000)
