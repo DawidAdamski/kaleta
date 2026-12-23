@@ -336,7 +336,7 @@ class TestForecastSuccess:
         with patch("kaleta.services.forecast_service.get_forecaster", return_value=forecaster):
             result = await svc.forecast_account(None, horizon_days=10)
 
-        assert result.account_name == "All Accounts"
+        assert result.account_name == "All accounts"
         assert result.insufficient_data is False
         clear_forecast_cache()
 
