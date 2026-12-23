@@ -57,6 +57,8 @@ export interface ChartColours {
   readonly neutralBar: string;
   readonly income: string;
   readonly expense: string;
+  /** Deep accent ink, for words written on the chart (`k-warm-accent`). */
+  readonly warm: string;
 }
 
 export function themeColours(element: Element): ChartColours {
@@ -74,6 +76,7 @@ export function themeColours(element: Element): ChartColours {
     neutralBar: read('--k-neutral-bar'),
     income: read('--k-income'),
     expense: read('--k-expense'),
+    warm: read('--k-banner-btn-ink'),
   };
 }
 

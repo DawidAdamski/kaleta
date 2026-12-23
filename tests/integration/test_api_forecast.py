@@ -124,7 +124,7 @@ async def test_all_accounts_when_account_id_omitted(api_client: AsyncClient) -> 
     """Covers: KAL-API-019"""
     await _account_with_days(api_client, 20)
     body = await _forecast(api_client, horizon_days=30)
-    assert (body["account_name"], body["account_id"]) == ("All Accounts", None)
+    assert (body["account_name"], body["account_id"]) == ("All accounts", None)
 
 
 async def test_insufficient_history_is_200_with_flag(api_client: AsyncClient) -> None:
@@ -251,7 +251,8 @@ async def test_the_view_lists_the_first_days_and_the_planned_items(
 
     body = await _view(api_client, account_id=account, horizon_days=30)
     forecast = [p for p in body["points"] if p["is_forecast"]]
-    assert (body["horizon_days"], body["history_days"]) == (30, 20)
+    # 20 days with rows, and today, quiet, where the actual line ends.
+    assert (body["horizon_days"], body["history_days"]) == (30, 21)
     assert body["upcoming"] == forecast[:14]
     assert body["planned"] == [
         {
@@ -275,6 +276,55 @@ async def test_a_preset_brings_the_reference_line(api_client: AsyncClient) -> No
         Decimal(low["value"]) <= Decimal(ref["value"])
         for low, ref in zip(forecast, body["baseline"], strict=True)
     )
+
+
+async def test_the_chart_can_ask_for_less_history(api_client: AsyncClient) -> None:
+    """Covers: KAL-FCT-001 — the chart draws a window; the model learns from it all."""
+    account = await _account_with_days(api_client, 20)
+    full = await _view(api_client, account_id=account, horizon_days=30)
+    short = await _view(api_client, account_id=account, horizon_days=30, shown_history_days=14)
+    first = (datetime.date.today() - datetime.timedelta(days=14)).isoformat()
+    history = [p for p in short["points"] if not p["is_forecast"]]
+    assert history
+    assert all(p["date"] >= first for p in history)
+    assert [p for p in full["points"] if p["date"] >= first] == short["points"]
+    assert (short["history_days"], short["kpis"]) == (full["history_days"], full["kpis"])
+
+
+async def test_a_row_dated_ahead_moves_the_forecast_not_the_history(
+    api_client: AsyncClient,
+) -> None:
+    """Covers: KAL-FCT-001 — the actual line ends today, where the chart marks it."""
+    account = await _account_with_days(api_client, 20)
+    before = await _view(api_client, account_id=account, horizon_days=30)
+    food = (await create_category(api_client, name="Opony", type="expense"))["id"]
+    ahead = datetime.date.today() + datetime.timedelta(days=3)
+    resp = await api_client.post(
+        "/api/v1/transactions/",
+        json={
+            "account_id": account,
+            "category_id": food,
+            "amount": "500.00",
+            "type": "expense",
+            "date": ahead.isoformat(),
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    after = await _view(api_client, account_id=account, horizon_days=30)
+
+    today = datetime.date.today().isoformat()
+    history = [p["date"] for p in after["points"] if not p["is_forecast"]]
+    forecast = [p["date"] for p in after["points"] if p["is_forecast"]]
+    assert (history[-1], forecast[0] > today) == (today, True)
+    assert after["kpis"]["balance_today"] == before["kpis"]["balance_today"]
+    moved = {
+        p["date"]: Decimal(p["value"]) - Decimal(q["value"])
+        for p, q in zip(after["points"], before["points"], strict=True)
+    }
+    assert {d for d, delta in moved.items() if delta} == {
+        d for d in moved if d >= ahead.isoformat()
+    }
+    assert {moved[d] for d in moved if d >= ahead.isoformat()} == {Decimal("-500.00")}
 
 
 async def test_the_view_says_when_history_is_too_short(api_client: AsyncClient) -> None:
@@ -322,6 +372,8 @@ async def test_a_model_that_fails_is_a_refusal(
         {"scenarios": [{"label": "Premia", "date": "2026-10-01", "amount": "dużo"}]},
         {"scenarios": [{"label": "Premia", "date": "2026-10-01", "amount": "1e20"}]},
         {"scenarios": [{"label": "P", "date": "2026-10-01", "amount": "1"}] * 51},
+        {"shown_history_days": 13},
+        {"shown_history_days": 366},
     ],
 )
 async def test_a_view_request_out_of_bounds_is_422(

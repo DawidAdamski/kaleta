@@ -7,7 +7,7 @@ import { connectApi } from '../src/api/client';
 import { loadLanguage, t } from '../src/i18n';
 import { reportFailure } from '../src/report';
 import ForecastScreen from '../src/screens/forecast/ForecastScreen.vue';
-import { axisDays } from '../src/screens/forecast/forecastChart';
+import { axisDays, valueAxis } from '../src/screens/forecast/forecastChart';
 import { bodyOf, mockFetch, refusal, session } from './support';
 
 const SETTINGS = '/api/v1/forecast/settings';
@@ -145,4 +145,22 @@ test('the date axis names today and steps from it both ways', () => {
     '2026-10-10',
     '2026-11-09',
   ]);
+});
+
+test('the naive model has no Re-run: every change runs by itself', async () => {
+  await open({ [SETTINGS]: Response.json(settings), [VIEW]: Response.json(answered) });
+  expect(document.body.textContent).not.toContain(t('forecast.rerun'));
+});
+
+test('the chart asks for three months of history', async () => {
+  const sent = await open({ [SETTINGS]: Response.json(settings), [VIEW]: Response.json(answered) });
+  const view = sent.find((request) => request.path === VIEW);
+  if (view === undefined) throw new Error('No view asked for');
+  expect(JSON.parse(await bodyOf(view))).toMatchObject({ shown_history_days: 92 });
+});
+
+test('the balance axis fits the balance in round steps', () => {
+  // A span of 14 600 in four steps of 3 650, rounded up to 5 000.
+  expect(valueAxis(39_100, 53_700)).toEqual({ min: 35_000, max: 55_000, interval: 5_000 });
+  expect(valueAxis(100, 100)).toEqual({ min: 90, max: 110, interval: 5 });
 });

@@ -13,11 +13,13 @@ import {
 } from '../../components/charts';
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
+import { signedFiguresText } from '../../money';
 
 type View = components['schemas']['ForecastViewResponse'];
 type Point = components['schemas']['ForecastPointResponse'];
 type Series = LineSeriesOption[];
 type Pair = [string, number];
+type MarkLineData = NonNullable<NonNullable<LineSeriesOption['markLine']>['data']>;
 
 const at = (point: Point, value: string): Pair => [point.date, Number(value)];
 
@@ -99,40 +101,75 @@ function band(forecast: Point[], colours: ChartColours): Series {
   ];
 }
 
-/** "Today", and a dotted line with a pin for each what-if. */
-function marks(view: View, colours: ChartColours) {
-  const lines = [
-    {
-      xAxis: view.today,
-      name: t('forecast.today'),
-      lineStyle: { color: colours.ink, width: 1, type: [3, 3] },
-      label: {
-        formatter: t('forecast.today'),
-        // Beside the line's top, as the artboard writes it, not rotated along it.
-        position: 'end' as const,
-        align: 'left' as const,
-        verticalAlign: 'top' as const,
-        distance: [0, -4],
-        padding: [0, 0, 0, 6],
-        color: colours.ink,
-        fontFamily: BODY,
-        fontSize: 11,
-        fontWeight: 600,
-      },
+/** `Bonus roczny +6 000`: what a pin says, in whole złoty. */
+function pinText(label: string, amount: string): string {
+  return `${label} ${signedFiguresText(String(Math.round(Number(amount)))).replace(/\.00$/, '')}`;
+}
+
+/** Today: an ink line, dashed 3 3, its name in bold beside the top. */
+function todayLine(view: View, colours: ChartColours): MarkLineData[number] {
+  return {
+    xAxis: view.today,
+    name: t('forecast.today'),
+    lineStyle: { color: colours.ink, width: 1, type: [3, 3] },
+    label: {
+      formatter: t('forecast.today'),
+      // Beside the line's top, as the artboard writes it, not rotated along it.
+      position: 'end' as const,
+      align: 'left' as const,
+      verticalAlign: 'top' as const,
+      distance: [0, -4],
+      padding: [0, 0, 0, 6],
+      color: colours.ink,
+      fontFamily: BODY,
+      fontSize: 11,
+      fontWeight: 600,
     },
-    ...view.scenarios.map((scenario) => ({
-      xAxis: scenario.date,
-      name: scenario.label,
-      label: { formatter: scenario.label, color: colours.accent },
-      lineStyle: { color: colours.accent, type: 'dotted' as const },
-    })),
-  ];
-  // Exact, as on the server: a what-if whose date is no forecast day moved nothing.
-  const pins = view.scenarios.flatMap((scenario) =>
-    scenario.pin_value === null
-      ? []
-      : [{ coord: [scenario.date, Number(scenario.pin_value)], name: scenario.label }],
+  };
+}
+
+/**
+ * "Today", and for each what-if that moved the line (artboard `3a`): a hollow ring
+ * on the line, a solid drop to the axis and its name with the amount beside it,
+ * left of the ring for the first, right for the next, so that two close ones do
+ * not write over each other.
+ */
+function marks(
+  view: View,
+  colours: ChartColours,
+  floor: number,
+): Pick<LineSeriesOption, 'markLine' | 'markPoint'> {
+  // Exact, as on the server: a what-if whose date is no forecast day moved nothing,
+  // and draws nothing; its chip still says it is there.
+  const moved = view.scenarios.flatMap((scenario) =>
+    scenario.pin_value === null ? [] : [{ ...scenario, at: Number(scenario.pin_value) }],
   );
+  const lines: MarkLineData = [
+    todayLine(view, colours),
+    ...moved.map((scenario): MarkLineData[number] => [
+      {
+        coord: [scenario.date, scenario.at] as [string, number],
+        lineStyle: { color: colours.accent, width: 1, type: 'solid' as const },
+        label: { show: false },
+      },
+      { coord: [scenario.date, floor] as [string, number] },
+    ]),
+  ];
+  const pins = moved.map((scenario, index) => ({
+    coord: [scenario.date, scenario.at],
+    name: scenario.label,
+    label: {
+      show: true,
+      formatter: pinText(scenario.label, scenario.amount),
+      position: index % 2 === 0 ? ('left' as const) : ('right' as const),
+      distance: 8,
+      color: colours.warm,
+      backgroundColor: colours.surface,
+      padding: [2, 4],
+      fontFamily: BODY,
+      fontSize: 11,
+    },
+  }));
   return {
     markLine: {
       symbol: 'none',
@@ -141,16 +178,53 @@ function marks(view: View, colours: ChartColours) {
       data: lines,
     },
     markPoint: {
-      symbol: 'pin',
-      symbolSize: 34,
-      itemStyle: { color: colours.accent },
-      label: { show: false },
+      symbol: 'circle',
+      symbolSize: 8,
+      silent: true,
+      itemStyle: { color: colours.surface, borderColor: colours.accent, borderWidth: 2.5 },
       data: pins,
     },
   };
 }
 
-function lines(view: View, colours: ChartColours): Series {
+/** The y axis's ends and step: about four steps of 1, 2, 2.5 or 5 times a power of ten. */
+export interface ValueAxis {
+  readonly min: number;
+  readonly max: number;
+  readonly interval: number;
+}
+
+export function valueAxis(low: number, high: number): ValueAxis {
+  // A flat line sits in the middle, a step above and below it.
+  const flat = Math.max(Math.abs(low) / 10, 1);
+  const [from, to] = high > low ? [low, high] : [low - flat, high + flat];
+  const raw = (to - from) / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].find((n) => n * magnitude >= raw) ?? 10;
+  const interval = step * magnitude;
+  return {
+    min: Math.floor(from / interval) * interval,
+    max: Math.ceil(to / interval) * interval,
+    interval,
+  };
+}
+
+/**
+ * Fitted to what is drawn, not to zero: the movement is what the chart is for.
+ * Set here, not left to ECharts, so that a what-if's drop line ends on the axis.
+ */
+function axisOf(view: View): ValueAxis {
+  const values = [
+    ...view.points.flatMap((p) =>
+      p.is_forecast ? [p.value, p.lower, p.upper].map(Number) : [Number(p.value)],
+    ),
+    ...view.baseline.map((p) => Number(p.value)),
+  ];
+  if (values.length === 0) return valueAxis(0, 0);
+  return valueAxis(Math.min(...values), Math.max(...values));
+}
+
+function lines(view: View, colours: ChartColours, floor: number): Series {
   const history = view.points.filter((point) => !point.is_forecast);
   const forecast = view.points.filter((point) => point.is_forecast);
   const last = history.at(-1);
@@ -175,7 +249,7 @@ function lines(view: View, colours: ChartColours): Series {
       lineStyle: { width: 2, type: 'dashed' },
       showSymbol: false,
       z: 3,
-      ...marks(view, colours),
+      ...marks(view, colours, floor),
     },
   ];
   if (view.baseline.length > 0) {
@@ -201,6 +275,7 @@ function days(view: View): string[] {
 }
 
 export function forecastChartOption(view: View, colours: ChartColours): ChartOption {
+  const values = axisOf(view);
   const axis = {
     axisLine: { lineStyle: { color: colours.hairline } },
     splitLine: { lineStyle: { color: colours.hairline } },
@@ -229,11 +304,10 @@ export function forecastChartOption(view: View, colours: ChartColours): ChartOpt
     },
     yAxis: {
       type: 'value',
-      // Fitted to the balance, not to zero: the movement is what the chart is for.
-      scale: true,
+      ...values,
       axisLabel: { fontFamily: MONO, fontSize: 10.5, color: colours.muted, formatter: axisValue },
       ...axis,
     },
-    series: lines(view, colours),
+    series: lines(view, colours, values.min),
   };
 }

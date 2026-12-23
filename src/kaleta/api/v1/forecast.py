@@ -36,6 +36,7 @@ from kaleta.services.forecast_service import (
     apply_preset,
     forecast_kpis,
     planned_delta,
+    recent_points,
 )
 from kaleta.services.forecasters import active_forecaster_model
 from kaleta.services.ledger_preferences import NewTransactionDefaultsService
@@ -154,7 +155,7 @@ async def forecast_view(
         forecaster_model=result.forecaster_model,
         insufficient_data=result.insufficient_data,
         history_days=len(result.historical),
-        points=[_point(p) for p in result.points],
+        points=[_point(p) for p in recent_points(result.points, data.shown_history_days, today)],
         baseline=[_point(p) for p in view.baseline.forecast] if view.baseline else [],
         upcoming=[_point(p) for p in view.upcoming],
         kpis=None if view.kpis is None else _kpis(view.kpis),

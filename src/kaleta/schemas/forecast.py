@@ -37,6 +37,9 @@ ForecastPresetName = Literal["conservative", "baseline", "optimistic"]
 MAX_FORECAST_SCENARIOS = 50
 MAX_SCENARIO_LABEL = 100
 
+#: The chart's history window, in days: at least two weeks, at most the year learned from.
+MIN_SHOWN_HISTORY_DAYS = 14
+MAX_SHOWN_HISTORY_DAYS = 365
 _AccountId = Annotated[int, Field(ge=1, le=2**31 - 1)]
 #: Not blank, every run of space one space, as a label in a chip is read.
 _Label = Annotated[CollapsedText, Field(max_length=MAX_SCENARIO_LABEL)]
@@ -106,7 +109,15 @@ class ForecastSettings(BaseModel):
 
 
 class ForecastViewRequest(ForecastSettings):
-    """The forecast to compute; the same fields as the page's settings."""
+    """The forecast to compute; the page's settings, and how much history to draw."""
+
+    shown_history_days: int | None = Field(
+        default=None,
+        ge=MIN_SHOWN_HISTORY_DAYS,
+        le=MAX_SHOWN_HISTORY_DAYS,
+        description="Return only the history of the last this many days before today, "
+        "for the chart; the model still learns from all of it. Null: all of it",
+    )
 
 
 class ForecastAccountOption(BaseModel):

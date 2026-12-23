@@ -763,9 +763,15 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-cols-upcoming{
   grid-template-columns:88px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px
 }
+/* No gap: artboard `3a` starts the name at 80px, so the space between the
+   columns is each cell's own, on its right. */
 .k-cols-planned{
-  grid-template-columns:80px minmax(0,1fr) minmax(0,1fr) 118px;gap:10px
+  grid-template-columns:80px minmax(0,1fr) minmax(0,1fr) 118px;gap:0
 }
+.k-cols-planned > :not(:last-child){padding-right:10px}
+/* The planned rows: body text at 13px on a 10px padding, a little roomier
+   than the rows of figures beside them. */
+.k-forecast-row--roomy{font-size:13px;padding:10px 0}
 .k-overdue-text{font-size:12.5px;font-weight:500;color:var(--k-warm-ink)}
 .k-overdue-amount{
   font-family:'IBM Plex Mono',ui-monospace,monospace;

@@ -70,7 +70,7 @@ class TestTheBandSurroundsThePrediction:
 
     def test_the_band_height_is_the_interval(self) -> None:
         options = forecast_chart(_result())
-        band = _series(options, "Confidence band")["data"]
+        band = _series(options, "Confidence")["data"]
 
         assert [v for _, v in band] == [200.0, 300.0]
 
@@ -79,7 +79,7 @@ class TestTheBandSurroundsThePrediction:
         # the prediction inside it, not above it.
         options = forecast_chart(_result())
         floor = _series(options, "Lower bound")["data"]
-        band = _series(options, "Confidence band")["data"]
+        band = _series(options, "Confidence")["data"]
 
         assert [f + b for (_, f), (_, b) in zip(floor, band, strict=True)] == [1090.0, 1130.0]
 
@@ -87,7 +87,7 @@ class TestTheBandSurroundsThePrediction:
         options = forecast_chart(_result())
 
         assert _series(options, "Lower bound")["stack"] == "confidence"
-        assert _series(options, "Confidence band")["stack"] == "confidence"
+        assert _series(options, "Confidence")["stack"] == "confidence"
 
 
 class TestThePredictionMeetsTheHistory:

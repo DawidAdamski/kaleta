@@ -45,6 +45,12 @@ const PROPHET_DOCS_URL = 'https://github.com/DawidAdamski/kaleta#optional-foreca
 const DEBOUNCE_MS = 300;
 /** The select's stand-in for "all accounts": Quasar reads `null` as no choice. */
 const ALL = 0;
+/**
+ * The history the chart draws (artboard `3a`: about three months before today),
+ * so the prediction takes the right third of it. The model still learns from
+ * all of it, and the eyebrow says how much that was.
+ */
+const CHART_HISTORY_DAYS = 92;
 
 const settings = useAnswer(() => api.GET('/api/v1/forecast/settings'));
 const account = ref(ALL);
@@ -96,7 +102,7 @@ const status = computed(() => {
       return view.value === null
         ? ''
         : t('forecast.status_running', {
-            account: view.value.account_name,
+            account: accountName(view.value),
             days: view.value.history_days,
             horizon: view.value.horizon_days,
           });
@@ -110,6 +116,11 @@ const status = computed(() => {
       return '';
   }
 });
+
+/** The server names a real account; "all accounts" is said in the page's language. */
+function accountName(answer: View): string {
+  return answer.account_id === null ? t('forecast.all_accounts') : answer.account_name;
+}
 
 let latest = 0;
 
@@ -133,6 +144,7 @@ async function ask(full: boolean): Promise<void> {
       horizon_days: run.horizon,
       preset: preset.value,
       scenarios: scenarios.value,
+      shown_history_days: CHART_HISTORY_DAYS,
     },
     middleware: [onRefusal('forecast_unavailable', () => (unavailable = true))],
   });
@@ -250,6 +262,9 @@ const build = computed(() => {
           :aria-label="t('forecast.horizon')"
           @update:model-value="onControls"
         />
+        <!-- Artboard 3a draws the presets beside the naive footnote, but only Prophet's
+             presets differ (they read its interval); under the naive model all three
+             would draw the same line, so KAL-FCT-009 keeps them hidden there. -->
         <q-btn-toggle
           v-if="prophet"
           v-model="preset"
@@ -262,7 +277,10 @@ const build = computed(() => {
           role="group"
           @update:model-value="onPreset"
         />
+        <!-- Only for Prophet, which waits for it (KAL-FCT-012); under the naive model
+             every change runs again by itself, so there is nothing to press. -->
         <q-btn
+          v-if="prophet"
           class="k-title-action"
           :flat="!stale"
           no-caps
@@ -314,6 +332,9 @@ const build = computed(() => {
             }}</q-tooltip>
           </div>
         </div>
+        <!-- The predicted and change figures are read at the horizon the forecast ran
+             for, so they say its days; the artboard's "30 days" beside "day 60" is a
+             sample that mixes two horizons. -->
         <div class="k-stat-card" data-kpi="change">
           <div class="k-eyebrow">
             {{ t('forecast.kpi_change_over', { days: shown.horizon_days }) }}
@@ -344,7 +365,7 @@ const build = computed(() => {
         <div class="forecast-card-head">
           <div>
             <div class="k-card-title">
-              {{ t('forecast.chart_title_account', { account: shown.account_name }) }}
+              {{ t('forecast.chart_title_account', { account: accountName(shown) }) }}
             </div>
             <div v-if="shown.forecaster_model === 'naive'" class="forecast-footnote spa-text-small">
               <q-icon name="info" class="k-warm-accent" size="15px" />
@@ -450,7 +471,7 @@ const build = computed(() => {
             <div
               v-for="(item, index) in shown.planned"
               :key="`${item.date}-${index}`"
-              class="k-forecast-row k-cols-planned"
+              class="k-forecast-row k-forecast-row--roomy k-cols-planned"
             >
               <span class="k-mono k-muted spa-text-small">{{ dayMonth(item.date) }}</span>
               <span class="k-ink forecast-truncate">{{ item.name }}</span>

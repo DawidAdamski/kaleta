@@ -4388,7 +4388,7 @@ export interface components {
         };
         /**
          * ForecastViewRequest
-         * @description The forecast to compute; the same fields as the page's settings.
+         * @description The forecast to compute; the page's settings, and how much history to draw.
          */
         ForecastViewRequest: {
             /** Account Id */
@@ -4407,6 +4407,11 @@ export interface components {
             preset: "conservative" | "baseline" | "optimistic";
             /** Scenarios */
             scenarios?: components["schemas"]["ForecastScenarioInput-Input"][];
+            /**
+             * Shown History Days
+             * @description Return only the history of the last this many days before today, for the chart; the model still learns from all of it. Null: all of it
+             */
+            shown_history_days?: number | null;
         };
         /**
          * ForecastViewResponse
