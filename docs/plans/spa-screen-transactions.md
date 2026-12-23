@@ -269,4 +269,18 @@ end-to-end test and become `@automated`.
 - The fidelity harness needed two maintainer plans along the way:
   `spa-fidelity-sources` (#570) and `spa-fidelity-drawer` (#572). A drawer fix first
   made on this branch was reverted, because `scripts/restyle_fidelity.py` is protected.
+- **Assertions removed from existing tests, and why (rule 4).**
+  `tests/integration/test_ledger_page_api.py` asserted one `net` per group and per
+  selection; the field became `nets`, one per currency (KAL-TXN-034), and the same
+  checks now assert the per-currency list, which is stricter. `tests/unit/views/`
+  `test_bulk_category.py`, `test_transaction_type_labels.py`, `test_household_ledger.py`,
+  `test_filter_chip_labels.py`, `test_transaction_split_labels.py` and
+  `test_upcoming_planned_rows.py` tested helpers of the deleted NiceGUI view and went
+  with it; the SPA's behaviour is covered by vitest and e2e, and the import preview's
+  spacing test moved to `test_import_preview_amounts.py`.
+  `tests/unit/harness/test_fidelity_check_author.py` asserted the 2a critic read
+  `src/kaleta/views/transactions/`; it now asserts `web/src/screens/transactions/` and
+  that the deleted path is absent.
+- The gate's first attempt found `src/kaleta/views/transactions/` still on disk: only
+  `__pycache__` was left after `git rm`, and it was removed.
 
