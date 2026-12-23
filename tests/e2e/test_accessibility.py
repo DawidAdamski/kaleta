@@ -83,6 +83,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/wizard/budget-builder", DESKTOP, f'main >> text="{PLAN}"'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
+    ("/budgets", PHONE, f'main >> text="{CATEGORY}"'),
     ("/transactions", PHONE, f'main >> text="{PURCHASE}"'),
     ("/categories", PHONE, f'main >> text="{CATEGORY}"'),
     ("/forecast", PHONE, "main [data-page-eyebrow]:not(:empty)"),
@@ -106,6 +107,7 @@ _CHORE_SPLIT = "docs/plans/chores.md: split bar segments have a label and no rol
 #: (path, width, axe rule id) -> the plan or chore that fixes it.
 KNOWN: dict[tuple[str, int, str], str] = {
     ("/budgets", DESKTOP, "color-contrast"): _CHORE_TABS,
+    ("/budgets", PHONE, "color-contrast"): _CHORE_TABS,
     ("/reports", DESKTOP, "color-contrast"): _CHORE_ACCENT,
     ("/", PHONE, "aria-prohibited-attr"): _CHORE_SPLIT,
     ("/net-worth", DESKTOP, "aria-prohibited-attr"): _CHORE_SPLIT,

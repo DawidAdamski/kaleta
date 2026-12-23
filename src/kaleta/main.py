@@ -130,8 +130,6 @@ def _register_views() -> None:
     from kaleta.views import (
         admin,
         annual_review,
-        budget_plan,
-        budgets,
         change_password,
         create_account,
         credit,
@@ -172,8 +170,6 @@ def _register_views() -> None:
     admin.register()
     dashboard.register()
     investments.register()
-    budgets.register()
-    budget_plan.register()
     import_view.register()
     reports.register()
     reports_canned.register()

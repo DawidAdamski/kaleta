@@ -35,8 +35,8 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 
 | Path | Details | Size | Gaps | Rules | Artboard | Verdict | State |
 |---|---|---|---|---|---|---|---|
-| `/budgets` | [planning](screens/planning.md#page-budgets) | XL | 6 | 12 | 2b | port | nicegui |
-| `/budget-plan` | [planning](screens/planning.md#page-budget-plan) | L | 4 | 10 | 2c | merge | nicegui |
+| `/budgets` | [planning](screens/planning.md#page-budgets) | XL | 6 | 12 | 2b | port | ported |
+| `/budget-plan` | [planning](screens/planning.md#page-budget-plan) | L | 4 | 10 | 2c | merge | gone |
 | `/wizard/budget-builder` | [planning](screens/planning.md#page-wizard-budget-builder) | M | 5 | 7 | — | port | ported |
 | `/payment-calendar` | [planning](screens/planning.md#page-payment-calendar) | L | 10 | 9 | 3c | port | ported |
 | `/planned` | [planning](screens/planning.md#page-planned) | M | 5 | 6 | — | port | ported |

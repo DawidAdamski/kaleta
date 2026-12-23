@@ -324,7 +324,11 @@
       "third_level": "“{name}” has subcategories. Keep it, or another main category, instead of a subcategory."
     },
     "budget": {
-      "year_required": "At least one year must be selected"
+      "year_required": "At least one year must be selected",
+      "category_gone": "This category no longer exists.",
+      "expense_only": "Budgets are kept for expense categories only.",
+      "yearly_total_too_small": "The yearly total must be at least {minimum} to split over 12 months.",
+      "range_or_dates": "Give a range, or a start and an end date."
     },
     "account": {
       "ambiguous_external_number": "More than one account matches that account number.",
@@ -1510,7 +1514,9 @@
     "prev_december": "Dec ’{year} {amount}",
     "prev_december_hint": "Actual spending in December {year} — the month before January",
     "reference_row": "actual {year}",
-    "help_text_more": "Pick earlier years too to see their actual spending under each category while you plan the latest one. An orange ~ in the Month column means the twelve months do not all carry the same amount."
+    "help_text_more": "Pick earlier years too to see their actual spending under each category while you plan the latest one. An orange ~ in the Month column means the twelve months do not all carry the same amount.",
+    "clear_all_confirm": "Clear every month of {category} for this year?",
+    "yearly_split_hint": "Each month gets a twelfth; the cents left over go to the last months."
   },
   "import": {
     "title": "Import",

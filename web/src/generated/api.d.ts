@@ -927,11 +927,175 @@ export interface paths {
         };
         /**
          * Budget against actual over a date range
-         * @description Per expense category, by name: the budget and the spending between `start` and `end`, both inclusive. Budgets count whole months for every month the range touches; spending counts only the dates inside it.
+         * @description Per expense category, by name: the budget and the spending between `start` and `end`, both inclusive. Budgets count whole months for every month the range touches; spending counts only the dates inside it. Instead of the two dates, `range` names one of the Overview tab's ranges, resolved against today.
          */
         get: operations["budget_summary_api_v1_budgets_summary_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The budget month of today
+         * @description The month the Budgets page opens on: today's, or the month before while today is before the start day of a budget month that Settings keeps for this browser. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["budget_period_api_v1_budgets_period_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One month's budgets, to edit
+         * @description The month's budget rows by category name (with spending that has no budget at 0), and the expense categories that have neither, which can be given one.
+         */
+        get: operations["month_budgets_api_v1_budgets_month_get"];
+        put?: never;
+        /**
+         * Give a category a budget for one month
+         * @description Writes the month's budget of an expense category; one it had is replaced. The amount is rounded to cents and must be above 0. A category that does not exist answers 404.
+         */
+        post: operations["add_month_budget_api_v1_budgets_month_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The annual plan grid
+         * @description Per expense category, parents each followed by their children: the planned and the actual amount of every month of the latest of `years`, last December's spending, and the spending of the earlier `years` as reference rows. `month` is the month the page shows, which decides where copy-forward aims by default.
+         */
+        get: operations["plan_grid_api_v1_budgets_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/plan/cell": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set or clear one month of a category
+         * @description An amount above 0 is the month's budget. 0 removes it; an amount below 0 is taken as 0. A category that does not exist answers 404.
+         */
+        put: operations["set_plan_cell_api_v1_budgets_plan_cell_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/plan/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * One amount for every month of a category's year
+         * @description Writes the twelve months at once, all or none. The amount must be above 0.
+         */
+        put: operations["set_plan_months_api_v1_budgets_plan_months_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/plan/yearly-total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Split a yearly total over a category's twelve months
+         * @description Each month gets a twelfth, rounded to the cent; the cents left over go to December, November and October, so the months add up to the total. All or none.
+         */
+        put: operations["set_plan_yearly_total_api_v1_budgets_plan_yearly_total_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/plan/{category_id}/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Clear every month of a category's year
+         * @description Removes the twelve months at once. A category that does not exist answers 404.
+         */
+        delete: operations["clear_plan_year_api_v1_budgets_plan__category_id___year__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/copy-previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy the month before into a month
+         * @description Copies every budget of the month before `year`/`month` into it; January takes December of the year before. Amounts the month already has are kept unless `overwrite` is true. `written` counts the rows created or updated.
+         */
+        post: operations["copy_previous_month_api_v1_budgets_copy_previous_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2938,6 +3102,13 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["BudgetCreate"][];
         };
+        /** BudgetCategoryOption */
+        BudgetCategoryOption: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+        };
         /** BudgetCopyForwardRequest */
         BudgetCopyForwardRequest: {
             /** From Year */
@@ -2948,6 +3119,21 @@ export interface components {
             to_year: number;
             /** To Month */
             to_month: number;
+            /**
+             * Overwrite
+             * @default false
+             */
+            overwrite: boolean;
+        };
+        /**
+         * BudgetCopyPreviousRequest
+         * @description Copy the month before ``year``/``month`` into it; January copies last December.
+         */
+        BudgetCopyPreviousRequest: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
             /**
              * Overwrite
              * @default false
@@ -3010,6 +3196,204 @@ export interface components {
              */
             outcome: "changes" | "nothing_to_change" | "empty_plan";
         };
+        /**
+         * BudgetMonthCreate
+         * @description One category's budget for one month, added from the month's dialog.
+         */
+        BudgetMonthCreate: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * BudgetMonthResponse
+         * @description What the month's dialog edits: its budgets, and the categories that have none.
+         */
+        BudgetMonthResponse: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Budgets */
+            budgets: components["schemas"]["BudgetMonthRow"][];
+            /** Available */
+            available: components["schemas"]["BudgetCategoryOption"][];
+        };
+        /** BudgetMonthRow */
+        BudgetMonthRow: {
+            /** Category Id */
+            category_id: number;
+            /** Category Name */
+            category_name: string;
+            /** Budget Amount */
+            budget_amount: string;
+        };
+        /**
+         * BudgetPeriodResponse
+         * @description The budget month a day falls in, by the start day of Settings.
+         */
+        BudgetPeriodResponse: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Start Day
+             * @description The day a budget month starts on, 1 to 28
+             */
+            start_day: number;
+            /** Years */
+            years: number[];
+        };
+        /** BudgetPlanCellResponse */
+        BudgetPlanCellResponse: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Amount */
+            amount: string | null;
+        };
+        /**
+         * BudgetPlanCellUpdate
+         * @description One month of one category on the Plan tab. 0 removes it; below 0 is taken as 0.
+         */
+        BudgetPlanCellUpdate: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Amount */
+            amount: number | string;
+        };
+        /** BudgetPlanMonthCell */
+        BudgetPlanMonthCell: {
+            /** Month */
+            month: number;
+            /** Planned */
+            planned: string | null;
+            /** Actual */
+            actual: string | null;
+            /** Is Override */
+            is_override: boolean;
+            /** Is Over Budget */
+            is_over_budget: boolean;
+        };
+        /**
+         * BudgetPlanMonthsUpdate
+         * @description The same amount for every month of a category's year.
+         */
+        BudgetPlanMonthsUpdate: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * BudgetPlanReferenceRow
+         * @description A past year's actual spending of a category, read-only.
+         */
+        BudgetPlanReferenceRow: {
+            /** Year */
+            year: number;
+            /** Actuals */
+            actuals: (string | null)[];
+            /** Total */
+            total: string;
+        };
+        /**
+         * BudgetPlanResponse
+         * @description The Plan tab: the latest asked year planned, the earlier ones as reference rows.
+         */
+        BudgetPlanResponse: {
+            /** Edit Year */
+            edit_year: number;
+            /** Reference Years */
+            reference_years: number[];
+            /** Chip Years */
+            chip_years: number[];
+            /** Current Month */
+            current_month: number | null;
+            /** Copy Target Month */
+            copy_target_month: number;
+            /** Rows */
+            rows: components["schemas"]["BudgetPlanRow"][];
+            /** Month Planned Totals */
+            month_planned_totals: string[];
+            /** Month Actual Totals */
+            month_actual_totals: string[];
+            /** Grand Planned */
+            grand_planned: string;
+            /** Grand Actual */
+            grand_actual: string;
+            /** Prev December Actual Total */
+            prev_december_actual_total: string;
+        };
+        /** BudgetPlanRow */
+        BudgetPlanRow: {
+            /** Category Id */
+            category_id: number;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id: number | null;
+            /** Is Child */
+            is_child: boolean;
+            /** Uniform Monthly */
+            uniform_monthly: string | null;
+            /** Has Any Plan */
+            has_any_plan: boolean;
+            /** Months */
+            months: components["schemas"]["BudgetPlanMonthCell"][];
+            /** Total Planned */
+            total_planned: string;
+            /** Total Actual */
+            total_actual: string;
+            /** Prev December Actual */
+            prev_december_actual: string | null;
+            /** Show Actual Row */
+            show_actual_row: boolean;
+            /** References */
+            references: components["schemas"]["BudgetPlanReferenceRow"][];
+        };
+        /** BudgetPlanYearResponse */
+        BudgetPlanYearResponse: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Months */
+            months: string[];
+        };
+        /**
+         * BudgetPlanYearlyUpdate
+         * @description A yearly total, split over the twelve months of a category's year.
+         */
+        BudgetPlanYearlyUpdate: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Yearly Total */
+            yearly_total: number | string;
+        };
+        /**
+         * BudgetRange
+         * @description The ranges the Overview tab offers, resolved against today on the server.
+         * @enum {string}
+         */
+        BudgetRange: "this_month" | "last_month" | "this_quarter" | "last_quarter" | "this_year" | "last_year" | "last_30_days" | "last_60_days" | "last_90_days" | "last_5_years";
         /** BudgetRealizationResponse */
         BudgetRealizationResponse: {
             /** Year */
@@ -9458,11 +9842,13 @@ export interface operations {
     };
     budget_summary_api_v1_budgets_summary_get: {
         parameters: {
-            query: {
+            query?: {
                 /** @description Range start (inclusive) */
-                start: string;
+                start?: string | null;
                 /** @description Range end (inclusive) */
-                end: string;
+                end?: string | null;
+                /** @description A named range instead of `start` and `end` */
+                range?: components["schemas"]["BudgetRange"] | null;
             };
             header?: never;
             path?: never;
@@ -9479,12 +9865,292 @@ export interface operations {
                     "application/json": components["schemas"]["BudgetSummaryResponse"];
                 };
             };
-            /** @description `end` before `start` */
+            /** @description `end` before `start`, or neither dates nor `range` */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    budget_period_api_v1_budgets_period_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPeriodResponse"];
+                };
+            };
+        };
+    };
+    month_budgets_api_v1_budgets_month_get: {
+        parameters: {
+            query: {
+                year: number;
+                month: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetMonthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_month_budget_api_v1_budgets_month_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetMonthCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanCellResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_grid_api_v1_budgets_plan_get: {
+        parameters: {
+            query: {
+                years: number[];
+                /** @description The page's month; today's if left out */
+                month?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_plan_cell_api_v1_budgets_plan_cell_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanCellUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanCellResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_plan_months_api_v1_budgets_plan_months_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanMonthsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanYearResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_plan_yearly_total_api_v1_budgets_plan_yearly_total_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanYearlyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanYearResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_plan_year_api_v1_budgets_plan__category_id___year__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_previous_month_api_v1_budgets_copy_previous_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetCopyPreviousRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetWriteCountResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

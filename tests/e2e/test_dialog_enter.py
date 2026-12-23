@@ -15,6 +15,7 @@ import pytest
 from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.accounts_page import AccountsPage
+from tests.e2e.budgets_page import BudgetsPage
 from tests.e2e.seed_helpers import (
     delete_categories_starting,
     get_account,
@@ -114,8 +115,7 @@ def test_enter_saves_the_same_amount_for_all_months(page: Page, base_url: str) -
     """Covers: KAL-UIX-006"""
     category_id = seed_category("Enter Monthly E2E")
     page.goto(f"{base_url}/budgets?tab=plan")
-    row = page.locator(".nicegui-row").filter(has_text="Enter Monthly E2E").last
-    row.locator(".cursor-pointer").first.click()
+    BudgetsPage(page, base_url).recurring_cell("Enter Monthly E2E").click()
     dialog = page.get_by_role("dialog")
     dialog.get_by_label("Monthly amount").fill("30.004")
     dialog.get_by_label("Monthly amount").press("Enter")

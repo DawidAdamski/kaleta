@@ -2368,7 +2368,7 @@ Feature: Annual Budget Planning
     Then all 12 month columns for "Transport" show "300"
     And the annual total for "Transport" shows "3600"
 
-  KAL-BUD-003 @manual
+  KAL-BUD-003 @automated
   Scenario: Set different amounts for each month manually
     Given there is an expense category "Holidays"
     And I am on the Budget Plan page
@@ -2376,7 +2376,7 @@ Feature: Annual Budget Planning
     And I leave all other months as 0
     Then the annual total for "Holidays" shows "6000"
 
-  KAL-BUD-004 @manual
+  KAL-BUD-004 @automated
   Scenario: Copy previous month budget to current month
     Given there is an expense category "Food" with a budget set in January
     And I am on the Budget Plan page showing February
@@ -2409,17 +2409,17 @@ Feature: Annual Budget Planning
 
   # --- Navigating years and months ---
 
-  KAL-BUD-008 @manual
+  KAL-BUD-008 @automated
   Scenario: Navigate to a previous year
     Given I am on the Budget Plan page showing the current year
-    When I click the previous year button
+    When I pick the previous year in the page's year selector
     Then the page shows the budget grid for the previous year
     And the year label updates accordingly
 
-  KAL-BUD-009 @manual
+  KAL-BUD-009 @automated
   Scenario: Navigate to a future year to plan ahead
     Given I am on the Budget Plan page
-    When I click the next year button
+    When I pick a later year in the page's year selector
     Then the page shows an empty or pre-filled grid for next year
     And I can enter budgets for each month
 
@@ -2433,12 +2433,13 @@ Feature: Annual Budget Planning
 
   # --- Validation ---
 
-  KAL-BUD-011 @manual
-  Scenario: Cannot enter a negative budget amount
+  KAL-BUD-011 @automated
+  Scenario: A negative budget amount is taken as 0
     Given I am on the Budget Plan page
-    When I enter "-100" in a budget cell
-    Then I see a validation error
-    And the cell reverts to its previous value
+    And a budget cell holds an amount
+    When I enter "-100" in that cell and save
+    Then the amount is taken as 0
+    And 0 removes the month's budget, so the cell is empty
 
   # --- Realization pace ---
 

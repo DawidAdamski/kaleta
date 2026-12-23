@@ -324,7 +324,11 @@
       "third_level": "„{name}” ma podkategorie. Zachowaj ją albo inną kategorię główną, a nie podkategorię."
     },
     "budget": {
-      "year_required": "Należy wybrać co najmniej jeden rok"
+      "year_required": "Należy wybrać co najmniej jeden rok",
+      "category_gone": "Ta kategoria już nie istnieje.",
+      "expense_only": "Budżety są tylko dla kategorii wydatków.",
+      "yearly_total_too_small": "Suma roczna musi wynosić co najmniej {minimum}, by podzielić ją na 12 miesięcy.",
+      "range_or_dates": "Podaj zakres albo datę początku i końca."
     },
     "account": {
       "ambiguous_external_number": "Więcej niż jedno konto pasuje do tego numeru konta.",
@@ -1510,7 +1514,9 @@
     "prev_december": "Gru ’{year} {amount}",
     "prev_december_hint": "Wydatki w grudniu {year} — miesiąc przed styczniem",
     "reference_row": "wykonanie {year}",
-    "help_text_more": "Zaznacz też wcześniejsze lata, aby widzieć ich faktyczne wydatki pod każdą kategorią, planując najpóźniejszy rok. Pomarańczowa ~ w kolumnie Miesiąc oznacza, że nie wszystkie dwanaście miesięcy ma tę samą kwotę."
+    "help_text_more": "Zaznacz też wcześniejsze lata, aby widzieć ich faktyczne wydatki pod każdą kategorią, planując najpóźniejszy rok. Pomarańczowa ~ w kolumnie Miesiąc oznacza, że nie wszystkie dwanaście miesięcy ma tę samą kwotę.",
+    "clear_all_confirm": "Wyczyścić wszystkie miesiące kategorii {category} w tym roku?",
+    "yearly_split_hint": "Każdy miesiąc dostaje dwunastą część; pozostałe grosze trafiają do ostatnich miesięcy."
   },
   "import": {
     "title": "Import",
