@@ -68,9 +68,10 @@
 .spa-header {
   display: flex;
   align-items: center;
-  height: 60px;
-  /* NiceGUI's own padding pushes the row 3.5px below the middle there. */
-  padding: 7px 24px 0;
+  /* Every artboard draws a 60px bar with its 1px rule under it, and centres the row in
+     the 60px (y=30); the old NiceGUI offset of 7px set it 3px low on every page. */
+  height: 61px;
+  padding: 0 24px;
 }
 .spa-wordmark {
   font-size: 17px;
