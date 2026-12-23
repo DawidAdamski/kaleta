@@ -22,7 +22,7 @@ defineEmits<{ post: []; link: []; skip: [] }>();
         {{ occurrenceLine(occurrence) }}
       </div>
     </div>
-    <span class="k-amount spa-text-cell spa-strong" :class="toneClass(occurrence.direction)">
+    <span class="k-amount spa-text-cell k-cal-strong" :class="toneClass(occurrence.direction)">
       {{ occurrenceText(occurrence) }}
     </span>
     <span v-if="occurrence.can_post" class="day-item-actions">

@@ -308,7 +308,7 @@ def test_a_days_totals_count_its_subscription_charges(page: Page, base_url: str)
     # came in, 12.99 went out, and the day is 12.99 down. A substring of the
     # whole row would pass on any arrangement of the same three numbers.
     totals = panel.locator(".k-hairline-bottom")
-    expect(totals).to_have_text(re.compile(r"In\s*0\.00\s*Out\s*-12\.99\s*Net\s*-12\.99"))
+    expect(totals).to_have_text(re.compile(r"In\s*\+0\.00\s*Out\s*-12\.99\s*Net\s*-12\.99"))
 
 
 def test_the_day_sheet_sits_beside_the_month(page: Page, base_url: str) -> None:

@@ -434,6 +434,9 @@ CALENDAR_WEEKDAY = "k-cal-weekday"
 #: item is `3c`'s 58px rather than the 64px the body scale gives it.
 DAY_ITEM_NAME = "k-day-item-name"
 DAY_ITEM_SUB = "k-day-item-sub"
+#: The calendar's weight-600 figures, which the SPA's scale stops short of:
+#: today's day number and the day sheet's item amounts, as `3c` sets them.
+CALENDAR_STRONG = "k-cal-strong"
 #: One dot per thing happening that day, coloured by which way the money goes.
 CALENDAR_DOT = "k-cal-dot"
 CALENDAR_DOT_IN = "k-cal-dot--in"
@@ -1341,6 +1344,7 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-day-item-name{font-size:13.5px;font-weight:500;line-height:normal;color:var(--k-ink)}
 .k-day-item-sub{font-size:11.5px;line-height:normal;color:var(--k-muted);margin-top:2px}
 .k-day-panel .k-rail-eyebrow{line-height:normal}
+.k-cal-strong{font-weight:600}
 .k-cal-dot--in{background:var(--k-income)}
 .k-cal-dot--out{background:var(--k-expense)}
 .k-cal-dot--flat{background:var(--k-border-strong)}
@@ -1418,7 +1422,9 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   display:flex;gap:9px;
   margin-top:22px;padding-top:18px;border-top:1px solid var(--k-hairline)
 }
-.k-day-panel .k-day-panel-foot > .q-btn{flex:1 1 0;min-width:0;min-height:35px;font-size:12.5px}
+.k-day-panel .k-day-panel-foot > .q-btn{
+  flex:1 1 0;min-width:0;min-height:35px;padding:0 14px;font-size:12.5px
+}
 .q-btn.k-btn-sunken{
   background:var(--k-surface-sunken);
   border-radius:8px;

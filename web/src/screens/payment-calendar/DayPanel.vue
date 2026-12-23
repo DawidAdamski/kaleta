@@ -10,7 +10,7 @@ import IconButton from '../../components/IconButton.vue';
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
 import { signedFiguresText } from '../../money';
-import { chargeLine, dayTitle, plainText, shortDate } from './calendarText';
+import { chargeLine, dayTitle, inText, plainText, shortDate } from './calendarText';
 import OccurrenceItem from './OccurrenceItem.vue';
 
 type Occurrence = components['schemas']['CalendarOccurrence'];
@@ -48,7 +48,7 @@ const due = computed(() => props.day.occurrences.filter((occurrence) => occurren
       <span class="day-panel-total">
         <span class="k-muted spa-text-small">{{ t('payment_calendar.in') }}</span>
         <span class="k-amount k-amount--in spa-text-small">
-          {{ signedFiguresText(day.incoming) }}
+          {{ inText(day.incoming) }}
         </span>
       </span>
       <span class="day-panel-total">
@@ -91,7 +91,7 @@ const due = computed(() => props.day.occurrences.filter((occurrence) => occurren
               {{ chargeLine(charge) }}
             </div>
           </div>
-          <span class="k-amount k-amount--out spa-text-cell spa-strong">
+          <span class="k-amount k-amount--out spa-text-cell k-cal-strong">
             {{ signedFiguresText(charge.amount) }}
           </span>
         </div>
@@ -168,7 +168,8 @@ const due = computed(() => props.day.occurrences.filter((occurrence) => occurren
 .day-panel-total {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  /* One text space between a label and its figure, as `3c` writes "In +0,00". */
+  gap: 3px;
 }
 .day-panel-eyebrow {
   margin: 16px 0 10px;
