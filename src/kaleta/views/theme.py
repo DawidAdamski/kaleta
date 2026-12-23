@@ -703,6 +703,10 @@ BASE_CSS = """
      figures, and this is a sentence about the page. */
   --k-error-soft:#F6E2DC;
   --k-error-ink:#8A3826;
+  /* Its green twin, for a pill of money coming in (artboard `3a`'s what-if
+     chips); the red one is the pair above. */
+  --k-income-soft:#E4EEE7;
+  --k-income-ink:#2A5540;
   /* On the ink panel: a rule that reads on ink, and the caption colour under
      a figure there. The paper tokens are all defined against paper. */
   --k-ink-rule:#3A362C;
@@ -757,6 +761,8 @@ BASE_CSS = """
   --k-banner-btn-ink:#F0EBDF;
   --k-error-soft:#3A2622;
   --k-error-ink:#DE8672;
+  --k-income-soft:#22302A;
+  --k-income-ink:#6FAF87;
   --k-ink-rule:#3A362C;
   --k-on-ink-muted:#B0A692
 }
@@ -1324,7 +1330,7 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 }
 .k-forecast-row{
   display:grid;align-items:center;
-  font-size:12.5px;
+  font-size:12.5px;line-height:1.3;
   padding:9px 0;
   border-bottom:1px solid var(--k-hairline)
 }
