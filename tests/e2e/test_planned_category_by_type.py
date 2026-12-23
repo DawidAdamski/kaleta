@@ -14,7 +14,8 @@ from __future__ import annotations
 
 from playwright.sync_api import Page, expect
 
-from tests.e2e.ledger import labelled_select, pick_open_menu_option
+from tests.e2e.ledger import pick_open_menu_option
+from tests.e2e.planned_page import PlannedPage
 from tests.e2e.seed_helpers import seed_account, seed_category
 
 
@@ -24,13 +25,9 @@ def test_planned_category_list_narrows_by_type(page: Page, base_url: str) -> Non
     seed_category("E2E Planned Expense Cat", cat_type="expense")
     seed_category("E2E Planned Income Cat", cat_type="income")
 
-    page.goto(f"{base_url}/planned")
-    page.get_by_role("button", name="Add Planned").click()
-    dialog = page.get_by_role("dialog")
-    expect(dialog).to_be_visible(timeout=5000)
-
-    cat_select = labelled_select(dialog, "Category")
-    type_select = labelled_select(dialog, "Type")
+    planned = PlannedPage(page, base_url)
+    planned.open_add()
+    cat_select = planned.select("Category")
 
     # Default type is Expense: the income category is not even in the options.
     cat_select.click()
@@ -40,8 +37,8 @@ def test_planned_category_list_narrows_by_type(page: Page, base_url: str) -> Non
     pick_open_menu_option(page, "E2E Planned Expense Cat")  # present → selectable
 
     # Switch to Income — the category selection is cleared and the list swaps.
-    type_select.click()
-    pick_open_menu_option(page, "Income")
+    planned.choose("Type", "Income")
+    expect(cat_select).not_to_contain_text("E2E Planned Expense Cat")
 
     cat_select.click()
     menu = page.locator(".q-menu").last
