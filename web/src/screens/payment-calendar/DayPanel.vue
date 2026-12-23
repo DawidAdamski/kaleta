@@ -5,25 +5,30 @@
  * planned on it, its subscription charges and its skipped occurrences, with a button
  * that plans something new for it.
  */
+import { computed } from 'vue';
 import IconButton from '../../components/IconButton.vue';
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
 import { signedFiguresText } from '../../money';
-import { dayTitle, plainText, shortDate } from './calendarText';
+import { chargeLine, dayTitle, plainText, shortDate } from './calendarText';
 import OccurrenceItem from './OccurrenceItem.vue';
 
 type Occurrence = components['schemas']['CalendarOccurrence'];
 type Skip = components['schemas']['CalendarSkip'];
 
-defineProps<{ day: components['schemas']['CalendarDayResponse'] }>();
+const props = defineProps<{ day: components['schemas']['CalendarDayResponse'] }>();
 defineEmits<{
   close: [];
   add: [];
   post: [occurrence: Occurrence];
+  postDay: [occurrences: Occurrence[]];
   link: [occurrence: Occurrence];
   skip: [occurrence: Occurrence];
   unskip: [skip: Skip];
 }>();
+
+/** What "Post this day" posts: the day's occurrences that are due, as the API flags them. */
+const due = computed(() => props.day.occurrences.filter((occurrence) => occurrence.can_post));
 </script>
 
 <template>
@@ -32,7 +37,8 @@ defineEmits<{
       <h3 class="k-card-title day-panel-title">{{ dayTitle(day) }}</h3>
       <icon-button
         icon="close"
-        class="k-muted"
+        size="11.08px"
+        class="k-muted day-panel-close"
         :name="t('payment_calendar.day_sheet_close')"
         :tooltip="false"
         @click="$emit('close')"
@@ -53,7 +59,7 @@ defineEmits<{
       </span>
       <span class="day-panel-total">
         <span class="k-muted spa-text-small">{{ t('payment_calendar.net') }}</span>
-        <span class="k-amount k-amount--neutral spa-text-small">{{ plainText(day.net) }}</span>
+        <span class="k-amount k-ink spa-text-small">{{ plainText(day.net) }}</span>
       </span>
     </div>
 
@@ -79,7 +85,12 @@ defineEmits<{
       <div class="day-panel-list">
         <div v-for="charge in day.charges" :key="charge.subscription_id" class="k-day-item">
           <q-icon name="subscriptions" size="17px" class="k-accent-text" />
-          <span class="k-ink spa-text-cell spa-strong day-panel-name">{{ charge.name }}</span>
+          <div class="day-panel-name">
+            <div class="k-ink spa-text-cell spa-strong day-panel-line">{{ charge.name }}</div>
+            <div class="k-muted spa-text-small day-panel-line day-panel-sub">
+              {{ chargeLine(charge) }}
+            </div>
+          </div>
           <span class="k-amount k-amount--out spa-text-cell spa-strong">
             {{ signedFiguresText(charge.amount) }}
           </span>
@@ -115,9 +126,18 @@ defineEmits<{
         flat
         dense
         no-caps
-        class="k-btn-ink day-panel-add"
+        class="k-btn-ink"
         :label="t('payment_calendar.add_for_day_short', { date: shortDate(day.date) })"
         @click="$emit('add')"
+      />
+      <q-btn
+        flat
+        dense
+        no-caps
+        class="k-btn-sunken"
+        :disable="due.length === 0"
+        :label="t('payment_calendar.post_day')"
+        @click="$emit('postDay', due)"
       />
     </div>
   </section>
@@ -168,11 +188,21 @@ defineEmits<{
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.day-panel-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.day-panel-sub {
+  margin-top: 2px;
+}
+/* `3c` draws a bare 19px glyph on the title's baseline. The button is sized so its glyph
+   is 19px (1.715em) and pulls its round box in by the rest, so the head row is as tall
+   as the title rather than as the button. */
+.day-panel-close {
+  margin: -3.8px;
+}
 .day-panel-skipped {
   opacity: 0.7;
-}
-.day-panel-add {
-  width: 100%;
 }
 @media (max-width: 767.98px) {
   .day-panel {

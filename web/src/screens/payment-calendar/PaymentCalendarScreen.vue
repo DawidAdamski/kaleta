@@ -174,7 +174,8 @@ function add(): void {
         <div class="cal-title">
           <icon-button
             icon="chevron_left"
-            class="k-ink"
+            size="12.83px"
+            class="k-ink-2 cal-chevron"
             :name="t('payment_calendar.prev_month')"
             @click="month && show(month.previous, 'first')"
           />
@@ -183,7 +184,8 @@ function add(): void {
           </h2>
           <icon-button
             icon="chevron_right"
-            class="k-ink"
+            size="12.83px"
+            class="k-ink-2 cal-chevron"
             :name="t('payment_calendar.next_month')"
             @click="month && show(month.next, 'first')"
           />
@@ -296,6 +298,7 @@ function add(): void {
           @close="closeDay"
           @add="add"
           @post="(item) => post([item], true)"
+          @post-day="(items) => post(items, false)"
           @link="link"
           @skip="skip"
           @unskip="unskip"
@@ -335,6 +338,12 @@ function add(): void {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+/* `3c` draws bare 22px chevrons 14px from the title. The button is sized so its glyph
+   is 22px (1.715em) and pulls its round box in by the rest, so it takes no more room
+   than the glyph while the whole box stays clickable. */
+.cal-chevron {
+  margin: -4.4px;
 }
 .cal-actions {
   display: flex;

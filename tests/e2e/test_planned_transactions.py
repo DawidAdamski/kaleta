@@ -398,3 +398,43 @@ def test_record_or_skip_an_upcoming_payment_from_the_ledger(page: Page, base_url
     page.get_by_role("dialog").get_by_role("button", name="Skip this one").click()
     expect(_ledger_row(page, "Netflix Record Skip")).to_have_count(0, timeout=10000)
     assert count_transactions(acc_id) == before + 1
+
+
+def test_post_a_whole_day_from_its_sheet(page: Page, base_url: str) -> None:
+    """Covers: KAL-PLN-040
+
+    The 17th of the month three months back, on an account of its own: a
+    day nobody else seeds, so "Post this day" there posts only what this test
+    put on it. Today would post every other test's plan that starts today.
+    """
+    today = datetime.date.today()
+    months = today.year * 12 + today.month - 1 - 3
+    day = datetime.date(months // 12, months % 12 + 1, 17)
+    acc_id = seed_account("PKO Post Day E2E")
+    for name, amount in (("Woda Dzień E2E", 84), ("Gaz Dzień E2E", 132)):
+        seed_planned_transaction(
+            name=name, amount=amount, account_id=acc_id, frequency="once", start_date=day
+        )
+    before = count_transactions(acc_id)
+
+    page.goto(f"{base_url}/payment-calendar")
+    expect(page.locator(".k-day-panel")).to_be_visible(timeout=10000)
+    for _ in range(3):
+        page.get_by_role("button", name="Previous month").click()
+    cell = page.locator(f'[data-day="{day.isoformat()}"]')
+    expect(cell).to_be_visible(timeout=10000)
+    cell.click()
+    panel = page.locator(".k-day-panel")
+    expect(panel.locator(".k-card-title")).to_have_text(_day_heading(day), timeout=10000)
+    mine = panel.locator(".k-day-item").filter(has_text="Dzień E2E")
+    expect(mine).to_have_count(2)
+
+    post_day = panel.get_by_role("button", name="Post this day")
+    expect(post_day).to_be_enabled()
+    post_day.click()
+
+    expect(page.get_by_text("Posted 2 due occurrence(s).")).to_be_visible(timeout=10000)
+    expect(mine).to_have_count(0)
+    assert count_transactions(acc_id) == before + 2
+    # Nothing is due on the day any more, so the button has nothing to post.
+    expect(post_day).to_be_disabled()
