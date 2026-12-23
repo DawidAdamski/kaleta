@@ -53,7 +53,8 @@ const DOTS = { in: 'k-cal-dot--in', out: 'k-cal-dot--out', flat: 'k-cal-dot--fla
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  min-height: 84px;
+  /* 84px of content in `3c`, with its padding and border. */
+  min-height: 102px;
   min-width: 0;
 }
 .cal-cell-head {

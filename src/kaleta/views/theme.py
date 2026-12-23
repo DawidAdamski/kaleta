@@ -1278,6 +1278,10 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-cal-day--today{border:2px solid var(--k-ink)}
 .k-cal-day--selected{background:var(--k-surface-warm)}
 .k-cal-day--selected:hover{background:var(--k-surface-warm-strong)}
+/* Artboard `3c`: the picked day also gets a stronger edge and a bolder number
+   and net, so it is not told from its neighbours by the tint alone. */
+.k-cal-day--selected:not(.k-cal-day--today){border:1.5px solid var(--k-border-strong)}
+.k-cal-day--selected .k-mono{font-weight:600}
 .k-cal-day--blank{
   border:1px dashed var(--k-hairline);
   border-radius:10px;
@@ -1338,7 +1342,8 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   font-size:12.5px;font-weight:500;color:var(--k-expense)
 }
 .k-overdue-rule{width:1px;height:16px;background:var(--k-warm-rule);flex:none}
-.k-day-panel{width:400px;flex:none}
+/* 400px of content and 24px of padding either side, as `3c` draws it. */
+.k-day-panel{width:448px;flex:none}
 .k-day-item{
   display:flex;align-items:center;gap:12px;
   border:1px solid var(--k-border);

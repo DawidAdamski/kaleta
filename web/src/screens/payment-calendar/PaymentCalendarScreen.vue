@@ -227,19 +227,19 @@ function add(): void {
       <div class="cal-kpis">
         <div class="k-stat-card k-stat-card--sm">
           <div class="k-eyebrow">{{ t('payment_calendar.month_in') }}</div>
-          <div class="k-stat-figure k-stat-figure--sm k-amount k-amount--in" data-kpi="in">
-            +{{ plainText(month.total_in) }}
+          <div class="k-stat-figure k-stat-figure--sm" data-kpi="in">
+            <span class="k-amount--in">+{{ plainText(month.total_in) }}</span>
           </div>
         </div>
         <div class="k-stat-card k-stat-card--sm">
           <div class="k-eyebrow">{{ t('payment_calendar.month_out') }}</div>
-          <div class="k-stat-figure k-stat-figure--sm k-amount k-amount--out" data-kpi="out">
-            -{{ plainText(month.total_out) }}
+          <div class="k-stat-figure k-stat-figure--sm" data-kpi="out">
+            <span class="k-amount--out">-{{ plainText(month.total_out) }}</span>
           </div>
         </div>
         <div class="k-stat-card k-stat-card--sm">
           <div class="k-eyebrow">{{ t('payment_calendar.month_net') }}</div>
-          <div class="k-stat-figure k-stat-figure--sm k-amount k-amount--neutral" data-kpi="net">
+          <div class="k-stat-figure k-stat-figure--sm" data-kpi="net">
             {{ signedFiguresText(month.total_net) }}
           </div>
         </div>
@@ -381,7 +381,7 @@ function add(): void {
   text-align: center;
 }
 .cal-blank {
-  min-height: 84px;
+  min-height: 102px;
 }
 @media (max-width: 767.98px) {
   .cal-kpis > * {
