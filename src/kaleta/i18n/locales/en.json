@@ -1486,7 +1486,9 @@
     "prev_december": "Dec ’{year} {amount}",
     "prev_december_hint": "Actual spending in December {year} — the month before January",
     "reference_row": "actual {year}",
-    "help_text_more": "Pick earlier years too to see their actual spending under each category while you plan the latest one. An orange ~ in the Month column means the twelve months do not all carry the same amount."
+    "help_text_more": "Pick earlier years too to see their actual spending under each category while you plan the latest one. An orange ~ in the Month column means the twelve months do not all carry the same amount.",
+    "clear_all_confirm": "Clear every month of {category} for this year?",
+    "yearly_split_hint": "Each month gets a twelfth; the cents left over go to the last months."
   },
   "import": {
     "title": "Import",

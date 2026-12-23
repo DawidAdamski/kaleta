@@ -53,12 +53,19 @@ async def test_the_period_follows_the_start_day_of_this_browser(world: World) ->
 
     resp = await laptop.http.get(f"{B}/period")
     assert resp.status_code == 200, resp.text
-    assert resp.json() == {"year": today.year, "month": today.month, "start_day": 1}
+    years = list(range(today.year - 2, today.year + 3))
+    assert resp.json() == {
+        "year": today.year,
+        "month": today.month,
+        "start_day": 1,
+        "years": years,
+    }
 
     laptop.bucket["budget_month_start_day"] = 40
     body = (await laptop.http.get(f"{B}/period")).json()
     year, month = budget_period_for_date(today, start_day=28)
-    assert body == {"year": year, "month": month, "start_day": 28}
+    assert (body["year"], body["month"], body["start_day"]) == (year, month, 28)
+    assert year in body["years"]
 
 
 async def test_the_period_is_for_a_browser_only(api_client: AsyncClient) -> None:

@@ -186,6 +186,11 @@ def budget_period_for_date(on_date: datetime.date, *, start_day: int) -> tuple[i
     return previous_month(on_date.year, on_date.month)
 
 
+def period_years(*, today: datetime.date) -> tuple[int, ...]:
+    """The years the Budgets page's selector offers: two back and two ahead."""
+    return tuple(range(today.year - 2, today.year + 3))
+
+
 def plan_chip_years(selected: Iterable[int], *, today: datetime.date) -> tuple[int, ...]:
     """The years the Plan tab offers: around today, and every year already chosen."""
     around = range(today.year - PLAN_CHIP_YEARS_BACK, today.year + PLAN_CHIP_YEARS_AHEAD + 1)

@@ -46,6 +46,7 @@ from kaleta.services.budget_service import (
     budget_period_for_date,
     copy_target_month,
     date_range_for_key,
+    period_years,
     plan_chip_years,
 )
 
@@ -174,9 +175,11 @@ async def budget_period(
     _browser_user_id: int = Depends(get_browser_user_id),
     _session: AsyncSession = Depends(get_session),
 ) -> BudgetPeriodResponse:
+    today = datetime.date.today()
     start_day = BudgetMonthStore.start_day()
-    year, month = budget_period_for_date(datetime.date.today(), start_day=start_day)
-    return BudgetPeriodResponse(year=year, month=month, start_day=start_day)
+    year, month = budget_period_for_date(today, start_day=start_day)
+    years = sorted({*period_years(today=today), year})
+    return BudgetPeriodResponse(year=year, month=month, start_day=start_day, years=years)
 
 
 @router.get(

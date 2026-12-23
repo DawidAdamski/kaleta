@@ -205,6 +205,8 @@ class BudgetPeriodResponse(BaseModel):
     year: int
     month: int
     start_day: int = Field(description="The day a budget month starts on, 1 to 28")
+    #: The years the page's selector offers: two back and two ahead of today's.
+    years: list[int]
 
 
 def _positive(value: Decimal) -> Decimal:

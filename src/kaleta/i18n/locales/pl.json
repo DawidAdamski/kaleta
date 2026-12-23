@@ -1486,7 +1486,9 @@
     "prev_december": "Gru ’{year} {amount}",
     "prev_december_hint": "Wydatki w grudniu {year} — miesiąc przed styczniem",
     "reference_row": "wykonanie {year}",
-    "help_text_more": "Zaznacz też wcześniejsze lata, aby widzieć ich faktyczne wydatki pod każdą kategorią, planując najpóźniejszy rok. Pomarańczowa ~ w kolumnie Miesiąc oznacza, że nie wszystkie dwanaście miesięcy ma tę samą kwotę."
+    "help_text_more": "Zaznacz też wcześniejsze lata, aby widzieć ich faktyczne wydatki pod każdą kategorią, planując najpóźniejszy rok. Pomarańczowa ~ w kolumnie Miesiąc oznacza, że nie wszystkie dwanaście miesięcy ma tę samą kwotę.",
+    "clear_all_confirm": "Wyczyścić wszystkie miesiące kategorii {category} w tym roku?",
+    "yearly_split_hint": "Każdy miesiąc dostaje dwunastą część; pozostałe grosze trafiają do ostatnich miesięcy."
   },
   "import": {
     "title": "Import",
