@@ -542,6 +542,10 @@ const build = computed(() => {
   background: var(--k-surface);
   border: 1px solid var(--k-border);
 }
+/* `3a` pads each option 5px 11px, one pixel narrower than the shared segment. */
+.forecast-segment :deep(.q-btn) {
+  padding: 0 11px;
+}
 .forecast-card,
 .forecast-table {
   border-radius: 12px;

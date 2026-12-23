@@ -706,6 +706,7 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 /* The padding is here, not in Tailwind classes: a day is a `.k-plain-button`,
    whose `padding:0` outranks the utilities. */
 .k-cal-day{
+  line-height:normal;
   padding:8px 9px;
   border:1px solid var(--k-hairline);
   border-radius:8px;
@@ -741,6 +742,8 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-cal-strong{font-weight:600}
 /* The scale's classes set their own weight in shell.css, which loads after this. */
 .spa-text-body.k-cal-strong,.spa-text-cell.k-cal-strong{font-weight:600}
+/* The day sheet's In / Out / Net on a normal line, as `3c` sets them. */
+.k-day-panel-totals .spa-text-small{line-height:normal}
 .k-cal-dot--in{background:var(--k-income)}
 .k-cal-dot--out{background:var(--k-expense)}
 .k-cal-dot--flat{background:var(--k-border-strong)}
@@ -1262,6 +1265,10 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-select-pill--fit .q-field__native,
 .k-select-pill--fit .q-field__marginal{min-height:29px;height:29px}
 .k-select-pill--fit .q-field__append{padding-left:6px}
+/* The year pill in mono: `2b`'s 30px box, the mono face's line being taller. */
+.k-select-pill--fit.k-mono .q-field__control,
+.k-select-pill--fit.k-mono .q-field__native,
+.k-select-pill--fit.k-mono .q-field__marginal{min-height:30px;height:30px}
 
 /* Phone dashboard (artboard 1f) — the bar is the navigation below `md`, and
    the drawer is what "More" opens. Its own breakpoint, for the same reason

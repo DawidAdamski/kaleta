@@ -44,7 +44,7 @@ const due = computed(() => props.day.occurrences.filter((occurrence) => occurren
         @click="$emit('close')"
       />
     </div>
-    <div class="k-hairline-bottom day-panel-totals">
+    <div class="k-hairline-bottom day-panel-totals k-day-panel-totals">
       <span class="day-panel-total">
         <span class="k-muted spa-text-small">{{ t('payment_calendar.in') }}</span>
         <span class="k-amount k-amount--in spa-text-small">
