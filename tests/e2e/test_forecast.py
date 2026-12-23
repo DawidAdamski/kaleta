@@ -60,7 +60,7 @@ class ForecastPage:
 
     @property
     def chart(self) -> Locator:
-        return self.page.locator(".nicegui-echart")
+        return self.page.get_by_role("img", name="Balance chart: actual and predicted")
 
     @property
     def rerun(self) -> Locator:
@@ -320,6 +320,15 @@ def test_a_scenario_moves_the_predicted_figure(page: Page, base_url: str) -> Non
     # shifts nothing, which is why the dialog reads its own default off the
     # forecast rather than off the calendar.)
     when = (datetime.date.today() + datetime.timedelta(days=7)).isoformat()
+    # A what-if without a label is refused at its field, and changes nothing.
+    forecast.add_scenario("   ", when, "5000")
+    expect(
+        forecast.page.get_by_role("dialog").get_by_text("This must not be blank.")
+    ).to_be_visible()
+    forecast.page.keyboard.press("Escape")
+    expect(forecast.page.get_by_role("dialog")).to_have_count(0)
+    expect(forecast.kpi("predicted")).to_have_text(before_text)
+
     forecast.add_scenario("Bonus E2E", when, "5000")
 
     expect(forecast.kpi("predicted")).not_to_have_text(before_text, timeout=_REDRAW_TIMEOUT)

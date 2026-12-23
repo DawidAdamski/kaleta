@@ -138,7 +138,6 @@ def _register_views() -> None:
         credit,
         credit_calculator,
         dashboard,
-        forecast,
         gifts,
         import_view,
         investments,
@@ -180,7 +179,6 @@ def _register_views() -> None:
     budget_plan.register()
     budget_builder.register()
     import_view.register()
-    forecast.register()
     planned_transactions.register()
     payment_calendar.register()
     reports.register()
