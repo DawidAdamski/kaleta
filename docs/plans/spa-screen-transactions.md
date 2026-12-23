@@ -213,7 +213,7 @@ end-to-end test and become `@automated`.
 
 ### Lane C (tests and docs) notes
 
-- `tests/e2e/ledger.py` holds every selector of the SPA ledger: `filter_chip` and
+- `tests/e2e/ledger.py` holds the SPA ledger selectors shared across files (`test_transactions_ledger.py` keeps a small page object of its own): `filter_chip` and
   `open_filter` (a chip is a button named by its words, "Account" or "Account: PKO"), `search_ledger`,
   `filter_ledger_by_account`, `ledger_row(s)`, and `TransactionForm` for the add and edit
   form. `labelled_select` and `pick_open_menu_option` stay for the other screens.
