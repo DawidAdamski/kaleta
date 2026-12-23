@@ -178,6 +178,9 @@ async def test_unknown_id_is_404(api_client: AsyncClient) -> None:
     ]
     assert [r.status_code for r in responses] == [404] * 5
     assert all(r.json()["error"]["code"] == "not_found" for r in responses)
+    # The ledger shows these to the member, so they carry words of their own.
+    for response in responses[:3]:
+        assert response.json()["error"]["message_key"] == "errors.transaction.planned_not_found"
 
 
 def test_every_operation_has_a_summary() -> None:

@@ -9,12 +9,14 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
+from kaleta.exceptions import ValidationError as KaletaValidationError
 from kaleta.models.transaction import TransactionType, TransferDirection
 from kaleta.schemas.transaction import (
     TransactionCreate,
     TransactionSplitCreate,
     TransactionUpdate,
 )
+from kaleta.services.transaction_service import TransactionService
 
 SQL_PAYLOADS = [
     "'; DROP TABLE transactions; --",
@@ -124,13 +126,20 @@ class TestTransactionCreate:
 
     # ── Business rule validators ───────────────────────────────────────────
 
+    # The category and the split lines are the service's to check, at their field.
+
     def test_expense_without_category_rejected(self):
-        with pytest.raises(ValidationError, match="category"):
-            TransactionCreate(**_base(category_id=None, type=TransactionType.EXPENSE))
+        data = TransactionCreate(**_base(category_id=None, type=TransactionType.EXPENSE))
+        with pytest.raises(KaletaValidationError) as refused:
+            TransactionService.check_shape(data)
+        assert refused.value.message_key == "errors.transaction.type_requires_category"
+        assert refused.value.field == "category_id"
 
     def test_income_without_category_rejected(self):
-        with pytest.raises(ValidationError, match="category"):
-            TransactionCreate(**_base(category_id=None, type=TransactionType.INCOME))
+        data = TransactionCreate(**_base(category_id=None, type=TransactionType.INCOME))
+        with pytest.raises(KaletaValidationError) as refused:
+            TransactionService.check_shape(data)
+        assert refused.value.field == "category_id"
 
     def test_transfer_without_category_allowed(self):
         schema = TransactionCreate(
@@ -154,19 +163,22 @@ class TestTransactionCreate:
 
     def test_split_unbalanced_rejected(self):
         """Covers: KAL-SPL-002"""
-        with pytest.raises(ValidationError, match=r"\+14\.50 remaining"):
-            TransactionCreate(
-                account_id=1,
-                category_id=None,
-                amount=Decimal("214.50"),
-                type=TransactionType.EXPENSE,
-                date=TODAY,
-                is_split=True,
-                splits=[
-                    TransactionSplitCreate(category_id=1, amount=Decimal("180.00")),
-                    TransactionSplitCreate(category_id=2, amount=Decimal("20.00")),
-                ],
-            )
+        data = TransactionCreate(
+            account_id=1,
+            category_id=None,
+            amount=Decimal("214.50"),
+            type=TransactionType.EXPENSE,
+            date=TODAY,
+            is_split=True,
+            splits=[
+                TransactionSplitCreate(category_id=1, amount=Decimal("180.00")),
+                TransactionSplitCreate(category_id=2, amount=Decimal("20.00")),
+            ],
+        )
+        with pytest.raises(KaletaValidationError, match=r"\+14\.50 remaining") as refused:
+            TransactionService.check_shape(data)
+        assert refused.value.field == "splits"
+        assert refused.value.params == {"amount": Decimal("214.50"), "remaining": "+14.50"}
 
     def test_split_balanced_accepted(self):
         schema = TransactionCreate(

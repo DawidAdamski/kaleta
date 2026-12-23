@@ -37,9 +37,18 @@ _422: dict[int | str, dict[str, Any]] = {
 router = APIRouter(prefix="/planned-transactions", tags=["Planned transactions"])
 
 
+def _gone(pt_id: int) -> NotFoundError:
+    """The refusal of a plan that is not there, in words a page can show."""
+    return NotFoundError(
+        f"Planned transaction {pt_id} not found",
+        message_key="errors.transaction.planned_not_found",
+        params={"planned_transaction_id": pt_id},
+    )
+
+
 def _found(pt: PlannedTransaction | None, pt_id: int) -> PlannedTransactionResponse:
     if pt is None:
-        raise NotFoundError(f"Planned transaction {pt_id} not found")
+        raise _gone(pt_id)
     return PlannedTransactionResponse.model_validate(pt)
 
 
@@ -116,7 +125,7 @@ async def delete_planned(
     session: AsyncSession = Depends(get_session),
 ) -> None:
     if not await PlannedTransactionService(session).delete(pt_id):
-        raise NotFoundError(f"Planned transaction {pt_id} not found")
+        raise _gone(pt_id)
 
 
 @router.post(

@@ -14,6 +14,7 @@ from __future__ import annotations
 import builtins
 import calendar
 import datetime
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -27,6 +28,7 @@ from kaleta.models.account import Account
 from kaleta.models.category import Category
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.ledger import (
+    CurrencyNet,
     LedgerCategory,
     LedgerGroup,
     LedgerMember,
@@ -145,7 +147,7 @@ class LedgerService:
         ]
         response = LedgerPageResponse(
             rows=ledger_rows,
-            groups=self.groups(table_rows, grouping, week_mode),
+            groups=self.groups(table_rows, ledger_rows, grouping, week_mode),
             grouping=grouping,
             total=total,
             page=served,
@@ -295,15 +297,29 @@ class LedgerService:
         return tx_type != TransactionType.TRANSFER and not planned
 
     @staticmethod
+    def nets(rows: Iterable[tuple[str, Decimal]]) -> builtins.list[CurrencyNet]:
+        """One net per currency of ``(currency, signed amount)`` pairs, by currency code.
+
+        Amounts of two currencies are never added up: there is no rate a net could
+        honestly use, so a band or a selection with PLN and EUR rows has two nets.
+        """
+        totals: dict[str, Decimal] = {}
+        for currency, amount in rows:
+            totals[currency] = totals.get(currency, Decimal("0")) + amount
+        return [CurrencyNet(currency=code, net=totals[code]) for code in sorted(totals)]
+
+    @staticmethod
     def groups(
         table_rows: builtins.list[dict[str, Any]],
+        ledger_rows: builtins.list[LedgerRow],
         grouping: LedgerGrouping,
         week_mode: WeekStartMode = DEFAULT_WEEK_START_MODE,
     ) -> builtins.list[LedgerGroup]:
         """The bands over the page, where ``TransactionService`` marked a group's start.
 
-        The net is the one the band's separator shows (``attach_group_nets``): the
-        recorded rows without transfers, and none at all over planned rows alone.
+        ``ledger_rows`` are the same rows in the same order. A band's nets are those of
+        its rows that count in a net (``counts_in_net``: no transfer, no planned row),
+        one per currency; a band with none of them has none.
         """
         if grouping == "none":
             return []
@@ -325,7 +341,6 @@ class LedgerService:
                 start = day.replace(day=1)
                 last = day.replace(day=calendar.monthrange(day.year, day.month)[1])
                 key, index = f"{day.year:04d}-{day.month:02d}", None
-            only_planned = all(row.get("is_planned") for row in members)
             bands.append(
                 LedgerGroup(
                     key=key,
@@ -334,13 +349,18 @@ class LedgerService:
                     index=index,
                     first_row=first,
                     row_count=end - first,
-                    net=None if only_planned else TransactionService.net_of_rows(members),
+                    nets=LedgerService.nets(
+                        (row.currency, row.amount)
+                        for row in ledger_rows[first:end]
+                        if row.counts_in_net
+                    ),
                 )
             )
         return bands
 
-    async def net_of(self, ids: builtins.list[int]) -> tuple[int, Decimal]:
-        """How many rows ``ids`` names, and what they did to the money (transfers left out).
+    async def net_of(self, ids: builtins.list[int]) -> tuple[int, builtins.list[CurrencyNet]]:
+        """How many rows ``ids`` names, and what they did to the money: one net per
+        currency, transfers left out.
 
         All the ids must be rows of this family; one that is not refuses the whole sum,
         so a total never describes a selection other than the one asked about.
@@ -348,8 +368,14 @@ class LedgerService:
         wanted = set(ids)
         result = await self.session.execute(
             select(
-                Transaction.id, Transaction.amount, Transaction.type, Transaction.transfer_direction
-            ).where(Transaction.id.in_(wanted))
+                Transaction.id,
+                Transaction.amount,
+                Transaction.type,
+                Transaction.transfer_direction,
+                Account.currency,
+            )
+            .join(Account, Account.id == Transaction.account_id)
+            .where(Transaction.id.in_(wanted))
         )
         found = result.all()
         missing = sorted(wanted - {row.id for row in found})
@@ -359,18 +385,15 @@ class LedgerService:
                 message_key="errors.transaction.not_found_id",
                 params={"transaction_id": missing[0]},
             )
-        net = TransactionService.net_of_rows(
-            [
-                {
-                    "type": row.type.value,
-                    "amount_value": TransactionService.signed_amount(
-                        row.amount, row.type, row.transfer_direction
-                    ),
-                }
-                for row in found
-            ]
+        nets = LedgerService.nets(
+            (
+                row.currency,
+                TransactionService.signed_amount(row.amount, row.type, row.transfer_direction),
+            )
+            for row in found
+            if LedgerService.counts_in_net(row.type)
         )
-        return len(found), net
+        return len(found), nets
 
     async def members(self) -> LedgerMembersResponse:
         """The names "Added by" shows, and whether there is more than one person."""

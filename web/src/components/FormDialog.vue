@@ -6,6 +6,7 @@
  * `save` answers whether it worked; the dialog closes only then. `reset` comes
  * before each opening: that is when the fields get their first values. The button
  * says "Save" unless `action` names something else, and is off while `disable` is set.
+ * The `actions` slot puts more buttons between "Cancel" and it; they are no submit buttons.
  */
 import { ref } from 'vue';
 import { t } from '../i18n';
@@ -46,6 +47,7 @@ function keepFocus(event: MouseEvent): void {
         <slot />
         <div class="spa-dialog-actions">
           <q-btn v-close-popup flat color="primary" :label="t('common.cancel')" />
+          <slot name="actions" />
           <q-btn
             color="primary"
             type="submit"

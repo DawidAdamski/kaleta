@@ -32,8 +32,13 @@ def _wait_for_worker(page: Page) -> None:
 
 
 def _open(page: Page, url: str) -> None:
+    """Open *url* once it is live: a NiceGUI page's socket, or the SPA's shell."""
     page.goto(url)
-    page.wait_for_function("() => window.did_handshake === true", timeout=20000)
+    page.wait_for_function(
+        """() => window.did_handshake === true
+            || document.querySelector('[data-testid="spa-shell"]') !== null""",
+        timeout=20000,
+    )
 
 
 def test_the_app_cache_holds_nothing_of_the_users(page: Page, base_url: str) -> None:

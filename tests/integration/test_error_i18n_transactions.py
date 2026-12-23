@@ -49,10 +49,14 @@ _TRANSACTION_COHORT: dict[str, dict[str, object]] = {
     "errors.transaction.split_needs_at_least_one": {},
     "errors.transaction.split_sum_mismatch": {
         "amount": Decimal("100.00"),
-        "remaining": Decimal("-3.50"),
+        "remaining": "-3.50",
     },
     "errors.transaction.split_amount_needs_splits": {},
     "errors.transaction.type_requires_category": {"transaction_type": "Income"},
+    "errors.transaction.split_no_category": {},
+    "errors.transaction.planned_not_found": {"planned_transaction_id": 3},
+    "errors.transaction.planned_already_posted": {"date": "2026-12-10"},
+    "errors.transaction.transfer_needs_rate": {"from_currency": "PLN", "to_currency": "EUR"},
     "errors.transaction.stale_write_by_member": {
         "changed_by": "ania",
         "changed_at": "2026-11-03T10:15:00+00:00",
@@ -105,7 +109,7 @@ class TestRepresentativeTransactionToastReadsInEachLanguage:
 
     def test_interpolated_polish_message(self) -> None:
         text = _resolve("pl", "errors.transaction.split_sum_mismatch").format(
-            amount=Decimal("100.00"), remaining=Decimal("-3.50")
+            amount=Decimal("100.00"), remaining="-3.50"
         )
         assert text == "Kwoty pozycji muszą sumować się do 100.00; pozostało -3.50."
 

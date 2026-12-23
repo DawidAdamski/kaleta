@@ -18,7 +18,7 @@ import uuid
 
 from playwright.sync_api import Page, expect
 
-from tests.e2e.ledger import filter_ledger_by_account
+from tests.e2e.ledger import filter_ledger_by_account, ledger_rows, open_edit_form
 from tests.e2e.seed_helpers import seed_account, seed_category, seed_transaction
 
 
@@ -50,27 +50,24 @@ def test_editing_a_row_keeps_the_current_page(page: Page, base_url: str) -> None
     page.goto(f"{base_url}/transactions")
     filter_ledger_by_account(page, account_name)
 
-    foot = page.locator(".k-ledger-foot")
-    expect(foot).to_contain_text("Page 1 /", timeout=10000)
+    foot = page.locator("[data-ledger-foot]")
+    expect(foot).to_contain_text("Page 1 of", timeout=10000)
     # The account filter repaints the table; a click on the chevron before
     # that lands on the unfiltered ledger and the repaint puts it back on page 1.
     expect(foot).to_contain_text("of 55", timeout=10000)
 
     # Step to page 2 via the forward chevron.
     foot.get_by_role("button", name="Next", exact=True).click()
-    expect(foot).to_contain_text("Page 2 /", timeout=10000)
+    expect(foot).to_contain_text("Page 2 of", timeout=10000)
 
     # Edit the first row on page 2, stamping a marker so we can prove the save
     # landed and that the marked row is the one still in view.
-    row = page.locator(".q-table tbody tr").first
-    row.get_by_role("button", name="Edit").click()
-    edit_dialog = page.get_by_role("dialog")
-    expect(edit_dialog.get_by_text("Edit Transaction", exact=True)).to_be_visible(timeout=5000)
-    desc_field = edit_dialog.get_by_label("Description (optional)")
-    desc_field.click(click_count=3)
-    desc_field.fill("KeepPlace EDITED")
-    edit_dialog.get_by_role("button", name="Save", exact=True).click()
+    # The newest five of 55 fill page 1 with 50, so page 2 starts at the 51st.
+    expect(ledger_rows(page).first).to_contain_text("KeepPlace 50")
+    form = open_edit_form(page, "KeepPlace 50")
+    form.description.fill("KeepPlace EDITED")
+    form.save_and_close()
 
     # The whole point of #22: the save does not yank us back to page 1.
-    expect(foot).to_contain_text("Page 2 /", timeout=10000)
+    expect(foot).to_contain_text("Page 2 of", timeout=10000)
     expect(page.get_by_text("KeepPlace EDITED").first).to_be_visible(timeout=5000)

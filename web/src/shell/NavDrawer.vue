@@ -38,6 +38,8 @@ onMounted(async () => {
     <nav class="spa-nav" :aria-label="t('nav.navigation')">
       <nav-entry v-for="entry in navPinned" :key="entry.path" :entry="entry" pinned />
       <template v-for="group in navGroups" :key="group.labelKey">
+        <!-- The mini rail of `2a` has no group headings: a short rule stands between groups. -->
+        <q-separator v-if="drawerMini" class="nav-rule" />
         <button
           type="button"
           class="k-plain-button k-nav-row spa-nav-row"
@@ -59,3 +61,11 @@ onMounted(async () => {
     <div class="k-app-version k-mono">{{ version }}</div>
   </q-drawer>
 </template>
+
+<style scoped>
+.spa-nav .nav-rule {
+  width: 28px;
+  margin: 6px auto;
+  background: var(--k-rule);
+}
+</style>

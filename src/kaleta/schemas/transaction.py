@@ -10,9 +10,11 @@ from pydantic_core import PydanticCustomError
 
 from kaleta.models.transaction import TransactionType, TransferDirection
 from kaleta.schemas.categorisation_rule import CategorisationRuleSuggestion
-from kaleta.schemas.fields import ColumnAmount
+from kaleta.schemas.fields import ColumnAmount, MoneyAmount
 
 __all__ = [
+    "SplitBalance",
+    "SplitBalanceRequest",
     "TransactionBase",
     "TransactionBulkCategory",
     "TransactionBulkCategoryResponse",
@@ -33,8 +35,18 @@ __all__ = [
     "TransferQuote",
 ]
 
+CHOOSE_KEY = "errors.field.choose"
+
+
+def _chosen(value: object) -> object:
+    """An id of 0 or below is nothing chosen: said so, not as a number too small."""
+    if isinstance(value, int) and not isinstance(value, bool) and value < 1:
+        raise PydanticCustomError("not_chosen", "Choose one", {"message_key": CHOOSE_KEY})
+    return value
+
+
 #: An id the database can hold; a larger one would fail there instead of here.
-_RowId = Annotated[int, Field(ge=1, le=2**31 - 1)]
+_RowId = Annotated[int, BeforeValidator(_chosen), Field(ge=1, le=2**31 - 1)]
 
 #: What ``Numeric(15, 6)`` holds: nine digits before the point, six after.
 RATE_LIMIT = Decimal("1000000000")
@@ -116,6 +128,8 @@ class TransactionCreate(TransactionBase):
     account_id: _RowId
     category_id: _RowId | None = None
     payee_id: _RowId | None = None
+    linked_transaction_id: _RowId | None = None
+    planned_transaction_id: _RowId | None = None
     exchange_rate: ExchangeRate | None = None
     splits: list[TransactionSplitCreate] = Field(default_factory=list)
     tag_ids: list[_RowId] = Field(default_factory=list)
@@ -132,23 +146,8 @@ class TransactionCreate(TransactionBase):
             raise ValueError("A transfer leg needs transfer_direction ('out' or 'in').")
         if self.type != TransactionType.TRANSFER and self.transfer_direction is not None:
             raise ValueError("Only a transfer leg has a transfer_direction.")
-        if self.type in (TransactionType.INCOME, TransactionType.EXPENSE):
-            if self.is_split:
-                if not self.splits:
-                    raise ValueError("Split transactions must have at least one split.")
-                if self.category_id is not None:
-                    raise ValueError("Split transactions must not set a top-level category.")
-                split_total = sum((s.amount for s in self.splits), start=Decimal("0"))
-                if split_total != self.amount:
-                    remaining = self.amount - split_total
-                    raise ValueError(
-                        f"Split amounts must sum to {self.amount}; {remaining:+.2f} remaining."
-                    )
-            else:
-                if self.category_id is None:
-                    raise ValueError(
-                        f"{self.type.value.capitalize()} transactions require a category."
-                    )
+        # Category and split lines are the service's to check (``TransactionService.
+        # check_shape``), so that a refusal names its field in the member's language.
         return self
 
 
@@ -172,8 +171,8 @@ class TransactionUpdate(BaseModel):
     notes: Notes = None
     is_internal_transfer: bool | None = None
     is_split: bool | None = None
-    linked_transaction_id: int | None = None
-    planned_transaction_id: int | None = None
+    linked_transaction_id: _RowId | None = None
+    planned_transaction_id: _RowId | None = None
     tag_ids: list[_RowId] | None = None
     splits: list[TransactionSplitCreate] | None = None
     payee_name: str | None = Field(default=None, max_length=200)
@@ -280,6 +279,24 @@ class TransferQuote(BaseModel):
     to_amount: Decimal
 
 
+class SplitBalanceRequest(BaseModel):
+    """The amount of a row and its split lines, to see what is left to split."""
+
+    amount: MoneyAmount
+    #: A line without an amount yet is ``null`` and counts as nothing.
+    lines: list[MoneyAmount | None] = Field(default_factory=list, max_length=1000)
+
+
+class SplitBalance(BaseModel):
+    """What the lines leave of the amount, worked out where money is added up."""
+
+    #: The amount less the lines; ``0.00`` when they add up.
+    remaining: Decimal
+    balanced: bool
+    #: What the last line would be to balance them, when that is above zero.
+    last_line: Decimal | None = None
+
+
 class TransferCreate(BaseModel):
     """A new transfer between two of the user's accounts, both legs at once.
 
@@ -298,3 +315,5 @@ class TransferCreate(BaseModel):
     exchange_rate: ExchangeRate | None = None
     #: What arrives, when the bank says so; defaults to amount × rate.
     to_amount: ColumnAmount | None = Field(default=None, gt=Decimal("0"), decimal_places=2)
+    #: The plan whose occurrence on ``date`` this transfer posts; the outgoing leg carries it.
+    planned_transaction_id: _RowId | None = None

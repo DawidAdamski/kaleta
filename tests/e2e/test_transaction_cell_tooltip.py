@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from playwright.sync_api import Page, expect
 
-from tests.e2e.ledger import search_ledger
+from tests.e2e.ledger import ledger_row, search_ledger
 from tests.e2e.seed_helpers import seed_account, seed_category, seed_transaction
 
 
@@ -28,11 +28,10 @@ def test_truncated_account_cell_shows_full_name_on_hover(page: Page, base_url: s
     page.goto(f"{base_url}/transactions")
     search_ledger(page, description)
 
-    row = page.locator(".q-table tbody tr").filter(has_text=description)
+    row = ledger_row(page, description)
     expect(row).to_have_count(1, timeout=10000)
-    # Quasar does not render QTd's `key` prop as a DOM attribute, so the cell
-    # is reached by the (fully present, only visually clipped) account text.
-    account_cell = row.locator("td").filter(has_text=long_account)
+    # The cell is reached by its (fully present, only visually clipped) text.
+    account_cell = row.get_by_role("cell", name=long_account)
     account_cell.hover()
 
     tooltip = page.locator(".q-tooltip").filter(has_text=long_account)
@@ -41,7 +40,6 @@ def test_truncated_account_cell_shows_full_name_on_hover(page: Page, base_url: s
     # The description cell carries the same affordance; hovering its text
     # reveals the full description too.
     page.mouse.move(0, 0)
-    desc_cell = row.locator("td").filter(has_text=description)
-    desc_cell.hover()
+    row.get_by_role("cell", name=description).get_by_text(description).hover()
     desc_tooltip = page.locator(".q-tooltip").filter(has_text=description)
     expect(desc_tooltip).to_be_visible(timeout=5000)

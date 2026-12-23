@@ -1078,7 +1078,7 @@ Feature: Manual Transaction Entry
     Given there is an account "PKO Main"
     And there is an expense category "Food"
     And I am on the Transactions page
-    When I press Ctrl+N
+    When I press Alt+N or click "New transaction"
     And I select type "Expense"
     And I fill in "Amount" with "45.50"
     And I fill in "Description" with "Supermarket"
@@ -1086,36 +1086,36 @@ Feature: Manual Transaction Entry
     And I click "Save"
     Then I see a transaction for "45.50" with description "Supermarket" in the list
 
-  KAL-TXN-002 @manual
+  KAL-TXN-002 @automated
   Scenario: Add an income transaction
     Given there is an account "PKO Main"
     And there is an income category "Salary"
     And I am on the Transactions page
-    When I press Ctrl+N
+    When I press Alt+N or click "New transaction"
     And I select type "Income"
     And I fill in "Amount" with "5000.00"
     And I select category "Salary"
     And I click "Save"
-    Then I see a transaction for "+5,000.00" in the list
+    Then I see a transaction for "+5 000.00" in the list
 
-  KAL-TXN-003 @manual
+  KAL-TXN-003 @automated
   Scenario: Add a transfer between two accounts
     Given there is an account "PKO Main"
     And there is an account "mBank Savings"
     And I am on the Transactions page
-    When I press Ctrl+N
+    When I press Alt+N or click "New transaction"
     And I select type "Transfer"
     And I fill in "Amount" with "1000.00"
     And I select source account "PKO Main"
     And I select destination account "mBank Savings"
     And I click "Save"
-    Then I see a transfer transaction for "1,000.00" in the list
+    Then I see a transfer of "-1 000.00" on "PKO Main" in the list
 
-  KAL-TXN-004 @manual
+  KAL-TXN-004 @automated
   Scenario: Transaction requires an amount
     Given there is an account "PKO Main"
     And I am on the Transactions page
-    When I press Ctrl+N
+    When I press Alt+N or click "New transaction"
     And I leave "Amount" empty
     And I click "Save"
     Then I see a validation error
@@ -1128,7 +1128,7 @@ Feature: Manual Transaction Entry
     When I filter by account "PKO Main"
     Then I only see transactions for "PKO Main"
 
-  KAL-TXN-006 @manual
+  KAL-TXN-006 @automated
   Scenario: Transaction type column uses translated labels
     Given the UI language is set to Polish
     And there are expense, income, and transfer transactions
@@ -1140,7 +1140,7 @@ Feature: Manual Transaction Entry
   Scenario: Add a transaction with a long-form note
     Given there is an account "PKO Main"
     And I am on the Transactions page
-    When I press Ctrl+N
+    When I press Alt+N or click "New transaction"
     And I fill in "Amount" with "120.00"
     And I fill in "Notes (optional)" with "Bought for mum's birthday"
     And I click "Save"
@@ -1377,6 +1377,23 @@ Feature: Manual Transaction Entry
     When an API client moves the fourth one to "Spożywcze"
     Then the answer carries a rule suggestion for "Żabka" in "Spożywcze", from 4 rows
     And a save that does not change the category carries none
+
+  KAL-TXN-034 @automated
+  Scenario: Nets of PLN and EUR rows are kept apart
+    Given an expense of 128.74 on a PLN account
+    And expenses of 20.00 and 4.50 on a EUR account, in the same week
+    When an API client asks for the page grouped by week
+    Then the week's band has two nets: EUR -24.50 and PLN -128.74, never one sum
+    And the net of a selection of the three rows is the same two nets
+    And a selection of transfers alone has no net at all
+
+  KAL-TXN-035 @automated
+  Scenario: Export the ledger from the Transactions page
+    Given there are recorded transactions
+    When I open the Transactions page
+    And I click "Export"
+    Then a CSV file of the whole ledger is downloaded
+    And it is the same file Settings → Data offers (KAL-SET-020)
 ```
 
 ## Feature: Quick Entry
@@ -1496,35 +1513,35 @@ Feature: Transaction Pagination and Grouping
   I want to control how many transactions I see and group them by time
   So that I can navigate large datasets efficiently
 
-  KAL-PAG-001 @manual
+  KAL-PAG-001 @automated
   Scenario: Change page size
     Given there are 60 transactions in the database
-    And I am on the Transactions page
-    When I select "25" in the page size selector
-    Then I see exactly 25 transaction rows
-    And the pagination shows "Page 1 / 3"
+    And I am on the Transactions page with page size 100
+    When I select "50" in the page size selector
+    Then I see exactly 50 transaction rows
+    And the pagination shows "Page 1 of 2"
 
-  KAL-PAG-002 @manual
+  KAL-PAG-002 @automated
   Scenario: Group transactions by month
     Given there are transactions from different months
     And I am on the Transactions page
     When I select "Month" in the grouping toggle
     Then I see month separator rows between groups of transactions
 
-  KAL-PAG-003 @manual
+  KAL-PAG-003 @automated
   Scenario: Group transactions by week
     Given there are transactions from different weeks
     And I am on the Transactions page
     When I select "Week" in the grouping toggle
-    Then I see week separator rows (e.g. "W12 2025") between groups
+    Then I see week separator rows (e.g. "Week 12 · 16 – 22 March") between groups
 
-  KAL-PAG-004 @manual
+  KAL-PAG-004 @automated
   Scenario: Navigate to next page
     Given there are 60 transactions
-    And I am on the Transactions page with page size 25
+    And I am on the Transactions page with page size 50
     When I click the next page button
-    Then I see the next 25 transactions
-    And the pagination shows "Page 2 / 3"
+    Then I see the next 10 transactions
+    And the pagination shows "Page 2 of 2"
 
   KAL-PAG-005 @automated
   Scenario: A group separator carries that group's net
@@ -2752,6 +2769,27 @@ Feature: Planned and Recurring Transactions
     And it offers to open the Planned Transactions page
     And the regular transaction editor does not open
 
+  KAL-PLN-037 @automated
+  Scenario: Record or skip an upcoming payment from the ledger
+    Given "Show upcoming planned transactions" is set to "7 days"
+    And there is an active planned weekly expense "Netflix" of 49.00 due in 3 days
+    When I open the Transactions page and click the "Netflix" upcoming row
+    And I click "Record it"
+    Then the new-transaction form opens with 49.00, the plan's account and category
+    And when I save it, the ledger shows a recorded "Netflix" row instead of the upcoming one
+    When another plan's upcoming row is opened and I click "Skip this one"
+    Then that upcoming row leaves the ledger and nothing is recorded
+
+  KAL-PLN-038 @automated
+  Scenario: A row that names a plan must be one of its occurrences
+    Given a planned monthly expense "Czynsz" of 1500.00 on "mKonto", due on the 5th
+    When a row naming that plan is saved on another account, as another type,
+    Or on a day the plan does not fall on
+    Then the save is refused at the field that is wrong, in my language
+    And nothing is recorded, and the occurrence stays due
+    When the occurrence is already recorded and another row names it
+    Then the save is refused as already recorded
+
   KAL-PLN-025 @automated
   Scenario: An upcoming row whose plan has since been deleted says so
     Given "Show upcoming planned transactions" is set to "7 days"
@@ -2760,7 +2798,7 @@ Feature: Planned and Recurring Transactions
     When the plan is deleted elsewhere
     And I click the "Netflix" upcoming row
     Then I am told the planned transaction no longer exists
-    And no detail dialog opens
+    And no detail dialog stays open
 
   KAL-PLN-023 @automated
   Scenario: An occurrence already posted is not promised a second time

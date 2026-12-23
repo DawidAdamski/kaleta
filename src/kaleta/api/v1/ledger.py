@@ -44,8 +44,9 @@ def _ids(description: str) -> Any:
         "each row signed (money in positive), with its account, category (`Parent → "
         "Child`) or split lines, payee, tags, who added it and whether it counts in a "
         "net. A page past the end serves the last one; `page` says which was served.\n\n"
-        "`grouping` cuts the page into week or month bands, each with the net of its "
-        "recorded rows (transfers left out). Weeks follow `week_start`.\n\n"
+        "`grouping` cuts the page into week or month bands, each with the nets of its "
+        "recorded rows (transfers left out), one per currency: amounts of two currencies "
+        "are never added up. Weeks follow `week_start`.\n\n"
         "The first page is headed by the planned payments due from today to "
         "`upcoming_days` ahead (within the date filter), unless a tag or `user_ids` "
         "filter is set: a plan has no tags and nobody has added it yet. They are not "
@@ -105,16 +106,17 @@ _404: dict[int | str, dict[str, Any]] = {404: {"description": "A transaction doe
     summary="The net of a selection",
     description=(
         "What the listed transactions did to the money, signed as the ledger signs "
-        "them; transfers count as nothing. One id that is not a transaction refuses the "
-        "whole sum. At most 1,000 ids."
+        "them, one net per currency (never added across currencies); transfers count "
+        "as nothing. One id that is not a transaction refuses the whole sum. At most "
+        "1,000 ids."
     ),
     responses=_404,
 )
 async def ledger_net(
     data: LedgerNetRequest, session: AsyncSession = Depends(get_session)
 ) -> LedgerNetResponse:
-    count, net = await LedgerService(session).net_of(data.ids)
-    return LedgerNetResponse(count=count, net=net)
+    count, nets = await LedgerService(session).net_of(data.ids)
+    return LedgerNetResponse(count=count, nets=nets)
 
 
 @router.get(

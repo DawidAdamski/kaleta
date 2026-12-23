@@ -25,6 +25,7 @@ from kaleta.services import (
     PlannedTransactionService,
     with_session,
 )
+from kaleta.views.components.payee_field import build_payee_select, split_payee_value
 from kaleta.views.components.submit_form import submit_form
 from kaleta.views.error_handling import notify_kaleta_error
 from kaleta.views.layout import page_layout
@@ -38,7 +39,6 @@ from kaleta.views.theme import (
     SECTION_HEADING,
     TABLE_SURFACE,
 )
-from kaleta.views.transactions.payee_field import build_payee_select, split_payee_value
 
 
 def freq_label(freq: RecurrenceFrequency, interval: int) -> str:

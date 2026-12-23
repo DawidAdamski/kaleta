@@ -11,12 +11,12 @@ has a file of its own, ``test_categories_add.py``, and so have the templates.
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Iterator
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
-from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from tests.e2e.seed_helpers import (
     delete_account,
@@ -30,6 +30,7 @@ from tests.e2e.seed_helpers import (
 )
 
 #: The categories of the scenarios; the family has others, of other files.
+NO_PARENT = "— None (top-level) —"
 FOOD = "KAL Food"
 SHOPPING = "KAL Shopping"
 TRANSPORT = "KAL Transport"
@@ -110,22 +111,22 @@ class CategoriesPage:
         return self.dialog.get_by_label("Name")
 
     def choose(self, field: str, option: str) -> None:
-        """Pick ``option``, scrolling the list as a member would.
+        """Pick ``option`` by typing its name, as a member can on any Quasar select.
 
-        A long list opens at the current value, and draws only what is in sight.
+        A long list opens at the current value and draws only what is in sight;
+        scrolling it under a loaded e2e run sometimes never drew the option. The
+        select's own keyboard search moves to the option and scrolls the list there.
         """
         self.dialog.get_by_label(field).click()
+        expect(self.page.get_by_role("option").first).to_be_visible()
+        if option == NO_PARENT:
+            # The list's first entry, and its dash is not a key the search can take.
+            self.page.keyboard.press("Home")
+        else:
+            self.page.keyboard.type(option)
         wanted = self.page.get_by_role("option", name=option, exact=True)
-        menu = self.page.locator(".q-menu")
-        for page in range(40):
-            menu.evaluate("(menu, page) => { menu.scrollTop = page * menu.clientHeight; }", page)
-            try:
-                # The list draws what came into sight after a scroll of its own.
-                wanted.wait_for(timeout=2000)
-                break
-            except PlaywrightTimeoutError:
-                continue
-        wanted.click()
+        expect(wanted).to_have_class(re.compile(r"q-manual-focusable--focused"))
+        self.page.keyboard.press("Enter")
         expect(self.page.get_by_role("option")).to_have_count(0)
 
     def save(self) -> None:
@@ -199,7 +200,7 @@ def test_move_and_promote_keep_the_transactions(page: Page, base_url: str, accou
     assert get_transaction(transaction)["category_id"] == groceries
 
     categories.open_edit("KAL Groceries")
-    categories.choose("Parent category", "— None (top-level) —")
+    categories.choose("Parent category", NO_PARENT)
     categories.save_and_close()
     categories.expect_under("KAL Groceries", [])
     categories.expect_under(SHOPPING, [])

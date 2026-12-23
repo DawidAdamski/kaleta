@@ -53,6 +53,23 @@ export function t(key: MessageKey, params: Params = {}): string {
   return translated(key, params) ?? key;
 }
 
+/** One piece of a text cut by `tParts`: words, or the name of the value that goes there. */
+export type TextPart = { readonly text: string } | { readonly param: string };
+
+/**
+ * The text for `key` cut at its `{name}` places, for a template that sets the values
+ * apart from the words, as in "Showing **1–50** of **1 284**".
+ */
+export function tParts(key: MessageKey): TextPart[] {
+  return t(key)
+    .split(/(\{\w+\})/)
+    .filter((piece) => piece !== '')
+    .map((piece) => {
+      const name = /^\{(\w+)\}$/.exec(piece)?.[1];
+      return name === undefined ? { text: piece } : { param: name };
+    });
+}
+
 /** The same for a key that comes from the API, which may name one this build does not have. */
 export function translated(key: string, params: Params = {}): string | undefined {
   let node: string | Catalog | undefined = catalog;
@@ -61,4 +78,30 @@ export function translated(key: string, params: Params = {}): string | undefined
   }
   if (typeof node !== 'string') return undefined;
   return node.replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match));
+}
+
+/** A key with the three plural forms of `plural_key` in `kaleta/i18n`, without its suffix. */
+export type PluralKey = {
+  [K in MessageKey]: K extends `${infer Prefix}_many`
+    ? `${Prefix}_one` extends MessageKey
+      ? `${Prefix}_few` extends MessageKey
+        ? Prefix
+        : never
+      : never
+    : never;
+}[MessageKey];
+
+/**
+ * The text of `prefix` in the form `count` needs, by the rule of `plural_key` on the
+ * server: 1 is `one`; a count ending in 2 to 4 is `few`, except 12 to 14; the rest `many`.
+ */
+export function tPlural(prefix: PluralKey, count: number, params: Params = {}): string {
+  const tens = count % 100;
+  const form =
+    count === 1
+      ? 'one'
+      : [2, 3, 4].includes(count % 10) && !(tens >= 12 && tens <= 14)
+        ? 'few'
+        : 'many';
+  return t(`${prefix}_${form}`, { count, ...params });
 }

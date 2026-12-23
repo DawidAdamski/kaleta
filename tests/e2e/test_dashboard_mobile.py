@@ -147,7 +147,8 @@ def test_no_width_is_stranded_between_the_two_layouts(page: Page, base_url: str)
     """
     page.set_viewport_size({"width": 900, "height": 900})
     page.goto(f"{base_url}/transactions")
-    page.wait_for_function("() => window.did_handshake === true", timeout=20000)
+    # The ledger is an SPA screen: it is live once its shell is drawn.
+    expect(page.get_by_test_id("spa-shell")).to_be_visible(timeout=20000)
 
     expect(page.locator("aside.q-drawer")).to_be_visible(timeout=10000)
     expect(page.locator(".k-tabbar")).to_be_hidden()

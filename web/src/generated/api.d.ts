@@ -657,6 +657,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transactions/split-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Work out what split lines leave of an amount
+         * @description `remaining` is the amount less the lines (a line without an amount counts as nothing), `balanced` whether that is 0.00, and `last_line` what the last line would be to balance them, when that is above zero. Nothing is stored: a form shows this while the member types, and a save is checked the same way. At most 1000 lines.
+         */
+        post: operations["split_balance_api_v1_transactions_split_balance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transactions/transfers": {
         parameters: {
             query?: never;
@@ -668,7 +688,7 @@ export interface paths {
         put?: never;
         /**
          * Create a transfer between two accounts
-         * @description Creates both legs of an internal transfer in one commit, linked to each other. Between two currencies `exchange_rate` is required, and the incoming leg is `to_amount` or `amount × exchange_rate` rounded half up to the cent; the rate is recorded. To pair two rows that already exist, use `/transfer-pairs`.
+         * @description Creates both legs of an internal transfer in one commit, linked to each other. Between two currencies `exchange_rate` is required, and the incoming leg is `to_amount` or `amount × exchange_rate` rounded half up to the cent; the rate is recorded. With `planned_transaction_id` the outgoing leg records that plan's occurrence on `date`, as `POST /transactions/` does. To pair two rows that already exist, use `/transfer-pairs`.
          */
         post: operations["create_transfer_api_v1_transactions_transfers_post"];
         delete?: never;
@@ -737,7 +757,7 @@ export interface paths {
          * One page of the ledger
          * @description The transactions that match every filter, newest first, one page at a time: each row signed (money in positive), with its account, category (`Parent → Child`) or split lines, payee, tags, who added it and whether it counts in a net. A page past the end serves the last one; `page` says which was served.
          *
-         *     `grouping` cuts the page into week or month bands, each with the net of its recorded rows (transfers left out). Weeks follow `week_start`.
+         *     `grouping` cuts the page into week or month bands, each with the nets of its recorded rows (transfers left out), one per currency: amounts of two currencies are never added up. Weeks follow `week_start`.
          *
          *     The first page is headed by the planned payments due from today to `upcoming_days` ahead (within the date filter), unless a tag or `user_ids` filter is set: a plan has no tags and nobody has added it yet. They are not counted in `total` and never in a net.
          *
@@ -763,7 +783,7 @@ export interface paths {
         put?: never;
         /**
          * The net of a selection
-         * @description What the listed transactions did to the money, signed as the ledger signs them; transfers count as nothing. One id that is not a transaction refuses the whole sum. At most 1,000 ids.
+         * @description What the listed transactions did to the money, signed as the ledger signs them, one net per currency (never added across currencies); transfers count as nothing. One id that is not a transaction refuses the whole sum. At most 1,000 ids.
          */
         post: operations["ledger_net_api_v1_ledger_net_post"];
         delete?: never;
@@ -3028,6 +3048,16 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * CurrencyNet
+         * @description What rows of one currency did to the money. Nets are never added across currencies.
+         */
+        CurrencyNet: {
+            /** Currency */
+            currency: string;
+            /** Net */
+            net: string;
+        };
+        /**
          * CurrencyTotalsResponse
          * @description Value, cost and gain of the holdings still held in one currency.
          */
@@ -3885,8 +3915,8 @@ export interface components {
             first_row: number;
             /** Row Count */
             row_count: number;
-            /** Net */
-            net: string | null;
+            /** Nets */
+            nets: components["schemas"]["CurrencyNet"][];
         };
         /** LedgerMember */
         LedgerMember: {
@@ -3911,8 +3941,8 @@ export interface components {
         LedgerNetResponse: {
             /** Count */
             count: number;
-            /** Net */
-            net: string;
+            /** Nets */
+            nets: components["schemas"]["CurrencyNet"][];
         };
         /** LedgerPageResponse */
         LedgerPageResponse: {
@@ -5095,6 +5125,28 @@ export interface components {
             /** Total */
             total: string;
         };
+        /**
+         * SplitBalance
+         * @description What the lines leave of the amount, worked out where money is added up.
+         */
+        SplitBalance: {
+            /** Remaining */
+            remaining: string;
+            /** Balanced */
+            balanced: boolean;
+            /** Last Line */
+            last_line?: string | null;
+        };
+        /**
+         * SplitBalanceRequest
+         * @description The amount of a row and its split lines, to see what is left to split.
+         */
+        SplitBalanceRequest: {
+            /** Amount */
+            amount: number | string;
+            /** Lines */
+            lines?: (number | string | null)[];
+        };
         /** SubscriptionCreate */
         SubscriptionCreate: {
             /** Name */
@@ -5630,6 +5682,8 @@ export interface components {
             exchange_rate?: number | string | null;
             /** To Amount */
             to_amount?: (number | string) | null;
+            /** Planned Transaction Id */
+            planned_transaction_id?: number | null;
         };
         /**
          * TransferDirection
@@ -7703,6 +7757,39 @@ export interface operations {
             };
         };
     };
+    split_balance_api_v1_transactions_split_balance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitBalanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitBalance"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_transfer_api_v1_transactions_transfers_post: {
         parameters: {
             query?: never;
@@ -7725,8 +7812,15 @@ export interface operations {
                     "application/json": components["schemas"]["TransferPairResponse"];
                 };
             };
-            /** @description An account does not exist */
+            /** @description An account, or the planned transaction, does not exist */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description That planned occurrence is already recorded */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
