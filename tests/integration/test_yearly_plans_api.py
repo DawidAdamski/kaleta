@@ -163,6 +163,20 @@ async def test_apply_writes_the_plan_and_its_months(api_client: AsyncClient) -> 
     assert await _budgets(api_client, 12) == [(fuel, "100.00")]
 
 
+async def test_a_small_line_applies_without_a_month_below_zero(api_client: AsyncClient) -> None:
+    """Covers: KAL-BUD-023"""
+    fuel = await _fuel(api_client)
+    plan = _plan(variable_lines=[{"name": "Drobne", "amount": "0.06", "category_id": fuel}])
+
+    response = await api_client.post(f"{PLANS}/apply", json=plan)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["written"] == 6
+    assert await _budgets(api_client, 6) == []
+    assert await _budgets(api_client, 7) == [(fuel, "0.01")]
+    assert await _budgets(api_client, 12) == [(fuel, "0.01")]
+
+
 async def test_apply_keeps_the_reserve_lines(api_client: AsyncClient) -> None:
     """Covers: KAL-BBD-007"""
     reserve = {"name": "Wakacje", "amount": "3000.00"}

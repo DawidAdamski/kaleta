@@ -307,6 +307,21 @@ async def test_another_familys_category_is_no_category_here(world: World) -> Non
     assert [Decimal(b["amount"]) for b in still.json()] == [Decimal("100.00")]
 
 
+async def test_a_small_yearly_total_never_splits_below_zero(api_client: AsyncClient) -> None:
+    """Covers: KAL-BUD-023"""
+    small = await _expense(api_client, "Drobne")
+    year = {"category_id": small, "year": 2026}
+
+    split = await api_client.put(f"{B}/plan/yearly-total", json={**year, "yearly_total": "0.18"})
+
+    assert split.status_code == 200, split.text
+    expected = ["0.01"] * 6 + ["0.02"] * 6
+    assert [Decimal(m) for m in split.json()["months"]] == [Decimal(m) for m in expected]
+    tiny = await api_client.put(f"{B}/plan/yearly-total", json={**year, "yearly_total": "0.06"})
+    assert (tiny.status_code, _refusal(tiny)["field"]) == (422, "yearly_total")
+    assert await _month(api_client, 2026, 12) == {small: Decimal("0.02")}
+
+
 async def test_the_page_routes_need_a_sign_in(api_client_unauth: AsyncClient) -> None:
     for path in ("/plan?years=2026", "/month?year=2026&month=1", "/period"):
         assert (await api_client_unauth.get(f"{B}{path}")).status_code == 401

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -22,33 +22,16 @@ from kaleta.schemas.yearly_plan import (
     VariableLine,
     YearlyPlanPayload,
 )
-from kaleta.services.budget_service import BudgetService
-
-_TWO = Decimal("0.01")
+from kaleta.services.budget_service import BudgetService, split_yearly_total
 
 
 def _split_yearly_to_months(amount: Decimal) -> list[Decimal]:
-    """Split a yearly amount into 12 monthly values.
+    """A yearly amount as 12 monthly values, split as the budget plan splits it.
 
-    Base month value is `amount / 12` rounded to 2 decimals. Any rounding
-    remainder is spread across the last three months so the 12 values
-    sum exactly to the yearly amount (per the plan's rounding rule).
+    ``split_yearly_total`` is the one rule; a month may be zero for an amount under
+    0.12, never below it. Zero or a negative amount is twelve zeros.
     """
-    if amount <= 0:
-        return [Decimal("0.00")] * 12
-    base = (amount / Decimal(12)).quantize(_TWO, rounding=ROUND_HALF_UP)
-    monthly = [base] * 12
-    remainder = (amount - base * 12).quantize(_TWO, rounding=ROUND_HALF_UP)
-    if remainder == 0:
-        return monthly
-    # Distribute remainder evenly over the last 3 months (months 10, 11, 12)
-    # in 0.01 cents. Positive and negative remainders both work.
-    cents = int((remainder / _TWO).to_integral_value())
-    idx = [11, 10, 9]
-    step = 1 if cents > 0 else -1
-    for i in range(abs(cents)):
-        monthly[idx[i % 3]] += _TWO * step
-    return monthly
+    return list(split_yearly_total(amount))
 
 
 class YearlyPlanService:

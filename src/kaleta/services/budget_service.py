@@ -6,7 +6,7 @@ import calendar
 import datetime
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 from sqlalchemy import delete, extract, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -140,14 +140,28 @@ def split_yearly_total(total: Decimal) -> tuple[Decimal, ...]:
 
     Each month is the twelfth rounded half up to the cent; what that leaves over is
     spread over December, November and October, a cent at a time. 1000.00 is nine
-    months of 83.33 and three of 83.34, where twelve of 83.33 lost four cents.
+    months of 83.33, two of 83.34 (October, November) and December at 83.35.
+
+    A small total can leave a month at zero or below that way (0.18: twelve of 0.02
+    is 0.24, and taking six cents off three months leaves them at 0.00). Then the
+    twelfth is rounded down instead and the cents over it go to December, November
+    and so on, one each: never below zero, and above it from 0.12 up. Zero or less
+    is twelve zeros.
     """
+    if total <= 0:
+        return (Decimal("0.00"),) * MONTHS_PER_YEAR
     base = (total / MONTHS_PER_YEAR).quantize(_CENT, rounding=ROUND_HALF_UP)
     months = dict.fromkeys(range(1, MONTHS_PER_YEAR + 1), base)
     cents = int(((total - base * MONTHS_PER_YEAR) / _CENT).to_integral_value())
     step = _CENT if cents > 0 else -_CENT
     for index in range(abs(cents)):
         months[_REMAINDER_MONTHS[index % len(_REMAINDER_MONTHS)]] += step
+    if min(months.values()) <= 0:
+        base = (total / MONTHS_PER_YEAR).quantize(_CENT, rounding=ROUND_DOWN)
+        months = dict.fromkeys(range(1, MONTHS_PER_YEAR + 1), base)
+        cents = int(((total - base * MONTHS_PER_YEAR) / _CENT).to_integral_value())
+        for month in range(MONTHS_PER_YEAR, MONTHS_PER_YEAR - cents, -1):
+            months[month] += _CENT
     return tuple(months[month] for month in range(1, MONTHS_PER_YEAR + 1))
 
 
@@ -827,7 +841,7 @@ class BudgetService:
         """A yearly total over the twelve months (``split_yearly_total``), in one statement."""
         await self.require_expense_category(category_id)
         months = split_yearly_total(yearly_total)
-        if months[0] <= 0:
+        if min(months) <= 0:
             raise ValidationError(
                 "The yearly total is too small to split over twelve months",
                 message_key="errors.budget.yearly_total_too_small",

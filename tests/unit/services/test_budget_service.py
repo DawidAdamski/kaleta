@@ -620,6 +620,15 @@ class TestPerMonthFromYearlyTotal:
         assert split_yearly_total(Decimal("1200.00")) == (Decimal("100.00"),) * 12
         assert split_yearly_total(Decimal("1000.00"))[0] == Decimal("83.33")
 
+    def test_no_month_falls_below_zero(self) -> None:
+        """Covers: KAL-BUD-023 — every total from 0.01 to 30.00 adds up, none below 0."""
+        for cents in range(1, 3001):
+            total = Decimal(cents) / 100
+            months = split_yearly_total(total)
+            assert sum(months) == total
+            assert min(months) >= 0
+            assert cents < 12 or min(months) > 0
+
 
 class TestBuildCategoryPlanRow:
     def test_marks_over_budget_when_actual_exceeds_planned(self) -> None:

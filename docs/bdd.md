@@ -2528,6 +2528,15 @@ Feature: Annual Budget Planning
     Given I am on the Budgets page
     When I press Alt+3, Alt+1 and Alt+2
     Then Plan, Overview and Realization open in turn
+
+  KAL-BUD-023 @automated
+  Scenario: A small yearly total never splits into a month below zero
+    Given an expense category "Drobne"
+    When I split a yearly total of 0.18 over its months
+    Then January to June are 0.01 and July to December 0.02
+    When I split a yearly total of 0.06
+    Then it is refused: the total must be at least 0.12
+    And a Budget Builder line of 0.06 a year applies as 0.01 from July to December
 ```
 
 ## Feature: Budget Builder
