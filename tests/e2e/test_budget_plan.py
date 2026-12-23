@@ -13,6 +13,7 @@ import re
 
 from playwright.sync_api import Page, expect
 
+from tests.e2e.budgets_page import BudgetsPage
 from tests.e2e.seed_helpers import seed_budget, seed_category
 
 CURRENT_YEAR = datetime.date.today().year
@@ -95,34 +96,16 @@ def test_budget_totals_reflect_seeded_entries(page: Page, base_url: str) -> None
 def test_set_uniform_amount_for_all_months(page: Page, base_url: str) -> None:
     """Covers: KAL-BUD-002"""
     seed_category("Transport Budget Plan E2E")
+    budgets = BudgetsPage(page, base_url)
 
     page.goto(f"{base_url}/budget-plan")
     expect(page.get_by_text("Transport Budget Plan E2E")).to_be_visible(timeout=5000)
 
-    # Each category row has a "Monthly" column (the recurring-amount cell) that
-    # opens the "apply to all 12 months" dialog when clicked.
-    # Locate the row using a parent container and click the Monthly cell.
-    # The Monthly cell text is "—" initially but the label style includes _S_REC.
-    # We click the recurring-value label inside the Transport row.
-    # The budget_plan grid uses flat divs, not a <table>; rows are ui.row() containers.
-
-    # Strategy: find all rows on the page, filter to the one containing the
-    # category name, then click its Monthly (recurring) cell.
-    transport_rows = page.locator(".q-row, [class*='row']").filter(
-        has_text="Transport Budget Plan E2E"
-    )
-    # The recurring cell is the first clickable label after the category name.
-    # In NiceGUI it has the text "—" and cursor-pointer styling.
-    recurring_cell = transport_rows.first.locator(".cursor-pointer").first
-    recurring_cell.click()
-
-    dialog = page.get_by_role("dialog")
+    # The Month column of a row opens the "apply to all 12 months" dialog.
+    budgets.recurring_cell("Transport Budget Plan E2E").click()
+    dialog = budgets.dialog
     expect(dialog).to_be_visible(timeout=5000)
-
-    amount_input = dialog.locator("input[type='number']").first
-    amount_input.click(click_count=3)
-    amount_input.fill("300")
-
+    budgets.amount_field("Monthly amount").fill("300")
     dialog.get_by_role("button", name="Apply to all 12 months").click()
 
     # Annual total for Transport should now be 3,600 (300 × 12)
@@ -148,25 +131,19 @@ def test_navigate_to_previous_year_shows_year_label(page: Page, base_url: str) -
 def test_zero_budget_amount_triggers_warning(page: Page, base_url: str) -> None:
     """Covers: KAL-BUD-010"""
     seed_category("Food Zero Budget E2E")
+    budgets = BudgetsPage(page, base_url)
 
     page.goto(f"{base_url}/budget-plan")
     expect(page.get_by_text("Food Zero Budget E2E")).to_be_visible(timeout=5000)
 
-    food_rows = page.locator(".q-row, [class*='row']").filter(has_text="Food Zero Budget E2E")
-    recurring_cell = food_rows.first.locator(".cursor-pointer").first
-    recurring_cell.click()
-
-    dialog = page.get_by_role("dialog")
+    budgets.recurring_cell("Food Zero Budget E2E").click()
+    dialog = budgets.dialog
     expect(dialog).to_be_visible(timeout=5000)
-
-    amount_input = dialog.locator("input[type='number']").first
-    amount_input.click(click_count=3)
-    amount_input.fill("0")
-
+    budgets.amount_field("Monthly amount").fill("0")
     dialog.get_by_role("button", name="Apply to all 12 months").click()
 
-    # The view emits a warning notification (amount must be > 0)
-    expect(page.locator(".q-notification")).to_be_visible(timeout=5000)
+    # Nothing is written: the amount must be above 0, and the page says so.
+    budgets.expect_refused(dialog)
 
 
 # ---------------------------------------------------------------------------
