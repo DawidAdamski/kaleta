@@ -296,6 +296,36 @@ async def test_a_lost_race_for_an_occurrence_is_a_conflict(
     assert (await api_client.get(f"{TX}/")).json()["total"] == 2
 
 
+async def test_a_lost_race_for_an_expense_occurrence_is_a_conflict(
+    api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same race on a plain row: the database keeps one, the other gets 409."""
+    w = await _world(api_client)
+    plan = await api_client.post(
+        "/api/v1/planned-transactions/",
+        json={
+            "name": "Czynsz",
+            "amount": "1500.00",
+            "type": "expense",
+            "account_id": w["mkonto"],
+            "category_id": w["food"],
+            "frequency": "monthly",
+            "start_date": "2026-11-05",
+        },
+    )
+    assert plan.status_code == 201, plan.text
+    body = _expense(w, date="2026-11-05", planned_transaction_id=plan.json()["id"])
+    assert (await api_client.post(f"{TX}/", json=body)).status_code == 201
+
+    async def passes(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(TransactionService, "_check_planned", passes)
+    again = await api_client.post(f"{TX}/", json=body)
+    _refused(again, 409, "errors.transaction.planned_already_posted", "planned_transaction_id")
+    assert (await api_client.get(f"{TX}/")).json()["total"] == 1
+
+
 async def test_a_plan_id_out_of_range_is_refused_at_its_field(api_client: AsyncClient) -> None:
     w = await _world(api_client)
     resp = await api_client.post(f"{TX}/", json=_expense(w, planned_transaction_id=2**40))

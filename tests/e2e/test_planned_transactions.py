@@ -682,3 +682,49 @@ def test_amount_drift_is_flagged_and_plan_updated(page: Page, base_url: str) -> 
     ).to_have_count(0, timeout=5000)
     [plan] = [p for p in list_planned_transactions() if p["id"] == plan_id]
     assert plan["amount"] == "54.99"
+
+
+def test_record_or_skip_an_upcoming_payment_from_the_ledger(page: Page, base_url: str) -> None:
+    """Covers: KAL-PLN-037"""
+    acc_id = seed_account("PKO Main Upcoming Record")
+    food = seed_category("Streaming Upcoming Record")
+    due = datetime.date.today() + datetime.timedelta(days=3)
+    seed_planned_transaction(
+        name="Netflix Record Test",
+        amount=49,
+        account_id=acc_id,
+        category_id=food,
+        frequency="weekly",
+        start_date=due,
+    )
+    seed_planned_transaction(
+        name="Netflix Record Skip",
+        amount=23,
+        account_id=acc_id,
+        category_id=food,
+        frequency="weekly",
+        start_date=due,
+    )
+    before = count_transactions(acc_id)
+
+    page.goto(f"{base_url}/transactions")
+    search_ledger(page, "Netflix Record")
+    expect(_ledger_row(page, "Netflix Record Test")).to_have_count(1, timeout=10000)
+
+    _ledger_row(page, "Netflix Record Test").click()
+    page.get_by_role("dialog").get_by_role("button", name="Record it").click()
+    form = page.get_by_role("dialog").filter(has=page.get_by_label("Amount"))
+    expect(form.get_by_label("Amount")).to_have_value("49.00", timeout=10000)
+    expect(form).to_contain_text("PKO Main Upcoming Record")
+    expect(form.get_by_role("combobox", name="Category")).to_have_value("Streaming Upcoming Record")
+    form.get_by_role("button", name="Save", exact=True).click()
+    expect(form).to_have_count(0, timeout=10000)
+    recorded = _ledger_row(page, "Netflix Record Test")
+    expect(recorded).to_have_count(1, timeout=10000)
+    expect(recorded).not_to_have_class(re.compile(r"k-planned-row"))
+    assert count_transactions(acc_id) == before + 1
+
+    _ledger_row(page, "Netflix Record Skip").click()
+    page.get_by_role("dialog").get_by_role("button", name="Skip this one").click()
+    expect(_ledger_row(page, "Netflix Record Skip")).to_have_count(0, timeout=10000)
+    assert count_transactions(acc_id) == before + 1

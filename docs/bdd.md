@@ -1386,6 +1386,14 @@ Feature: Manual Transaction Entry
     Then the week's band has two nets: EUR -24.50 and PLN -128.74, never one sum
     And the net of a selection of the three rows is the same two nets
     And a selection of transfers alone has no net at all
+
+  KAL-TXN-035 @automated
+  Scenario: Export the ledger from the Transactions page
+    Given there are recorded transactions
+    When I open the Transactions page
+    And I click "Export"
+    Then a CSV file of the whole ledger is downloaded
+    And it is the same file Settings → Data offers (KAL-SET-020)
 ```
 
 ## Feature: Quick Entry
@@ -2760,6 +2768,17 @@ Feature: Planned and Recurring Transactions
     Then the planned-transaction detail dialog opens
     And it offers to open the Planned Transactions page
     And the regular transaction editor does not open
+
+  KAL-PLN-037 @automated
+  Scenario: Record or skip an upcoming payment from the ledger
+    Given "Show upcoming planned transactions" is set to "7 days"
+    And there is an active planned weekly expense "Netflix" of 49.00 due in 3 days
+    When I open the Transactions page and click the "Netflix" upcoming row
+    And I click "Record it"
+    Then the new-transaction form opens with 49.00, the plan's account and category
+    And when I save it, the ledger shows a recorded "Netflix" row instead of the upcoming one
+    When another plan's upcoming row is opened and I click "Skip this one"
+    Then that upcoming row leaves the ledger and nothing is recorded
 
   KAL-PLN-025 @automated
   Scenario: An upcoming row whose plan has since been deleted says so

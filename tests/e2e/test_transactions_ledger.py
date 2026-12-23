@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime
 import re
 import uuid
+from pathlib import Path
 
 from playwright.sync_api import Locator, Page, expect
 
@@ -106,3 +107,20 @@ def test_a_week_band_keeps_currencies_apart(page: Page, base_url: str) -> None:
     total = page.locator("[data-selected-total]")
     expect(total).to_contain_text("-20.00 EUR")
     expect(total).to_contain_text("-128.74 PLN")
+
+
+def test_export_the_ledger_from_the_transactions_page(page: Page, base_url: str) -> None:
+    """Covers: KAL-TXN-035"""
+    tag = uuid.uuid4().hex[:6]
+    account = seed_account(f"PKO Export {tag}")
+    food = seed_category(f"Food Export {tag}")
+    seed_transaction(account, food, 12.5, description=f"Export row {tag}")
+
+    page.goto(f"{base_url}/transactions")
+    expect(page.locator("tbody tr.ledger-row").first).to_be_visible(timeout=10000)
+    with page.expect_download() as waiting:
+        page.get_by_role("link", name="Export").click()
+    download = waiting.value
+    assert download.suggested_filename.endswith(".csv")
+    body = Path(download.path()).read_text(encoding="utf-8-sig")
+    assert f"Export row {tag}" in body

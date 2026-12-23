@@ -187,7 +187,9 @@ end-to-end test and become `@automated`.
 
 ### Lane B (form) notes
 
-- `TransactionForm.vue` with `SplitEditor.vue` and `PayeeField.vue`; existing API only.
+- `TransactionForm.vue` with `SplitEditor.vue` and `PayeeField.vue`. The form's first
+  part used the existing API only; its second part added the server pieces listed below
+  (split balance, the planned link on transfers, keyed refusals).
   Interface as planned, plus an optional `split?: boolean` (edit with the lines open,
   the row's "Split" action, KAL-SPL-006). Mount it with a `:key` per opening: it reads
   its props once, when mounted.
@@ -233,3 +235,25 @@ end-to-end test and become `@automated`.
 - A 16px gap between the amount and the tags. Artboard `2a` draws the figures and the
   tag pills touching ("AMOUNTTAGS" in the header); the owner asked for the gap after
   trying the screen. The fidelity report records it as a deviation for that reason.
+
+### Coordinator notes
+
+- **Shared shell changed for artboard 2a.** The fidelity pass changed two things every
+  SPA screen shares, because `2a` draws them and the critic measured them on this
+  screen: the page title's line height (`.spa-text-title` in `web/src/shell/shell.css`,
+  48px to the artboard's 1) and the 64px mini rail (`NavDrawer.vue`, `shell.css`: 43px
+  tiles 2px apart, a rule between groups, no 16px gap at the top). They are the
+  shell's, not the ledger's, so they could not be scoped to `/transactions`. `/tags`
+  and `/accounts` were shot before and after at 1360px and 390px: titles keep their
+  descenders and stay centred on their buttons, and content moves 12px up. The full
+  236px drawer is unchanged.
+- **New on the ledger, with scenarios of their own:** the Export pill (KAL-TXN-035,
+  the whole ledger as Settings exports it) and Record/Skip in the upcoming row's dialog
+  (KAL-PLN-037); the old dialog was read-only.
+- The account filter narrows as a name is typed, as the category filter already did:
+  a family with many accounts scrolled a long list, and the full e2e suite's helper
+  sometimes found the option undrawn.
+- The fidelity harness needed two maintainer plans along the way:
+  `spa-fidelity-sources` (#570) and `spa-fidelity-drawer` (#572). A drawer fix first
+  made on this branch was reverted, because `scripts/restyle_fidelity.py` is protected.
+
