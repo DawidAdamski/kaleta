@@ -2,7 +2,8 @@
 <script setup lang="ts">
 /**
  * What steers the open tab, on the tab row itself (artboard `2b`): a named range on
- * Overview; the month and year on Realization and Plan, and the grouping on Realization.
+ * Overview; the month and year on Realization and Plan (one selector steers both,
+ * KAL-BUD-020), and the grouping on Realization.
  */
 import { computed } from 'vue';
 import type { components } from '../../generated/api';
@@ -78,7 +79,7 @@ const rangeText = computed(() =>
         options-dense
         borderless
         dropdown-icon="expand_more"
-        class="k-select-pill k-select-pill--square tab-month"
+        class="k-select-pill k-select-pill--square k-select-pill--fit"
         :aria-label="t('common.month')"
         data-period-month
       />
@@ -91,7 +92,7 @@ const rangeText = computed(() =>
         options-dense
         borderless
         dropdown-icon="expand_more"
-        class="k-select-pill k-select-pill--square k-mono tab-year"
+        class="k-select-pill k-select-pill--square k-select-pill--fit k-mono"
         :aria-label="t('common.year')"
         data-period-year
       />
@@ -120,11 +121,5 @@ const rangeText = computed(() =>
 }
 .tab-range {
   width: 176px;
-}
-.tab-month {
-  width: 128px;
-}
-.tab-year {
-  width: 96px;
 }
 </style>
