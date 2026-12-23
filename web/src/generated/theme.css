@@ -389,6 +389,10 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   margin-top:6px
 }
 .k-stat-figure--sm{font-size:24px;margin-top:5px}
+/* A figure's tone outranks the stat figure's ink: a remaining amount below zero reads red. */
+.k-stat-figure.k-amount--in{color:var(--k-income)}
+.k-stat-figure.k-amount--out{color:var(--k-expense)}
+.k-stat-figure.k-amount--neutral{color:var(--k-muted)}
 /* A page's tabs: a rule across the row, the tab you are on underlined in ink
    rather than sitting in a grey box. Quasar's indicator is turned off in the
    props; this draws the artboard's 2px one on the tab itself. */
