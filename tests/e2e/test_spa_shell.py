@@ -182,8 +182,8 @@ def test_the_page_runs_no_inline_script_and_no_eval(visitor: Page) -> None:
 def test_a_screen_that_is_not_ported_is_an_ordinary_page_load(visitor: Page) -> None:
     """From the shell to a NiceGUI page, still signed in, with that page's own policy."""
     _sign_in(visitor)
-    with visitor.expect_navigation(url=f"{BASE}/budgets") as navigation:
-        visitor.get_by_role("link", name="Budgets").click()
+    with visitor.expect_navigation(url=f"{BASE}/reports") as navigation:
+        visitor.get_by_role("link", name="Reports", exact=True).click()
     assert "'unsafe-eval'" in navigation.value.headers["content-security-policy"]
 
 
@@ -228,7 +228,7 @@ def test_signing_out_from_a_ported_screen(visitor: Page) -> None:
     visitor.wait_for_url(f"{BASE}/login", timeout=15000)
     assert storage_id(session_cookie(visitor.context)) != storage
 
-    for path in (SHELL_PATH, "/budgets"):
+    for path in (SHELL_PATH, "/reports"):
         visitor.goto(f"{BASE}{path}")
         assert visitor.url == f"{BASE}/login?redirect_to={path}"
 
@@ -247,7 +247,7 @@ def test_dark_mode_and_the_sidebar_are_kept_for_both_halves(visitor: Page) -> No
             visitor.locator(toggle).click()
         assert saved.value.status == 204
 
-    for path in ("/budgets", SHELL_PATH):
+    for path in ("/reports", SHELL_PATH):
         visitor.goto(f"{BASE}{path}")
         expect(dark).to_have_count(1)
         expect(rail).to_have_count(1)

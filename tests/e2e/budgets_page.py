@@ -110,5 +110,6 @@ class BudgetsPage:
         return self.page.get_by_role("button", name="Copy from previous month")
 
     def expect_refused(self, dialog: Locator) -> None:
-        """The dialog stays open and says why it did not save."""
-        expect(self.page.locator(".q-notification")).to_be_visible(timeout=5000)
+        """The dialog stays open and says why it did not save, at the field."""
+        expect(dialog.locator(".q-field--error")).to_be_visible(timeout=5000)
+        expect(dialog).to_be_visible()
