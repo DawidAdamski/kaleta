@@ -41,13 +41,17 @@ export function whole(amount: string | null | undefined): string {
   return WHOLE.format(amount).replace(/,/g, ' ');
 }
 
-/**
- * `93%`; `∞` for spending without a plan, which the API sends as `null`. Whole on the
- * Used stat card as well, though artboard `2b` gives the card one decimal: KAL-BUD-017
- * has the four cards and the Total row say the same four figures, so they share this.
- */
+/** `93%` in the table; `∞` for spending without a plan, which the API sends as `null`. */
 export function percent(value: number | null): string {
   return value === null ? '∞' : `${value.toFixed(0)}%`;
+}
+
+/**
+ * `93.0%` (`93,0%` in Polish) on the Used stat card, which artboard `2b` gives one
+ * decimal where the Total row under the table rounds to the whole (KAL-BUD-017).
+ */
+export function percentCard(value: number | null): string {
+  return value === null ? '∞' : `${value.toFixed(1).replace('.', decimalSign())}%`;
 }
 
 const MONTH_KEYS: readonly MessageKey[] = [

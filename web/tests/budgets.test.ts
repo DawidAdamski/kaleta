@@ -7,6 +7,7 @@ import {
   figures,
   isNegative,
   percent,
+  percentCard,
   whole,
 } from '../src/screens/budgets/budgetText';
 
@@ -43,6 +44,11 @@ test.each([
 test('a percentage without a plan is infinite, and others are whole', () => {
   expect(percent(null)).toBe('∞');
   expect(percent(93.04)).toBe('93%');
+});
+
+test('the Used card gives the share one decimal', () => {
+  expect(percentCard(null)).toBe('∞');
+  expect(percentCard(93.04)).toBe('93.0%');
 });
 
 test('dates are written day first', async () => {

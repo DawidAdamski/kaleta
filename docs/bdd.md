@@ -2483,10 +2483,11 @@ Feature: Annual Budget Planning
 
   KAL-BUD-017 @automated
   Scenario: The month is added up before the table, not only after it
-    Given a category is budgeted for this month and some of it is spent
+    Given a category is budgeted 600 for this month and 150 of it is spent
     When I open the Realization tab
     Then four cards above the table say planned, actual, remaining and used
-      And the Total row at the foot of the table says the same four figures
+      And the Total row at the foot of the table says the same planned, actual and remaining
+      And the used share is 25.0% on its card and 25% in the Total row
 
   KAL-BUD-018 @automated
   Scenario: Planning lives on the Budgets page, and the old route redirects there

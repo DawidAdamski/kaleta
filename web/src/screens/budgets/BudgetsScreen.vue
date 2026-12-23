@@ -259,7 +259,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .budgets-tab-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 0 16px;
 }
 .budgets-panels {

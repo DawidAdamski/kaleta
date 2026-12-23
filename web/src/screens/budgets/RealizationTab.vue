@@ -8,7 +8,7 @@
 import { computed } from 'vue';
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
-import { figures, isNegative, percent } from './budgetText';
+import { figures, isNegative, percent, percentCard } from './budgetText';
 import RealizationRow from './RealizationRow.vue';
 import type { Grouping } from './TabControls.vue';
 
@@ -56,7 +56,7 @@ const stats = computed(() => [
       over: totals.value.over,
       total: totals.value.rows,
     }),
-    figure: percent(totals.value.used_pct),
+    figure: percentCard(totals.value.used_pct),
     tone: totals.value.over ? 'k-amount k-amount--out' : 'k-ink',
   },
 ]);

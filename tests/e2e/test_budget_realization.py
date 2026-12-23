@@ -124,9 +124,12 @@ def test_the_month_is_added_up_above_the_table_too(page: Page, base_url: str) ->
     # reduction, and a screen that summed twice could have said two things.
     total = page.locator(".k-realization-total")
     expect(total).to_be_visible()
-    figures = [cards.nth(i).locator(".k-stat-figure").inner_text().strip() for i in range(4)]
+    figures = [cards.nth(i).locator(".k-stat-figure").inner_text().strip() for i in range(3)]
     for figure in figures:
         expect(total).to_contain_text(figure)
+    # The card gives the share one decimal (artboard 2b), the Total row the whole.
+    expect(cards.nth(3).locator(".k-stat-figure")).to_have_text("25.0%")
+    expect(total).to_contain_text("25%")
 
 
 def test_a_row_paid_in_full_early_says_so(page: Page, base_url: str) -> None:
