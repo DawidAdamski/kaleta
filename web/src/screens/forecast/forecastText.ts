@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** How the Forecast page writes its dates and figures, as `views/forecast.py` did. */
 import { t } from '../../i18n';
-import { figuresText, signedFiguresText } from '../../money';
+import { countText, figuresText, signedFiguresText } from '../../money';
 
 /** `2026-09-14` as `14.09`: in a table of days the year says nothing. */
 export function dayMonth(iso: string): string {
@@ -30,7 +30,7 @@ export function signedPlainText(amount: string | null): string {
   return amount === null ? '—' : signedFiguresText(amount);
 }
 
-/** `± 3 240.00`: half the interval at the horizon. */
+/** `±3 240`: half the interval at the horizon, in whole złoty, as artboard `3a` writes it. */
 export function confidenceText(amount: string | null): string {
-  return amount === null ? '—' : `± ${plainText(amount)}`;
+  return amount === null ? '—' : `±${countText(Math.round(Number(amount)))}`;
 }

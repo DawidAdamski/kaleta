@@ -3721,7 +3721,8 @@ Feature: Account Balance Forecast
     Given there is an account with sufficient history
     When I open the Forecast page
     Then a chart and its four figures appear without my clicking anything
-    And the Run button reads "Re-run", for after I change something
+    And there is no Run button, because every change runs the forecast again
+    # With the slow Prophet model a change waits for "Re-run" instead (KAL-FCT-012).
 
   KAL-FCT-011 @automated
   Scenario: The figures include the scenario shifts the chart draws

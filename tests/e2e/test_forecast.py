@@ -85,7 +85,7 @@ class ForecastPage:
         horizon = (datetime.date.today() + datetime.timedelta(days=horizon_days)).strftime(
             "%d.%m.%Y"
         )
-        expect(self.page.get_by_text(f"Balance forecast — {account}")).to_be_visible(
+        expect(self.page.get_by_text(f"{account}, actual and predicted balance")).to_be_visible(
             timeout=_RUN_TIMEOUT
         )
         expect(self.page.locator('[data-kpi="predicted"]')).to_have_attribute(
@@ -100,7 +100,7 @@ class ForecastPage:
     def choose_account(self, option: str) -> None:
         # Scanned from the top: a select holding a remembered account opens its
         # menu scrolled to it, and with the suite's hundreds of accounts the
-        # virtual list has not rendered "All Accounts" at the top.
+        # virtual list has not rendered "All accounts" at the top.
         self.control("Account").click()
         pick_open_menu_option(self.page, option)
 
@@ -148,8 +148,9 @@ def test_the_forecast_runs_without_being_asked(page: Page, base_url: str) -> Non
         expect(forecast.kpi(key)).to_be_visible(timeout=_RUN_TIMEOUT)
     expect(forecast.chart.first).to_be_visible(timeout=10000)
 
-    # And the button is there for afterwards, as a re-run rather than a run.
-    expect(forecast.rerun).to_be_visible()
+    # And no Run button at all: under the naive model (this suite's, see
+    # KAL-FCT-009) every change runs again by itself. Prophet's is KAL-FCT-012.
+    expect(forecast.rerun).to_have_count(0)
 
 
 def test_the_four_figures_stand_above_the_chart(page: Page, base_url: str) -> None:
@@ -189,7 +190,7 @@ def test_run_30_day_forecast_single_account(page: Page, base_url: str) -> None:
 
     forecast = ForecastPage(page, base_url)
     forecast.choose_account("PKO Forecast 30d E2E")
-    forecast.choose_horizon("30 days")
+    forecast.choose_horizon("30d")
 
     # The scenario asks for a chart and a predicted balance, so the test asks
     # for those and not for "either that or a warning" — and for *this*
@@ -212,7 +213,7 @@ def test_run_90_day_forecast(page: Page, base_url: str) -> None:
 
     forecast = ForecastPage(page, base_url)
     forecast.choose_account("PKO Forecast 90d E2E")
-    forecast.choose_horizon("90 days")
+    forecast.choose_horizon("90d")
 
     # "Extends 90 days past the last balance it knows" — the horizon the
     # figure is dated at. `seed_many_transactions` posts one today, so here
@@ -230,11 +231,11 @@ def test_run_forecast_all_accounts(page: Page, base_url: str) -> None:
     forecast = ForecastPage(page, base_url)
 
     # Chosen, not assumed: the page remembers the last account across visits
-    # (that is what `forecast_account` is for), so "All Accounts" is the
+    # (that is what `forecast_account` is for), so "All accounts" is the
     # default only until someone picks something else.
-    forecast.choose_account("All Accounts")
+    forecast.choose_account("All accounts")
 
-    expect(forecast.control("Account")).to_contain_text("All Accounts", timeout=5000)
+    expect(forecast.control("Account")).to_contain_text("All accounts", timeout=5000)
 
     # Every account's history at once is more than enough to forecast, so
     # this asserts the figures rather than "those or a warning" — all four of
@@ -244,7 +245,9 @@ def test_run_forecast_all_accounts(page: Page, base_url: str) -> None:
     # And the chart they stand above names the selection they belong to.
     # (The select's own value says the same thing, which is why that is not
     # what this asserts.)
-    expect(page.get_by_text("Balance forecast — All Accounts")).to_be_visible(timeout=10000)
+    expect(page.get_by_text("All accounts, actual and predicted balance")).to_be_visible(
+        timeout=10000
+    )
     expect(forecast.chart.first).to_be_visible(timeout=10000)
 
 
@@ -291,7 +294,7 @@ def test_a_scenario_moves_the_predicted_figure(page: Page, base_url: str) -> Non
 
     forecast = ForecastPage(page, base_url)
     forecast.choose_account("PKO Forecast Scenario E2E")
-    forecast.choose_horizon("60 days")
+    forecast.choose_horizon("60d")
     # The 60-day run has to have landed before the baseline is read: a run
     # for the previous test's horizon can still be on screen, and its figures
     # would move for a reason that is not the scenario.
@@ -379,8 +382,10 @@ def test_the_fallback_projection_is_a_footnote_not_a_banner(page: Page, base_url
     forecast.settled_on("PKO Forecast Fallback E2E", 60)
 
     # The footnote and its link, under the chart's own title.
-    expect(page.get_by_text("Prophet is not installed — simple projection.")).to_be_visible()
-    expect(page.get_by_role("link", name="Install Prophet (optional extra)")).to_be_visible()
+    expect(
+        page.get_by_text("Prophet isn't installed, so this uses the seasonal-naive forecaster.")
+    ).to_be_visible()
+    expect(page.get_by_role("link", name="How to enable Prophet")).to_be_visible()
     # Not the banner it replaced.
     expect(page.locator(".bg-amber-1")).to_have_count(0)
 
@@ -416,11 +421,11 @@ def test_the_next_days_and_the_planned_items_stand_under_the_chart(
     try:
         forecast = ForecastPage(page, base_url)
         forecast.choose_account("PKO Forecast Tables E2E")
-        forecast.choose_horizon("30 days")
+        forecast.choose_horizon("30d")
         forecast.settled_on("PKO Forecast Tables E2E", 30)
 
-        expect(forecast.rows("Upcoming 14 days")).to_have_count(14)
-        planned = forecast.rows("Planned transactions in this period")
+        expect(forecast.rows("Next 14 days")).to_have_count(14)
+        planned = forecast.rows("Planned in this period")
         expect(planned).to_have_count(1)
         expect(planned.first).to_contain_text(tomorrow.strftime("%d.%m"))
         expect(planned.first).to_contain_text("Czynsz Forecast E2E")
