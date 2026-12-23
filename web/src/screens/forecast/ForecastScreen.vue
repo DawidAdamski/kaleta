@@ -486,6 +486,9 @@ const build = computed(() => {
               <span class="k-mono k-muted spa-text-small">{{ dayMonth(item.date) }}</span>
               <span class="k-ink forecast-truncate">{{ item.name }}</span>
               <span class="k-muted forecast-truncate">{{ item.category_name ?? '—' }}</span>
+              <!-- A hyphen minus, not the artboard's U+2212: every figure of the app is written
+                   by money.ts (the ledger, the budgets, the calendar), and one screen with
+                   another minus would read as another kind of number. -->
               <span class="k-mono forecast-right" :class="netTone(item.signed_amount)">{{
                 signedFiguresText(item.signed_amount)
               }}</span>

@@ -34,7 +34,7 @@ const DOTS = { in: 'k-cal-dot--in', out: 'k-cal-dot--out', flat: 'k-cal-dot--fla
       <span
         class="k-mono spa-text-body"
         :class="
-          day.is_today
+          day.is_today || selected
             ? 'k-ink k-cal-strong'
             : day.is_weekend
               ? 'k-muted spa-strong'
