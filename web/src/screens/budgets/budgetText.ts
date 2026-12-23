@@ -16,9 +16,23 @@ function isAmount(text: string | null | undefined): text is `${number}` {
   return text !== null && text !== undefined && /^-?\d+(\.\d+)?$/.test(text);
 }
 
-/** `1 400.00`, `-212.30`: two places, thousands spaced, as artboard `2b` writes them. */
+/** The decimal sign of the member's language: `.` in English, `,` in Polish. */
+function decimalSign(): string {
+  const parts = new Intl.NumberFormat(currentLanguage()).formatToParts(0.5);
+  return parts.find((part) => part.type === 'decimal')?.value ?? '.';
+}
+
+/**
+ * `1 400.00` in English and `1 400,00` in Polish: two places, thousands spaced, and
+ * the decimal sign by the member's language — a locale rule, so the artboard's Polish
+ * sample figures read with a comma and the English page with a point. A minus stays
+ * the hyphen the ledger and every other figure of the app write (`money.ts`).
+ */
 export function figures(amount: string): string {
-  return isAmount(amount) ? SPACED.format(amount).replace(/,/g, ' ') : amount;
+  if (!isAmount(amount)) return amount;
+  const spaced = SPACED.format(amount).replace(/,/g, ' ');
+  const sign = decimalSign();
+  return sign === '.' ? spaced : spaced.replace('.', sign);
 }
 
 /** `1 400` on the plan grid, and `—` for a month with nothing (or 0) in it. */
@@ -27,7 +41,11 @@ export function whole(amount: string | null | undefined): string {
   return WHOLE.format(amount).replace(/,/g, ' ');
 }
 
-/** `93%`; `∞` for spending without a plan, which the API sends as `null`. */
+/**
+ * `93%`; `∞` for spending without a plan, which the API sends as `null`. Whole on the
+ * Used stat card as well, though artboard `2b` gives the card one decimal: KAL-BUD-017
+ * has the four cards and the Total row say the same four figures, so they share this.
+ */
 export function percent(value: number | null): string {
   return value === null ? '∞' : `${value.toFixed(0)}%`;
 }

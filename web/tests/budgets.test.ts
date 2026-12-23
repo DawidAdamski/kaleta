@@ -23,6 +23,12 @@ test.each([
   expect(figures(amount)).toBe(shown);
 });
 
+test('a realization figure takes the decimal comma in Polish', async () => {
+  await loadLanguage('pl');
+  expect(figures('1400.00')).toBe('1 400,00');
+  expect(figures('-212.30')).toBe('-212,30');
+});
+
 test.each([
   ['17250.00', '17 250'],
   ['0.40', '0'],

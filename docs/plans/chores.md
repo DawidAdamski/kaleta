@@ -29,9 +29,10 @@ the "Small findings" section of `AGENTS.md` for the rule of thumb.
 Found by axe (KAL-UIX-002). Fixing one means also taking its entry out of `KNOWN`
 in `tests/e2e/test_accessibility.py`; the test fails until you do.
 
-- [ ] Inactive tabs are too pale: on `/budgets` "Overview" and "Plan" are 3.82:1
+- [x] Inactive tabs are too pale: on `/budgets` "Overview" and "Plan" are 3.82:1
       on the page ground, because Quasar puts `opacity:.85` on an inactive tab on
-      top of `--k-muted`. `.k-tabs .q-tab` in `theme.py`.
+      top of `--k-muted`. `.k-tabs .q-tab` in `theme.py`. Fixed with the 2b
+      fidelity pass: `.k-tabs .q-tab--inactive{opacity:1}`.
 
 - [ ] Accent text on the page ground is 4.17:1 (`--k-accent` on `--k-ground`):
       the flat primary buttons "Load template" on `/categories` and "Open Builder"
