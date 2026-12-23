@@ -1031,12 +1031,16 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
    as the artboard's font shorthand does: 95px a card. Scoped, because the
    forecast and calendar cards were matched to their own artboards at 1.15. */
 .k-budget-stats .k-eyebrow,.k-budget-stats .k-stat-figure{line-height:normal}
+.k-forecast-kpis .k-eyebrow,.k-forecast-kpis .k-stat-figure{line-height:normal}
+.k-forecast-card-head .k-card-title,.k-forecast-card-head .k-chart-footnote{line-height:normal}
 /* The Budgets title block: the eyebrow's line box is the artboard's 12px, not
    Quasar's 15, so the title and the Plan tab's chips sit where `2b`/`2c` draw
    them (as `.k-cal-head` does for the calendar). */
 .k-budgets-head .k-page-eyebrow{line-height:normal}
 /* `2b` draws the edit icon 10px from its label; Quasar's dense on-left gives 6. */
 .k-budgets-head .q-btn.k-title-action--ink .q-icon.on-left{margin-right:10px}
+/* `2b`'s ink pill has no border and 9px of padding: 35px tall, not the outlined pills' 36. */
+.k-budgets-head .q-btn.k-title-action--ink{border:0;min-height:35px}
 /* The copy-forward month reads in ink, as `2c` writes it, not the pill's ink-2. */
 .k-plan-copy .k-select-pill .q-field__native{color:var(--k-ink)}
 /* The forecast's title block and table heads on the artboard's normal line (`3a`). */
@@ -1107,7 +1111,7 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .nicegui-content:has(> .k-page){padding:0;gap:0}
 /* 6px under the eyebrow, which is the artboards' own measure between it and
    the title it labels. */
-.k-page-eyebrow{margin-bottom:6px}
+.k-page-eyebrow{margin-bottom:6px;line-height:normal}
 .k-dash-page{padding:36px 40px 44px;gap:28px}
 /* 767.98px, not 768px: the tab bar and the server-side layout choice both
    put a 768px-wide window (an iPad in portrait) on the desktop side, and a
@@ -1350,7 +1354,7 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-cal-dot{width:5px;height:5px;border-radius:999px;flex:none}
 .k-cal-head .k-page-eyebrow{line-height:normal}
 .k-cal-head .q-btn.k-title-action{min-height:33px}
-.k-cal-head .q-btn.k-title-action .q-icon{font-size:16px}
+.k-cal-head .q-btn.k-title-action .q-icon{font-size:16px;color:inherit}
 .k-cal-weekday{
   font-size:9.5px;font-weight:600;letter-spacing:.14em;line-height:normal;
   text-transform:uppercase;color:var(--k-muted-strong)

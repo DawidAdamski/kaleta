@@ -31,9 +31,9 @@ DESKTOP = {"width": 1360, "height": 900}
 #: The palette's own field, the one thing in the dialog that takes typing.
 PALETTE_PLACEHOLDER = "Jump to a page…"
 
-#: Artboard `1c`'s drawer, and artboard `2a`'s rail.
+#: Artboard `1c`'s drawer, and artboard `2a`'s 64px rail with its 1px rule.
 DRAWER_WIDTH = 236
-MINI_WIDTH = 64
+MINI_WIDTH = 65
 
 
 def _open_desktop(page: Page, base_url: str, path: str = "/") -> None:
@@ -56,7 +56,7 @@ def _wait_for_drawer_width(page: Page, width: int) -> None:
 
     Quasar puts ``q-drawer--mini`` on the aside when the state flips and then
     animates the width over it, so a ``bounding_box()`` read as soon as the
-    class lands catches a frame of the 236-to-64 transition.
+    class lands catches a frame of the 236-to-65 transition.
     """
     page.wait_for_function(
         """(want) => {

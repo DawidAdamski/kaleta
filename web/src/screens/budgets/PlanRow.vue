@@ -83,7 +83,7 @@ const actionsName = computed(() => `${t('budget_plan.row_actions')}: ${props.row
         </q-btn>
       </span>
       <span
-        class="plan-cell plan-pick k-mono spa-text-small cursor-pointer"
+        class="plan-cell plan-pick k-mono k-plan-cell cursor-pointer"
         :class="[recurring.tone, recurring.text === '—' ? '' : 'spa-strong']"
         @click="emit('months')"
       >

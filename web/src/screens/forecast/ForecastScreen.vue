@@ -303,7 +303,7 @@ const build = computed(() => {
     </template>
 
     <template v-else-if="shown !== null && kpis !== null">
-      <div class="forecast-kpis">
+      <div class="forecast-kpis k-forecast-kpis">
         <div
           class="k-stat-card"
           data-kpi="balance_today"
@@ -362,7 +362,7 @@ const build = computed(() => {
       </div>
 
       <q-card class="k-surface k-card-feature forecast-card">
-        <div class="forecast-card-head">
+        <div class="forecast-card-head k-forecast-card-head">
           <div>
             <div class="k-card-title">
               {{ t('forecast.chart_title_account', { account: accountName(shown) }) }}
