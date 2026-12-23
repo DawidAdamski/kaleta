@@ -6,14 +6,14 @@ import calendar
 import datetime
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import extract, func, select
+from sqlalchemy import delete, extract, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from kaleta.exceptions import ValidationError
+from kaleta.exceptions import NotFoundError, ValidationError
 from kaleta.models.budget import Budget
 from kaleta.models.category import Category, CategoryType
 from kaleta.models.transaction import TransactionType
@@ -30,6 +30,7 @@ from kaleta.schemas.budget import (
 from kaleta.services.categorised_flows import categorised_flows_selectable
 from kaleta.services.loan_links import loan_linked_transaction_ids
 from kaleta.services.planned_transaction_service import PlannedTransactionService
+from kaleta.services.text_order import text_key
 
 REALIZATION_WARNING_THRESHOLD_PCT: float = 5.0
 MONTHS_PER_YEAR = 12
@@ -129,6 +130,68 @@ def per_month_from_yearly_total(total: Decimal) -> Decimal:
     return (total / MONTHS_PER_YEAR).quantize(Decimal("0.01"))
 
 
+_CENT = Decimal("0.01")
+#: The months a yearly total's rounding remainder goes to, a cent at a time.
+_REMAINDER_MONTHS = (12, 11, 10)
+#: The day a budget month starts on when Settings has none.
+DEFAULT_MONTH_START_DAY = 1
+#: The years the Plan tab offers a chip for, around today's: four back, one ahead.
+PLAN_CHIP_YEARS_BACK = 4
+PLAN_CHIP_YEARS_AHEAD = 1
+
+
+def split_yearly_total(total: Decimal) -> tuple[Decimal, ...]:
+    """A yearly total as twelve months that add up to it exactly.
+
+    Each month is the twelfth rounded half up to the cent; what that leaves over is
+    spread over December, November and October, a cent at a time. 1000.00 is nine
+    months of 83.33 and three of 83.34, where twelve of 83.33 lost four cents.
+    """
+    base = (total / MONTHS_PER_YEAR).quantize(_CENT, rounding=ROUND_HALF_UP)
+    months = dict.fromkeys(range(1, MONTHS_PER_YEAR + 1), base)
+    cents = int(((total - base * MONTHS_PER_YEAR) / _CENT).to_integral_value())
+    step = _CENT if cents > 0 else -_CENT
+    for index in range(abs(cents)):
+        months[_REMAINDER_MONTHS[index % len(_REMAINDER_MONTHS)]] += step
+    return tuple(months[month] for month in range(1, MONTHS_PER_YEAR + 1))
+
+
+def previous_month(year: int, month: int) -> tuple[int, int]:
+    """The month before; January's is December of the year before."""
+    return (year - 1, MONTHS_PER_YEAR) if month == 1 else (year, month - 1)
+
+
+def copy_target_month(month: int) -> int:
+    """Where copy-forward aims by default: the page's month, but never January.
+
+    January's previous month is in the year before, outside the grid being planned.
+    """
+    return max(month, 2)
+
+
+def month_start_day(raw: object) -> int:
+    """The start day of a budget month as Settings keeps it, between 1 and 28."""
+    try:
+        day = int(str(raw))
+    except ValueError:
+        return DEFAULT_MONTH_START_DAY
+    return max(1, min(28, day))
+
+
+def budget_period_for_date(on_date: datetime.date, *, start_day: int) -> tuple[int, int]:
+    """The budget month ``on_date`` falls in: before the start day, the month before."""
+    clamped = max(1, min(28, start_day))
+    if clamped <= 1 or on_date.day >= clamped:
+        return on_date.year, on_date.month
+    return previous_month(on_date.year, on_date.month)
+
+
+def plan_chip_years(selected: Iterable[int], *, today: datetime.date) -> tuple[int, ...]:
+    """The years the Plan tab offers: around today, and every year already chosen."""
+    around = range(today.year - PLAN_CHIP_YEARS_BACK, today.year + PLAN_CHIP_YEARS_AHEAD + 1)
+    return tuple(sorted(set(around) | set(selected)))
+
+
 def month_planned_totals(
     budget_map: dict[tuple[int, int], Decimal],
     category_ids: builtins.list[int],
@@ -163,6 +226,15 @@ class CategoryBudgetSummary:
     @property
     def over_budget(self) -> bool:
         return self.actual_amount > self.budget_amount
+
+
+@dataclass(frozen=True, slots=True)
+class MonthBudgets:
+    """What the Budgets page's month dialog edits."""
+
+    rows: builtins.list[CategoryBudgetSummary]
+    #: Expense categories with no row in the month, ``{id: "Parent → Child"}``.
+    available: dict[int, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -716,6 +788,110 @@ class BudgetService:
             await self.session.delete(b)
         await self.session.commit()
         return len(budgets)
+
+    async def require_expense_category(self, category_id: int) -> Category:
+        """The expense category a budget is written for, or a refusal at ``category_id``."""
+        category = await self.session.get(Category, category_id)
+        if category is None:
+            raise NotFoundError(
+                f"Category {category_id} not found",
+                message_key="errors.budget.category_gone",
+                field="category_id",
+            )
+        if category.type != CategoryType.EXPENSE:
+            raise ValidationError(
+                "Budgets are kept for expense categories only",
+                message_key="errors.budget.expense_only",
+                field="category_id",
+            )
+        return category
+
+    async def set_month(
+        self, category_id: int, year: int, month: int, amount: Decimal
+    ) -> Decimal | None:
+        """One month of a category: an amount above 0 is its budget, 0 removes it.
+
+        Returns what the month holds afterwards.
+        """
+        await self.require_expense_category(category_id)
+        if amount > 0:
+            await self._write_months(category_id, year, {month: amount})
+            return amount
+        await self.session.execute(
+            delete(Budget).where(
+                Budget.category_id == category_id, Budget.year == year, Budget.month == month
+            )
+        )
+        await self.session.commit()
+        return None
+
+    async def fill_year(self, category_id: int, year: int, amount: Decimal) -> tuple[Decimal, ...]:
+        """The same amount in every month of a category's year, in one statement."""
+        await self.require_expense_category(category_id)
+        months = (amount,) * MONTHS_PER_YEAR
+        await self._write_months(category_id, year, dict(enumerate(months, start=1)))
+        return months
+
+    async def spread_year(
+        self, category_id: int, year: int, yearly_total: Decimal
+    ) -> tuple[Decimal, ...]:
+        """A yearly total over the twelve months (``split_yearly_total``), in one statement."""
+        await self.require_expense_category(category_id)
+        months = split_yearly_total(yearly_total)
+        if months[0] <= 0:
+            raise ValidationError(
+                "The yearly total is too small to split over twelve months",
+                message_key="errors.budget.yearly_total_too_small",
+                params={"minimum": "0.12"},
+                field="yearly_total",
+            )
+        await self._write_months(category_id, year, dict(enumerate(months, start=1)))
+        return months
+
+    async def clear_year(self, category_id: int, year: int) -> int:
+        """Remove every month of a category's year at once. Returns how many there were."""
+        await self.require_expense_category(category_id)
+        result = await self.session.execute(
+            delete(Budget)
+            .where(Budget.category_id == category_id, Budget.year == year)
+            .returning(Budget.id)
+        )
+        removed = len(result.all())
+        await self.session.commit()
+        return removed
+
+    async def copy_previous(self, year: int, month: int, *, overwrite: bool = False) -> int:
+        """Copy the month before into ``year``/``month`` (``copy_forward``)."""
+        from_year, from_month = previous_month(year, month)
+        return await self.copy_forward(from_year, from_month, year, month, overwrite=overwrite)
+
+    async def month_budgets(self, year: int, month: int) -> MonthBudgets:
+        """The month's summary rows, and the expense categories that have none."""
+        from kaleta.services.category_service import CategoryService
+
+        rows = await self.monthly_summary(month, year)
+        categories = await CategoryService(self.session).list(type=CategoryType.EXPENSE)
+        taken = {row.category_id for row in rows}
+        labels = CategoryService.build_option_labels(categories)
+        return MonthBudgets(
+            rows=sorted(rows, key=lambda row: text_key(row.category_name)),
+            available={cid: label for cid, label in labels.items() if cid not in taken},
+        )
+
+    async def _write_months(self, category_id: int, year: int, amounts: dict[int, Decimal]) -> None:
+        """Create or update months of one category in one statement and one commit."""
+        stmt = pg_insert(Budget).values(
+            [
+                {"category_id": category_id, "amount": amount, "month": month, "year": year}
+                for month, amount in sorted(amounts.items())
+            ]
+        )
+        stmt = stmt.on_conflict_do_update(
+            constraint="uq_budget_category_period",
+            set_={"amount": stmt.excluded.amount, "updated_at": func.now()},
+        )
+        await self.session.execute(stmt)
+        await self.session.commit()
 
     async def monthly_summary(self, month: int, year: int) -> builtins.list[CategoryBudgetSummary]:
         """Budget vs actual spending for a single month."""

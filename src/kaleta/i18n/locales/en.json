@@ -321,7 +321,11 @@
       "third_level": "“{name}” has subcategories. Keep it, or another main category, instead of a subcategory."
     },
     "budget": {
-      "year_required": "At least one year must be selected"
+      "year_required": "At least one year must be selected",
+      "category_gone": "This category no longer exists.",
+      "expense_only": "Budgets are kept for expense categories only.",
+      "yearly_total_too_small": "The yearly total must be at least {minimum} to split over 12 months.",
+      "range_or_dates": "Give a range, or a start and an end date."
     },
     "account": {
       "ambiguous_external_number": "More than one account matches that account number.",

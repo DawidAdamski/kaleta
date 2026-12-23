@@ -10,6 +10,7 @@ from nicegui import app
 
 from kaleta.auth.ledger_preferences import LedgerPreferenceStore
 from kaleta.core.weeks import WeekStartMode
+from kaleta.services import budget_service
 from kaleta.services.payee_merge_service import (
     AUTO_MERGE_THRESHOLD_MAX,
     AUTO_MERGE_THRESHOLD_MIN,
@@ -68,12 +69,7 @@ def budget_period_for(on_date: datetime.date | None = None) -> tuple[int, int]:
 
 def budget_period_for_date(on_date: datetime.date, *, start_day: int) -> tuple[int, int]:
     """Pure helper — budget calendar month for ``on_date`` given a start day."""
-    clamped = max(1, min(28, start_day))
-    if clamped <= 1 or on_date.day >= clamped:
-        return on_date.year, on_date.month
-    if on_date.month == 1:
-        return on_date.year - 1, 12
-    return on_date.year, on_date.month - 1
+    return budget_service.budget_period_for_date(on_date, start_day=start_day)
 
 
 def get_default_account_id() -> int | None:
