@@ -97,6 +97,18 @@ def _frequency_label(pt: PlannedTransaction) -> str:
     return pt.frequency.value if pt.interval == 1 else f"every {pt.interval} × {pt.frequency.value}"
 
 
+def _frequency_key(pt: PlannedTransaction) -> str:
+    """``_frequency_label`` in the locale files; the interval is a param."""
+    every = "" if pt.interval == 1 else "every_"
+    return f"budget_builder.cadence_{every}{pt.frequency.value}"
+
+
+def _subscription_cadence_key(sub: Subscription) -> str:
+    """``_subscription_cadence_label`` in the locale files; the days are a param."""
+    label = _subscription_cadence_label(sub)
+    return f"budget_builder.cadence_{label if label in {'monthly', 'yearly'} else 'days'}"
+
+
 def _subscription_cadence_label(sub: Subscription) -> str:
     # Same cadence buckets the panel's ``_to_monthly`` uses, shared so the
     # label and the monthly figure can never disagree on what "monthly"/"yearly"
@@ -137,6 +149,8 @@ class WizardProjectionService:
                 amount=monthly,
                 cadence=_frequency_label(pt),
                 href="/planned",
+                cadence_key=_frequency_key(pt),
+                params={"interval": pt.interval},
             )
             if pt.type == TransactionType.INCOME:
                 projection.income.append(row)
@@ -159,6 +173,8 @@ class WizardProjectionService:
                     amount=monthly,
                     cadence=_subscription_cadence_label(sub),
                     href="/wizard/subscriptions",
+                    cadence_key=_subscription_cadence_key(sub),
+                    params={"days": sub.cadence_days},
                 )
             )
 
@@ -175,6 +191,9 @@ class WizardProjectionService:
                     amount=loan.monthly_payment,
                     cadence="monthly",
                     href="/credit",
+                    label_key="budget_builder.loan_label",
+                    cadence_key="budget_builder.cadence_monthly",
+                    params={"id": loan.account_id},
                 )
             )
 
@@ -194,6 +213,7 @@ class WizardProjectionService:
                     amount=monthly,
                     cadence="monthly (derived)",
                     href="/wizard/safety-funds",
+                    cadence_key="budget_builder.cadence_derived",
                 )
             )
 

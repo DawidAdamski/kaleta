@@ -21,6 +21,10 @@ class PulledRow(BaseModel):
     amount: Decimal  # monthly-equivalent when projected into a monthly view
     cadence: str  # free-text for tooltip ("monthly", "annual / 12", etc.)
     href: str | None = None  # where to click to edit the source record
+    # The same in the locale files, for a page in the member's language.
+    label_key: str | None = None
+    cadence_key: str | None = None
+    params: dict[str, int] = Field(default_factory=dict)
 
 
 class BudgetBuilderProjection(BaseModel):

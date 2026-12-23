@@ -1000,6 +1000,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/yearly-plans/builder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a year's plan for the Budget Builder
+         * @description The plan, the read-only rows pulled from planned transactions, subscriptions, loans and reserve funds with their monthly and yearly figures, each section's total, and the category a new variable line starts with. `year` defaults to the current one. Cadences and labels are in the language of this browser session, and in English for a bearer token.
+         */
+        get: operations["read_builder_api_v1_yearly_plans_builder_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/yearly-plans/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Total a plan being edited
+         * @description Each section's yearly total, typed lines and pulled rows. Writes nothing.
+         */
+        post: operations["plan_totals_api_v1_yearly_plans_totals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/yearly-plans/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview what applying a plan changes
+         * @description The monthly budget rows applying the plan would add or update, and `outcome`: `changes`, `nothing_to_change` or `empty_plan`. Writes nothing. A category that does not exist is a 404, and one that is not for expenses a 422, both at the line's field, such as `variable_lines.0.category_id`.
+         */
+        post: operations["plan_diff_api_v1_yearly_plans_diff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/yearly-plans/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply a plan
+         * @description Stores the year's plan and writes its monthly budget rows, all or nothing. A yearly amount is split into 12 months that add up to it exactly. Applying the same plan again changes nothing. A category that does not exist is a 404, and one that is not for expenses a 422, both at the line's field, such as `variable_lines.0.category_id`.
+         */
+        post: operations["apply_plan_api_v1_yearly_plans_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payees/": {
         parameters: {
             query?: never;
@@ -2616,6 +2696,14 @@ export interface components {
              */
             csrf_token: string;
         };
+        /** BudgetBuilderResponse */
+        BudgetBuilderResponse: {
+            plan: components["schemas"]["YearlyPlanPayload"];
+            pulled: components["schemas"]["PulledLines"];
+            totals: components["schemas"]["PlanTotals"];
+            /** Default Category Id */
+            default_category_id: number | null;
+        };
         /** BudgetBulkUpsertRequest */
         BudgetBulkUpsertRequest: {
             /** Entries */
@@ -2647,6 +2735,51 @@ export interface components {
             month: number;
             /** Year */
             year: number;
+        };
+        /**
+         * BudgetDiffEntry
+         * @description One cell of the diff preview shown before Apply overwrites Budget rows.
+         */
+        BudgetDiffEntry: {
+            /** Category Id */
+            category_id: number;
+            /** Category Name */
+            category_name: string;
+            /** Month */
+            month: number;
+            /** Current */
+            current: string | null;
+            /** Proposed */
+            proposed: string;
+        };
+        /**
+         * BudgetDiffResponse
+         * @description The diff, and whether there is anything to apply.
+         *
+         *     ``nothing_to_change``: the plan's budget rows are there already.
+         *     ``empty_plan``: no line of the plan gives a budget row.
+         */
+        BudgetDiffResponse: {
+            /**
+             * Added
+             * @default []
+             */
+            added: components["schemas"]["BudgetDiffEntry"][];
+            /**
+             * Updated
+             * @default []
+             */
+            updated: components["schemas"]["BudgetDiffEntry"][];
+            /**
+             * Unchanged Count
+             * @default 0
+             */
+            unchanged_count: number;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "changes" | "nothing_to_change" | "empty_plan";
         };
         /** BudgetRealizationResponse */
         BudgetRealizationResponse: {
@@ -3214,6 +3347,27 @@ export interface components {
             /** Groups */
             groups: components["schemas"]["DuplicateTransactionGroup"][];
         };
+        /**
+         * FixedLine
+         * @description A fixed cost line: name + yearly total + optional category.
+         */
+        FixedLine: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Category Id */
+            category_id?: number | null;
+        };
+        /** FixedLineIn */
+        FixedLineIn: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
+            /** Category Id */
+            category_id?: number | null;
+        };
         /** ForecastKpisResponse */
         ForecastKpisResponse: {
             /** Balance Today */
@@ -3594,6 +3748,23 @@ export interface components {
             row_index: number;
             /** Reason */
             reason: string;
+        };
+        /**
+         * IncomeLine
+         * @description One income source line: name + yearly total.
+         */
+        IncomeLine: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+        };
+        /** IncomeLineIn */
+        IncomeLineIn: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
         };
         /** IncomeStatementResponse */
         IncomeStatementResponse: {
@@ -4644,6 +4815,13 @@ export interface components {
             /** Remaining */
             remaining: string;
         };
+        /** PlanTotals */
+        PlanTotals: {
+            income: components["schemas"]["SectionTotal"];
+            fixed: components["schemas"]["SectionTotal"];
+            variable: components["schemas"]["SectionTotal"];
+            reserves: components["schemas"]["SectionTotal"];
+        };
         /**
          * PlannedOccurrenceResponse
          * @description One date a plan falls on, with what it moves that day.
@@ -4784,6 +4962,40 @@ export interface components {
             end_date?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /**
+         * PulledLine
+         * @description A row from another page, read-only here, with its figures for a month and the year.
+         */
+        PulledLine: {
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "subscription" | "planned" | "reserve" | "loan";
+            /** Source Id */
+            source_id: number;
+            /** Label */
+            label: string;
+            /** Monthly Amount */
+            monthly_amount: string;
+            /** Yearly Amount */
+            yearly_amount: string;
+            /** Cadence */
+            cadence: string;
+            /** Href */
+            href?: string | null;
+        };
+        /** PulledLines */
+        PulledLines: {
+            /** Income */
+            income?: components["schemas"]["PulledLine"][];
+            /** Fixed */
+            fixed?: components["schemas"]["PulledLine"][];
+            /** Variable */
+            variable?: components["schemas"]["PulledLine"][];
+            /** Reserves */
+            reserves?: components["schemas"]["PulledLine"][];
         };
         /** PurchaseCreate */
         PurchaseCreate: {
@@ -5080,6 +5292,26 @@ export interface components {
             monthly_pace?: string | null;
         };
         /**
+         * ReserveLine
+         * @description A reserve fund contribution line (reserved for Safety Funds work).
+         */
+        "ReserveLine-Input": {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * ReserveLine
+         * @description A reserve fund contribution line (reserved for Safety Funds work).
+         */
+        "ReserveLine-Output": {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+        };
+        /**
          * RuleMatchMode
          * @enum {string}
          */
@@ -5107,6 +5339,13 @@ export interface components {
             trailing_avg_per_day: string;
             /** Spendable */
             spendable: boolean;
+        };
+        /** SectionTotal */
+        SectionTotal: {
+            /** Pulled */
+            pulled: string | null;
+            /** Total */
+            total: string;
         };
         /** SpendingByCategoryResponse */
         SpendingByCategoryResponse: {
@@ -5817,6 +6056,27 @@ export interface components {
             unit_price: number | string;
         };
         /**
+         * VariableLine
+         * @description A variable envelope: name + yearly target + required category.
+         */
+        VariableLine: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Category Id */
+            category_id: number;
+        };
+        /** VariableLineIn */
+        VariableLineIn: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
+            /** Category Id */
+            category_id: number;
+        };
+        /**
          * WeekStartMode
          * @description Where a week begins.
          * @enum {string}
@@ -5836,6 +6096,59 @@ export interface components {
             savings_rate_pct: string | null;
             /** Top Expense Categories */
             top_expense_categories: components["schemas"]["CategoryAmountResponse"][];
+        };
+        /** YearlyPlanApplied */
+        YearlyPlanApplied: {
+            plan: components["schemas"]["YearlyPlanPayload"];
+            /** Written */
+            written: number;
+        };
+        /**
+         * YearlyPlanPayload
+         * @description Editable shape of a yearly plan — what the view sends in and reads back.
+         */
+        YearlyPlanPayload: {
+            /** Year */
+            year: number;
+            /**
+             * Income Lines
+             * @default []
+             */
+            income_lines: components["schemas"]["IncomeLine"][];
+            /**
+             * Fixed Lines
+             * @default []
+             */
+            fixed_lines: components["schemas"]["FixedLine"][];
+            /**
+             * Variable Lines
+             * @default []
+             */
+            variable_lines: components["schemas"]["VariableLine"][];
+            /**
+             * Reserves Lines
+             * @default []
+             */
+            reserves_lines: components["schemas"]["ReserveLine-Output"][];
+        };
+        /**
+         * YearlyPlanRequest
+         * @description A plan as the Budget Builder sends it.
+         *
+         *     The reserve lines are not edited there and go back as they were read, so their
+         *     rules are those of what is stored.
+         */
+        YearlyPlanRequest: {
+            /** Year */
+            year: number;
+            /** Income Lines */
+            income_lines?: components["schemas"]["IncomeLineIn"][];
+            /** Fixed Lines */
+            fixed_lines?: components["schemas"]["FixedLineIn"][];
+            /** Variable Lines */
+            variable_lines?: components["schemas"]["VariableLineIn"][];
+            /** Reserves Lines */
+            reserves_lines?: components["schemas"]["ReserveLine-Input"][];
         };
         /** YoYComparisonResponse */
         YoYComparisonResponse: {
@@ -8517,6 +8830,137 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_builder_api_v1_yearly_plans_builder_get: {
+        parameters: {
+            query?: {
+                /** @description Default: this year */
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetBuilderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_totals_api_v1_yearly_plans_totals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YearlyPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTotals"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_diff_api_v1_yearly_plans_diff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YearlyPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDiffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_plan_api_v1_yearly_plans_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YearlyPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearlyPlanApplied"];
+                };
             };
             /** @description Validation Error */
             422: {

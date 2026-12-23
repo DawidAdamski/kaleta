@@ -2581,6 +2581,29 @@ Feature: Budget Builder
     Then the diff shows "12 new · 0 updated · 0 unchanged"
     And after I confirm, January's budget for "Paliwo BBD" is 100.00
     And the plan keeps the line
+
+  KAL-BBD-006 @automated
+  Scenario: A section's total follows the amounts as I type them
+    Given income lines "Pensja" of 60000 and "Premia" of 5000
+    And a fixed line "Czynsz" of 1200.50
+    When the totals are asked for before anything is applied
+    Then Income totals 65000.00 and Fixed expenses 1200.50
+    And nothing is stored
+
+  KAL-BBD-007 @automated
+  Scenario: Applying keeps the plan's reserve lines
+    Given a plan with a reserve line "Wakacje" of 3000.00
+    When I add an income line on the Budget Builder and apply the plan
+    Then the reserve line "Wakacje" of 3000.00 is still in the plan
+
+  KAL-BBD-008 @automated
+  Scenario: A wrong plan is refused at its line, and nothing is written
+    Given a variable line whose category is gone, or is an income category
+    Or a line with a blank name, or an amount below 0
+    When I apply the plan
+    Then I am told why at that line
+    And neither the plan nor any budget row changes
+    And a failure half-way through Apply leaves both as they were
 ```
 
 ## Feature: Budget Planning Comparisons

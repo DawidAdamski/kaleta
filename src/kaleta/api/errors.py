@@ -70,10 +70,14 @@ class ErrorDetails:
 
     @staticmethod
     def _field_at(error: Mapping[str, Any]) -> str | None:
-        """A top-level field of the body. Deeper ones belong to no single input."""
+        """A field of the body; one in a list as its path, such as ``variable_lines.0.name``."""
         match tuple(error.get("loc") or ()):
             case ("body", str(field)):
                 return field
+            case ("body", str(field), *rest) if rest and all(
+                isinstance(part, str | int) for part in rest
+            ):
+                return ".".join(str(part) for part in (field, *rest))
             case _:
                 return None
 

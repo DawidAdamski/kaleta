@@ -151,6 +151,9 @@
     "session": {
       "csrf_failed": "Sesja zmieniła się od otwarcia tej strony. Spróbuj ponownie."
     },
+    "yearly_plan": {
+      "category_not_expense": "Wybierz kategorię wydatków."
+    },
     "tag": {
       "not_found": "Tego tagu już nie ma.",
       "name_taken": "Tag \"{name}\" już istnieje."
@@ -874,7 +877,24 @@
     "source_subscription": "Subskrypcja",
     "source_planned": "Planowana",
     "source_reserve": "Rezerwa",
-    "source_loan": "Pożyczka"
+    "source_loan": "Pożyczka",
+    "loan_label": "Pożyczka nr {id}",
+    "cadence_daily": "codziennie",
+    "cadence_weekly": "co tydzień",
+    "cadence_biweekly": "co dwa tygodnie",
+    "cadence_monthly": "co miesiąc",
+    "cadence_quarterly": "co kwartał",
+    "cadence_yearly": "co rok",
+    "cadence_every_daily": "co {interval} dni",
+    "cadence_every_weekly": "co {interval} tyg.",
+    "cadence_every_biweekly": "co {interval} × 2 tyg.",
+    "cadence_every_monthly": "co {interval} mies.",
+    "cadence_every_quarterly": "co {interval} kw.",
+    "cadence_every_yearly": "co {interval} lat(a)",
+    "cadence_days": "co {days} dni",
+    "cadence_derived": "co miesiąc (wyliczone)",
+    "diff_added_entry": "{category} · {month}/{year} → +{amount}",
+    "diff_updated_entry": "{category} · {month}/{year} → {current} ⇒ {proposed}"
   },
   "safety_funds": {
     "layout_bars": "Paski",

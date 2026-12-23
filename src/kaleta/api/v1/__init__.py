@@ -26,6 +26,7 @@ from kaleta.api.v1.subscriptions import router as subscriptions_router
 from kaleta.api.v1.tags import router as tags_router
 from kaleta.api.v1.transactions import router as transactions_router
 from kaleta.api.v1.transfer_pairs import router as transfer_pairs_router
+from kaleta.api.v1.yearly_plans import router as yearly_plans_router
 
 v1_router = APIRouter(prefix="/v1", dependencies=[Depends(require_api_auth)])
 v1_router.include_router(accounts_router)
@@ -41,6 +42,7 @@ v1_router.include_router(transactions_router)
 v1_router.include_router(ledger_router)
 v1_router.include_router(transfer_pairs_router)
 v1_router.include_router(budgets_router)
+v1_router.include_router(yearly_plans_router)
 v1_router.include_router(payees_router)
 v1_router.include_router(housekeeping_router)
 v1_router.include_router(subscriptions_router)
