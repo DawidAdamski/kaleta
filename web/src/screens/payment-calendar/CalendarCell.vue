@@ -12,6 +12,13 @@ import { cellText, dayNumber, toneClass } from './calendarText';
 defineProps<{ day: components['schemas']['CalendarDayResponse']; selected: boolean }>();
 defineEmits<{ open: [] }>();
 
+/**
+ * The API's `dots` say which way each item moves money, and the colour follows them.
+ * `flat` is a transfer between the member's own accounts, and also a projected
+ * subscription charge: a charge cannot be posted, so it is drawn flat, apart from the
+ * planned items that can (`DayMarks` in payment_calendar_service.py). Its money still
+ * counts in the day's net, so a day with only a charge reads red with a beige dot.
+ */
 const DOTS = { in: 'k-cal-dot--in', out: 'k-cal-dot--out', flat: 'k-cal-dot--flat' } as const;
 </script>
 

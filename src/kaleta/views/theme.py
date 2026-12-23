@@ -423,6 +423,17 @@ CALENDAR_DAY_NUM = "k-cal-num"
 #: as an eyebrow, in the accent rather than in muted, because it marks one
 #: cell in a grid of thirty-one rather than heading a section.
 CALENDAR_TODAY_MARK = "k-cal-today"
+#: The calendar's title row. Its eyebrow and its pills are set as `3c` draws
+#: them: the eyebrow on a plain line box, the pills 33px with 16px icons, a
+#: size down from `1c` / `2a`'s, without touching the shared title action.
+CALENDAR_HEAD = "k-cal-head"
+#: The seven weekday letters over the grid: smaller and less tracked than an
+#: eyebrow, because they label columns rather than head a section.
+CALENDAR_WEEKDAY = "k-cal-weekday"
+#: A day sheet item's name and the line under it, on plain line boxes so an
+#: item is `3c`'s 58px rather than the 64px the body scale gives it.
+DAY_ITEM_NAME = "k-day-item-name"
+DAY_ITEM_SUB = "k-day-item-sub"
 #: One dot per thing happening that day, coloured by which way the money goes.
 CALENDAR_DOT = "k-cal-dot"
 CALENDAR_DOT_IN = "k-cal-dot--in"
@@ -1315,6 +1326,16 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 }
 .k-cal-num{color:var(--k-ink-2)}
 .k-cal-dot{width:5px;height:5px;border-radius:999px;flex:none}
+.k-cal-head .k-page-eyebrow{line-height:normal}
+.k-cal-head .q-btn.k-title-action{min-height:33px}
+.k-cal-head .q-btn.k-title-action .q-icon{font-size:16px}
+.k-cal-weekday{
+  font-size:9.5px;font-weight:600;letter-spacing:.14em;line-height:normal;
+  text-transform:uppercase;color:var(--k-muted-strong)
+}
+.k-day-item-name{font-size:13.5px;font-weight:500;line-height:normal;color:var(--k-ink)}
+.k-day-item-sub{font-size:11.5px;line-height:normal;color:var(--k-muted);margin-top:2px}
+.k-day-panel .k-rail-eyebrow{line-height:normal}
 .k-cal-dot--in{background:var(--k-income)}
 .k-cal-dot--out{background:var(--k-expense)}
 .k-cal-dot--flat{background:var(--k-border-strong)}

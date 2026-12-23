@@ -86,8 +86,8 @@ const due = computed(() => props.day.occurrences.filter((occurrence) => occurren
         <div v-for="charge in day.charges" :key="charge.subscription_id" class="k-day-item">
           <q-icon name="subscriptions" size="17px" class="k-accent-text" />
           <div class="day-panel-name">
-            <div class="k-ink spa-text-cell spa-strong day-panel-line">{{ charge.name }}</div>
-            <div class="k-muted spa-text-small day-panel-line day-panel-sub">
+            <div class="k-day-item-name day-panel-line">{{ charge.name }}</div>
+            <div class="k-day-item-sub day-panel-line">
               {{ chargeLine(charge) }}
             </div>
           </div>
@@ -191,9 +191,6 @@ const due = computed(() => props.day.occurrences.filter((occurrence) => occurren
 .day-panel-line {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.day-panel-sub {
-  margin-top: 2px;
 }
 /* `3c` draws a bare 19px glyph on the title's baseline. The button is sized so its glyph
    is 19px (1.715em) and pulls its round box in by the rest, so the head row is as tall

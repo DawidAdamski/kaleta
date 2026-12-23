@@ -166,7 +166,7 @@ function add(): void {
 
 <template>
   <div class="cal-screen">
-    <div class="cal-head">
+    <div class="k-cal-head cal-head">
       <div class="cal-title-block">
         <div class="k-eyebrow k-page-eyebrow" data-page-eyebrow>
           {{ t('payment_calendar.eyebrow') }}
@@ -246,7 +246,7 @@ function add(): void {
           </div>
         </div>
         <div class="k-stat-card k-stat-card--warm k-stat-card--sm">
-          <div class="k-rail-eyebrow">{{ t('payment_calendar.overdue_count') }}</div>
+          <div class="k-eyebrow k-warm-accent">{{ t('payment_calendar.overdue_count') }}</div>
           <div class="cal-overdue-figure">
             <span class="k-stat-figure k-stat-figure--sm k-warm-accent" data-kpi="overdue">
               {{ month.overdue.length }}
@@ -270,7 +270,7 @@ function add(): void {
       <div class="cal-body">
         <section class="k-surface cal-grid-card">
           <div class="cal-grid cal-weekdays">
-            <span v-for="key in WEEKDAYS" :key="key" class="k-eyebrow k-muted">{{ t(key) }}</span>
+            <span v-for="key in WEEKDAYS" :key="key" class="k-cal-weekday">{{ t(key) }}</span>
           </div>
           <div class="cal-grid">
             <span

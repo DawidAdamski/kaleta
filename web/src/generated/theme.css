@@ -705,6 +705,16 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 }
 .k-cal-num{color:var(--k-ink-2)}
 .k-cal-dot{width:5px;height:5px;border-radius:999px;flex:none}
+.k-cal-head .k-page-eyebrow{line-height:normal}
+.k-cal-head .q-btn.k-title-action{min-height:33px}
+.k-cal-head .q-btn.k-title-action .q-icon{font-size:16px}
+.k-cal-weekday{
+  font-size:9.5px;font-weight:600;letter-spacing:.14em;line-height:normal;
+  text-transform:uppercase;color:var(--k-muted-strong)
+}
+.k-day-item-name{font-size:13.5px;font-weight:500;line-height:normal;color:var(--k-ink)}
+.k-day-item-sub{font-size:11.5px;line-height:normal;color:var(--k-muted);margin-top:2px}
+.k-day-panel .k-rail-eyebrow{line-height:normal}
 .k-cal-dot--in{background:var(--k-income)}
 .k-cal-dot--out{background:var(--k-expense)}
 .k-cal-dot--flat{background:var(--k-border-strong)}
