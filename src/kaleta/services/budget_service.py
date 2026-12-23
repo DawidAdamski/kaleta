@@ -448,6 +448,20 @@ class YearPlanSlice:
     grand_actual: Decimal
     prev_december_actual_total: Decimal = Decimal("0")
 
+    @property
+    def month_over_totals(self) -> tuple[bool, ...]:
+        """Per month, whether all spending went above all of the plan.
+
+        The rule of a single cell (``is_over_budget``) on the foot of the grid:
+        a month with no plan is not over it, however much was spent.
+        """
+        return tuple(
+            bool(planned and actual > planned)
+            for planned, actual in zip(
+                self.month_planned_totals, self.month_actual_totals, strict=True
+            )
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class AnnualPlanGrid:

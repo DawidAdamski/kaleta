@@ -3333,6 +3333,8 @@ export interface components {
             month_planned_totals: string[];
             /** Month Actual Totals */
             month_actual_totals: string[];
+            /** Month Over Totals */
+            month_over_totals: boolean[];
             /** Grand Planned */
             grand_planned: string;
             /** Grand Actual */

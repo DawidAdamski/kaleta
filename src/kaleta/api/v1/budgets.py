@@ -258,6 +258,7 @@ async def plan_grid(
         rows=[BudgetPlanRow.model_validate(row) for row in slice_.rows],
         month_planned_totals=list(slice_.month_planned_totals),
         month_actual_totals=list(slice_.month_actual_totals),
+        month_over_totals=list(slice_.month_over_totals),
         grand_planned=slice_.grand_planned,
         grand_actual=slice_.grand_actual,
         prev_december_actual_total=slice_.prev_december_actual_total,
