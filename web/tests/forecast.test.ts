@@ -7,6 +7,7 @@ import { connectApi } from '../src/api/client';
 import { loadLanguage, t } from '../src/i18n';
 import { reportFailure } from '../src/report';
 import ForecastScreen from '../src/screens/forecast/ForecastScreen.vue';
+import { axisDays } from '../src/screens/forecast/forecastChart';
 import { bodyOf, mockFetch, refusal, session } from './support';
 
 const SETTINGS = '/api/v1/forecast/settings';
@@ -132,4 +133,16 @@ test('with Prophet a change waits for Re-run and says so, until it is undone', a
   await flushPromises();
   expect(eyebrow()).not.toBe(t('forecast.stale_hint'));
   expect(views()).toBe(1);
+});
+
+test('the date axis names today and steps from it both ways', () => {
+  // 92 days of history and a 60-day horizon, as artboard `3a` draws them.
+  expect(axisDays('2026-06-10', '2026-09-10', '2026-11-09')).toEqual([
+    '2026-06-12',
+    '2026-07-12',
+    '2026-08-11',
+    '2026-09-10',
+    '2026-10-10',
+    '2026-11-09',
+  ]);
 });

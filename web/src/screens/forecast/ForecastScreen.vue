@@ -27,9 +27,9 @@ import {
   confidenceText,
   dayMonth,
   fullDate,
-  moneyText,
   plainText,
   signedMoneyText,
+  signedPlainText,
 } from './forecastText';
 import ScenarioForm from './ScenarioForm.vue';
 
@@ -201,6 +201,10 @@ function remove(index: number): void {
   void ask(false);
 }
 
+function plainOrDash(amount: string | null): string {
+  return amount === null ? '—' : plainText(amount);
+}
+
 const kpis = computed(() => (outcome.value === 'shown' ? (view.value?.kpis ?? null) : null));
 const shown = computed(() => (outcome.value === 'shown' ? view.value : null));
 const build = computed(() => {
@@ -236,7 +240,7 @@ const build = computed(() => {
         />
         <q-btn-toggle
           v-model="horizon"
-          class="k-segment k-mono"
+          class="k-segment k-mono forecast-segment"
           :options="horizonOptions"
           dense
           unelevated
@@ -249,7 +253,7 @@ const build = computed(() => {
         <q-btn-toggle
           v-if="prophet"
           v-model="preset"
-          class="k-segment"
+          class="k-segment forecast-segment"
           :options="presetOptions"
           dense
           unelevated
@@ -289,7 +293,7 @@ const build = computed(() => {
         >
           <div class="k-eyebrow">{{ t('forecast.kpi_balance_today') }}</div>
           <div class="k-stat-figure">
-            {{ moneyText(kpis.balance_today) }}
+            {{ plainOrDash(kpis.balance_today) }}
             <q-tooltip v-if="kpis.balance_date">{{
               t('forecast.kpi_at_date', { date: fullDate(kpis.balance_date) })
             }}</q-tooltip>
@@ -304,7 +308,7 @@ const build = computed(() => {
             {{ t('forecast.kpi_predicted_in', { days: shown.horizon_days }) }}
           </div>
           <div class="k-stat-figure">
-            {{ moneyText(kpis.predicted) }}
+            {{ plainOrDash(kpis.predicted) }}
             <q-tooltip v-if="kpis.horizon_date">{{
               t('forecast.kpi_at_date', { date: fullDate(kpis.horizon_date) })
             }}</q-tooltip>
@@ -318,7 +322,7 @@ const build = computed(() => {
             class="k-stat-figure"
             :class="kpis.change === null ? 'k-muted' : netTone(kpis.change)"
           >
-            {{ signedMoneyText(kpis.change) }}
+            {{ signedPlainText(kpis.change) }}
           </div>
         </div>
         <div
@@ -370,18 +374,23 @@ const build = computed(() => {
           <span
             v-for="(scenario, index) in scenarios"
             :key="`${index}-${scenario.label}`"
-            class="k-filter-chip"
+            class="k-filter-chip forecast-scenario"
+            :class="
+              Number(scenario.amount) < 0 ? 'forecast-scenario--out' : 'forecast-scenario--in'
+            "
           >
-            <span>{{ scenario.label }} · {{ fullDate(scenario.date) }}</span>
-            <span class="k-mono" :class="netTone(scenario.amount)">{{
-              signedMoneyText(scenario.amount)
-            }}</span>
+            <q-icon name="bolt" size="15px" />
+            <span
+              >{{ scenario.label }} · {{ fullDate(scenario.date) }} ·
+              <span class="k-mono">{{ signedMoneyText(scenario.amount) }}</span></span
+            >
             <q-btn
               flat
               round
               dense
               size="xs"
               icon="close"
+              class="forecast-scenario-close"
               :aria-label="t('forecast.scenario_remove', { label: scenario.label })"
               @click="remove(index)"
             />
@@ -489,8 +498,43 @@ const build = computed(() => {
   align-items: center;
   gap: 8px;
 }
-.forecast-account {
-  min-width: 11rem;
+.forecast-account :deep(.q-field__control) {
+  border-radius: 8px;
+  padding: 0 13px;
+}
+.forecast-account :deep(.q-field__native) {
+  color: var(--k-ink);
+}
+/* Artboard `3a` sets its segments on paper with a hairline, where the
+   shared one sits sunken on the page. */
+.forecast-segment {
+  background: var(--k-surface);
+  border: 1px solid var(--k-border);
+}
+.forecast-card,
+.forecast-table {
+  border-radius: 12px;
+}
+.forecast-scenario {
+  gap: 7px;
+  cursor: default;
+}
+.forecast-scenario--in {
+  background: var(--k-income-soft);
+  color: var(--k-income-ink);
+}
+.forecast-scenario--in .forecast-scenario-close {
+  color: var(--k-income);
+}
+.forecast-scenario--out {
+  background: var(--k-error-soft);
+  color: var(--k-error-ink);
+}
+.forecast-scenario--out .forecast-scenario-close {
+  color: var(--k-expense);
+}
+.forecast-scenario-close {
+  margin: -4px -6px -4px -2px;
 }
 .forecast-kpis {
   display: flex;

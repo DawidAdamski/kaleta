@@ -20,14 +20,14 @@ export function plainText(amount: string): string {
   return figuresText(amount).replace(/,/g, ' ');
 }
 
-/** `47 218.40 zł`; a dash when there is no figure. */
-export function moneyText(amount: string | null): string {
-  return amount === null ? '—' : t('forecast.money', { amount: plainText(amount) });
-}
-
 /** `+5 157.60 zł`, and `0.00 zł` with no sign: nothing moved. */
 export function signedMoneyText(amount: string | null): string {
   return amount === null ? '—' : t('forecast.money', { amount: signedFiguresText(amount) });
+}
+
+/** `+5 157.60`, bare as the figures beside it; a dash when there is no figure. */
+export function signedPlainText(amount: string | null): string {
+  return amount === null ? '—' : signedFiguresText(amount);
 }
 
 /** `± 3 240.00`: half the interval at the horizon. */

@@ -26,6 +26,56 @@ function axisValue(value: number): string {
   return value.toLocaleString('en-US').replace(/,/g, ' ');
 }
 
+/** A calendar day as ECharts reads `YYYY-MM-DD`: local midnight. */
+function localDay(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1);
+}
+
+function isoDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** Steps in days between two dates on the axis: the first that leaves at most six. */
+const STEPS = [7, 14, 30, 60, 90, 180, 365];
+const MOST_LABELS = 6;
+const DAY_MS = 86_400_000;
+
+/**
+ * The dates the axis names: today, and from it the same step back to the first
+ * point and on to the last, so today always has its label.
+ */
+export function axisDays(first: string, today: string, last: string): string[] {
+  const start = localDay(first).getTime();
+  const end = localDay(last).getTime();
+  const origin = localDay(today);
+  const span = Math.max(1, Math.round((end - start) / DAY_MS));
+  const step = STEPS.find((days) => span / days <= MOST_LABELS) ?? 365;
+  const days: string[] = [];
+  for (let back = 0; ; back += step) {
+    const at = new Date(origin.getFullYear(), origin.getMonth(), origin.getDate() - back);
+    if (at.getTime() < start) break;
+    days.unshift(isoDay(at));
+  }
+  for (let on = step; ; on += step) {
+    const at = new Date(origin.getFullYear(), origin.getMonth(), origin.getDate() + on);
+    if (at.getTime() > end) break;
+    days.push(isoDay(at));
+  }
+  return days;
+}
+
+/** `10.09`, as the page writes its days; today's in ink and bold. */
+function dayLabel(today: string): (value: number) => string {
+  return (value) => {
+    const date = new Date(value);
+    const text = `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}`;
+    return isoDay(date) === today ? `{today|${text}}` : text;
+  };
+}
+
 /** The band: its height stacked on its floor, so it surrounds the prediction. */
 function band(forecast: Point[], colours: ChartColours): Series {
   const hidden = { lineStyle: { opacity: 0 }, showSymbol: false, silent: true, z: 1 };
@@ -55,7 +105,20 @@ function marks(view: View, colours: ChartColours) {
     {
       xAxis: view.today,
       name: t('forecast.today'),
-      label: { formatter: t('forecast.today'), color: colours.muted },
+      lineStyle: { color: colours.ink, width: 1, type: [3, 3] },
+      label: {
+        formatter: t('forecast.today'),
+        // Beside the line's top, as the artboard writes it, not rotated along it.
+        position: 'end' as const,
+        align: 'left' as const,
+        verticalAlign: 'top' as const,
+        distance: [0, -4],
+        padding: [0, 0, 0, 6],
+        color: colours.ink,
+        fontFamily: BODY,
+        fontSize: 11,
+        fontWeight: 600,
+      },
     },
     ...view.scenarios.map((scenario) => ({
       xAxis: scenario.date,
@@ -129,6 +192,14 @@ function lines(view: View, colours: ChartColours): Series {
   return series;
 }
 
+function days(view: View): string[] {
+  const first = view.points[0];
+  const last = view.points.at(-1);
+  return first === undefined || last === undefined
+    ? []
+    : axisDays(first.date, view.today, last.date);
+}
+
 export function forecastChartOption(view: View, colours: ChartColours): ChartOption {
   const axis = {
     axisLine: { lineStyle: { color: colours.hairline } },
@@ -145,11 +216,21 @@ export function forecastChartOption(view: View, colours: ChartColours): ChartOpt
     grid: { left: 8, right: 16, top: 26, bottom: 8, containLabel: true },
     xAxis: {
       type: 'time',
-      axisLabel: { fontFamily: BODY, fontSize: 11.5, color: colours.muted },
+      axisLabel: {
+        fontFamily: BODY,
+        fontSize: 11,
+        color: colours.muted,
+        customValues: days(view),
+        formatter: dayLabel(view.today),
+        rich: { today: { color: colours.ink, fontWeight: 600 } },
+      },
+      axisTick: { show: false },
       ...axis,
     },
     yAxis: {
       type: 'value',
+      // Fitted to the balance, not to zero: the movement is what the chart is for.
+      scale: true,
       axisLabel: { fontFamily: MONO, fontSize: 10.5, color: colours.muted, formatter: axisValue },
       ...axis,
     },
