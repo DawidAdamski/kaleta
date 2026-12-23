@@ -7,10 +7,10 @@ import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 
 from kaleta.models.transaction import TransactionType
-from kaleta.schemas.fields import MoneyAmount
+from kaleta.schemas.fields import CollapsedText, MoneyAmount
 
 __all__ = [
     "MAX_FORECAST_SCENARIOS",
@@ -38,9 +38,8 @@ MAX_FORECAST_SCENARIOS = 50
 MAX_SCENARIO_LABEL = 100
 
 _AccountId = Annotated[int, Field(ge=1, le=2**31 - 1)]
-_Label = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_SCENARIO_LABEL)
-]
+#: Not blank, every run of space one space, as a label in a chip is read.
+_Label = Annotated[CollapsedText, Field(max_length=MAX_SCENARIO_LABEL)]
 
 
 class ForecastPointResponse(BaseModel):
@@ -50,6 +49,8 @@ class ForecastPointResponse(BaseModel):
     upper: Decimal
     #: False for the reconstructed history, true for the forecast after it.
     is_forecast: bool
+    #: ``upper`` minus ``lower``: the height of the band a chart stacks on ``lower``.
+    spread: Decimal
 
 
 class ForecastKpisResponse(BaseModel):
@@ -93,7 +94,8 @@ class ForecastScenarioInput(BaseModel):
 class ForecastSettings(BaseModel):
     """What the Forecast page shows: the account (null for all), horizon, preset, what-ifs."""
 
-    model_config = ConfigDict(extra="forbid")
+    # An answer always has every field, so a client need not test for one.
+    model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
 
     account_id: _AccountId | None = None
     horizon_days: ForecastHorizon = 60
@@ -168,3 +170,4 @@ class ForecastViewResponse(BaseModel):
     default_scenario_date: datetime.date = Field(
         description="The date a new what-if is offered: the first forecast day from today on"
     )
+    today: datetime.date = Field(description="The server's today, where the chart marks it")

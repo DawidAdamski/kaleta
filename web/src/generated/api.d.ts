@@ -2402,6 +2402,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forecast/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forecast for the Forecast page, with a preset and what-ifs
+         * @description Computes, stores nothing. The forecast of `GET /forecast/balance` with the preset applied first, then every what-if from its date on; the figures, the first 14 forecast days and the reference line (`baseline`, only with a preset other than `baseline`) are read off that result. A what-if moves the line only when its date is a forecast day (`pin_value` is null otherwise). `planned` lists the planned transactions inside the prediction. With fewer than 14 days of history `insufficient_data` is true. When the model fails on a history long enough to forecast, the answer is 503 `forecast_unavailable`.
+         */
+        post: operations["forecast_view_api_v1_forecast_view_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecast/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Forecast page's choices and what this browser chose
+         * @description The accounts and horizons on offer, the model a forecast runs with, and the account, horizon, preset and what-ifs this browser chose last. A stored value that is no longer on offer reads as the default; a stored what-if that cannot be read is left out. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["forecast_settings_api_v1_forecast_settings_get"];
+        /**
+         * Remember what the Forecast page shows in this browser
+         * @description The account (null for all), horizon, preset and what-ifs, kept with this browser's session. An account the family does not have answers 404. For cookie sessions only: a bearer token is refused with 401.
+         */
+        put: operations["save_forecast_settings_api_v1_forecast_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecast/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a what-if to the Forecast page of this browser
+         * @description Appends one what-if to those this browser keeps and answers with all its settings. At most 50 what-ifs: one more answers 422. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["add_forecast_scenario_api_v1_forecast_scenarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3214,6 +3278,13 @@ export interface components {
             /** Groups */
             groups: components["schemas"]["DuplicateTransactionGroup"][];
         };
+        /** ForecastAccountOption */
+        ForecastAccountOption: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
         /** ForecastKpisResponse */
         ForecastKpisResponse: {
             /** Balance Today */
@@ -3228,6 +3299,24 @@ export interface components {
             confidence: string | null;
             /** Horizon Date */
             horizon_date: string | null;
+        };
+        /**
+         * ForecastPlannedResponse
+         * @description A planned transaction that falls inside the forecast period.
+         */
+        ForecastPlannedResponse: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Name */
+            name: string;
+            /** Category Name */
+            category_name: string | null;
+            type: components["schemas"]["TransactionType"];
+            /** Signed Amount */
+            signed_amount: string;
         };
         /** ForecastPointResponse */
         ForecastPointResponse: {
@@ -3244,6 +3333,8 @@ export interface components {
             upper: string;
             /** Is Forecast */
             is_forecast: boolean;
+            /** Spread */
+            spread: string;
         };
         /**
          * ForecastPreset
@@ -3268,6 +3359,205 @@ export interface components {
             /** Points */
             points: components["schemas"]["ForecastPointResponse"][];
             kpis: components["schemas"]["ForecastKpisResponse"] | null;
+        };
+        /**
+         * ForecastScenarioInput
+         * @description A one-off amount laid over the forecast from its date on ("what-if").
+         *
+         *     It moves the line only when its date is a forecast point; any other date is
+         *     accepted and moves nothing, as the page always did.
+         */
+        "ForecastScenarioInput-Input": {
+            /**
+             * Label
+             * @description What the amount is, e.g. `Bonus`
+             */
+            label: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Amount
+             * @description Below zero for money going out
+             */
+            amount: number | string;
+        };
+        /**
+         * ForecastScenarioInput
+         * @description A one-off amount laid over the forecast from its date on ("what-if").
+         *
+         *     It moves the line only when its date is a forecast point; any other date is
+         *     accepted and moves nothing, as the page always did.
+         */
+        "ForecastScenarioInput-Output": {
+            /**
+             * Label
+             * @description What the amount is, e.g. `Bonus`
+             */
+            label: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Amount
+             * @description Below zero for money going out
+             */
+            amount: string;
+        };
+        /** ForecastScenarioResponse */
+        ForecastScenarioResponse: {
+            /** Label */
+            label: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** Pin Value */
+            pin_value: string | null;
+        };
+        /**
+         * ForecastSettings
+         * @description What the Forecast page shows: the account (null for all), horizon, preset, what-ifs.
+         */
+        "ForecastSettings-Input": {
+            /** Account Id */
+            account_id?: number | null;
+            /**
+             * Horizon Days
+             * @default 60
+             * @enum {integer}
+             */
+            horizon_days: 30 | 60 | 90;
+            /**
+             * Preset
+             * @default baseline
+             * @enum {string}
+             */
+            preset: "conservative" | "baseline" | "optimistic";
+            /** Scenarios */
+            scenarios?: components["schemas"]["ForecastScenarioInput-Input"][];
+        };
+        /**
+         * ForecastSettings
+         * @description What the Forecast page shows: the account (null for all), horizon, preset, what-ifs.
+         */
+        "ForecastSettings-Output": {
+            /** Account Id */
+            account_id: number | null;
+            /**
+             * Horizon Days
+             * @default 60
+             * @enum {integer}
+             */
+            horizon_days: 30 | 60 | 90;
+            /**
+             * Preset
+             * @default baseline
+             * @enum {string}
+             */
+            preset: "conservative" | "baseline" | "optimistic";
+            /** Scenarios */
+            scenarios: components["schemas"]["ForecastScenarioInput-Output"][];
+        };
+        /**
+         * ForecastSettingsResponse
+         * @description The page's choices, and what this browser chose last.
+         */
+        ForecastSettingsResponse: {
+            /**
+             * Accounts
+             * @description The family's accounts, by name
+             */
+            accounts: components["schemas"]["ForecastAccountOption"][];
+            /**
+             * Horizons
+             * @description The horizons on offer, in days
+             */
+            horizons: number[];
+            /** Forecaster Model */
+            forecaster_model: string;
+            settings: components["schemas"]["ForecastSettings-Output"];
+        };
+        /**
+         * ForecastViewRequest
+         * @description The forecast to compute; the same fields as the page's settings.
+         */
+        ForecastViewRequest: {
+            /** Account Id */
+            account_id?: number | null;
+            /**
+             * Horizon Days
+             * @default 60
+             * @enum {integer}
+             */
+            horizon_days: 30 | 60 | 90;
+            /**
+             * Preset
+             * @default baseline
+             * @enum {string}
+             */
+            preset: "conservative" | "baseline" | "optimistic";
+            /** Scenarios */
+            scenarios?: components["schemas"]["ForecastScenarioInput-Input"][];
+        };
+        /**
+         * ForecastViewResponse
+         * @description The Forecast page's answer: the line, its figures and its tables, composed.
+         */
+        ForecastViewResponse: {
+            /** Account Id */
+            account_id: number | null;
+            /** Account Name */
+            account_name: string;
+            /** Horizon Days */
+            horizon_days: number;
+            /** Preset */
+            preset: string;
+            /** Forecaster Model */
+            forecaster_model: string;
+            /** Insufficient Data */
+            insufficient_data: boolean;
+            /** History Days */
+            history_days: number;
+            /**
+             * Points
+             * @description History, then the forecast with the preset and the what-ifs applied
+             */
+            points: components["schemas"]["ForecastPointResponse"][];
+            /**
+             * Baseline
+             * @description The forecast without the preset but with the what-ifs; empty with the baseline preset
+             */
+            baseline: components["schemas"]["ForecastPointResponse"][];
+            /**
+             * Upcoming
+             * @description The first 14 forecast days
+             */
+            upcoming: components["schemas"]["ForecastPointResponse"][];
+            kpis: components["schemas"]["ForecastKpisResponse"] | null;
+            /** Planned */
+            planned: components["schemas"]["ForecastPlannedResponse"][];
+            /** Scenarios */
+            scenarios: components["schemas"]["ForecastScenarioResponse"][];
+            /**
+             * Default Scenario Date
+             * Format: date
+             * @description The date a new what-if is offered: the first forecast day from today on
+             */
+            default_scenario_date: string;
+            /**
+             * Today
+             * Format: date
+             * @description The server's today, where the chart marks it
+             */
+            today: string;
         };
         /**
          * GoalClose
@@ -12103,6 +12393,144 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forecast_view_api_v1_forecast_view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastViewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastViewResponse"];
+                };
+            };
+            /** @description The account does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The forecast model gave no answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    forecast_settings_api_v1_forecast_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastSettingsResponse"];
+                };
+            };
+        };
+    };
+    save_forecast_settings_api_v1_forecast_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastSettings-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_forecast_scenario_api_v1_forecast_scenarios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastScenarioInput-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastSettings-Output"];
+                };
             };
             /** @description Validation Error */
             422: {

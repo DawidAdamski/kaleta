@@ -1730,7 +1730,9 @@
     "planned_in_period_hint": "Są już uwzględnione w prognozie powyżej",
     "planned_none": "Brak zaplanowanych pozycji w tym okresie.",
     "unavailable": "Model prognozy nie dał odpowiedzi. Spróbuj później.",
-    "scenarios_full": "Możesz mieć najwyżej {count} scenariuszy. Najpierw usuń jeden."
+    "scenarios_full": "Możesz mieć najwyżej {count} scenariuszy. Najpierw usuń jeden.",
+    "chart_label": "Wykres salda: rzeczywiste i prognozowane",
+    "money": "{amount} zł"
   },
   "payment_calendar": {
     "title": "Kalendarz płatności",

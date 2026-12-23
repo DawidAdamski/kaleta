@@ -160,6 +160,7 @@ async def test_a_what_if_is_added_and_refused_at_its_field(laptop: Browser) -> N
         )
         error = response.json()["error"]
         assert (response.status_code, error["field"]) == (422, field), response.text
+        assert error["message_key"].startswith("errors.field."), error
     assert (await _settings(laptop))["settings"]["scenarios"] == [BONUS]
 
 

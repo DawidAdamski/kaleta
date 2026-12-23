@@ -96,6 +96,7 @@ async def test_forecast_band_contains_value_and_money_is_decimal_strings(
         assert all(MONEY.match(point[k]) for k in ("value", "lower", "upper")), point
     for point in (p for p in body["points"] if p["is_forecast"]):
         assert float(point["lower"]) <= float(point["value"]) <= float(point["upper"]), point
+        assert Decimal(point["spread"]) == Decimal(point["upper"]) - Decimal(point["lower"])
 
 
 async def test_kpis_point_at_last_forecast_day(api_client: AsyncClient) -> None:

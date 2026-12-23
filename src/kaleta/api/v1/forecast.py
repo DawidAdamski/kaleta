@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import APIRouter, Depends, Query
@@ -95,6 +96,7 @@ def _point(point: ForecastPoint) -> ForecastPointResponse:
         lower=_money(point.lower),
         upper=_money(point.upper),
         is_forecast=point.is_forecast,
+        spread=_money(point.upper) - _money(point.lower),
     )
 
 
@@ -139,8 +141,9 @@ async def forecast_view(
     shifts = [
         ScenarioShift(label=s.label, date=s.date, amount=float(s.amount)) for s in data.scenarios
     ]
+    today = datetime.date.today()
     view = await ForecastService(session).forecast_view(
-        data.account_id, data.horizon_days, ForecastPreset(data.preset), shifts
+        data.account_id, data.horizon_days, ForecastPreset(data.preset), shifts, today
     )
     result = view.result
     return ForecastViewResponse(
@@ -175,6 +178,7 @@ async def forecast_view(
             for pin, scenario in zip(view.pins, data.scenarios, strict=False)
         ],
         default_scenario_date=view.default_scenario_date,
+        today=today,
     )
 
 
