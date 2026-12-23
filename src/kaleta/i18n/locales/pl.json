@@ -1458,7 +1458,7 @@
       "status_on_track": "Na plan",
       "status_warning": "Uwaga",
       "status_over": "Przekroczono",
-      "elapsed_hint": "Miesiąc upłynął w {pct}%",
+      "elapsed_hint": "Upłynęło {pct}% miesiąca",
       "note_paid_in_full": "Opłacone w całości dnia {date} — zgodnie z planem",
       "note_planned_on": "{amount} zaplanowane na {date}",
       "col_pace_vs": "Tempo wobec {pct}% miesiąca",

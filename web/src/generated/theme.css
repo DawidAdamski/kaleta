@@ -341,7 +341,10 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-table .q-table tbody tr:last-child td{border-bottom:none}
 .k-table .q-table tbody tr:hover{background:var(--k-row-hover)}
 /* ── Budget realization (artboard 2b) ─────────────────────────────── */
+/* Line-height normal, as the artboard's rows are set: Quasar's 1.5 made each
+   row 2px taller than drawn, and forty rows drift a page. */
 .k-realization{
+  line-height:normal;
   background:var(--k-surface);
   box-shadow:var(--k-card-shadow);
   border-radius:12px;
@@ -421,7 +424,9 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   color:var(--k-muted)
 }
 .k-tabs .q-tab__content{min-width:0;padding:0;gap:8px;flex-direction:row}
-.k-tabs .q-tab__icon{font-size:18px;margin:0}
+.k-tabs .q-tab__icon{font-size:18px;width:18px;height:18px;margin:0}
+/* Quasar fades an inactive tab to .85; the artboard sets it in muted at full strength. */
+.k-tabs .q-tab--inactive{opacity:1}
 .k-tabs .q-tab__label{font-size:13.5px;line-height:1;font-weight:inherit}
 .k-tabs .q-tab--active{color:var(--k-ink);font-weight:600}
 .k-tabs .q-tab--active:after{
@@ -500,7 +505,7 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-accent-rule{border-left:3px solid var(--k-accent)}
 /* Budget plan grid: no card, no shadow — hairlines, and the paper is the
    table. The header and the totals band are the only strong rules. */
-.k-plan-grid{background:transparent}
+.k-plan-grid{background:transparent;line-height:normal}
 .k-plan-head{
   border-bottom:1px solid var(--k-border-strong);
   font-size:9.5px;

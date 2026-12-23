@@ -101,7 +101,12 @@ const actionsName = computed(() => `${t('budget_plan.row_actions')}: ${props.row
       >
         <span class="plan-figure" :class="tint(cell.month)">{{ whole(cell.planned) }}</span>
       </span>
-      <span class="plan-total-cell k-mono k-ink spa-strong">{{ whole(row.total_planned) }}</span>
+      <span
+        class="plan-total-cell k-mono"
+        :class="whole(row.total_planned) === '—' ? 'k-muted' : 'k-ink spa-strong'"
+      >
+        {{ whole(row.total_planned) }}
+      </span>
     </div>
 
     <div v-if="row.show_actual_row" class="plan-line plan-sub k-plan-actual k-realization-note">

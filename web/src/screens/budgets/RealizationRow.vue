@@ -124,6 +124,8 @@ const editName = computed(() =>
 }
 .realization-edit {
   flex-shrink: 0;
+  /* The 19px pencil stands in the line without making the row taller than drawn. */
+  margin: -2px 0;
 }
 .realization-bar {
   display: flex;
