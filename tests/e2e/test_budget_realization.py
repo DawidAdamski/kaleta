@@ -133,10 +133,11 @@ def test_the_month_is_added_up_above_the_table_too(page: Page, base_url: str) ->
 
     # The same four figures at the foot: the cards and the Total row are one
     # reduction, and a screen that summed twice could have said two things.
+    # The scenario's literals, awaited: the cards draw the chosen year a moment after
+    # the year picker closes, and reading them at once read the month before.
     total = page.locator(".k-realization-total")
-    expect(total).to_be_visible()
-    figures = [cards.nth(i).locator(".k-stat-figure").inner_text().strip() for i in range(3)]
-    for figure in figures:
+    for index, figure in enumerate(("600.00", "150.00", "450.00")):
+        expect(cards.nth(index).locator(".k-stat-figure")).to_have_text(figure)
         expect(total).to_contain_text(figure)
     # The card gives the share one decimal (artboard 2b), the Total row the whole.
     expect(cards.nth(3).locator(".k-stat-figure")).to_have_text("25.0%")
