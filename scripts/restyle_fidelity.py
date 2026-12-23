@@ -194,7 +194,7 @@ ARTBOARDS: tuple[Artboard, ...] = (
         "/transactions",
         (f"{VIEWS}/transactions", f"{VIEWS}/components"),
         prepare="ledger",
-        spa_sources=(f"{SPA_SCREENS}/transactions", "web/src/components"),
+        spa_sources=("web/src/screens/transactions", "web/src/components"),
         spa_prepare="ledger_spa",
     ),
     Artboard(
