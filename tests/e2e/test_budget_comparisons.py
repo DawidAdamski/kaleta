@@ -48,7 +48,7 @@ def test_copy_previous_month_then_adjust_two_categories(page: Page, base_url: st
     page.goto(f"{base_url}/budget-plan")
     expect(page.get_by_text("Food CMP E2E").first).to_be_visible(timeout=10000)
 
-    page.get_by_role("button", name="Copy from previous month").click()
+    page.get_by_role("button", name="Copy forward").click()
     expect(page.get_by_text("categories copied forward").first).to_be_visible(timeout=5000)
 
     _set_cell(page, food, TARGET_MONTH, "850")

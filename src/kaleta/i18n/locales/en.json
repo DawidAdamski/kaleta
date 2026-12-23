@@ -1468,7 +1468,7 @@
   },
   "budget_plan": {
     "title": "Budget Plan",
-    "copy_from": "Copy from previous month",
+    "copy_from": "Copy forward",
     "copy_forward_into": "Copy last month's plan into",
     "copy_forward_done": "{count} categories copied forward.",
     "copy_forward_nothing": "Nothing to copy — either the source month has no budgets, or every category is already set.",
@@ -1505,7 +1505,7 @@
     "monthly_header": "Monthly",
     "year_header": "Year",
     "total": "TOTAL",
-    "years_label": "Years:",
+    "years_label": "Years",
     "planned": "Planned",
     "actual": "Actual",
     "row_actions": "Row actions",

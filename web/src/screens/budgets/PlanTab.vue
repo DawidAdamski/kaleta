@@ -1,10 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup lang="ts">
 /**
- * The Plan tab (artboard `2c`): year chips, copy-forward, and the annual grid.
+ * The Plan tab (artboard `2c`): copy-forward and the annual grid.
  *
  * The page's year is the one planned; ticked earlier years add their spending under
- * it. Ticking a chip moves the page's year to the latest one ticked, as the API answers.
+ * it. Their chips stand on the page's title row (`PlanYears`), as the artboard puts
+ * them, so this tab reports the years the API offers a chip for. Ticking a chip moves
+ * the page's year to the latest one ticked, as the API answers.
  */
 import { Notify } from 'quasar';
 import { nextTick, ref, shallowRef, watch } from 'vue';
@@ -13,7 +15,7 @@ import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import LoadFailed from '../../components/LoadFailed.vue';
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
-import { monthShort, MONTHS } from './budgetText';
+import { monthName, MONTHS } from './budgetText';
 import PlanCellDialog, { type CellTarget } from './PlanCellDialog.vue';
 import PlanGrid from './PlanGrid.vue';
 import PlanYearDialog, { type YearTarget } from './PlanYearDialog.vue';
@@ -22,15 +24,14 @@ type Grid = components['schemas']['BudgetPlanResponse'];
 type Row = components['schemas']['BudgetPlanRow'];
 
 const props = defineProps<{
+  /** The years ticked, oldest first; the page keeps them (`BudgetsScreen`). */
+  years: readonly number[];
   year: number;
   month: number;
   version: number;
   focus: { readonly categoryId: number; readonly month: number } | null;
 }>();
-const emit = defineEmits<{ year: [planned: number]; changed: [] }>();
-
-/** The years ticked, oldest first; the page keeps them (`BudgetsScreen`). */
-const years = defineModel<number[]>('years', { required: true });
+const emit = defineEmits<{ year: [planned: number]; chips: [years: number[]]; changed: [] }>();
 
 const grid = shallowRef<Grid | null>(null);
 const failed = ref(false);
@@ -42,12 +43,13 @@ async function load(): Promise<void> {
   asked += 1;
   const mine = asked;
   const { data } = await api.GET('/api/v1/budgets/plan', {
-    params: { query: { years: years.value, month: props.month } },
+    params: { query: { years: [...props.years], month: props.month } },
   });
   if (mine !== asked) return;
   failed.value = data === undefined;
   if (data === undefined) return;
   grid.value = data;
+  emit('chips', data.chip_years);
   // A new month or year on the page aims copy-forward again; a reload after a save does not.
   const aim = `${data.edit_year}-${props.month}`;
   if (aim !== aimedFor) copyTarget.value = data.copy_target_month;
@@ -56,15 +58,7 @@ async function load(): Promise<void> {
   await nextTick();
   applyFocus();
 }
-watch([years, () => props.month, () => props.version], load, { immediate: true });
-
-function toggle(chip: number): void {
-  const on = years.value.includes(chip);
-  if (on && years.value.length === 1) return;
-  years.value = on
-    ? years.value.filter((one) => one !== chip)
-    : [...years.value, chip].sort((a, b) => a - b);
-}
+watch([() => props.years, () => props.month, () => props.version], load, { immediate: true });
 
 async function changed(): Promise<void> {
   await load();
@@ -157,36 +151,11 @@ async function clear(): Promise<void> {
   if (response.ok || response.status === 404) await changed();
 }
 
-const copyOptions = MONTHS.map((value) => ({ value, label: monthShort(value) }));
+const copyOptions = MONTHS.map((value) => ({ value, label: monthName(value) }));
 </script>
 
 <template>
   <div class="plan">
-    <div class="plan-head">
-      <div class="plan-title">
-        <div class="k-eyebrow k-page-eyebrow" data-page-eyebrow>
-          {{ t('budget_plan.help_text') }}
-          <q-tooltip>{{ t('budget_plan.help_text_more') }}</q-tooltip>
-        </div>
-        <h3 class="k-page-title spa-text-title">{{ t('budget_plan.title') }}</h3>
-      </div>
-      <div class="plan-years">
-        <span class="k-muted-strong spa-text-small">{{ t('budget_plan.years_label') }}</span>
-        <div class="plan-chips">
-          <q-btn
-            v-for="chip in grid?.chip_years ?? years"
-            :key="chip"
-            flat
-            dense
-            no-caps
-            :label="String(chip)"
-            :class="years.includes(chip) ? 'k-year-chip k-year-chip--on' : 'k-year-chip'"
-            @click="toggle(chip)"
-          />
-        </div>
-      </div>
-    </div>
-
     <div class="plan-copy">
       <span class="k-muted spa-text-small">{{ t('budget_plan.copy_forward_into') }}</span>
       <q-select
@@ -198,7 +167,7 @@ const copyOptions = MONTHS.map((value) => ({ value, label: monthShort(value) }))
         options-dense
         borderless
         dropdown-icon="expand_more"
-        class="k-select-pill k-select-pill--square plan-copy-month"
+        class="k-select-pill k-select-pill--square k-select-pill--fit"
         :aria-label="t('budget_plan.copy_forward_into')"
       />
       <q-btn
@@ -238,36 +207,12 @@ const copyOptions = MONTHS.map((value) => ({ value, label: monthShort(value) }))
 .plan {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-.plan-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-}
-.plan-title {
-  min-width: 0;
-  flex-shrink: 1;
-}
-.plan-years {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.plan-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 20px;
 }
 .plan-copy {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-}
-.plan-copy-month {
-  width: 144px;
 }
 </style>

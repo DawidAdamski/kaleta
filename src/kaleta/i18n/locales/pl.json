@@ -1468,7 +1468,7 @@
   },
   "budget_plan": {
     "title": "Plan budżetu",
-    "copy_from": "Kopiuj z poprzedniego miesiąca",
+    "copy_from": "Kopiuj dalej",
     "copy_forward_into": "Skopiuj plan z poprzedniego miesiąca do",
     "copy_forward_done": "Skopiowano {count} kategorii.",
     "copy_forward_nothing": "Nic do skopiowania — źródłowy miesiąc jest pusty albo wszystkie kategorie są już ustawione.",
@@ -1505,7 +1505,7 @@
     "monthly_header": "Miesięcznie",
     "year_header": "Rok",
     "total": "RAZEM",
-    "years_label": "Lata:",
+    "years_label": "Lata",
     "planned": "Plan",
     "actual": "Wykonanie",
     "row_actions": "Akcje wiersza",

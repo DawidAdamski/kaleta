@@ -3,8 +3,12 @@
 /**
  * Budgets: Overview (a range's budget against spending), Realization (one month's
  * pace, artboard `2b`) and Plan (the annual grid, `2c`). Realization and Plan look at
- * one month and year, chosen on the tab row; the address names the open tab, and
- * Alt+1, Alt+2 and Alt+3 open them in turn.
+ * one month and year, chosen on the tab row (Plan: by its year chips); the address
+ * names the open tab, and Alt+1, Alt+2 and Alt+3 open them in turn.
+ *
+ * One title block heads every tab: "Budgets". On Plan it takes the plan's eyebrow and
+ * the year chips where the other tabs have the elapsed month and Edit budgets, so the
+ * artboard's head of `2c` stands once, above the tabs, and no second title under them.
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -17,6 +21,7 @@ import { monthName } from './budgetText';
 import MonthBudgetsDialog from './MonthBudgetsDialog.vue';
 import OverviewTab from './OverviewTab.vue';
 import PlanTab from './PlanTab.vue';
+import PlanYears from './PlanYears.vue';
 import RealizationTab from './RealizationTab.vue';
 import TabControls, { type Grouping, type RangeKey } from './TabControls.vue';
 
@@ -42,6 +47,8 @@ const month = ref<number | null>(null);
 const grouping = ref<Grouping>('flat');
 /** The years the Plan tab shows: the page's, and earlier ones ticked as reference. */
 const planYears = ref<number[]>([]);
+/** The years the API offers a chip for; until the grid answers, the ones ticked. */
+const chipYears = ref<number[]>([]);
 watch(period.value, (now) => {
   if (now === null || year.value !== null) return;
   year.value = now.year;
@@ -142,10 +149,20 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
   <div v-else class="budgets-screen">
     <div class="budgets-head">
       <div class="budgets-title">
-        <div class="k-eyebrow k-page-eyebrow" data-page-eyebrow>{{ eyebrow }}</div>
+        <div v-if="tab === 'plan'" class="k-eyebrow k-page-eyebrow" data-page-eyebrow>
+          {{ t('budget_plan.help_text') }}
+          <q-tooltip>{{ t('budget_plan.help_text_more') }}</q-tooltip>
+        </div>
+        <div v-else class="k-eyebrow k-page-eyebrow" data-page-eyebrow>{{ eyebrow }}</div>
         <h2 class="k-page-title spa-text-title">{{ t('budgets.title') }}</h2>
       </div>
+      <plan-years
+        v-if="tab === 'plan'"
+        v-model:years="planYears"
+        :chips="chipYears.length ? chipYears : planYears"
+      />
       <q-btn
+        v-else
         flat
         no-caps
         dense
@@ -201,12 +218,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
       <q-tab-panel name="plan" class="budgets-panel">
         <plan-tab
           v-if="year !== null && month !== null && planYears.length"
-          v-model:years="planYears"
+          :years="planYears"
           :year="year"
           :month="month"
           :version="planVersion"
           :focus="focus"
           @year="(planned) => (year = planned)"
+          @chips="(offered) => (chipYears = offered)"
           @changed="budgetsChanged"
         />
       </q-tab-panel>
