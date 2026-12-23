@@ -3,14 +3,15 @@ plan_id: spa-fidelity-drawer
 title: The fidelity shooter waits for the SPA shell before setting the drawer
 area: harness
 effort: small
-status: in-progress
+status: archived
+archived_at: 2026-12-22
 harness: true
-roadmap_ref: ../roadmap.md#leave-nicegui
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # The fidelity shooter waits for the SPA shell before setting the drawer
 
-Parent: [leave-nicegui](leave-nicegui.md). Follows [spa-fidelity-sources](archive/spa-fidelity-sources.md).
+Parent: [leave-nicegui](../leave-nicegui.md). Follows [spa-fidelity-sources](spa-fidelity-sources.md).
 
 ## Intent
 
@@ -76,3 +77,26 @@ None: tooling.
   PRs. None of those files is in this branch. Local `main` was fast-forwarded
   to `origin/main` (not checked out in any worktree); the diff under judgement
   is now the four files of this plan.
+
+## Implementation
+
+Landed on 2026-12-22 (PR #572).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `a29eb2d3` | Dawid Adamski | 2026-12-22 | Merge pull request #572 from DawidAdamski/plan/spa-fidelity-drawer |
+
+**Files changed:**
+- docs/harness/runs/spa-fidelity-drawer.jsonl
+- docs/plans/README.md
+- docs/plans/spa-fidelity-drawer.md
+- scripts/restyle_fidelity.py
+- tests/unit/harness/test_fidelity_drawer.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
