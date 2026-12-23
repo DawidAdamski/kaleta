@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import datetime
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic_core import PydanticCustomError
 
 from kaleta.models.planned_transaction import RecurrenceFrequency
 from kaleta.models.transaction import TransactionType
@@ -20,8 +22,22 @@ __all__ = [
 ]
 
 
+def _named(value: str) -> str:
+    if not value:
+        raise PydanticCustomError(
+            "blank", "A plan needs a name", {"message_key": "planned.name_required"}
+        )
+    return value
+
+
+#: A plan's name: without the space around it, and not blank.
+PlanName = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=100), AfterValidator(_named)
+]
+
+
 class PlannedTransactionCreate(BaseModel):
-    name: str = Field(..., max_length=100)
+    name: PlanName
     amount: Decimal = Field(..., gt=0, decimal_places=2)
     type: TransactionType
     account_id: int

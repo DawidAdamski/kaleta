@@ -430,6 +430,7 @@
       "posted_rows_missing": "Posted rows went missing after commit: {missing}",
       "not_found": "Planned transaction {planned_id} not found",
       "not_an_occurrence": "The plan has no occurrence on {date}.",
+      "not_due": "The payment on {date} is not due yet.",
       "occurrence_settled": "The occurrence on {date} is settled already.",
       "other_occurrence_date": "That payment falls on another occurrence of this plan ({date}): link it there.",
       "transaction_linked": "That transaction already settles a planned occurrence."

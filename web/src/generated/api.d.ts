@@ -1550,6 +1550,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payment-calendar/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A month of the payment calendar
+         * @description Every day of the month with its unposted planned occurrences, projected subscription charges and skipped occurrences, and what each day comes to; the month's planned totals; and the occurrences already late. Without `year` and `month`, the month of the server's today. `overdue_days` is how far before the first of the month the overdue list looks; only dates before today are late.
+         */
+        get: operations["calendar_month_api_v1_payment_calendar_month_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-calendar/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post these occurrences
+         * @description Posts exactly the occurrences named, as ledger rows, and nothing else: all of them or, when one is refused, none. Each must be an occurrence of its plan dated today or earlier. One already posted counts and is not written twice.
+         */
+        post: operations["post_occurrences_api_v1_payment_calendar_post_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-calendar/post-due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post everything due
+         * @description Posts every unposted occurrence of an active plan from `lookback_days` before today up to today, all of them or none.
+         */
+        post: operations["post_due_api_v1_payment_calendar_post_due_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-calendar/occurrences/{planned_id}/{occurrence_date}/link-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Transactions that could have paid an occurrence
+         * @description Rows of the plan's account and type within three days of the occurrence that no plan claims yet, the closest amount first.
+         */
+        get: operations["link_candidates_api_v1_payment_calendar_occurrences__planned_id___occurrence_date__link_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-calendar/occurrences/{planned_id}/{occurrence_date}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle an occurrence with a transaction already in the ledger
+         * @description Records that the transaction paid the occurrence, so that it is no longer due and posting it would not write it twice.
+         */
+        post: operations["link_occurrence_api_v1_payment_calendar_occurrences__planned_id___occurrence_date__link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/personal-loans/counterparties": {
         parameters: {
             query?: never;
@@ -2581,6 +2681,11 @@ export interface components {
              */
             housekeeping_duplicate_days: number;
             /**
+             * Payment Calendar Overdue Days
+             * @description How many days back the payment calendar looks for overdue items, 1 to 366; for `overdue_days` of `GET /payment-calendar/month`
+             */
+            payment_calendar_overdue_days: number;
+            /**
              * Transactions Page Size
              * @description How many rows a page of the ledger opens with
              * @enum {integer}
@@ -2810,6 +2915,179 @@ export interface components {
         BudgetWriteCountResponse: {
             /** Written */
             written: number;
+        };
+        /**
+         * CalendarCharge
+         * @description A subscription charge the calendar projects onto a day; it cannot be posted.
+         */
+        CalendarCharge: {
+            /** Subscription Id */
+            subscription_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Amount
+             * @description Money leaving, so below zero
+             */
+            amount: string;
+        };
+        /** CalendarDayResponse */
+        CalendarDayResponse: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Weekday
+             * @description 0 for Monday to 6 for Sunday
+             */
+            weekday: number;
+            /** Is Today */
+            is_today: boolean;
+            /** Is Weekend */
+            is_weekend: boolean;
+            /**
+             * Incoming
+             * @description What arrives; zero or above
+             */
+            incoming: string;
+            /**
+             * Outgoing
+             * @description What leaves, subscription charges included; zero or below
+             */
+            outgoing: string;
+            /**
+             * Net
+             * @description What the day comes to: incoming plus outgoing
+             */
+            net: string;
+            /**
+             * Net Direction
+             * @description Which way the day goes; null when it comes to nothing
+             */
+            net_direction: ("in" | "out") | null;
+            /**
+             * Dots
+             * @description One per item, planned first, then charges; at most eight
+             */
+            dots: ("in" | "out" | "flat")[];
+            /**
+             * More
+             * @description Items beyond the dots
+             */
+            more: number;
+            /** Occurrences */
+            occurrences: components["schemas"]["CalendarOccurrence"][];
+            /** Charges */
+            charges: components["schemas"]["CalendarCharge"][];
+            /** Skipped */
+            skipped: components["schemas"]["CalendarSkip"][];
+        };
+        /** CalendarMonthRef */
+        CalendarMonthRef: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+        };
+        /**
+         * CalendarMonthResponse
+         * @description A month of the Payment Calendar, as of the server's today.
+         */
+        CalendarMonthResponse: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            previous: components["schemas"]["CalendarMonthRef"];
+            next: components["schemas"]["CalendarMonthRef"];
+            /**
+             * Leading Blanks
+             * @description Empty cells before the 1st, weeks start on Monday
+             */
+            leading_blanks: number;
+            /**
+             * Trailing Blanks
+             * @description Empty cells after the last day
+             */
+            trailing_blanks: number;
+            /**
+             * Total In
+             * @description Planned income of the month, charges left out
+             */
+            total_in: string;
+            /**
+             * Total Out
+             * @description Planned expenses of the month, as a positive amount
+             */
+            total_out: string;
+            /** Total Net */
+            total_net: string;
+            /**
+             * Overdue
+             * @description Unposted occurrences before today in the overdue window, oldest first
+             */
+            overdue: components["schemas"]["CalendarOccurrence"][];
+            /** Days */
+            days: components["schemas"]["CalendarDayResponse"][];
+        };
+        /**
+         * CalendarOccurrence
+         * @description One unposted date of a plan.
+         */
+        CalendarOccurrence: {
+            /** Planned Id */
+            planned_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Name */
+            name: string;
+            /**
+             * Amount
+             * @description Signed by its kind: income plus, expense minus, a transfer unsigned
+             */
+            amount: string;
+            type: components["schemas"]["TransactionType"];
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out" | "flat";
+            /** Account Id */
+            account_id: number;
+            /** Account Name */
+            account_name: string;
+            /** Category Name */
+            category_name: string | null;
+            /**
+             * Can Post
+             * @description Dated today or earlier: it may be posted, linked or skipped now
+             */
+            can_post: boolean;
+        };
+        /**
+         * CalendarSkip
+         * @description An occurrence that was skipped, so that the skip can be undone.
+         */
+        CalendarSkip: {
+            /** Planned Id */
+            planned_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Name */
+            name: string;
         };
         /** CashflowMonthResponse */
         CashflowMonthResponse: {
@@ -4050,6 +4328,31 @@ export interface components {
             icon: string;
         };
         /**
+         * LinkCandidate
+         * @description A ledger row that could be the occurrence's payment.
+         */
+        LinkCandidate: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Description */
+            description: string;
+            /**
+             * Amount
+             * @description Unsigned
+             */
+            amount: string;
+        };
+        /** LinkRequest */
+        LinkRequest: {
+            /** Transaction Id */
+            transaction_id: number;
+        };
+        /**
          * LoanDirection
          * @description Who owes whom.
          *
@@ -4267,6 +4570,16 @@ export interface components {
          * @enum {string}
          */
         NotificationSource: "personal_loan" | "subscription" | "system";
+        /** OccurrenceRef */
+        OccurrenceRef: {
+            /** Planned Id */
+            planned_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+        };
         /** PagedResponse[TransactionResponse] */
         PagedResponse_TransactionResponse_: {
             /** Items */
@@ -4784,6 +5097,28 @@ export interface components {
             end_date?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** PostDueRequest */
+        PostDueRequest: {
+            /**
+             * Lookback Days
+             * @description How many days back from today to post
+             * @default 30
+             */
+            lookback_days: number;
+        };
+        /** PostOccurrencesRequest */
+        PostOccurrencesRequest: {
+            /** Occurrences */
+            occurrences: components["schemas"]["OccurrenceRef"][];
+        };
+        /** PostedResponse */
+        PostedResponse: {
+            /**
+             * Posted
+             * @description How many occurrences are posted now
+             */
+            posted: number;
         };
         /** PurchaseCreate */
         PurchaseCreate: {
@@ -9924,6 +10259,193 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    calendar_month_api_v1_payment_calendar_month_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+                month?: number | null;
+                overdue_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarMonthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_occurrences_api_v1_payment_calendar_post_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostOccurrencesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostedResponse"];
+                };
+            };
+            /** @description A plan does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A date is not an occurrence of its plan, or not due yet */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    post_due_api_v1_payment_calendar_post_due_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostDueRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_candidates_api_v1_payment_calendar_occurrences__planned_id___occurrence_date__link_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                occurrence_date: string;
+                planned_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkCandidate"][];
+                };
+            };
+            /** @description The plan, or the transaction, does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The date is not one of the plan's occurrences */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    link_occurrence_api_v1_payment_calendar_occurrences__planned_id___occurrence_date__link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                occurrence_date: string;
+                planned_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The plan, or the transaction, does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The occurrence is settled already, the transaction settles another one, or it falls on another occurrence of the plan */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The date is not one of the plan's occurrences */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -68,6 +68,10 @@ class BrowserSessionResponse(BaseModel):
         description="How many days back to look for duplicate transactions; "
         "for `days` of `GET /housekeeping/transactions`"
     )
+    payment_calendar_overdue_days: int = Field(
+        description="How many days back the payment calendar looks for overdue items, 1 to "
+        "366; for `overdue_days` of `GET /payment-calendar/month`"
+    )
     transactions_page_size: LedgerPageSize = Field(
         description="How many rows a page of the ledger opens with"
     )

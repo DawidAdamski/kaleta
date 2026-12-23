@@ -884,6 +884,13 @@ class PlannedTransactionService:
         )
         return result.scalar_one_or_none()
 
+    async def require_occurrence(
+        self, planned_id: int, occurrence_date: datetime.date
+    ) -> PlannedOccurrence:
+        """The occurrence, if ``occurrence_date`` is one of the plan's; else a domain error."""
+        plan = await self._require_occurrence(planned_id, occurrence_date)
+        return self._make_occurrence(occurrence_date, plan)
+
     async def _require_occurrence(
         self, planned_id: int, occurrence_date: datetime.date
     ) -> PlannedTransaction:
