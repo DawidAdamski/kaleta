@@ -97,14 +97,15 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 | `/unlock` | [identity](screens/identity.md#page-unlock) | M | 9 | 7 | — | port | nicegui |
 | `/admin` | [identity](screens/identity.md#page-admin) | M | 11 | 5 | — | port | nicegui |
 
-## Merges to decide
+## Merges decided
 
-- `/budget-plan` into `/budgets`: the address is already only a redirect to the
-  Plan tab.
-- `/reports/cash-flow` into `/reports/income-statement`: the same figures under
-  other names, with a different chart.
-- `/reports/net-worth-statement` into `/net-worth`: the same data. The CSV export
-  has to move.
-- `/reports/budget-variance` into the Realization tab of `/budgets`: the two treat
-  uncategorised and unbudgeted spending differently, so one rule has to be chosen
-  first. The CSV export and the chart have to move.
+The owner decided on 2026-12-23:
+
+- `/budget-plan` into `/budgets`: merged. The address stays a redirect to the
+  Plan tab for one release.
+- `/reports/cash-flow` into `/reports/income-statement`: merged.
+- `/reports/net-worth-statement` into `/net-worth`: merged; the CSV export moves
+  to `/net-worth`.
+- `/reports/budget-variance` into the Realization tab of `/budgets`: kept
+  separate for now. The rule for uncategorised and unbudgeted spending is a
+  later decision.
