@@ -250,6 +250,19 @@ end-to-end test and become `@automated`.
 - **New on the ledger, with scenarios of their own:** the Export pill (KAL-TXN-035,
   the whole ledger as Settings exports it) and Record/Skip in the upcoming row's dialog
   (KAL-PLN-037); the old dialog was read-only.
+- **A row that names a plan must be one of its occurrences (KAL-PLN-038).** The
+  independent review of the merged lanes found that the planned link lane B added to
+  transfers checked only that the plan existed and that its date was free: a transfer
+  from another account, or on a day the plan never falls on, was accepted and settled
+  nothing while the real occurrence stayed due. `POST /transactions/` had the same gap,
+  and "Record it" (KAL-PLN-037) makes it reachable from the ledger, where the member can
+  change the account or the date before saving. So `create` and
+  `create_transfer_between` now refuse another account or type
+  (`planned_mismatch`, at `planned_transaction_id`) and a day that is not an occurrence
+  (`planned_not_an_occurrence`, at `date`), and two saves racing for one occurrence get
+  409, not a 500. The plan and link ids of create and update are bounded to int32, as
+  the other ids are. This went beyond the Scope's one new id; it is a correctness fix
+  of an endpoint this plan added.
 - The account filter narrows as a name is typed, as the category filter already did:
   a family with many accounts scrolled a long list, and the full e2e suite's helper
   sometimes found the option undrawn.

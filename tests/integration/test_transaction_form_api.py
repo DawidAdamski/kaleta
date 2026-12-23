@@ -271,6 +271,18 @@ async def test_a_transfer_settles_only_its_own_plans_occurrences(api_client: Asy
     assert (await api_client.get(f"{TX}/")).json()["total"] == 0
 
 
+@pytest.mark.parametrize("field", ["planned_transaction_id", "linked_transaction_id"])
+async def test_an_update_refuses_a_link_out_of_range_at_its_field(
+    api_client: AsyncClient, field: str
+) -> None:
+    w = await _world(api_client)
+    row = await api_client.post(f"{TX}/", json=_expense(w))
+    assert row.status_code == 201, row.text
+    resp = await api_client.put(f"{TX}/{row.json()['id']}", json={field: 2**40})
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["error"]["field"] == field
+
+
 async def test_a_lost_race_for_an_occurrence_is_a_conflict(
     api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
