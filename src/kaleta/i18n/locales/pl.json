@@ -1728,7 +1728,9 @@
     "kpi_confidence_at": "Przedział w dniu {days}",
     "upcoming_14_hint": "Pierwsze dwa tygodnie prognozy, dzień po dniu",
     "planned_in_period_hint": "Są już uwzględnione w prognozie powyżej",
-    "planned_none": "Brak zaplanowanych pozycji w tym okresie."
+    "planned_none": "Brak zaplanowanych pozycji w tym okresie.",
+    "unavailable": "Model prognozy nie dał odpowiedzi. Spróbuj później.",
+    "scenarios_full": "Możesz mieć najwyżej {count} scenariuszy. Najpierw usuń jeden."
   },
   "payment_calendar": {
     "title": "Kalendarz płatności",

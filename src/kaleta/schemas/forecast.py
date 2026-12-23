@@ -1,14 +1,46 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Response schemas for ``/api/v1/forecast``."""
+"""Request and response schemas for ``/api/v1/forecast``."""
 
 from __future__ import annotations
 
 import datetime
 from decimal import Decimal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-__all__ = ["ForecastKpisResponse", "ForecastPointResponse", "ForecastResponse"]
+from kaleta.models.transaction import TransactionType
+from kaleta.schemas.fields import MoneyAmount
+
+__all__ = [
+    "MAX_FORECAST_SCENARIOS",
+    "ForecastAccountOption",
+    "ForecastHorizon",
+    "ForecastKpisResponse",
+    "ForecastPlannedResponse",
+    "ForecastPointResponse",
+    "ForecastPresetName",
+    "ForecastResponse",
+    "ForecastScenarioInput",
+    "ForecastScenarioResponse",
+    "ForecastSettings",
+    "ForecastSettingsResponse",
+    "ForecastViewRequest",
+    "ForecastViewResponse",
+]
+
+#: The horizons the Forecast page offers, in days.
+ForecastHorizon = Literal[30, 60, 90]
+ForecastPresetName = Literal["conservative", "baseline", "optimistic"]
+
+#: More what-ifs than a page shows; a bound, not a feature.
+MAX_FORECAST_SCENARIOS = 50
+MAX_SCENARIO_LABEL = 100
+
+_AccountId = Annotated[int, Field(ge=1, le=2**31 - 1)]
+_Label = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_SCENARIO_LABEL)
+]
 
 
 class ForecastPointResponse(BaseModel):
@@ -42,3 +74,97 @@ class ForecastResponse(BaseModel):
     insufficient_data: bool
     points: list[ForecastPointResponse]
     kpis: ForecastKpisResponse | None
+
+
+class ForecastScenarioInput(BaseModel):
+    """A one-off amount laid over the forecast from its date on ("what-if").
+
+    It moves the line only when its date is a forecast point; any other date is
+    accepted and moves nothing, as the page always did.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    label: _Label = Field(description="What the amount is, e.g. `Bonus`")
+    date: datetime.date
+    amount: MoneyAmount = Field(description="Below zero for money going out")
+
+
+class ForecastSettings(BaseModel):
+    """What the Forecast page shows: the account (null for all), horizon, preset, what-ifs."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    account_id: _AccountId | None = None
+    horizon_days: ForecastHorizon = 60
+    preset: ForecastPresetName = "baseline"
+    scenarios: list[ForecastScenarioInput] = Field(
+        default_factory=list, max_length=MAX_FORECAST_SCENARIOS
+    )
+
+
+class ForecastViewRequest(ForecastSettings):
+    """The forecast to compute; the same fields as the page's settings."""
+
+
+class ForecastAccountOption(BaseModel):
+    id: int
+    name: str
+
+
+class ForecastSettingsResponse(BaseModel):
+    """The page's choices, and what this browser chose last."""
+
+    accounts: list[ForecastAccountOption] = Field(description="The family's accounts, by name")
+    horizons: list[int] = Field(description="The horizons on offer, in days")
+    #: ``prophet`` or ``naive``: which model a forecast would run. Prophet is slow,
+    #: and the only one whose presets differ, so the page shows them only then.
+    forecaster_model: str
+    settings: ForecastSettings
+
+
+class ForecastPlannedResponse(BaseModel):
+    """A planned transaction that falls inside the forecast period."""
+
+    date: datetime.date
+    name: str
+    category_name: str | None
+    type: TransactionType
+    #: Signed as it moves the balance: above zero for income, below for expenses.
+    signed_amount: Decimal
+
+
+class ForecastScenarioResponse(BaseModel):
+    label: str
+    date: datetime.date
+    amount: Decimal
+    #: The forecast balance on the what-if's date, after it; null when the date is no
+    #: forecast point, and the what-if then moved nothing.
+    pin_value: Decimal | None
+
+
+class ForecastViewResponse(BaseModel):
+    """The Forecast page's answer: the line, its figures and its tables, composed."""
+
+    account_id: int | None
+    account_name: str
+    horizon_days: int
+    preset: str
+    forecaster_model: str
+    insufficient_data: bool
+    #: Days of history the forecast was learned from.
+    history_days: int
+    points: list[ForecastPointResponse] = Field(
+        description="History, then the forecast with the preset and the what-ifs applied"
+    )
+    baseline: list[ForecastPointResponse] = Field(
+        description="The forecast without the preset but with the what-ifs; "
+        "empty with the baseline preset"
+    )
+    upcoming: list[ForecastPointResponse] = Field(description="The first 14 forecast days")
+    kpis: ForecastKpisResponse | None
+    planned: list[ForecastPlannedResponse]
+    scenarios: list[ForecastScenarioResponse]
+    default_scenario_date: datetime.date = Field(
+        description="The date a new what-if is offered: the first forecast day from today on"
+    )
