@@ -367,12 +367,18 @@ const build = computed(() => {
             <div class="k-card-title">
               {{ t('forecast.chart_title_account', { account: accountName(shown) }) }}
             </div>
-            <div v-if="shown.forecaster_model === 'naive'" class="forecast-footnote spa-text-small">
+            <div
+              v-if="shown.forecaster_model === 'naive'"
+              class="forecast-footnote k-chart-footnote"
+            >
               <q-icon name="info" class="k-warm-accent" size="15px" />
-              <span class="k-ink-2">{{ t('forecast.fallback_footnote') }}</span>
-              <a :href="PROPHET_DOCS_URL" target="_blank" rel="noopener">{{
-                t('forecast.fallback_docs_link')
-              }}</a>
+              <!-- The link follows the sentence after a word space, as drawn. -->
+              <span class="k-ink-2"
+                >{{ t('forecast.fallback_footnote') }}
+                <a :href="PROPHET_DOCS_URL" target="_blank" rel="noopener">{{
+                  t('forecast.fallback_docs_link')
+                }}</a></span
+              >
             </div>
           </div>
           <div class="forecast-legend">
@@ -432,8 +438,10 @@ const build = computed(() => {
 
       <div class="forecast-tables">
         <q-card class="k-surface k-card-wide forecast-table">
-          <div class="k-card-title k-card-title--sm">{{ t('forecast.upcoming_14') }}</div>
-          <div class="k-muted spa-text-small forecast-table-hint">
+          <div class="k-card-title k-card-title--sm k-forecast-card-title">
+            {{ t('forecast.upcoming_14') }}
+          </div>
+          <div class="k-muted spa-text-small forecast-table-hint forecast-table-hint--upcoming">
             {{ t('forecast.upcoming_14_hint') }}
           </div>
           <div class="k-forecast-head k-cols-upcoming">
@@ -454,7 +462,9 @@ const build = computed(() => {
           </div>
         </q-card>
         <q-card class="k-surface k-card-wide forecast-table">
-          <div class="k-card-title k-card-title--sm">{{ t('forecast.planned_in_period') }}</div>
+          <div class="k-card-title k-card-title--sm k-forecast-card-title">
+            {{ t('forecast.planned_in_period') }}
+          </div>
           <div class="k-muted spa-text-small forecast-table-hint">
             {{ t('forecast.planned_in_period_hint') }}
           </div>
@@ -587,7 +597,7 @@ const build = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 7px;
-  margin-top: 6px;
+  margin-top: 5px;
 }
 .forecast-footnote a {
   text-decoration: none;
@@ -600,9 +610,11 @@ const build = computed(() => {
 }
 .forecast-chart {
   height: 300px;
-  margin-top: 8px;
+  margin-top: 4px;
 }
+/* Artboard `3a` sets 18px above the chips; the shared foot has 16. */
 .forecast-scenarios {
+  padding-top: 18px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -616,8 +628,12 @@ const build = computed(() => {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px;
 }
+/* The artboard's two cards differ by a pixel: 5 under "Next 14 days", 4 under the other. */
 .forecast-table-hint {
-  margin: 6px 0 14px;
+  margin: 4px 0 14px;
+}
+.forecast-table-hint--upcoming {
+  margin-top: 5px;
 }
 .forecast-right {
   text-align: right;

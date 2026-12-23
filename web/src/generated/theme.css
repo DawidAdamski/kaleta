@@ -742,6 +742,10 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-chart-key--dash::before{height:0;border-top:2px dashed var(--k-accent)}
 .k-chart-key--band::before{width:12px;height:9px;background:var(--k-band)}
 .k-chart-key--dot::before{height:0;border-top:1.5px dotted var(--k-muted)}
+/* Artboard `3a`: the footnote under the chart's title at 11.5px, and the
+   table cards' titles on a normal line, so their hints sit where drawn. */
+.k-chart-footnote{font-size:11.5px}
+.k-forecast-card-title{line-height:normal}
 .k-forecast-head{
   display:grid;align-items:center;
   font-size:10px;font-weight:600;letter-spacing:.14em;

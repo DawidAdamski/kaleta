@@ -93,7 +93,8 @@ function band(forecast: Point[], colours: ChartColours): Series {
       type: 'line',
       data: forecast.map((p) => at(p, p.spread)),
       stack: 'confidence',
-      areaStyle: { color: colours.band, opacity: 1 },
+      // A pale wash behind the lines (artboard `3a`); the legend's swatch is solid.
+      areaStyle: { color: colours.band, opacity: 0.55 },
       // Its value is the band's height, not a balance.
       tooltip: { show: false },
       ...hidden,
