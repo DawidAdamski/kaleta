@@ -299,6 +299,28 @@ the Implementation notes:
   that they were unchanged held only for `ForecastUnavailableError`. New KAL-FCT-014,
   covered by `test_a_row_dated_ahead_moves_the_forecast_not_the_history`. The
   all-accounts name the service writes is now "All accounts".
+- **Two more changes outside the five screens**, both from fidelity or the gate:
+  the ledger's account cell (`/transactions`, artboard 2a row 11) has no right
+  padding, so a name keeps the whole 150px track the artboard gives it, the
+  description's own inset keeping the two apart; and `tests/e2e/ledger.py`'s
+  `pick_open_menu_option` gives a still virtual list about two seconds before it
+  calls it the bottom (it gave up after three looks 40 ms apart, and two tests of
+  the suite failed so under `-n 4` in this branch's verify runs; the chore is
+  ticked).
+- **A failed forecast model is a refusal of its own** (KAL-FCT-015, new): the page
+  says the model gave no answer, where the NiceGUI page called it a short history.
+  The Budget Builder's stored reserve lines go back on Apply (KAL-BBD-007); a vitest
+  of `request(edited(…))` now fails if they are dropped.
+- **Assertions taken out of existing tests**, each replaced, not loosened:
+  `test_budget_builder_apply.py` drove the NiceGUI page; lane A2 moved its one test,
+  apply once after reopening the diff, into `test_budget_builder.py`
+  (`test_confirm_applies_the_plan_once_after_reopening_the_diff`) against the SPA,
+  with the same one-apply and one-January-row checks;
+  `test_forecast.py` asserted the NiceGUI chart's DOM and the Run button on every
+  install, now the SPA chart's and KAL-FCT-010's rule that the button shows only with
+  Prophet; `test_planned_transactions.py` moved its list checks to
+  `test_planned_page.py` with the same literals (lane A3); `test_api_forecast.py`
+  compared the old all-accounts label "All Accounts", now "All accounts".
 - **Owner trial (2026-12-26).** The owner tried the five screens on the trial
   app and accepted their look and behaviour ("ładnie i szybko działa"): the
   manual criterion. The subscription dot question stays open; until the owner

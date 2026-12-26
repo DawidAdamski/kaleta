@@ -342,7 +342,7 @@ async def test_the_view_says_when_history_is_too_short(api_client: AsyncClient) 
 async def test_a_model_that_fails_is_a_refusal(
     api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Covers: KAL-FCT-007 — a failed model is not called a short history."""
+    """Covers: KAL-FCT-015 — a failed model is not called a short history."""
     account = await _account_with_days(api_client, 20)
 
     class Broken(NaiveForecaster):

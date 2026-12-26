@@ -9,6 +9,7 @@ import { loadLanguage } from '../src/i18n';
 import { reportFailure } from '../src/report';
 import { createAppRouter } from '../src/router';
 import BudgetBuilderScreen from '../src/screens/wizard/budget-builder/BudgetBuilderScreen.vue';
+import { edited, request } from '../src/screens/wizard/budget-builder/plan';
 import { mockFetch, refusal, session } from './support';
 
 const BUILDER = '/api/v1/yearly-plans/builder';
@@ -77,4 +78,17 @@ test('a variable line needs an expense category first', async () => {
     }),
   );
   expect(document.body.textContent).toContain('No variable expenses yet.');
+});
+
+test('apply sends the stored reserve lines back, so they are not wiped', () => {
+  // Covers: KAL-BBD-007. The page edits no reserve line, and the API takes an absent
+  // list as empty: the old page lost the reserves on every Apply.
+  const stored = {
+    ...empty.plan,
+    income_lines: [{ name: 'Pensja', amount: '60000.00' }],
+    reserves_lines: [{ name: 'Wakacje', amount: '3000.00' }],
+  };
+  const body = request(edited(stored));
+  expect(body.reserves_lines).toEqual([{ name: 'Wakacje', amount: '3000.00' }]);
+  expect(body.income_lines).toEqual([{ name: 'Pensja', amount: '60000.00' }]);
 });

@@ -3766,6 +3766,15 @@ Feature: Account Balance Forecast
     Then the actual line ends today, at today's balance, which the expense does not change
     And every predicted day from the expense's date on is 500.00 lower, and no day before it
     And the dashboard, the wizard and GET /forecast/balance forecast the same way
+
+  KAL-FCT-015 @automated
+  Scenario: A model that gives no answer is not called a short history
+    Given an account with 20 days of transactions
+    And the forecast model gives no answer
+    When I open the Forecast page
+    Then I see "The forecast model gave no answer. Try again later." in place of the chart
+    And no figures are shown, and no toast
+    And the API answers 503 forecast_unavailable
 ```
 
 ## Feature: What-if Scenarios
