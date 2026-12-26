@@ -3,7 +3,7 @@ plan_id: spa-planning-wave-a
 title: Port the planning screens, wave A (budgets, plans, calendar, forecast)
 area: frontend
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
@@ -290,3 +290,7 @@ the Implementation notes:
   calendar because a charge cannot be posted from it, while the cell's net counts
   it as money out. Whether they should be red like other spending is the owner's
   call; the server rule (`DayMarks`) is unchanged until then.
+- **Owner trial (2026-12-26).** The owner tried the five screens on the trial
+  app and accepted their look and behaviour ("ładnie i szybko działa"): the
+  manual criterion. The subscription dot question stays open; until the owner
+  answers, charges keep the grey dot.
