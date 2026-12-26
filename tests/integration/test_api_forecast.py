@@ -294,7 +294,7 @@ async def test_the_chart_can_ask_for_less_history(api_client: AsyncClient) -> No
 async def test_a_row_dated_ahead_moves_the_forecast_not_the_history(
     api_client: AsyncClient,
 ) -> None:
-    """Covers: KAL-FCT-001 — the actual line ends today, where the chart marks it."""
+    """Covers: KAL-FCT-014 — the actual line ends today, where the chart marks it."""
     account = await _account_with_days(api_client, 20)
     before = await _view(api_client, account_id=account, horizon_days=30)
     food = (await create_category(api_client, name="Opony", type="expense"))["id"]

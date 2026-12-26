@@ -3757,6 +3757,15 @@ Feature: Account Balance Forecast
     When I add a what-if scenario
     Then the figures move without my pressing anything
     And the loading skeleton never appears, because no forecast was run
+
+  KAL-FCT-014 @automated
+  Scenario: The balance's history ends today; a transaction dated ahead moves the forecast
+    Given an account with 20 days of transactions
+    And an expense of 500.00 dated 3 days from today
+    When the forecast is drawn
+    Then the actual line ends today, at today's balance, which the expense does not change
+    And every predicted day from the expense's date on is 500.00 lower, and no day before it
+    And the dashboard, the wizard and GET /forecast/balance forecast the same way
 ```
 
 ## Feature: What-if Scenarios

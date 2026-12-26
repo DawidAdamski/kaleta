@@ -130,8 +130,7 @@ the Implementation notes:
   band without arithmetic in TypeScript; the view gains `today` for the chart's marker.
 - **`ForecastUnavailableError` is raised now**, by `forecast_view` only, when the model
   gives no answer on a history long enough to forecast (`ForecastResult.model_failed`).
-  Before, a Prophet failure read "Insufficient transaction history". `forecast_account`
-  and its other callers (dashboard, wizard, `/forecast/balance`) are unchanged. The page
+  Before, a Prophet failure read "Insufficient transaction history". The page
   shows the refusal in place of the chart (503 `forecast_unavailable`).
 - **What-ifs stay in session storage**, under the keys the NiceGUI page wrote
   (`forecast_account`, `_horizon`, `_preset`, `_scenarios`), so they survive the cutover
@@ -290,6 +289,16 @@ the Implementation notes:
   calendar because a charge cannot be posted from it, while the cell's net counts
   it as money out. Whether they should be red like other spending is the owner's
   call; the server rule (`DayMarks`) is unchanged until then.
+- **The forecast's history ends today, for every caller.** Fidelity 3a row 19 showed
+  the actual line running past the Today marker: `forecast_account` took every
+  transaction as history, those dated ahead too (the seed fills the whole month).
+  Lane A5's second round (c332cd16) ends the history today at today's balance, carries
+  a quiet today forward, and lets a row dated ahead move the forecast from its own day,
+  as a planned one does. That is `forecast_account` itself, so the dashboard, the
+  wizard and `GET /forecast/balance` forecast the same way now; the lane's first note
+  that they were unchanged held only for `ForecastUnavailableError`. New KAL-FCT-014,
+  covered by `test_a_row_dated_ahead_moves_the_forecast_not_the_history`. The
+  all-accounts name the service writes is now "All accounts".
 - **Owner trial (2026-12-26).** The owner tried the five screens on the trial
   app and accepted their look and behaviour ("ładnie i szybko działa"): the
   manual criterion. The subscription dot question stays open; until the owner
