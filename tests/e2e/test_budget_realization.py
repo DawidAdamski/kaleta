@@ -139,6 +139,22 @@ def test_the_month_is_added_up_above_the_table_too(page: Page, base_url: str) ->
     for index, figure in enumerate(("600.00", "150.00", "450.00")):
         expect(cards.nth(index).locator(".k-stat-figure")).to_have_text(figure)
         expect(total).to_contain_text(figure)
+    # A figure's tone colours it: the remaining 450.00 is the income green, not the
+    # stat figure's ink (theme fix 46b0efd3, artboard 2b).
+    tones = (
+        cards.nth(2)
+        .locator(".k-stat-figure")
+        .evaluate(
+            "el => [getComputedStyle(el).color,"
+            " getComputedStyle(document.body).getPropertyValue('--k-income').trim()]"
+        )
+    )
+    probe = page.evaluate(
+        "c => { const s = document.createElement('span'); s.style.color = c;"
+        " document.body.append(s); const v = getComputedStyle(s).color; s.remove(); return v }",
+        tones[1],
+    )
+    assert tones[0] == probe
     # The card gives the share one decimal (artboard 2b), the Total row the whole.
     expect(cards.nth(3).locator(".k-stat-figure")).to_have_text("25.0%")
     expect(total).to_contain_text("25%")

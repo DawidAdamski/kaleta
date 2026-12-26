@@ -147,9 +147,11 @@ the Implementation notes:
 - **Differences from the old page:** the four figures wrap two by two below about 900px
   and the two tables stack below 768px (the old page overflowed by 67px on a phone); the
   two tables end on one line (fidelity row 13); the title row sits 16px higher, as the
-  SPA's title has line-height 1. Kept as they were: figures with a dot decimal and " zł",
-  the change figure in ink (fidelity row 6 stays open: `.k-stat-figure` sets its colour
-  after `.k-amount--*` in theme.css), no Baseline key without a preset.
+  SPA's title has line-height 1. Kept as they were: figures with a dot decimal, and
+  no Baseline key without a preset. (The change figure was in ink then, `.k-stat-figure`
+  setting its colour after `.k-amount--*`; the coordinator's theme fix 46b0efd3 colours
+  it since, and 3a's report has the row as a match. The " zł" went in the second
+  fidelity round.)
 - **The staleness rule** (`stale_action`) is now the `stale` computed of the screen, with
   a component test; its unit tests went with the view. KAL-FCT-012 stays `@planned`: it
   needs the Prophet extra and the owner's pass. KAL-FCT-004/005/006/008 and
@@ -199,7 +201,8 @@ the Implementation notes:
   that is not an occurrence of its plan, and posts all of a list or none of it.
   "Post all due" is one savepoint now; the old page committed one occurrence at a time.
 - The session answer carries `payment_calendar_overdue_days` (the stored value, 30 when
-  it is missing or zero, at most 366). Settings, still NiceGUI, writes it; PATCH does
+  it is missing or zero; at most 366 in this lane, 180 since the merge, see the
+  coordinator notes). Settings, still NiceGUI, writes it; PATCH does
   not take it.
 - Kept as the old page did it: the month's totals leave subscription charges out; the
   overdue list looks back from the 1st of the month shown, so an item late since earlier
