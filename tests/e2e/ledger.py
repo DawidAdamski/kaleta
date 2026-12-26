@@ -112,11 +112,14 @@ def pick_open_menu_option(page: Page, option: str) -> None:
             target.first.dispatch_event("click")
             return
         # One more look after the last step: the virtual list renders the
-        # slice it scrolled to a moment later.
+        # slice it scrolled to a moment later. A list that did not move is the
+        # bottom only if it stays still for about two seconds: under a loaded
+        # e2e run Quasar can take that long to draw the next slice, and three
+        # quick looks gave up on options that were there (two flaky failures).
         stalled = 0 if _scroll_menu(menu) else stalled + 1
-        if stalled > 2:
+        if stalled > 8:
             break
-        page.wait_for_timeout(40)
+        page.wait_for_timeout(40 if stalled == 0 else 250)
     raise AssertionError(f"Select option not found after scrolling: {option!r}")
 
 
