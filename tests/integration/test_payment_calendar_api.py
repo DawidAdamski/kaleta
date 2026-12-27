@@ -37,8 +37,12 @@ BASE = "/api/v1/payment-calendar"
 PLANNED = "/api/v1/planned-transactions"
 TODAY = datetime.date.today()
 FIRST = TODAY.replace(day=1)
-#: Five days before the first of this month: late, and inside the 30-day window.
+#: Five days before the first of this month: late, and inside the 30-day window the
+#: calendar counts back from the first of the month it shows.
 LATE = FIRST - datetime.timedelta(days=5)
+#: Five days ago: inside the 30-day window "Post all due" counts back from today.
+#: Not LATE: from the 26th of a month on, five days before the 1st is over 30 days ago.
+RECENT = TODAY - datetime.timedelta(days=5)
 #: The 10th of next month: nothing there can be late or posted yet.
 AHEAD = (FIRST + datetime.timedelta(days=32)).replace(day=10)
 
@@ -271,7 +275,7 @@ async def test_post_all_due_posts_the_window_and_says_how_many(
 ) -> None:
     """Covers: KAL-PLN-016"""
     account = (await create_account(api_client, name="Konto Wszystko"))["id"]
-    await _plan(api_client, account, name="Gaz", start_date=LATE.isoformat())
+    await _plan(api_client, account, name="Gaz", start_date=RECENT.isoformat())
     await _plan(api_client, account, name="Woda", start_date=TODAY.isoformat())
     await _plan(api_client, account, name="Abonament")
 
@@ -292,7 +296,7 @@ async def test_post_all_due_that_fails_half_way_writes_nothing(
     """Covers: KAL-PLN-016 — the old page posted and committed one at a time."""
     account = (await create_account(api_client, name="Konto Awaria"))["id"]
     for name in ("Gaz", "Woda", "Prąd"):
-        await _plan(api_client, account, name=name, start_date=LATE.isoformat())
+        await _plan(api_client, account, name=name, start_date=RECENT.isoformat())
     real = PlannedTransactionService._ensure_posted
     calls: list[int] = []
 
