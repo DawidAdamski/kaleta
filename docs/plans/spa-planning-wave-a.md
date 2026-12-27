@@ -311,7 +311,10 @@ the Implementation notes:
   `pick_open_menu_option` gives a still virtual list about two seconds before it
   calls it the bottom (it gave up after three looks 40 ms apart, and two tests of
   the suite failed so under `-n 4` in this branch's verify runs; the chore is
-  ticked).
+  ticked). Waiting longer did not cure the transaction form: a later gate run
+  failed the same way on 'mBank'. `TransactionForm.choose` now types the option's
+  name into the select, so Quasar's own search moves to it and draws it, as the
+  categories test does; the 20 e2e files that use the ledger helpers pass.
 - **A failed forecast model is a refusal of its own** (KAL-FCT-015, new): the page
   says the model gave no answer, where the NiceGUI page called it a short history.
   The Budget Builder's stored reserve lines go back on Apply (KAL-BBD-007); a vitest
