@@ -164,7 +164,9 @@ the Implementation notes:
   payee combobox (`views/components/payee_field.py`) are deleted.
 - API: `GET /planned-transactions/` answers `PlannedTransactionListItem` (the old
   fields plus account, target account, category and payee names, `signed_amount`
-  and `next_occurrence`), in three queries whatever the length of the list. New
+  and `next_occurrence`), in a fixed number of queries whatever the length of the list
+  (the plans, then one each for accounts, categories, payees and the accounts transfers
+  arrive on: at most five). New
   routes: `GET /price-drifts`, `POST /{id}/post-due?lookback_days=` (1 to 180) and
   `POST /{id}/accept-price`. The session answers `payment_calendar_overdue_days`
   (the Settings value, 0 or nothing means 30, at most 180), which the screen sends

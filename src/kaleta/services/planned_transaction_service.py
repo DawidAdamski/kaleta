@@ -201,8 +201,9 @@ class PlannedTransactionService:
     ) -> builtins.list[PlannedListRow]:
         """Every plan as the list of plans shows it, in the order of ``list``.
 
-        Three queries whatever the number of plans: the plans with their account
-        and category, their payees, and the accounts transfers arrive on.
+        A fixed number of queries whatever the number of plans: the plans, then
+        one each for their accounts, categories and payees (``selectinload``),
+        and one for the accounts transfers arrive on when there is a transfer.
         """
         today = today or datetime.date.today()
         stmt = select(PlannedTransaction).options(
