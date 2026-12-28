@@ -69,6 +69,8 @@ CHARGE_AMOUNT_TOLERANCE_PCT = Decimal("0.10")
 CHARGE_DATE_TOLERANCE_DAYS = 5
 #: What the panel shows: renewals this far ahead, charges this far back.
 RENEWALS_DAYS = 30
+#: What an update may leave out but not clear.
+_NOT_NULL_FIELDS = frozenset({"name", "amount", "cadence_days", "auto_renew", "status"})
 GROUPED_CHARGES_DAYS = 90
 
 
@@ -293,6 +295,14 @@ class SubscriptionService:
         if sub is None:
             return None
         data = payload.model_dump(exclude_unset=True)
+        cleared = sorted(key for key in _NOT_NULL_FIELDS if key in data and data[key] is None)
+        if cleared:
+            raise ValidationError(
+                f"These fields cannot be empty: {', '.join(cleared)}",
+                code="null_field",
+                message_key="errors.field.required",
+                field=cleared[0],
+            )
         # Only a reference that changes is checked: a row filed before ADR-028
         # can still be edited without first being moved into the tree.
         new_category = data.get("category_id")

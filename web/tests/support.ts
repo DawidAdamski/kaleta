@@ -16,6 +16,7 @@ export function session(changes: Partial<Session> = {}): Session {
     payee_dedupe_max_distance: 2,
     housekeeping_duplicate_days: 365,
     payment_calendar_overdue_days: 30,
+    subscriptions_detector_days: 730,
     transactions_page_size: 50,
     transactions_grouping: 'none',
     transactions_upcoming_days: 7,

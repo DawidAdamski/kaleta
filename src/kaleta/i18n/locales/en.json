@@ -1037,6 +1037,7 @@
     "detector_hint": "Confirm to start tracking. Already-tracked payees are excluded.",
     "detector_cadence_monthly": "Monthly",
     "detector_cadence_yearly": "Yearly",
+    "cadence_days_short": "{days}d",
     "detector_occurrences": "{count} charges · last {date}",
     "detector_confirm": "Track",
     "detector_dismiss": "Not a subscription",

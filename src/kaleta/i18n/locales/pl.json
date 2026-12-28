@@ -1037,6 +1037,7 @@
     "detector_hint": "Potwierdź, aby rozpocząć śledzenie. Już śledzeni odbiorcy są pomijani.",
     "detector_cadence_monthly": "Miesięczna",
     "detector_cadence_yearly": "Roczna",
+    "cadence_days_short": "{days} dni",
     "detector_occurrences": "{count} opłat · ostatnia {date}",
     "detector_confirm": "Śledź",
     "detector_dismiss": "To nie subskrypcja",

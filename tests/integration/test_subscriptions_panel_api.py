@@ -593,6 +593,18 @@ async def test_a_refusal_names_its_field(
     assert (_error(refused)["field"], _error(refused)["message_key"]) == (field, key)
 
 
+async def test_an_edit_cannot_clear_what_a_subscription_needs(api_client: AsyncClient) -> None:
+    """Covers: KAL-SUB-011"""
+    sub = await _subscription(api_client, name="Netflix", amount="49.99")
+    for field in ("name", "amount", "cadence_days", "auto_renew"):
+        refused = await api_client.put(f"{BASE}/{sub['id']}", json={field: None})
+        assert refused.status_code == 422, field
+        assert (_error(refused)["field"], _error(refused)["message_key"]) == (
+            field,
+            "errors.field.required",
+        )
+
+
 async def test_an_edit_of_some_fields_keeps_the_payee(
     api_client: AsyncClient, session: AsyncSession
 ) -> None:
