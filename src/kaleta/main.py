@@ -129,34 +129,23 @@ def _register_auth() -> None:
 def _register_views() -> None:
     from kaleta.views import (
         admin,
-        annual_review,
         change_password,
         create_account,
         credit,
         credit_calculator,
         dashboard,
-        gifts,
         import_view,
         investments,
-        irregular_fund,
         join,
         login,
         login_mfa,
         magic_link,
-        monthly_readiness,
         net_worth,
-        personal_loans,
         reports,
         reports_canned,
         reset_password,
-        safety_funds,
         settings,
-        subscriptions,
         unlock,
-        wizard,
-        wizard_salary,
-        wizard_scenarios,
-        wizard_unplanned_radar,
     )
 
     login.register()
@@ -173,20 +162,9 @@ def _register_views() -> None:
     import_view.register()
     reports.register()
     reports_canned.register()
-    safety_funds.register()
-    annual_review.register()
-    irregular_fund.register()
-    gifts.register()
-    subscriptions.register()
-    personal_loans.register()
-    monthly_readiness.register()
     net_worth.register()
     credit_calculator.register()
     credit.register()
-    wizard.register()
-    wizard_salary.register()
-    wizard_scenarios.register()
-    wizard_unplanned_radar.register()
     settings.register()
 
     from kaleta.views.error_handling import install_session_resolver

@@ -90,3 +90,81 @@ class Stage4AcknowledgeBills(BaseModel):
     @property
     def all_seen(self) -> bool:
         return all(r.seen for r in self.rows)
+
+
+# ── The page, as the API answers it ──────────────────────────────────────────
+
+
+class ReadinessCloseStage(BaseModel):
+    done: bool
+    last_year: int
+    last_month: int = Field(ge=1, le=12)
+    uncategorised_count: int
+    review_href: str = Field(description="The ledger over last month.")
+
+
+class ReadinessIncomeRow(BaseModel):
+    planned_id: int
+    name: str
+    expected: Decimal
+    actual: Decimal = Field(
+        description="This month's income split by each line's share of what is expected: "
+        "an estimate, not a match of transactions to lines."
+    )
+    received: bool = Field(description="Whether `actual` is at least `expected`.")
+
+
+class ReadinessIncomeStage(BaseModel):
+    done: bool
+    rows: list[ReadinessIncomeRow]
+
+
+class ReadinessAllocateStage(BaseModel):
+    done: bool
+    from_year: int
+    from_month: int = Field(ge=1, le=12)
+    new_count: int
+    skipped_count: int
+    can_copy: bool = Field(description="There are budgets to copy and the stage is not done.")
+
+
+class ReadinessBillRow(BaseModel):
+    planned_id: int
+    date: datetime.date
+    name: str
+    amount: Decimal
+    account_name: str
+    category_name: str | None
+    seen: bool = Field(description="Kept per plan: every occurrence of one plan shares it.")
+
+
+class ReadinessBillsStage(BaseModel):
+    done: bool
+    rows: list[ReadinessBillRow]
+
+
+class MonthlyReadinessPage(BaseModel):
+    """The four stages of the server's current month."""
+
+    year: int
+    month: int = Field(ge=1, le=12)
+    done_count: int
+    ready: bool
+    in_household: bool
+    close: ReadinessCloseStage
+    income: ReadinessIncomeStage
+    allocate: ReadinessAllocateStage
+    bills: ReadinessBillsStage
+
+
+class StageUpdate(BaseModel):
+    done: bool
+
+
+class BillSeenUpdate(BaseModel):
+    seen: bool
+
+
+class BudgetsCopied(BaseModel):
+    written: int
+    page: MonthlyReadinessPage

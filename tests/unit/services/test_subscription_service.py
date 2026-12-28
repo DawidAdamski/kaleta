@@ -7,9 +7,9 @@ import datetime
 from decimal import Decimal
 
 import pytest
+from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.exceptions import ValidationError
 from kaleta.models.account import AccountType
 from kaleta.models.category import Category, CategoryType
 from kaleta.models.payee import Payee
@@ -32,12 +32,7 @@ from kaleta.services.subscription_service import (
     PURPOSE_MUSIC,
     PURPOSE_PHONE,
     PURPOSE_STREAMING,
-    SubscriptionCategoryGroup,
-    SubscriptionFormError,
-    SubscriptionMerchantRow,
     build_notes_preview,
-    category_group_monthly_total,
-    parse_subscription_form,
     suggest_purpose_index,
 )
 
@@ -692,50 +687,6 @@ class TestSubscriptionViewHelpers:
         assert preview.can_toggle is False
         assert preview.preview_text == "Short note"
 
-    def test_category_group_monthly_total(self) -> None:
-        group = SubscriptionCategoryGroup(
-            category_id=1,
-            category_name="Streaming",
-            merchants=(
-                SubscriptionMerchantRow(label="A", total_spent=Decimal("10.00"), charges=1),
-                SubscriptionMerchantRow(label="B", total_spent=Decimal("5.50"), charges=2),
-            ),
-        )
-        assert category_group_monthly_total(group) == Decimal("15.50")
-
-    def test_parse_subscription_form_rejects_empty_name(self) -> None:
-        with pytest.raises(SubscriptionFormError, match="Name required"):
-            parse_subscription_form(
-                name="  ",
-                amount_value=10,
-                cadence_value=30,
-                first_seen_value="",
-                next_expected_value="",
-                category_id_value=None,
-                url_value="",
-                notes_value="",
-                auto_renew=True,
-            )
-
-    def test_parse_subscription_form_builds_payload(self) -> None:
-        payload = parse_subscription_form(
-            name=" Netflix ",
-            amount_value="49.99",
-            cadence_value=30,
-            first_seen_value="2024-01-01",
-            next_expected_value="2024-02-01",
-            category_id_value=3,
-            url_value="https://example.com",
-            notes_value=" family plan ",
-            auto_renew=False,
-        )
-        assert payload.name == "Netflix"
-        assert payload.amount == Decimal("49.99")
-        assert payload.category_id == 3
-        assert payload.url == "https://example.com"
-        assert payload.notes == "family plan"
-        assert payload.auto_renew is False
-
 
 def test_suggest_purpose_index_maps_known_merchants() -> None:
     """Covers: KAL-SUB-008
@@ -773,66 +724,48 @@ def test_purpose_child_index_map_resolves_children_by_name() -> None:
 
 
 def _form(cadence_value: object) -> SubscriptionCreate:
-    return parse_subscription_form(
-        name="Domain renewal",
-        amount_value="120.00",
-        cadence_value=cadence_value,
-        first_seen_value="",
-        next_expected_value="",
-        category_id_value=None,
-        url_value="",
-        notes_value="",
-        auto_renew=True,
-    )
+    return SubscriptionCreate(name="Domain renewal", amount="120.00", cadence_days=cadence_value)
 
 
-class TestParseFormCadence:
-    """The dialog's ``ui.number`` hands the parser a float once it was touched.
+def _refused(cadence_value: object) -> dict[str, object]:
+    with pytest.raises(PydanticValidationError) as caught:
+        _form(cadence_value)
+    [error] = caught.value.errors()
+    return {"type": error["type"], **(error.get("ctx") or {})}
+
+
+class TestCreateSchemaCadence:
+    """A form hands the cadence over as a float or a text once it was touched.
 
     ``subscription-cadence-float-parse``: ``int("365.0")`` used to raise, so a
-    cadence could not be changed from the UI at all.
+    cadence could not be changed at all. The rule now lives in the request schema.
     """
 
-    def test_parse_form_accepts_float_cadence(self) -> None:
+    def test_accepts_float_cadence(self) -> None:
         """Covers: KAL-SUB-011"""
         assert _form(365.0).cadence_days == 365
 
     @pytest.mark.parametrize("value", ["365", "365.0", "365,0", " 365 ", Decimal("365.00")])
-    def test_parse_form_accepts_numeric_string_cadence(self, value: object) -> None:
+    def test_accepts_numeric_string_cadence(self, value: object) -> None:
         assert _form(value).cadence_days == 365
 
-    @pytest.mark.parametrize("value", [365.5, "365,5"])
-    def test_parse_form_rejects_fractional_cadence(self, value: object) -> None:
-        with pytest.raises(SubscriptionFormError) as caught:
-            _form(value)
-        assert caught.value.message_key == "errors.subscription.cadence_whole_days"
-
-    @pytest.mark.parametrize("value", ["abc", True, float("nan"), float("inf")])
-    def test_parse_form_rejects_non_numeric_cadence(self, value: object) -> None:
-        with pytest.raises(SubscriptionFormError) as caught:
-            _form(value)
-        assert caught.value.message_key == "errors.subscription.cadence_whole_days"
-        assert caught.value.message == "Cadence must be a whole number of days."
+    @pytest.mark.parametrize("value", [365.5, "365,5", "abc", True, float("nan"), float("inf")])
+    def test_refuses_what_is_no_whole_number(self, value: object) -> None:
+        assert _refused(value)["message_key"] == "errors.subscription.cadence_whole_days"
 
     @pytest.mark.parametrize("value", [0, 401, "0", 401.0])
-    def test_parse_form_rejects_out_of_range_cadence(self, value: object) -> None:
-        with pytest.raises(SubscriptionFormError) as caught:
-            _form(value)
-        assert caught.value.message_key == "errors.subscription.cadence_range"
-        assert caught.value.params == {"min": 1, "max": 400}
+    def test_refuses_out_of_range_cadence(self, value: object) -> None:
+        error = _refused(value)
+        assert error["message_key"] == "errors.subscription.cadence_range"
+        assert (error["min"], error["max"]) == (1, 400)
 
     @pytest.mark.parametrize("value", [1, 400])
-    def test_parse_form_accepts_the_bounds(self, value: int) -> None:
+    def test_accepts_the_bounds(self, value: int) -> None:
         assert _form(value).cadence_days == value
 
     @pytest.mark.parametrize("value", [None, ""])
-    def test_parse_form_default_cadence(self, value: object) -> None:
+    def test_default_cadence(self, value: object) -> None:
         assert _form(value).cadence_days == 30
-
-    def test_parse_form_error_is_a_validation_error(self) -> None:
-        """The dialog's toast resolves ``message_key`` only on a ``KaletaError``."""
-        with pytest.raises(ValidationError):
-            _form("abc")
 
 
 # ── Next charge on the calendar (payment-calendar-accuracy) ──────────────────

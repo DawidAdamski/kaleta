@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from nicegui import app, ui
 
+from kaleta.auth.wizard_preferences import WizardPreferenceStore
 from kaleta.i18n import t
 from kaleta.views.settings.constants import (
     DEFAULT_AUTO_POST_DUE_ON_STARTUP,
@@ -36,8 +37,8 @@ def render_features_tab() -> None:
             ui.label(t("settings.wizard_hint")).classes("text-xs text-slate-500 mb-4")
 
             def _reset_getting_started() -> None:
-                app.storage.user["wizard_mentor_dismissed"] = []
-                app.storage.user["wizard_onboarding_open"] = True
+                WizardPreferenceStore.restore_all()
+                WizardPreferenceStore.keep_setup_open(True)
                 ui.notify(t("settings.wizard_reset_done"), type="positive")
 
             ui.button(

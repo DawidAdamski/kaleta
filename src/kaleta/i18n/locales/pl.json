@@ -261,7 +261,12 @@
       "counterparty_name_taken": "Osoba o nazwie \"{name}\" już istnieje",
       "unknown_counterparty": "Osoba {counterparty_id} nie istnieje",
       "unknown_account": "Konto {account_id} nie istnieje",
-      "unknown_category": "Kategoria {category_id} nie istnieje"
+      "unknown_category": "Kategoria {category_id} nie istnieje",
+      "currency": "Waluta to trzy litery, na przykład PLN.",
+      "counterparty_ambiguous": "Wskaż osobę po numerze albo po nazwie, nie oba naraz.",
+      "counterparty_missing": "Podaj, z kim jest pożyczka.",
+      "category_income": "Zwrot pieniędzy to przychód: wybierz kategorię przychodu.",
+      "category_expense": "Oddanie pieniędzy to wydatek: wybierz kategorię wydatku."
     },
     "irregular_item": {
       "source_already_linked": "Ten harmonogram płatności jest już powiązany z inną pozycją.",
@@ -280,7 +285,9 @@
       "item_other_fund": "Ta pozycja należy do innego funduszu.",
       "payment_needs_category": "Wybierz kategorię płatności.",
       "transaction_not_found": "Nie znaleziono transakcji {transaction_id}.",
-      "only_expense_is_payment": "Płatnością jest tylko wydatek opłacony z konta funduszu."
+      "only_expense_is_payment": "Płatnością jest tylko wydatek opłacony z konta funduszu.",
+      "fund_archived": "Ten fundusz jest w archiwum. Przywróć go, aby go zmienić.",
+      "item_already_linked": "Ta pozycja jest już połączona z harmonogramem płatności."
     },
     "rule": {
       "priority": "Wpisz liczbę całkowitą, najwyżej dziewięć cyfr.",
@@ -291,10 +298,16 @@
     "subscription": {
       "cadence_range": "Częstotliwość musi wynosić od {min} do {max} dni.",
       "cadence_whole_days": "Częstotliwość musi być pełną liczbą dni.",
+      "candidate_gone": "Ta powtarzająca się płatność nie jest już wykrywana. Lista jest teraz aktualna.",
       "candidate_needs_account": "Nie można zaplanować wykrytej płatności bez konta",
       "planned_needs_name": "Zaplanowana transakcja wymaga nazwy",
       "planned_needs_positive_amount": "Zaplanowana transakcja wymaga dodatniej kwoty",
-      "not_found": "Nie znaleziono subskrypcji id={sub_id}"
+      "not_found": "Nie znaleziono subskrypcji id={sub_id}",
+      "already_active": "Ta subskrypcja jest już aktywna.",
+      "category_outside_tree": "Wybierz kategorię z drzewa Subskrypcje.",
+      "name_required": "Subskrypcja musi mieć nazwę.",
+      "not_active": "Wyciszyć lub anulować można tylko aktywną subskrypcję. Najpierw ją przywróć.",
+      "payee_not_found": "Ten odbiorca już nie istnieje."
     },
     "category": {
       "not_found": "Tej kategorii już nie ma.",
@@ -427,11 +440,15 @@
       "pattern_too_long": "Wzorzec nazwy pliku reguły importu jest za długi."
     },
     "annual_review": {
-      "subscription_not_found": "Nie znaleziono subskrypcji {commitment_id}."
+      "subscription_not_found": "Nie znaleziono subskrypcji {commitment_id}.",
+      "commitment_not_found": "Tego zobowiązania nie ma już na liście.",
+      "year_outside": "Wybierz rok od {oldest} do {newest}.",
+      "pct_range": "Wpisz zmianę od {min} do {max} %."
     },
     "unplanned_radar": {
       "name_required": "Transakcja planowana wymaga nazwy.",
-      "amount_not_positive": "Transakcja planowana wymaga dodatniej kwoty."
+      "amount_not_positive": "Transakcja planowana wymaga dodatniej kwoty.",
+      "candidate_gone": "Tego kosztu nie ma już na radarze."
     },
     "planned_transaction": {
       "posted_rows_missing": "Zaksięgowane pozycje zniknęły po zatwierdzeniu: {missing}",
@@ -764,30 +781,43 @@
     "section_income": "Planowanie dochodów",
     "section_loans": "Pożyczki prywatne",
     "step_next_month": "Kontrola na kolejny miesiąc",
+    "step_next_month_short": "Co trzeba zapłacić w przyszłym miesiącu i czy starczy",
     "step_next_month_desc": "Czy planowane przychody pokrywają wszystkie wydatki w przyszłym miesiącu? Asystent przeskanuje Twoje planowane transakcje i wskaże ewentualny deficyt zanim miesiąc się zacznie.",
     "step_unplanned": "Radar nieplanowanych wydatków",
+    "step_unplanned_short": "Znajdź wydatki, których nie było w planie",
     "step_unplanned_desc": "Wykrywa nieregularne, jednorazowe koszty z przeszłości (serwis auta, dentysta, opłaty szkolne), które mogą się powtórzyć — i sugeruje dodanie ich jako planowane transakcje.",
     "step_sub_tracker": "Śledzenie cyklicznych subskrypcji",
+    "step_sub_tracker_short": "Wszystkie powtarzające się płatności na jednej liście",
     "step_sub_tracker_desc": "Skanuje transakcje w poszukiwaniu powtarzających się płatności (streaming, oprogramowanie, członkostwa) i buduje aktywną listę, którą możesz przeglądać, tagować i anulować.",
     "step_sub_renewals": "Nadchodzące odnowienia",
+    "step_sub_renewals_short": "Ostrzeżenie, zanim subskrypcja się odnowi",
     "step_sub_renewals_desc": "Ostrzeżenia o zbliżających się odnowieniach — alerty 7 dni i 1 dzień wcześniej, żebyś zdążył anulować przed kolejnym pobraniem.",
     "step_sub_audit": "Audyt nieużywanych subskrypcji",
+    "step_sub_audit_short": "Wskaż to, z czego już nie korzystasz",
     "step_sub_audit_desc": "Wskazuje subskrypcje, które wyglądają na nieużywane lub zduplikowane (np. dwa serwisy muzyczne, nakładające się chmury) — do anulowania bez utraty tego, z czego korzystasz.",
     "step_sub_cost_trends": "Trendy kosztów subskrypcji",
+    "step_sub_cost_trends_short": "Jak z czasem rośnie rachunek za subskrypcje",
     "step_sub_cost_trends_desc": "Pokazuje łączny miesięczny koszt subskrypcji i jak rośnie w czasie — z podziałem na grupy (streaming, SaaS, członkostwa), żeby zobaczyć, która dominuje w rachunku.",
     "step_emergency": "Fundusz awaryjny",
+    "step_emergency_short": "Zapas na trzy do sześciu miesięcy wydatków",
     "step_emergency_desc": "Prowadzi przez budowanie poduszki na 3–6 miesięcy niezbędnych wydatków. Oblicza Twoje minimalne miesięczne koszty i pokazuje, ile brakuje do celu.",
     "step_irregular": "Fundusz wydatków nieregularnych",
+    "step_irregular_short": "Odkładaj na ubezpieczenie, naprawy i opony",
     "step_irregular_desc": "Grupuje historycznie nieregularne wydatki (ubezpieczenia, naprawy auta, AGD) i oblicza miesięczną kwotę do odłożenia, żeby żaden z nich Cię nie zaskoczył.",
     "step_vacation": "Fundusz wakacyjny i sezonowy",
+    "step_vacation_short": "Rozłóż wakacje i święta na miesiące przed nimi",
     "step_vacation_desc": "Pomaga zaplanować wakacje, święta, wyprawkę szkolną — rozkłada koszt równomiernie na miesiące przed wydatkiem, eliminując uderzenie w budżet.",
     "step_salary": "Wypłacaj sobie pensję",
+    "step_salary_short": "Stała pensja co miesiąc z nierównych wpływów",
     "step_salary_desc": "Dla nieregularnych dochodów: oblicza bezpieczną, stałą miesięczną \"pensję\" do wypłacenia sobie na podstawie najsłabszego ostatniego miesiąca. Reszta gromadzi się jako bufor.",
     "step_budget_builder": "Kreator budżetu",
+    "step_budget_builder_short": "Budżet na kategorię z tego, co naprawdę wydajesz",
     "step_budget_builder_desc": "Przechodzi przez każdą kategorię wydatków i sugeruje realistyczny budżet oparty na Twoich rzeczywistych średnich wydatkach z ostatnich 3–6 miesięcy.",
     "step_scenarios": "Scenariusze \"co jeśli\"",
+    "step_scenarios_short": "Zobacz, co zrobi spadek dochodu albo duży zakup",
     "step_scenarios_desc": "Symuluje skutki spadku dochodów, dużych zakupów lub nowych cyklicznych wydatków na miesięczne saldo i długość funduszu awaryjnego.",
     "step_personal_loans": "Pożyczki prywatne",
+    "step_personal_loans_short": "Kto komu jest winien wśród rodziny i znajomych",
     "step_personal_loans_desc": "Śledzi pieniądze pożyczone od lub dla rodziny i znajomych — kto komu jest winien, terminy spłaty, spłaty częściowe.",
     "cta_note": "Kroki oznaczone „Nie zbudowane” jeszcze nie istnieją. Każdy będzie interaktywnym przewodnikiem — nie tylko raportem.",
     "setup_title": "Konfiguracja",
@@ -833,6 +863,25 @@
     "hero_eyebrow_suggestions_many": "{count} podpowiedzi czeka",
     "hero_eyebrow_suggestions_one": "{count} podpowiedź czeka",
     "routines_count": "{ready} gotowe · {planned} jeszcze nie zbudowane",
+    "routines_ready_few": "{count} gotowe",
+    "routines_ready_many": "{count} gotowych",
+    "routines_ready_one": "{count} gotowa",
+    "attention_title": "Wymaga uwagi",
+    "attention_section_subscriptions": "Subskrypcje",
+    "attention_section_safety_funds": "Fundusze bezpieczeństwa",
+    "attention_section_personal_loans": "Pożyczki prywatne",
+    "attention_section_monthly_readiness": "Gotowość na miesiąc",
+    "attention_section_getting_started": "Pierwsze kroki",
+    "attention_group_subscription_renewal_due_title": "Odnowienia subskrypcji do sprawdzenia: {count}",
+    "attention_group_subscription_renewal_due_body": "Ich oczekiwane daty minęły — sprawdź, czy każda płatność przyszła.",
+    "attention_group_fund_below_target_title": "Fundusze poniżej celu: {count}",
+    "attention_group_fund_below_target_body": "Uzupełnij je, żeby trzymać się planu.",
+    "attention_group_loan_due_soon_title": "Pożyczki z bliskim terminem: {count}",
+    "attention_group_loan_due_soon_body": "Każda ma termin w ciągu tygodnia.",
+    "attention_group_loan_overdue_title": "Pożyczki po terminie: {count}",
+    "attention_group_loan_overdue_body": "Każda jest po terminie zwrotu.",
+    "attention_show": "Pokaż wszystkie",
+    "attention_hide": "Ukryj",
     "setup_account_count_few": "{count} konta",
     "setup_account_count_many": "{count} kont",
     "setup_account_count_one": "{count} konto",
@@ -845,6 +894,7 @@
     "setup_institution_count_one": "{count} instytucja",
     "household_shared": "Wspólne dla całego gospodarstwa: krok wykonany przez jedną osobę jest wykonany dla wszystkich.",
     "step_annual_review": "Przegląd roczny",
+    "step_annual_review_short": "Zamknij rok i przenieś plan na następny",
     "step_annual_review_desc": "Raz w roku podsumowuje plan, przenosi budżety na kolejny rok ze zmianami i pozwala zdecydować o każdej subskrypcji i pozycji funduszu nieregularnego."
   },
   "budget_builder": {
@@ -919,6 +969,7 @@
     "default_name_goal": "Cel oszczędnościowy",
     "filter_all": "Wszystkie fundusze",
     "filter_goals": "Cele",
+    "filter_label": "Które fundusze",
     "add_goal": "Dodaj cel",
     "target_date": "Data docelowa",
     "goal_pace": "Odkładaj {amount} miesięcznie, by zdążyć do {date}",
@@ -1017,7 +1068,10 @@
     "start_date": "Pierwszy przelew",
     "create_plan": "Utwórz przelew miesięczny",
     "invalid_plan": "Sprawdź nazwę, konta i datę startu.",
-    "plan_created": "Utworzono miesięczny przelew pensji."
+    "plan_created": "Utworzono miesięczny przelew pensji.",
+    "zero_salary": "Pensji 0,00 nie da się wypłacić. Wybierz inną podstawę albo wpisz kwotę.",
+    "plan_amount": "Przelewa {salary} co miesiąc.",
+    "plan_open": "Otwórz w Planowanych"
   },
   "subscriptions": {
     "title": "Subskrypcje",
@@ -1031,6 +1085,7 @@
     "detector_hint": "Potwierdź, aby rozpocząć śledzenie. Już śledzeni odbiorcy są pomijani.",
     "detector_cadence_monthly": "Miesięczna",
     "detector_cadence_yearly": "Roczna",
+    "cadence_days_short": "{days} dni",
     "detector_occurrences": "{count} opłat · ostatnia {date}",
     "detector_confirm": "Śledź",
     "detector_dismiss": "To nie subskrypcja",
@@ -1212,6 +1267,7 @@
     "forecast_link": "Otwórz pełną prognozę",
     "bad_amount": "Podaj kwotę, na przykład -1500 lub 2000.",
     "bad_percent": "Dochód nie może spaść o więcej niż 100%.",
+    "bad_percent_rise": "Dochód nie może wzrosnąć o więcej niż 10000%.",
     "bad_change": "Ta zmiana nie ma sensu — sprawdź kwotę i datę.",
     "bad_date": "Podaj datę w formacie RRRR-MM-DD."
   },
@@ -1266,6 +1322,8 @@
     "repayment_recorded": "Spłata zarejestrowana.",
     "repayment_delete": "Usuń spłatę",
     "repayment_deleted": "Spłata usunięta.",
+    "repayment_delete_title": "Usunąć spłatę?",
+    "repayment_delete_confirm": "Usuwa spłatę {amount} {currency} z dnia {date}. Powiązana transakcja zostaje w ewidencji.",
     "repayment_linked": "Powiązana z transakcją #{id}",
     "field_transaction": "Powiązana transakcja",
     "field_transaction_hint": "Opcjonalnie — przelew, którym przekazano pieniądze. Powiązane kwoty nie liczą się do przychodów ani wydatków.",
@@ -2898,7 +2956,9 @@
     "kind_unplanned": "Poza planem",
     "kind_contribution": "Wpłata",
     "kind_withdrawal": "Wypłata na inne konto",
-    "history_latest": "Ostatnie {count} operacji; saldo obejmuje wszystkie."
+    "history_latest": "Ostatnie {count} operacji; saldo obejmuje wszystkie.",
+    "delete_item_confirm": "Usunąć „{name}”? Płatności za tę pozycję zostaną w historii jako nieplanowane.",
+    "archived_notice": "Ten fundusz jest w archiwum, więc można go tylko przeglądać. Przywróć go na stronie Fundusze bezpieczeństwa i rezerwowe, aby go zmienić."
   },
   "annual_review": {
     "title": "Przegląd roczny",
@@ -2933,7 +2993,13 @@
     "adjust_irregular_item": "{name}: nowa kwota roczna",
     "amount_needed": "Podaj kwotę większą od zera.",
     "adjusted": "Zmieniono: {name}.",
-    "dropped": "Zrezygnowano z: {name}."
+    "dropped": "Zrezygnowano z: {name}.",
+    "keep_hint": "„Zostaw” tylko zaznacza pozycję na tej stronie; nic nie jest zapisywane.",
+    "adjustment_of": "Zmiana: {name}",
+    "carry_untouched": "Budżety na {next} dla kategorii spoza tej listy zostają bez zmian.",
+    "confirm_drop_title": "Zrezygnować z tego zobowiązania?",
+    "confirm_drop_subscription": "Subskrypcja {name} zostanie anulowana z dniem dzisiejszym.",
+    "confirm_drop_item": "Pozycja {name} zostanie usunięta z funduszu nieregularnego."
   },
   "gifts": {
     "title": "Prezenty",
@@ -2968,7 +3034,6 @@
     "note": "Notatka",
     "note_title": "Notatka: {person}, {occasion}",
     "note_saved": "Zapisano notatkę.",
-    "invalid_amount": "Wpisz kwotę równą lub większą od zera.",
     "cell_empty": "Najpierw wpisz kwotę.",
     "mark_bought": "Oznacz jako kupione",
     "mark_not_bought": "Oznacz jako niekupione",
@@ -2981,6 +3046,9 @@
     "bought_done": "Prezent oznaczony jako kupiony.",
     "bought_no_tx": "Brak ostatniego wydatku do podłączenia. Najpierw dodaj zakup do księgi.",
     "not_bought_done": "Prezent oznaczony jako niekupiony.",
+    "empty_confirm": "Usunąć prezent: {person}, {occasion}? Razem z nim zniknie notatka; wydatek, którym za niego zapłacono, zostaje w księdze.",
+    "bought_more": "Widać tylko {count} najnowszych. Wpisz tekst, żeby znaleźć starszy.",
+    "bought_none_found": "Żaden wydatek nie pasuje.",
     "default_occasions": {
       "birthday": "Urodziny",
       "name_day": "Imieniny",

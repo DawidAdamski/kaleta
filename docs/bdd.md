@@ -36,128 +36,100 @@ Run rarely: shape the ledger so daily capture is effortless later.
 
 ## Feature: Initial Setup Wizard
 
+The Setup section of the Financial Wizard (`/wizard`, artboard `3d`): four
+done-cards and the one suggestion above them. These scenarios once described a
+step-by-step Setup page with a zero-based budget, which was never built; they
+were rewritten to what the hub does (plan `spa-planning-wave-b`).
+
 ```gherkin
 Feature: Initial Setup Wizard
   As a new user
-  I want to be guided step by step through the initial configuration
+  I want to see what is still missing before the ledger adds up
   So that I can start tracking my full financial picture from day one
-  with every zloty assigned to a purpose (zero-based budget approach)
 
-  # --- Wizard entry ---
+  KAL-SET-001 @automated
+  Scenario: A fresh ledger opens the Setup section with all four steps pending
+    Given the ledger has no institution, account, category or transaction
+    When I open the Financial Wizard
+    Then the Setup section is open
+    And the steps "Institutions", "Accounts", "Categories" and "First import" are pending
 
-  KAL-SET-001 @manual
-  Scenario: Fresh installation redirects to Setup wizard
-    Given the database is empty
-    When I open the application
-    Then I am redirected to the Setup page
-    And I see a welcome message explaining the zero-based budgeting approach
-    And I see the list of setup steps to complete
+  KAL-SET-002 @automated
+  Scenario: A finished setup keeps the section closed
+    Given the ledger has an institution, an account, an expense and an income category and a transaction
+    When I open the Financial Wizard
+    Then the Setup section is closed and says "All four done"
+    And the eyebrow says "Setup complete"
 
-  KAL-SET-002 @manual
-  Scenario: Returning user skips wizard if setup is complete
-    Given the setup wizard has been completed
-    When I open the application
-    Then I land on the main Dashboard page
-    And I do not see the setup wizard
+  KAL-SET-003 @automated
+  Scenario: The institution step counts the institutions and leads to them
+    Given I have added an institution
+    When I open the Financial Wizard
+    Then the "Institutions" step is done and counts the institutions
+    And its "Edit" leads to the institutions page
 
-  # --- Step 1: Add first institution ---
+  KAL-SET-004 @automated
+  Scenario: The account step counts the accounts and leads to them
+    Given I have added an account
+    When I open the Financial Wizard
+    Then the "Accounts" step is done and counts the accounts
+    And its "Edit" leads to the accounts page
 
-  KAL-SET-003 @manual
-  Scenario: Wizard step 1 — add an institution
-    Given I am on the Setup wizard at step "Institution"
-    When I fill in "Name" with "PKO Bank Polski"
-    And I select type "Bank"
-    And I click "Save and continue"
-    Then step "Institution" is marked as complete
-    And I advance to step "Accounts"
+  KAL-SET-005 @automated
+  Scenario: Categories are done only with an expense and an income category
+    Given I have expense categories but no income category
+    When I open the Financial Wizard
+    Then the "Categories" step is pending
+    When I add an income category
+    Then the "Categories" step is done and reads "1 expense · 1 income"
 
-  # --- Step 2: Add accounts with opening balances ---
+  KAL-SET-006 @automated
+  Scenario: The import step counts the transactions and offers more
+    Given the ledger has transactions
+    When I open the Financial Wizard
+    Then the "First import" step is done, counts the transactions and offers "Import more"
 
-  KAL-SET-004 @manual
-  Scenario: Wizard step 2 — add an account with opening balance
-    Given I am on the Setup wizard at step "Accounts"
-    When I click "Add Account"
-    And I fill in "Name" with "PKO Main"
-    And I fill in "Currency" with "PLN"
-    And I fill in "Opening Balance" with "5000"
-    And I click "Save"
-    Then "PKO Main" appears in the accounts list with opening balance "5000 PLN"
+  KAL-SET-007 @automated
+  Scenario: My choice to open or close the section is kept
+    Given the Setup section is open
+    When I close it
+    And I open the Financial Wizard again in the same browser
+    Then the Setup section is closed
 
-  KAL-SET-005 @manual
-  Scenario: Wizard step 2 — add multiple accounts
-    Given I am on the Setup wizard at step "Accounts"
-    When I add account "PKO Main" with opening balance "5000"
-    And I add account "Cash Wallet" with opening balance "300"
-    And I add account "mBank Savings" with opening balance "20000"
-    And I click "Continue"
-    Then all three accounts are saved
-    And total funds to assign show "25300 PLN"
-    And I advance to step "Categories"
+  KAL-SET-008 @automated
+  Scenario: The suggestion waits until setup is done
+    Given a step of setup is pending
+    And there are more than 5 transactions without a category
+    When I open the Financial Wizard
+    Then no suggestion is shown
+    When setup is done
+    Then "Suggested next" shows "Un-categorised transactions"
 
-  # --- Step 3: Set up categories ---
+  KAL-SET-009 @automated
+  Scenario: Dismissing a suggestion shows the next one
+    Given two suggestions are waiting
+    When I dismiss the first one
+    Then the second one is shown
+    And the dashboard's "Needs attention" no longer lists the first one in this browser
 
-  KAL-SET-006 @manual
-  Scenario: Wizard step 3 — set up expense categories
-    Given I am on the Setup wizard at step "Categories"
-    When I add expense categories "Food", "Transport", "Housing", "Entertainment"
-    And I add income categories "Salary", "Freelance"
-    And I click "Continue"
-    Then the categories are saved
-    And I advance to step "Budget"
+  KAL-SET-010 @automated
+  Scenario: The eyebrow counts only the suggestions still waiting
+    Given two suggestions, one of them dismissed in this browser
+    When I open the Financial Wizard
+    Then the eyebrow says "Setup complete · 1 suggestion waiting"
 
-  KAL-SET-007 @manual
-  Scenario: Wizard step 3 — use suggested default categories
-    Given I am on the Setup wizard at step "Categories"
-    When I click "Load suggested categories"
-    Then a predefined set of common expense and income categories is loaded
-    And I can remove or rename any of them before continuing
+  KAL-SET-011 @automated
+  Scenario: Every routine opens its page
+    When I open the Financial Wizard
+    Then the Routines list 14 routines, each with "Open"
+    And "Pay yourself a salary" opens the salary page
 
-  # --- Step 4: Assign all money to budget (zero-based) ---
-
-  KAL-SET-008 @manual
-  Scenario: Wizard step 4 — assign all opening balance to budget categories
-    Given I am on the Setup wizard at step "Budget"
-    And the total unassigned funds are "25300 PLN"
-    When I assign "5000" to "Housing"
-    And I assign "2000" to "Food"
-    And I assign "18300" to "Savings"
-    Then the unassigned amount shows "0 PLN"
-    And a "Every zloty is assigned" confirmation is displayed
-    And I can click "Finish Setup"
-
-  KAL-SET-009 @manual
-  Scenario: Wizard step 4 — cannot finish with unassigned money
-    Given I am on the Setup wizard at step "Budget"
-    And the total unassigned funds are "25300 PLN"
-    When I assign only "20000" across categories
-    Then the unassigned amount shows "5300 PLN"
-    And the "Finish Setup" button is disabled
-    And I see a message "5,300.00 PLN still needs to be assigned"
-
-  KAL-SET-010 @manual
-  Scenario: Wizard step 4 — cannot over-assign more than available funds
-    Given the total unassigned funds are "25300 PLN"
-    And I am on the Setup wizard at step "Budget"
-    When I try to assign "30000" across categories
-    Then I see a validation error "Total assigned exceeds available funds"
-
-  # --- Finishing setup ---
-
-  KAL-SET-011 @manual
-  Scenario: Completing all steps marks setup as done
-    Given I have completed all wizard steps
-    When I click "Finish Setup"
-    Then I am redirected to the main Dashboard
-    And the dashboard shows my accounts with balances
-    And the budget overview reflects my initial assignments
-
-  KAL-SET-012 @manual
-  Scenario: Resume incomplete setup from wizard page
-    Given I completed steps "Institution" and "Accounts" but not "Categories"
-    When I navigate to the Setup page
-    Then I see steps "Institution" and "Accounts" marked as complete
-    And step "Categories" is highlighted as the current step
-    And I can continue from where I left off
+  KAL-SET-012 @automated
+  Scenario: Setup resumes where it stopped
+    Given I added an institution and an account but no category
+    When I open the Financial Wizard
+    Then the "Institutions" and "Accounts" steps are done
+    And the "Categories" step is pending and says what it is for
 ```
 
 ## Feature: Onboarding Wizard
@@ -2275,7 +2247,7 @@ Feature: Monthly Readiness
   I want a quick checklist at the turn of the month
   So that I close the previous month and set the next one up for success
 
-  KAL-RDY-001 @manual
+  KAL-RDY-001 @automated
   Scenario: Open Monthly Readiness from the Financial Wizard
     Given I completed initial setup
     And I am on the Financial Wizard page
@@ -2283,7 +2255,7 @@ Feature: Monthly Readiness
     Then I land on the Monthly Readiness page
     And I see four stages — Close last month, Confirm income, Allocate this month, Acknowledge upcoming bills
 
-  KAL-RDY-002 @manual
+  KAL-RDY-002 @automated
   Scenario: Stage 1 — Close last month with no uncategorised transactions
     Given every transaction in last month has a category
     And I am on the Monthly Readiness page
@@ -2291,14 +2263,14 @@ Feature: Monthly Readiness
     When I click "Mark closed" on stage 1
     Then stage 1 is marked as done
 
-  KAL-RDY-003 @manual
+  KAL-RDY-003 @automated
   Scenario: Stage 1 — Close last month flags uncategorised transactions
     Given there are 3 uncategorised expense transactions in last month
     And I am on the Monthly Readiness page
     Then stage 1 shows "3 transactions still need a category"
     And I can click "Review transactions" to jump to the Transactions page
 
-  KAL-RDY-004 @manual
+  KAL-RDY-004 @automated
   Scenario: Stage 2 — Confirm income compares expected vs actual
     Given there is an active monthly income planned transaction "Salary" of 5000
     And an actual income transaction of 5000 has landed this month
@@ -2307,7 +2279,7 @@ Feature: Monthly Readiness
     When I click "Confirm income" on stage 2
     Then stage 2 is marked as done
 
-  KAL-RDY-005 @manual
+  KAL-RDY-005 @automated
   Scenario: Stage 3 — Allocate this month copies budgets forward
     Given the previous month has budgets set for categories "Food" and "Rent"
     And the current month has a budget set for "Food" but not "Rent"
@@ -2317,7 +2289,7 @@ Feature: Monthly Readiness
     Then the current month has budgets for both "Food" and "Rent"
     And the existing "Food" budget is preserved
 
-  KAL-RDY-006 @manual
+  KAL-RDY-006 @automated
   Scenario: Stage 4 — Acknowledge upcoming bills
     Given there is an active monthly expense "Rent" of 2000 due this month
     And I am on the Monthly Readiness page
@@ -2325,7 +2297,7 @@ Feature: Monthly Readiness
     When I check the "Rent" checkbox
     Then the "seen" state persists across page reloads
 
-  KAL-RDY-007 @manual
+  KAL-RDY-007 @automated
   Scenario: All four stages complete marks the month ready
     Given I have completed stages 1, 2, 3, and 4
     And I am on the Monthly Readiness page
@@ -3232,6 +3204,13 @@ Feature: Subscriptions Panel
     Then no warning is shown
     And the subscription is listed as yearly
     And the monthly total shows 49.99
+
+  KAL-SUB-012 @automated
+  Scenario: A mute lasts one cycle
+    Given subscription "Siłownia 99.00 every 30 days" is tracked
+    When I mute it for one cycle
+    Then it is muted until 30 days from today
+    And from that day it is active again without my reactivating it
 ```
 
 ---
@@ -3268,6 +3247,15 @@ Feature: Annual Review
     Given tracked subscriptions and irregular fund items exist
     When I reach the review's commitments step
     Then each subscription and irregular item asks for keep / adjust / drop
+
+  KAL-ANR-004 @automated
+  Scenario: Dropping a commitment asks first; keeping one saves nothing
+    Given a tracked subscription "Gazeta" in the review's commitments step
+    When I choose "Drop" for it and then cancel the question
+    Then "Gazeta" is still listed and still active
+    When I choose "Drop" again and confirm
+    Then "Gazeta" is cancelled as of today and leaves the list
+    And choosing "Keep" only marks a commitment as kept on the page, which says so
 ```
 
 ## Feature: Pay Yourself a Salary
@@ -3358,6 +3346,7 @@ Feature: Irregular Expenses Fund
     Given the fund's monthly contribution is 180.00
     When I accept the suggested funding plan
     Then a monthly planned transfer of 180.00 to the fund account exists
+    And posting it puts the 180.00 on the fund account
 
   KAL-IRR-004 @automated
   Scenario: Pay an item from the fund
@@ -3432,6 +3421,23 @@ Feature: Irregular Expenses Fund
     And adjusting the subscription in the annual review updates the item
     When I dismiss another suggestion
     Then it stays hidden, even after its price changes
+
+  KAL-IRR-012 @automated
+  Scenario: An archived fund opens read only
+    Given the irregular fund "Wydatki nieregularne" is archived with item "Dentist 600.00"
+    When I open its page
+    Then I see its balance, its items and its history
+    And it says the fund is archived
+    And nothing on the page adds, changes, deletes or records anything
+    And the API refuses every change to the fund's items, payments and transfer
+
+  KAL-IRR-013 @automated
+  Scenario: Deleting a fund item asks first
+    Given the fund has item "Car service 400.00"
+    When I delete the item and cancel the question
+    Then the item is still there
+    When I delete it again and confirm
+    Then the item is gone
 ```
 
 ## Feature: Gift Planning
@@ -3510,6 +3516,17 @@ Feature: Gift Planning
     And next year's grid no longer shows Babcia
     And last year's grid still shows Babcia — Christmas 80.00
     And removing an occasion follows the same rule
+
+  KAL-GFT-008 @automated
+  Scenario: Emptying a gift asks first
+    Given Mum — Birthday 200.00 is planned this year, with a note
+    When I clear the amount of Mum — Birthday and leave the cell
+    Then I am asked whether to delete that gift with its note
+    When I cancel
+    Then the cell shows 200.00 again and the year's total stays 200.00
+    When I clear it again and confirm
+    Then the cell is empty, the year's total shows 0.00, also after a reload
+    And an expense that paid for it stays in the ledger, unlinked
 ```
 
 ---
@@ -3592,6 +3609,13 @@ Feature: Reserve Funds
     Given the New reserve fund dialog is open on the Emergency type
     When I switch the fund type to Irregular and back to Emergency
     Then the "months of coverage" input and the derive-target switch are shown again
+
+  KAL-FND-005 @automated
+  Scenario: A wizard action opens the funds page at its fund
+    Given "Emergency cash" holds 500.00 against a 3000.00 target
+    When I follow the dashboard's below-target action for it
+    Then the Safety & Reserve Funds page scrolls to "Emergency cash"
+    And its card is marked, and no other card
 
   KAL-RSV-001 @automated
   Scenario: Toggle switches the funds to the reservoir layout
@@ -3842,7 +3866,7 @@ Feature: What-if Scenarios
     When I remove that change
     Then the projected balance is the baseline again
 
-  KAL-WIF-006 @manual
+  KAL-WIF-006 @automated
   Scenario: Scenarios are not saved
     # Session-only in v1 by design; a saved-scenarios table is a follow-up.
     Given I have built a scenario with several changes
@@ -4001,6 +4025,27 @@ Feature: Debt Tracking
     And the salary income baseline for the month shows 3000.00, not 3900.00 — the borrowing is not income
     And the safety-fund 3-month burn rate is 40.00 (120.00 ÷ 3), the loan excluded
     And the what-if 3-month income baseline is 1000.00 (3000.00 ÷ 3), the borrowing excluded
+
+  KAL-DBT-006 @automated
+  Scenario: Removing a repayment asks first
+    Given "Marek" owes 400.00 and repaid 100.00
+    When I remove that repayment and cancel the question
+    Then "Marek" still shows 300.00
+    When I remove it again and confirm
+    Then "Marek" shows 400.00 again
+
+  KAL-DBT-007 @automated
+  Scenario: A loan that cannot be saved is told at its field
+    Given I am adding a loan
+    When I leave the person blank, or write a currency that is not three letters
+    Then the field says what is wrong, in my own language, and the dialog stays open
+    And a loan in another currency is totalled on its own line, not added to złoty
+
+  KAL-DBT-008 @automated
+  Scenario: A link to one loan marks it
+    Given a "Needs attention" item about a loan to "Ania"
+    When I open its link to the Personal Loans page
+    Then the page scrolls to the loan to "Ania" and marks it
 ```
 
 ## Feature: Investment Tracking
@@ -6943,6 +6988,21 @@ Feature: Wizard Action Items
     When I resize it between 4x1 and 4x2 in edit mode
     Then both sizes render the actions without clipping
     And each action still shows its severity
+
+  KAL-WAC-006 @automated
+  Scenario: The wizard says what needs attention and why
+    Given a safety fund below target
+    When I open the financial wizard from the dashboard banner
+    Then I see "Needs attention" with that item
+    And a sentence saying why
+    And a link to the fund
+
+  KAL-WAC-007 @automated
+  Scenario: Many items of one kind are one row
+    Given three subscription renewals are due
+    When I open the financial wizard
+    Then they show as one row with a count
+    And the row expands to their names
 ```
 
 ## Feature: Reminders

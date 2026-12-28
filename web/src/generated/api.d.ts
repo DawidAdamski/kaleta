@@ -1584,7 +1584,7 @@ export interface paths {
         };
         /**
          * List subscriptions
-         * @description All subscriptions by name; `status` keeps only active, muted or cancelled ones.
+         * @description All subscriptions by name; `status` keeps only active, muted or cancelled ones. What is due (a cancellation whose day has come, a mute whose cycle has passed) settles first.
          */
         get: operations["list_subscriptions_api_v1_subscriptions__get"];
         put?: never;
@@ -1593,6 +1593,106 @@ export interface paths {
          * @description Creates an active subscription. `category_id`, when given, must be the Subscriptions root or one of its direct children (ADR-028). Without `next_expected_at` the next charge is projected from `first_seen_at` and `cadence_days`.
          */
         post: operations["create_subscription_api_v1_subscriptions__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/panel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything the Subscriptions panel shows
+         * @description Settles first what is due (a cancellation whose day has come, a mute whose cycle has passed), then answers the totals, the subscriptions, the renewals of the next 30 days, the detected recurring charges, and the charges of the last 90 days under the Subscriptions tree.
+         */
+        get: operations["subscription_panel_api_v1_subscriptions_panel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/category-tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set up the Subscriptions category tree
+         * @description Adds the Subscriptions category and its purpose categories, named in `language`, when they are missing, and removes an unused billing-period category. Does nothing to a tree that is ready (`tree_ready` of the panel).
+         */
+        post: operations["set_up_category_tree_api_v1_subscriptions_category_tree_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/candidates/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Track a detected recurring charge
+         * @description Detects again and tracks the candidate `key` names. With `category_id`, the subscription and its matching past charges in the window are filed there, in one write.
+         */
+        post: operations["track_candidate_api_v1_subscriptions_candidates_track_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/candidates/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan a detected recurring charge
+         * @description Creates a planned transaction from the candidate `key` names and links the charges that produced it as its history, in one write (KAL-REC-002).
+         */
+        post: operations["plan_candidate_api_v1_subscriptions_candidates_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/candidates/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a detected recurring charge
+         * @description Not a subscription: the candidate is not detected again.
+         */
+        post: operations["dismiss_candidate_api_v1_subscriptions_candidates_dismiss_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1632,7 +1732,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a subscription
-         * @description Cancels as of `effective_on` (default: today). A future date only schedules the cancellation: the subscription stays active, with `cancelled_at` set, until that day.
+         * @description Cancels as of `effective_on` (default: today). A future date only schedules the cancellation: the subscription stays active, with `cancelled_at` set, until that day. Only an active subscription can be cancelled.
          */
         post: operations["cancel_subscription_api_v1_subscriptions__sub_id__cancel_post"];
         delete?: never;
@@ -1652,7 +1752,7 @@ export interface paths {
         put?: never;
         /**
          * Reactivate a subscription
-         * @description Back to active: clears `muted_until` and `cancelled_at`.
+         * @description Back to active: clears `muted_until` and `cancelled_at`. Only a muted or cancelled subscription can be reactivated.
          */
         post: operations["reactivate_subscription_api_v1_subscriptions__sub_id__reactivate_post"];
         delete?: never;
@@ -1675,6 +1775,50 @@ export interface paths {
          * @description Backfill: expenses of the subscription's payee (or, without one, with its name's merchant key), within 10 % of its amount and 5 days of `next_expected_at`, set `last_seen_at` and move `next_expected_at` on, the way an import does. Charges are taken in date order up to today.
          */
         post: operations["match_subscription_api_v1_subscriptions__sub_id__match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/{sub_id}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mute a subscription for one cycle
+         * @description Muted until today plus its cadence; when that day comes it is active again. Only an active subscription can be muted.
+         */
+        post: operations["mute_subscription_api_v1_subscriptions__sub_id__mute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/{sub_id}/refile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count the past charges a re-file would move
+         * @description A dry run of `POST /subscriptions/{sub_id}/refile`: how many matching charges in the detector window are not filed under `category_id` yet. Writes nothing.
+         */
+        get: operations["count_refile_api_v1_subscriptions__sub_id__refile_get"];
+        put?: never;
+        /**
+         * File a subscription and move its past charges
+         * @description Files the subscription under `category_id` (the Subscriptions root or one of its children) and moves its matching charges in the detector window there, in one write.
+         */
+        post: operations["refile_subscription_api_v1_subscriptions__sub_id__refile_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2005,7 +2149,7 @@ export interface paths {
         };
         /**
          * Personal loan totals
-         * @description What outstanding loans still come to, by direction: `they_owe_you` for money lent, `you_owe` for money borrowed; plus how many loans are open and settled.
+         * @description What outstanding loans still come to, by direction: `they_owe_you` for money lent, `you_owe` for money borrowed; plus how many loans are open and settled. The two sums add every currency together; `by_currency` has them per currency.
          */
         get: operations["loan_totals_api_v1_personal_loans_totals_get"];
         put?: never;
@@ -2025,7 +2169,7 @@ export interface paths {
         };
         /**
          * Transactions a loan or repayment can link to
-         * @description Recent transactions, newest first, that are not internal transfers and not already linked to a loan or a repayment.
+         * @description Recent transactions, newest first, that are not internal transfers and not already linked to a loan or a repayment. `include_ids` adds these transactions however old or linked they are: the current links of a loan being edited.
          */
         get: operations["link_candidates_api_v1_personal_loans_link_candidates_get"];
         put?: never;
@@ -2051,7 +2195,7 @@ export interface paths {
         put?: never;
         /**
          * Create a personal loan
-         * @description Records money lent (`outgoing`) or borrowed (`incoming`). `transaction_id` links the ledger transaction that moved the principal.
+         * @description Records money lent (`outgoing`) or borrowed (`incoming`). The person is `counterparty_id`, or `counterparty_name`: the one of that name, or a new one, saved with the loan in one transaction. `transaction_id` links the ledger transaction that moved the principal.
          */
         post: operations["create_personal_loan_api_v1_personal_loans__post"];
         delete?: never;
@@ -2071,7 +2215,7 @@ export interface paths {
         get: operations["get_personal_loan_api_v1_personal_loans__loan_id__get"];
         /**
          * Update a personal loan
-         * @description Partially updates the loan. `transaction_id: null` unlinks the principal; `status: settled` closes the loan by hand and stamps `settled_at`, `outstanding` reopens it.
+         * @description Partially updates the loan. `counterparty_name` moves it to the person of that name, a new one if there is none, in the same transaction. `transaction_id: null` unlinks the principal; `status: settled` closes the loan by hand and stamps `settled_at`, `outstanding` reopens it.
          */
         put: operations["update_personal_loan_api_v1_personal_loans__loan_id__put"];
         post?: never;
@@ -2096,7 +2240,7 @@ export interface paths {
         put?: never;
         /**
          * Record a repayment
-         * @description Records a repayment, and settles the loan once nothing is left (an overpaid loan has a negative `remaining`). `link_transaction_id` points at an existing transaction; `link_account_id` (with optional `link_category_id`) instead mirrors the repayment as a new income (money lent) or expense (money borrowed).
+         * @description Records a repayment, and settles the loan once nothing is left (an overpaid loan has a negative `remaining`). `link_transaction_id` points at an existing transaction; `link_account_id` (with optional `link_category_id`) instead mirrors the repayment as a new income (money lent) or expense (money borrowed); its category must be of the loan's `repayment_category_type`.
          */
         post: operations["record_repayment_api_v1_personal_loans__loan_id__repayments_post"];
         delete?: never;
@@ -2140,6 +2284,46 @@ export interface paths {
          * @description Creates an emergency, irregular-expenses or savings-goal fund. A savings goal is kind `vacation` and may carry a `target_date`. `backing_mode=account` needs `backing_account_id`; `envelope` needs `backing_category_id`.
          */
         post: operations["create_reserve_fund_api_v1_reserve_funds__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The funds page: every fund, read for its card
+         * @description Live and archived funds with their progress and what each card shows: the colour band, survival months, month ticks, a goal's pace line and release account, and the reservoir's level and width. `show=goals` keeps savings goals only; the reservoirs are sized against the largest target shown. Also the 12-month average monthly spend and the derived target for every multiplier.
+         */
+        get: operations["reserve_fund_board_api_v1_reserve_funds_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/monthly-contribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a yearly cost asks for each month
+         * @description The irregular fund's rule for an amount not saved yet: rounded to the grosz, then a tenth of it a month.
+         */
+        get: operations["preview_monthly_contribution_api_v1_reserve_funds_monthly_contribution_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2367,6 +2551,375 @@ export interface paths {
          * @description Stops suggesting the source, in every irregular fund. Idempotent.
          */
         post: operations["dismiss_irregular_suggestion_api_v1_reserve_funds__fund_id__suggestions_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/suggestions/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link a suggested item to an existing one
+         * @description Links the suggestion's subscription or plan to an item of this fund that has no source yet, instead of creating a new item.
+         */
+        post: operations["link_irregular_suggestion_api_v1_reserve_funds__fund_id__suggestions_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/funding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan the monthly transfer that feeds an irregular fund
+         * @description A monthly planned transfer of the fund's monthly total from `from_account_id` into the fund's account, starting on `start_date` (by default the first day of next month). An active transfer on the same route takes the new amount instead, answered with 200 and `refreshed: true`; the same amount is 409.
+         */
+        post: operations["plan_irregular_funding_api_v1_reserve_funds__fund_id__funding_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An irregular fund's history
+         * @description The latest movements on the fund's account, newest first, each a contribution, a payment of an item, an unplanned payment or money moved out.
+         */
+        get: operations["irregular_fund_history_api_v1_reserve_funds__fund_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a payment from an irregular fund
+         * @description An expense from the fund's account, paying one item (`item_id`) or an unplanned cost. Without `category_id` it takes the item's category. The expense and its link are one write.
+         */
+        post: operations["record_irregular_payment_api_v1_reserve_funds__fund_id__payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/payments/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say which item a payment from the fund paid
+         * @description `item_id: null` makes the payment unplanned.
+         */
+        put: operations["link_irregular_payment_api_v1_reserve_funds__fund_id__payments__transaction_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/folded-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The groups of a fund's page this browser keeps folded
+         * @description For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["folded_groups_api_v1_reserve_funds__fund_id__folded_groups_get"];
+        /**
+         * Keep the folded groups of a fund's page for this browser
+         * @description Every folded group, replacing the last list. Cookie sessions only.
+         */
+        put: operations["save_folded_groups_api_v1_reserve_funds__fund_id__folded_groups_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one year's gift grid
+         * @description People (rows) and occasions (columns), removed ones only where the year has their cells; the cells with their bought marks; every total; and which year a copy would come from. `year` defaults to the current one. Writes nothing.
+         */
+        get: operations["read_grid_api_v1_gifts_grid_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/occasions/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the grid with the default occasions
+         * @description Birthday, name day, Christmas, Easter, St Nicholas' Day and Other, in the language of this browser session (English for a bearer token), for a family that never had an occasion. Does nothing otherwise, also when every occasion was removed since.
+         */
+        post: operations["start_grid_api_v1_gifts_occasions_defaults_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/years/{year}/cells/{person_id}/{occasion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Plan one gift
+         * @description The amount planned for this person and occasion in `year`, rounded to the grosz. A cell that is there keeps its note and its bought mark. Answers with the year's grid.
+         */
+        put: operations["set_amount_api_v1_gifts_years__year__cells__person_id___occasion_id__put"];
+        post?: never;
+        /**
+         * Empty one gift
+         * @description Deletes the cell with its note; the expenses that paid for it stay in the ledger, unlinked. An empty cell stays empty. Answers with the year's grid.
+         */
+        delete: operations["clear_cell_api_v1_gifts_years__year__cells__person_id___occasion_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/cells/{cell_id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write a gift's note
+         * @description A blank note removes it. Answers with the grid of the gift's year.
+         */
+        put: operations["set_note_api_v1_gifts_cells__cell_id__note_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/cells/{cell_id}/bought": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a gift as bought
+         * @description Links the expense that paid for it; the linked expenses add up to its actual cost. An expense pays for one gift at most. Answers with the grid of the gift's year.
+         */
+        put: operations["mark_bought_api_v1_gifts_cells__cell_id__bought_put"];
+        post?: never;
+        /**
+         * Mark a gift as not bought
+         * @description Unlinks every expense from it; it is planned again. Answers with the grid of the gift's year.
+         */
+        delete: operations["mark_not_bought_api_v1_gifts_cells__cell_id__bought_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/buyable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Expenses that can pay for a gift
+         * @description Expenses not linked to any gift, newest first, at most `limit`. `search` finds older ones too, by description, amount (`189.99`) or date (`2026-06`); `more` says that matches were left out.
+         */
+        get: operations["list_buyable_api_v1_gifts_buyable_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/years/{year}/copy-previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a year as a copy of the year before
+         * @description Copies the amounts and notes of the live people and occasions; nothing is bought in the copy. Refused when the year has gifts already, or the year before has none.
+         */
+        post: operations["copy_previous_api_v1_gifts_years__year__copy_previous_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/{lanes}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a person or an occasion
+         * @description A new row (`people`) or column (`occasions`) at the end. Names are unique.
+         */
+        post: operations["add_lane_api_v1_gifts__lanes__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/{lanes}/{lane_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a person or an occasion */
+        put: operations["rename_lane_api_v1_gifts__lanes___lane_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/{lanes}/{lane_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a person or an occasion
+         * @description Swaps it with its live neighbour: `-1` up or left, `1` down or right.
+         */
+        post: operations["move_lane_api_v1_gifts__lanes___lane_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/{lanes}/{lane_id}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What removing a person or an occasion takes off
+         * @description The not-bought amounts of `from_year` and later, which the removal deletes. `from_year` defaults to the current year. Writes nothing.
+         */
+        get: operations["read_removal_api_v1_gifts__lanes___lane_id__removal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/{lanes}/{lane_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a person or an occasion from the grid
+         * @description Deletes its not-bought amounts from `from_year` on; bought gifts and earlier years stay, under its name, as history.
+         */
+        post: operations["archive_lane_api_v1_gifts__lanes___lane_id__archive_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2870,6 +3423,410 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forecast/simulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What-if scenarios: changes laid over an account's forecast
+         * @description Computes, stores nothing. The forecast of `account_id` (all accounts when null) over `horizon_months` (30 days each), then every change in `deltas`: an income change (an amount, or a percent of the income the account earned in the last three months), a one-off amount, or a recurring amount. A change dated before the first forecast day starts on it. `points` is the history and the changed forecast, `baseline` the forecast without the changes, `verdict` the figures before and after. With fewer than 14 days of history `insufficient_data` is true and `verdict` null. When the model fails on a history long enough to forecast, the answer is 503 `forecast_unavailable`.
+         */
+        post: operations["simulate_scenarios_api_v1_forecast_simulation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monthly-readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read this month's four stages
+         * @description Close last month (rows without a category, and the ledger over last month), confirm income (planned income against what came in), allocate this month (last month's budgets to copy) and acknowledge bills (this month's planned payments). Writes nothing.
+         */
+        get: operations["read_readiness_api_v1_monthly_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monthly-readiness/stages/{stage}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a stage done or undone
+         * @description All four done stamps the month ready; one undone clears it.
+         */
+        put: operations["mark_stage_api_v1_monthly_readiness_stages__stage__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monthly-readiness/copy-budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy last month's budgets into this one
+         * @description Categories that have a budget this month keep it. Marks stage 3 done in the same transaction: both happen, or neither.
+         */
+        post: operations["copy_budgets_api_v1_monthly_readiness_copy_budgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monthly-readiness/bills/{planned_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Acknowledge a planned bill, or take it back
+         * @description Kept per plan for the month, so every occurrence of a weekly bill shares it. A plan the family does not have is a 404.
+         */
+        put: operations["acknowledge_bill_api_v1_monthly_readiness_bills__planned_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/salary/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Propose a monthly salary from recent income
+         * @description Income of the last complete months (the running month never counts), the worst, median and best of them, the salary the `basis` gives, and the buffer it would have left after each month. `override` replaces the salary and replays the buffer; a page drops it when the window or the basis changes. Also the accounts a transfer can use, the first two by name as its default, the first day of next month as its start, and `create_refusal_key` when no transfer can be made.
+         */
+        get: operations["read_proposal_api_v1_salary_proposal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/salary/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the monthly salary transfer
+         * @description A monthly planned transfer of `amount` from one account to the other, starting on `start_date`. The accounts must differ; one the family does not have is a 404.
+         */
+        post: operations["create_plan_api_v1_salary_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wizard/hub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the financial wizard's hub
+         * @description How far setup is, the first suggestion not dismissed in this browser (once setup is done), how many are waiting, whether the family is a household, and what every wizard section needs, by section. Of a kind with three items or more, one row with the items under it. Texts are i18n keys with their parameters. A bearer token has no browser: nothing is dismissed for it and Setup opens until it is done.
+         */
+        get: operations["read_hub_api_v1_wizard_hub_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wizard/dismissals/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Dismiss a suggestion in this browser
+         * @description The hub shows the next suggestion, and the dashboard's banner leaves this one out. Kept with this browser's session, as the NiceGUI pages keep it. For cookie sessions only: a bearer token is refused with 401.
+         */
+        put: operations["dismiss_api_v1_wizard_dismissals__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wizard/dismissals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Bring back every dismissed suggestion
+         * @description What Settings' reset of the wizard does to them. For cookie sessions only.
+         */
+        delete: operations["restore_dismissals_api_v1_wizard_dismissals_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wizard/setup-section": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep the Setup section open or closed in this browser
+         * @description The member's choice wins over the default. For cookie sessions only.
+         */
+        put: operations["keep_setup_section_api_v1_wizard_setup_section_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/unplanned-radar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything the unplanned expenses radar shows
+         * @description The irregular costs detected over the last three years, biggest yearly cost first, with their totals and the monthly saving the irregular fund would need; and the plans that carry charges dated before them, whoever linked them. A candidate's `account_id` and `category_id` are what a plan made from it starts with: null when that account is gone or the category is not for expenses.
+         */
+        get: operations["radar_panel_api_v1_unplanned_radar__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/unplanned-radar/candidates/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan a detected irregular cost
+         * @description Detects again the candidate `key` names, creates a planned expense from it and links the charges that produced it as its history, in one write. A field left out takes the candidate's value; `category_id: null` plans without a category. A category that is not for expenses, or an account or category that does not exist, is refused at its field.
+         */
+        post: operations["plan_candidate_api_v1_unplanned_radar_candidates_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/unplanned-radar/candidates/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a detected irregular cost
+         * @description Not a repeating cost: the candidate's payee or merchant is not offered again.
+         */
+        post: operations["dismiss_candidate_api_v1_unplanned_radar_candidates_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The year in numbers
+         * @description Plan against spending per expense category over `year`, with the totals and their differences (planned minus actual), and the years a review is offered for, newest first. A year that is not offered, or none, is the current year.
+         */
+        get: operations["annual_summary_api_v1_annual_review_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/carry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Next year's budgets, carried from this year's
+         * @description Per category, this year's plan, its change in per cent and what it gives next year. Writes nothing. `year` is one of the last six years (`years` of the summary); another is refused at the field.
+         */
+        post: operations["carry_api_v1_annual_review_carry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/carry/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview what carrying changes
+         * @description The monthly budget rows of the next year that carrying would add or update, and `outcome`. Budget rows the carried plan does not cover are left as they are and not listed. Writes nothing. `year` is one of the last six years (`years` of the summary); another is refused at the field.
+         */
+        post: operations["carry_diff_api_v1_annual_review_carry_diff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/carry/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Carry the budgets into the next year
+         * @description Builds the next year's plan again from the budgets as they are now and applies it: the yearly plan, replacing one that is there, and its monthly budget rows, all or nothing. `year` is one of the last six years (`years` of the summary); another is refused at the field.
+         */
+        post: operations["carry_apply_api_v1_annual_review_carry_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/commitments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The commitments to review
+         * @description Every active subscription not on its way out, then every item of every live irregular fund that does not reserve for one of them, with its yearly cost.
+         */
+        get: operations["commitments_api_v1_annual_review_commitments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/commitments/{kind}/{commitment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Adjust a commitment
+         * @description A subscription's new charge, which the irregular-fund item reserving for it follows, or an item's new yearly amount. One write.
+         */
+        put: operations["adjust_commitment_api_v1_annual_review_commitments__kind___commitment_id__put"];
+        post?: never;
+        /**
+         * Drop a commitment
+         * @description Cancels the subscription as of today, or deletes the irregular-fund item.
+         */
+        delete: operations["drop_commitment_api_v1_annual_review_commitments__kind___commitment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2993,6 +3950,117 @@ export interface components {
             external_account_number?: string | null;
         };
         /**
+         * ActionKind
+         * @description The specific rule that fired. One i18n message per kind.
+         * @enum {string}
+         */
+        ActionKind: "subscription_renewal_due" | "subscription_candidates" | "fund_below_target" | "loan_due_soon" | "loan_overdue" | "plan_next_month" | "mentor_hint";
+        /**
+         * ActionSection
+         * @description Which wizard section produced the item — the widget groups by this.
+         * @enum {string}
+         */
+        ActionSection: "subscriptions" | "safety_funds" | "personal_loans" | "monthly_readiness" | "getting_started";
+        /**
+         * ActionSeverity
+         * @description How loudly an item asks for attention. Ordered least → most urgent.
+         * @enum {string}
+         */
+        ActionSeverity: "info" | "warning" | "danger";
+        /**
+         * AnnualCategoryYear
+         * @description One expense category over one year: what was planned, what was spent.
+         */
+        AnnualCategoryYear: {
+            /** Category Id */
+            category_id: number;
+            /** Name */
+            name: string;
+            /** Planned */
+            planned: string;
+            /** Actual */
+            actual: string;
+            /**
+             * Difference
+             * @description Planned minus actual: positive is money the plan left unspent.
+             */
+            readonly difference: string;
+            /**
+             * Over Plan
+             * @description More was spent than planned.
+             */
+            readonly over_plan: boolean;
+        };
+        /**
+         * AnnualSummaryResponse
+         * @description Step 1, and the years the review can be opened for, newest first.
+         */
+        AnnualSummaryResponse: {
+            /** Year */
+            year: number;
+            /** Rows */
+            rows: components["schemas"]["AnnualCategoryYear"][];
+            /** Planned Total */
+            planned_total: string;
+            /** Actual Total */
+            actual_total: string;
+            /** Years */
+            years: number[];
+            /**
+             * Difference Total
+             * @description Planned minus actual over every row.
+             */
+            readonly difference_total: string;
+        };
+        /**
+         * AttentionEntry
+         * @description One item of a row that stands for several of one kind.
+         */
+        AttentionEntry: {
+            /** Title Key */
+            title_key: string;
+            /** Params */
+            params: {
+                [key: string]: string | number;
+            };
+            /** Href */
+            href: string;
+        };
+        /**
+         * AttentionRow
+         * @description One thing that needs attention, or several of one kind collapsed into one row.
+         *
+         *     A collapsed row has ``entries``; its ``count`` is their number and its texts
+         *     are the group's own (``wizard.attention_group_<kind>_title``).
+         */
+        AttentionRow: {
+            kind: components["schemas"]["ActionKind"];
+            severity: components["schemas"]["ActionSeverity"];
+            /** Title Key */
+            title_key: string;
+            /** Body Key */
+            body_key: string;
+            /** Href */
+            href: string;
+            /** Params */
+            params: {
+                [key: string]: string | number;
+            };
+            /** Entries */
+            entries: components["schemas"]["AttentionEntry"][];
+        };
+        /** AttentionSection */
+        AttentionSection: {
+            section: components["schemas"]["ActionSection"];
+            /** Rows */
+            rows: components["schemas"]["AttentionRow"][];
+        };
+        /** BillSeenUpdate */
+        BillSeenUpdate: {
+            /** Seen */
+            seen: boolean;
+        };
+        /**
          * BrowserSessionResponse
          * @description The browser session a page runs in: who it is, how to look, how to write.
          */
@@ -3053,6 +4121,11 @@ export interface components {
              * @description How many days back due planned payments are looked for, 1 to 180; for `overdue_days` of `GET /payment-calendar/month` and `lookback_days` of `POST /planned-transactions/{pt_id}/post-due`
              */
             payment_calendar_overdue_days: number;
+            /**
+             * Subscriptions Detector Days
+             * @description How many days back the subscription detector looks, 1 to 1825; for `window_days` of `GET /subscriptions/panel` and its candidate actions
+             */
+            subscriptions_detector_days: number;
             /**
              * Transactions Page Size
              * @description How many rows a page of the ledger opens with
@@ -3559,6 +4632,28 @@ export interface components {
             /** Written */
             written: number;
         };
+        /** BudgetsCopied */
+        BudgetsCopied: {
+            /** Written */
+            written: number;
+            page: components["schemas"]["MonthlyReadinessPage"];
+        };
+        /**
+         * BufferPoint
+         * @description One month of the buffer replay: what the salary would have left over.
+         */
+        BufferPoint: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Income */
+            income: string;
+            /** Surplus */
+            surplus: string;
+            /** Buffer */
+            buffer: string;
+        };
         /**
          * CalendarCharge
          * @description A subscription charge the calendar projects onto a day; it cannot be posted.
@@ -3755,6 +4850,64 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CarryApplied */
+        CarryApplied: {
+            /** Next Year */
+            next_year: number;
+            /** Written */
+            written: number;
+        };
+        /**
+         * CarryCategory
+         * @description Step 2, one row: a category's plan this year, its adjustment, and next year's.
+         */
+        CarryCategory: {
+            /** Category Id */
+            category_id: number;
+            /** Name */
+            name: string;
+            /** Planned */
+            planned: string;
+            /**
+             * Pct
+             * @default 0
+             */
+            pct: string;
+            /** Next Amount */
+            next_amount: string;
+        };
+        /**
+         * CarryPreview
+         * @description Step 2: per category, this year's plan, its change and next year's.
+         */
+        CarryPreview: {
+            /** Year */
+            year: number;
+            /** Next Year */
+            next_year: number;
+            /** Rows */
+            rows: components["schemas"]["CarryCategory"][];
+            /** Replaces Plan */
+            replaces_plan: boolean;
+        };
+        /**
+         * CarryRequest
+         * @description A year to carry into the next, and the change of each category, in per cent.
+         *
+         *     A category left out carries as it is. The server builds the next year's plan
+         *     from this each time: the page holds no plan between the preview and the apply.
+         */
+        CarryRequest: {
+            /** Year */
+            year: number;
+            /**
+             * Adjustments
+             * @description Category id to per cent
+             */
+            adjustments?: {
+                [key: string]: number | string;
+            };
+        };
         /** CashflowMonthResponse */
         CashflowMonthResponse: {
             /** Year */
@@ -3942,6 +5095,34 @@ export interface components {
             parent_id?: number | null;
         };
         /**
+         * Commitment
+         * @description Step 3, one row: a subscription or an irregular-fund item, to keep, adjust or drop.
+         */
+        Commitment: {
+            kind: components["schemas"]["CommitmentKind"];
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Yearly */
+            yearly: string;
+        };
+        /**
+         * CommitmentAdjust
+         * @description A subscription's new charge, or an irregular item's new yearly amount.
+         */
+        CommitmentAdjust: {
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * CommitmentKind
+         * @enum {string}
+         */
+        CommitmentKind: "subscription" | "irregular_item";
+        /**
          * ContributionCandidate
          * @description A ledger row that can pay for a purchase — one choice of the link picker.
          */
@@ -4029,6 +5210,12 @@ export interface components {
             source: string;
             /** Yearly Amount */
             yearly_amount: string;
+            /** Label Key */
+            label_key?: string | null;
+            /** Hint Key */
+            hint_key?: string | null;
+            /** Href */
+            href?: string | null;
             /**
              * Monthly Contribution
              * @description A tenth of the yearly amount — the same rule as a stored item.
@@ -4466,17 +5653,198 @@ export interface components {
             today: string;
         };
         /**
+         * FundProgressStatus
+         * @description The colour band of a fund's progress: at target, half way, or below.
+         * @enum {string}
+         */
+        FundProgressStatus: "good" | "warning" | "bad";
+        /**
+         * GiftAmountSet
+         * @description What one cell is planned at. The cell's note stays as it is.
+         */
+        GiftAmountSet: {
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * GiftArchive
+         * @description The year a removal starts from: the one its question named (``GiftRemoval``).
+         */
+        GiftArchive: {
+            /** From Year */
+            from_year: number;
+        };
+        /**
+         * GiftBuyable
+         * @description An expense not linked to any gift yet, as the bought picker lists it.
+         */
+        GiftBuyable: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Description */
+            description: string;
+            /** Amount */
+            amount: string;
+        };
+        /**
+         * GiftBuyableList
+         * @description The newest matches, at most ``limit``; ``more`` when older ones were left out.
+         */
+        GiftBuyableList: {
+            /** Items */
+            items: components["schemas"]["GiftBuyable"][];
+            /** More */
+            more: boolean;
+        };
+        /** GiftCellResponse */
+        GiftCellResponse: {
+            /** Id */
+            id: number;
+            /** Person Id */
+            person_id: number;
+            /** Occasion Id */
+            occasion_id: number;
+            /** Amount */
+            amount: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Bought
+             * @default false
+             */
+            bought: boolean;
+            /** Actual Cost */
+            actual_cost?: string | null;
+        };
+        /** GiftCopied */
+        GiftCopied: {
+            /** From Year */
+            from_year: number;
+            /** Copied */
+            copied: number;
+        };
+        /**
+         * GiftGrid
+         * @description One year of the grid, with every total the page shows.
+         */
+        GiftGrid: {
+            /** Year */
+            year: number;
+            /** People */
+            people: components["schemas"]["GiftLaneResponse"][];
+            /** Occasions */
+            occasions: components["schemas"]["GiftLaneResponse"][];
+            /** Cells */
+            cells: components["schemas"]["GiftCellResponse"][];
+            /** Row Totals */
+            row_totals: {
+                [key: string]: string;
+            };
+            /** Column Totals */
+            column_totals: {
+                [key: string]: string;
+            };
+            /** Total */
+            total: string;
+            /** Previous Year Has Cells */
+            previous_year_has_cells: boolean;
+            /** Copy From Year */
+            copy_from_year?: number | null;
+            /** Previous Year */
+            previous_year?: number | null;
+            /** Next Year */
+            next_year?: number | null;
+            /**
+             * Started
+             * @default true
+             */
+            started: boolean;
+        };
+        /**
+         * GiftLaneResponse
+         * @description A person (a row) or an occasion (a column) of the grid.
+         */
+        GiftLaneResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+            /** Archived */
+            archived: boolean;
+        };
+        /**
+         * GiftLink
+         * @description The expense that paid for a gift.
+         */
+        GiftLink: {
+            /** Transaction Id */
+            transaction_id: number;
+        };
+        /**
+         * GiftMove
+         * @description One place back (up, left) or forward (down, right).
+         */
+        GiftMove: {
+            /**
+             * Step
+             * @enum {integer}
+             */
+            step: -1 | 1;
+        };
+        /**
+         * GiftName
+         * @description A new or renamed person or occasion.
+         *
+         *     Stripped; a blank one is the service's to refuse, at the field, in words.
+         */
+        GiftName: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * GiftNoteSet
+         * @description A cell's note; blank removes it. The amount stays as it is.
+         */
+        GiftNoteSet: {
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * GiftRemoval
+         * @description What removing a person or occasion takes off the plan, before it is confirmed.
+         */
+        GiftRemoval: {
+            /** From Year */
+            from_year: number;
+            /** Total */
+            total: string;
+            /** Takes Off */
+            takes_off: boolean;
+        };
+        /**
+         * GiftStarted
+         * @description Whether the default occasions were created just now.
+         */
+        GiftStarted: {
+            /** Created */
+            created: boolean;
+        };
+        /**
          * GoalClose
          * @description Close a goal: archive it and, optionally, move its balance out.
          */
         GoalClose: {
             /** Release To Account Id */
             release_to_account_id?: number | null;
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
+            /** Date */
+            date?: string | null;
             /**
              * Description
              * @default
@@ -4492,17 +5860,20 @@ export interface components {
             amount: number | string;
             /** From Account Id */
             from_account_id: number;
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
+            /** Date */
+            date?: string | null;
             /**
              * Description
              * @default
              */
             description: string;
         };
+        /**
+         * GoalState
+         * @description What a goal with a target date still asks for (``KAL-GOL-003``).
+         * @enum {string}
+         */
+        GoalState: "reached" | "due_now" | "pace";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -4891,6 +6262,54 @@ export interface components {
          */
         InstrumentKind: "etf" | "stock" | "bond" | "fund" | "other";
         /**
+         * IrregularContributionPreview
+         * @description What a yearly amount asks for each month, before it is saved.
+         */
+        IrregularContributionPreview: {
+            /** Yearly Amount */
+            yearly_amount: string;
+            /** Monthly Contribution */
+            monthly_contribution: string;
+        };
+        /**
+         * IrregularEntryKind
+         * @enum {string}
+         */
+        IrregularEntryKind: "contribution" | "payment" | "unplanned" | "withdrawal";
+        /**
+         * IrregularFoldedGroups
+         * @description The groups of a fund's page this browser keeps folded (``KAL-IRR-007``).
+         */
+        IrregularFoldedGroups: {
+            /**
+             * Groups
+             * @default []
+             */
+            groups: string[];
+        };
+        /**
+         * IrregularFundEntry
+         * @description One row of the fund's history: a movement on its account.
+         */
+        IrregularFundEntry: {
+            /** Transaction Id */
+            transaction_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Description */
+            description: string;
+            /** Amount */
+            amount: string;
+            kind: components["schemas"]["IrregularEntryKind"];
+            /** Item Id */
+            item_id?: number | null;
+            /** Item Name */
+            item_name?: string | null;
+        };
+        /**
          * IrregularFundGroup
          * @description The fund's rows under one top-level category (or "other", or a derived line).
          *
@@ -4905,6 +6324,8 @@ export interface components {
             category_id?: number | null;
             /** Label */
             label?: string | null;
+            /** Label Key */
+            label_key?: string | null;
             /**
              * Item Ids
              * @default []
@@ -4921,6 +6342,18 @@ export interface components {
             monthly_total: string;
             /** Next Due Month */
             next_due_month?: number | null;
+        };
+        /**
+         * IrregularFundHistory
+         * @description The latest movements on the fund's account, newest first.
+         */
+        IrregularFundHistory: {
+            /** Entries */
+            entries: components["schemas"]["IrregularFundEntry"][];
+            /** Limit */
+            limit: number;
+            /** Has More */
+            has_more: boolean;
         };
         /**
          * IrregularFundPlan
@@ -4954,7 +6387,52 @@ export interface components {
              * @default 0.00
              */
             balance: string;
+            /**
+             * Is Archived
+             * @default false
+             */
+            is_archived: boolean;
+            /** Backing Account Name */
+            backing_account_name?: string | null;
+            funding?: components["schemas"]["IrregularFundingProposal"] | null;
         };
+        /**
+         * IrregularFundingCreate
+         * @description Accepting the funding proposal: a monthly transfer into the fund's account.
+         */
+        IrregularFundingCreate: {
+            /** From Account Id */
+            from_account_id: number;
+            /** Start Date */
+            start_date?: string | null;
+        };
+        /** IrregularFundingProposal */
+        IrregularFundingProposal: {
+            state: components["schemas"]["IrregularFundingState"];
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+        };
+        /**
+         * IrregularFundingResult
+         * @description The planned transfer the proposal created, or refreshed in place.
+         */
+        IrregularFundingResult: {
+            /** Planned Transaction Id */
+            planned_transaction_id: number;
+            /** Amount */
+            amount: string;
+            /** Refreshed */
+            refreshed: boolean;
+        };
+        /**
+         * IrregularFundingState
+         * @description Why the funding proposal is or is not offered (``KAL-IRR-003``).
+         * @enum {string}
+         */
+        IrregularFundingState: "needs_account" | "needs_items" | "needs_source" | "ready";
         /**
          * IrregularGroupKind
          * @enum {string}
@@ -4994,6 +6472,11 @@ export interface components {
             /** Source Planned Id */
             source_planned_id?: number | null;
             /**
+             * Due Soon
+             * @default false
+             */
+            due_soon: boolean;
+            /**
              * Monthly Contribution
              * @description A tenth of the yearly amount (``kaleta.core.irregular``).
              */
@@ -5013,6 +6496,36 @@ export interface components {
             source_subscription_id?: number | null;
             /** Source Planned Id */
             source_planned_id?: number | null;
+        };
+        /**
+         * IrregularPaymentCreate
+         * @description A payment out of the fund: of one item, or (``item_id`` ``None``) an unplanned cost.
+         */
+        IrregularPaymentCreate: {
+            /** Item Id */
+            item_id?: number | null;
+            /** Amount */
+            amount: number | string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Category Id */
+            category_id?: number | null;
+        };
+        /**
+         * IrregularPaymentLink
+         * @description Which item a payment from the fund paid; ``None`` makes it unplanned.
+         */
+        IrregularPaymentLink: {
+            /** Item Id */
+            item_id?: number | null;
         };
         /**
          * IrregularSourceKind
@@ -5081,6 +6594,17 @@ export interface components {
             params: {
                 [key: string]: string;
             };
+        };
+        /**
+         * IrregularSuggestionLink
+         * @description Link a suggested source to an item the fund already has, instead of a new one.
+         */
+        IrregularSuggestionLink: {
+            source_kind: components["schemas"]["IrregularSourceKind"];
+            /** Source Id */
+            source_id: number;
+            /** Item Id */
+            item_id: number;
         };
         /**
          * IrregularSuggestionOverrides
@@ -5288,6 +6812,18 @@ export interface components {
             transaction_id: number;
         };
         /**
+         * LoanCurrencyTotals
+         * @description What the outstanding loans in one currency still come to.
+         */
+        LoanCurrencyTotals: {
+            /** Currency */
+            currency: string;
+            /** They Owe You */
+            they_owe_you: string;
+            /** You Owe */
+            you_owe: string;
+        };
+        /**
          * LoanDirection
          * @description Who owes whom.
          *
@@ -5330,6 +6866,32 @@ export interface components {
             outstanding_count: number;
             /** Settled Count */
             settled_count: number;
+            /** By Currency */
+            by_currency?: components["schemas"]["LoanCurrencyTotals"][];
+        };
+        /**
+         * MentorKey
+         * @description The suggestions ``WizardMentorService`` can make, by the key a dismissal keeps.
+         * @enum {string}
+         */
+        MentorKey: "uncategorised" | "no_budget" | "no_planned" | "missing_logos";
+        /** MentorSuggestionResponse */
+        MentorSuggestionResponse: {
+            key: components["schemas"]["MentorKey"];
+            /** Icon */
+            icon: string;
+            /** Title Key */
+            title_key: string;
+            /** Body Key */
+            body_key: string;
+            /** Cta Key */
+            cta_key: string;
+            /** Cta Url */
+            cta_url: string;
+            /** Params */
+            params: {
+                [key: string]: string | number;
+            };
         };
         /** MerchantSpendResponse */
         MerchantSpendResponse: {
@@ -5414,6 +6976,38 @@ export interface components {
              * @default budget
              */
             mode: string;
+        };
+        /**
+         * MonthlyIncome
+         * @description Total non-transfer income booked in one complete calendar month.
+         */
+        MonthlyIncome: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Total */
+            total: string;
+        };
+        /**
+         * MonthlyReadinessPage
+         * @description The four stages of the server's current month.
+         */
+        MonthlyReadinessPage: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Done Count */
+            done_count: number;
+            /** Ready */
+            ready: boolean;
+            /** In Household */
+            in_household: boolean;
+            close: components["schemas"]["ReadinessCloseStage"];
+            income: components["schemas"]["ReadinessIncomeStage"];
+            allocate: components["schemas"]["ReadinessAllocateStage"];
+            bills: components["schemas"]["ReadinessBillsStage"];
         };
         /**
          * NetWorthSnapshotResponse
@@ -5812,10 +7406,16 @@ export interface components {
             /** Name */
             name?: string | null;
         };
-        /** PersonalLoanCreate */
+        /**
+         * PersonalLoanCreate
+         * @description A new loan. The person is an existing ``counterparty_id``, or ``counterparty_name``:
+         *     the one of that name, or a new one, saved together with the loan.
+         */
         PersonalLoanCreate: {
             /** Counterparty Id */
-            counterparty_id: number;
+            counterparty_id?: number | null;
+            /** Counterparty Name */
+            counterparty_name?: string | null;
             direction: components["schemas"]["LoanDirection"];
             /** Principal */
             principal: number | string;
@@ -5840,9 +7440,11 @@ export interface components {
         PersonalLoanUpdate: {
             /** Counterparty Id */
             counterparty_id?: number | null;
+            /** Counterparty Name */
+            counterparty_name?: string | null;
             direction?: components["schemas"]["LoanDirection"] | null;
             /** Principal */
-            principal?: number | string | null;
+            principal?: (number | string) | null;
             /** Currency */
             currency?: string | null;
             /** Opened At */
@@ -5891,6 +7493,7 @@ export interface components {
             repaid_total: string;
             /** Remaining */
             remaining: string;
+            repayment_category_type: components["schemas"]["CategoryType"];
         };
         /** PlanTotals */
         PlanTotals: {
@@ -6289,6 +7892,236 @@ export interface components {
             date: string;
         };
         /**
+         * RadarCandidateAction
+         * @description A candidate, named by its key, detected again on the server.
+         */
+        RadarCandidateAction: {
+            /** Key */
+            key: string;
+        };
+        /**
+         * RadarCandidatePlan
+         * @description The plan made from a candidate. A field left out takes the candidate's value.
+         *
+         *     ``category_id: null`` is a plan without a category; ``account_id`` cannot be null.
+         */
+        RadarCandidatePlan: {
+            /** Key */
+            key: string;
+            /** Name */
+            name?: string | null;
+            /** Amount */
+            amount?: number | string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** Account Id */
+            account_id?: number | null;
+            /** Category Id */
+            category_id?: number | null;
+        };
+        /**
+         * RadarCandidateResponse
+         * @description A candidate as the page shows it, named by a key instead of its charges.
+         */
+        RadarCandidateResponse: {
+            /**
+             * Key
+             * @description Names the candidate in plan and dismiss
+             */
+            key: string;
+            /** Payee Id */
+            payee_id: number | null;
+            /**
+             * Name
+             * @description The payee's name, or the merchant of the descriptions
+             */
+            name: string;
+            /** Typical Amount */
+            typical_amount: string;
+            /** Occurrences */
+            occurrences: number;
+            /**
+             * Last Seen At
+             * Format: date
+             */
+            last_seen_at: string;
+            /** Occurrence Dates */
+            occurrence_dates: string[];
+            /**
+             * Next Expected At
+             * Format: date
+             */
+            next_expected_at: string;
+            frequency: components["schemas"]["RecurrenceFrequency"];
+            /** Interval */
+            interval: number;
+            /** Yearly Estimate */
+            yearly_estimate: string;
+            /**
+             * Account Id
+             * @description The account of the last charge
+             */
+            account_id: number | null;
+            /**
+             * Category Id
+             * @description The category most charges were filed under, if it is an expense one
+             */
+            category_id: number | null;
+        };
+        /**
+         * RadarPanel
+         * @description Everything the radar page shows.
+         */
+        RadarPanel: {
+            summary: components["schemas"]["RadarSummary"];
+            /** Candidates */
+            candidates: components["schemas"]["RadarCandidateResponse"][];
+            /**
+             * Planned
+             * @description Plans carrying charges dated before them, linked by the radar or otherwise
+             */
+            planned: components["schemas"]["RadarPlannedRow"][];
+        };
+        /**
+         * RadarPlanned
+         * @description The planned transaction made from a candidate.
+         */
+        RadarPlanned: {
+            /** Planned Transaction Id */
+            planned_transaction_id: number;
+            /** Name */
+            name: string;
+        };
+        /**
+         * RadarPlannedRow
+         * @description A planned transaction that carries charges predating its start date.
+         *
+         *     Conversion from the radar is what normally produces those links, but
+         *     nothing records who made them — a charge linked by hand appears here too.
+         */
+        RadarPlannedRow: {
+            /** Planned Id */
+            planned_id: number;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            frequency: components["schemas"]["RecurrenceFrequency"];
+            /** Interval */
+            interval: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Linked Count */
+            linked_count: number;
+            /** Linked Dates */
+            linked_dates: string[];
+        };
+        /**
+         * RadarSummary
+         * @description Roll-up of every candidate — the irregular-fund suggestion line.
+         */
+        RadarSummary: {
+            /** Candidate Count */
+            candidate_count: number;
+            /** Yearly Total */
+            yearly_total: string;
+            /** Monthly Equivalent */
+            monthly_equivalent: string;
+        };
+        /** ReadinessAllocateStage */
+        ReadinessAllocateStage: {
+            /** Done */
+            done: boolean;
+            /** From Year */
+            from_year: number;
+            /** From Month */
+            from_month: number;
+            /** New Count */
+            new_count: number;
+            /** Skipped Count */
+            skipped_count: number;
+            /**
+             * Can Copy
+             * @description There are budgets to copy and the stage is not done.
+             */
+            can_copy: boolean;
+        };
+        /** ReadinessBillRow */
+        ReadinessBillRow: {
+            /** Planned Id */
+            planned_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Account Name */
+            account_name: string;
+            /** Category Name */
+            category_name: string | null;
+            /**
+             * Seen
+             * @description Kept per plan: every occurrence of one plan shares it.
+             */
+            seen: boolean;
+        };
+        /** ReadinessBillsStage */
+        ReadinessBillsStage: {
+            /** Done */
+            done: boolean;
+            /** Rows */
+            rows: components["schemas"]["ReadinessBillRow"][];
+        };
+        /** ReadinessCloseStage */
+        ReadinessCloseStage: {
+            /** Done */
+            done: boolean;
+            /** Last Year */
+            last_year: number;
+            /** Last Month */
+            last_month: number;
+            /** Uncategorised Count */
+            uncategorised_count: number;
+            /**
+             * Review Href
+             * @description The ledger over last month.
+             */
+            review_href: string;
+        };
+        /** ReadinessIncomeRow */
+        ReadinessIncomeRow: {
+            /** Planned Id */
+            planned_id: number;
+            /** Name */
+            name: string;
+            /** Expected */
+            expected: string;
+            /**
+             * Actual
+             * @description This month's income split by each line's share of what is expected: an estimate, not a match of transactions to lines.
+             */
+            actual: string;
+            /**
+             * Received
+             * @description Whether `actual` is at least `expected`.
+             */
+            received: boolean;
+        };
+        /** ReadinessIncomeStage */
+        ReadinessIncomeStage: {
+            /** Done */
+            done: boolean;
+            /** Rows */
+            rows: components["schemas"]["ReadinessIncomeRow"][];
+        };
+        /**
          * RealizationNoteKind
          * @description The two things a schedule can say about a row whose bar looks wrong.
          * @enum {string}
@@ -6355,6 +8188,25 @@ export interface components {
             /** Transaction Count */
             transaction_count: number;
         };
+        /**
+         * RenewalRow
+         * @description A single upcoming-charge row.
+         */
+        RenewalRow: {
+            /** Subscription Id */
+            subscription_id: number;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Expected At
+             * Format: date
+             */
+            expected_at: string;
+            /** Days Away */
+            days_away: number;
+        };
         /** RepaymentCreate */
         RepaymentCreate: {
             /** Amount */
@@ -6396,6 +8248,86 @@ export interface components {
          * @enum {string}
          */
         ReserveFundBackingMode: "account" | "envelope";
+        /**
+         * ReserveFundBoard
+         * @description Everything the funds page shows, in one answer.
+         */
+        ReserveFundBoard: {
+            /** Funds */
+            funds: components["schemas"]["ReserveFundCard"][];
+            /** Archived */
+            archived: components["schemas"]["ReserveFundCard"][];
+            /** Monthly Spending */
+            monthly_spending: string;
+            /** Spending Targets */
+            spending_targets: components["schemas"]["SpendingTarget"][];
+        };
+        /**
+         * ReserveFundCard
+         * @description One fund as the funds page shows it: its progress, read for the card.
+         */
+        ReserveFundCard: {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["ReserveFundKind"];
+            /** Target Amount */
+            target_amount: string;
+            /** @default account */
+            backing_mode: components["schemas"]["ReserveFundBackingMode"];
+            /** Backing Account Id */
+            backing_account_id?: number | null;
+            /** Backing Category Id */
+            backing_category_id?: number | null;
+            /** Emergency Multiplier */
+            emergency_multiplier?: number | null;
+            /**
+             * Target From Spending
+             * @default false
+             */
+            target_from_spending: boolean;
+            /** Target Date */
+            target_date?: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Is Archived
+             * @default false
+             */
+            is_archived: boolean;
+            /** Archived At */
+            archived_at?: string | null;
+            /** Current Balance */
+            current_balance: string;
+            /**
+             * Progress Pct
+             * @description 0.00–1.00+, clamp in UI if desired.
+             */
+            progress_pct: string;
+            /** Months Of Coverage */
+            months_of_coverage?: string | null;
+            /** Months Left */
+            months_left?: number | null;
+            /** Monthly Pace */
+            monthly_pace?: string | null;
+            /** Backing Account Name */
+            backing_account_name?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Percent */
+            percent: number;
+            status: components["schemas"]["FundProgressStatus"];
+            /** Survival Months */
+            survival_months?: string | null;
+            /**
+             * Month Ticks
+             * @default []
+             */
+            month_ticks: number[];
+            goal_state?: components["schemas"]["GoalState"] | null;
+            /** Release Account Id */
+            release_account_id?: number | null;
+            reservoir: components["schemas"]["ReservoirLevelResponse"];
+        };
         /** ReserveFundCreate */
         ReserveFundCreate: {
             /** Name */
@@ -6547,6 +8479,25 @@ export interface components {
             amount: string;
         };
         /**
+         * ReservoirLevelResponse
+         * @description The fund drawn as a reservoir (``KAL-RSV``): ``kaleta.core.reservoir``.
+         */
+        ReservoirLevelResponse: {
+            state: components["schemas"]["ReservoirState"];
+            /** Percent */
+            percent: number;
+            /** Fill */
+            fill: string;
+            /** Width */
+            width: string;
+        };
+        /**
+         * ReservoirState
+         * @description What the reservoir shows. ``UNAVAILABLE`` is the degraded empty state.
+         * @enum {string}
+         */
+        ReservoirState: "unavailable" | "empty" | "partial" | "full" | "overflow";
+        /**
          * RuleMatchMode
          * @enum {string}
          */
@@ -6575,12 +8526,272 @@ export interface components {
             /** Spendable */
             spendable: boolean;
         };
+        /** SalaryAccountOption */
+        SalaryAccountOption: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Currency */
+            currency: string;
+        };
+        /**
+         * SalaryBasis
+         * @description Which statistic of the income window feeds the proposed salary.
+         * @enum {string}
+         */
+        SalaryBasis: "worst" | "p25" | "median";
+        /**
+         * SalaryPlanCreate
+         * @description Turn an accepted proposal into a recurring self-transfer.
+         */
+        SalaryPlanCreate: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
+            /** From Account Id */
+            from_account_id: number;
+            /** To Account Id */
+            to_account_id: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+        };
+        /** SalaryPlanCreated */
+        SalaryPlanCreated: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+        };
+        /**
+         * SalaryProposalResponse
+         * @description The proposal as the panel shows it, with what creating the transfer needs.
+         *
+         *     ``SalaryProposal``'s fields, each required, and its two properties as fields.
+         */
+        SalaryProposalResponse: {
+            /** Window Months */
+            window_months: number;
+            /** Months */
+            months: components["schemas"]["MonthlyIncome"][];
+            /** Worst */
+            worst: string;
+            /** Best */
+            best: string;
+            /** Median */
+            median: string;
+            /** P25 */
+            p25: string;
+            basis: components["schemas"]["SalaryBasis"];
+            /** Salary */
+            salary: string;
+            /** Projection */
+            projection: components["schemas"]["BufferPoint"][];
+            /** Has Enough History */
+            has_enough_history: boolean;
+            /** Currencies */
+            currencies: string[];
+            /** Final Buffer */
+            final_buffer: string;
+            /** Is Multi Currency */
+            is_multi_currency: boolean;
+            /**
+             * Required Months
+             * @description Complete months needed before a proposal.
+             */
+            required_months: number;
+            /** Window Choices */
+            window_choices: number[];
+            /**
+             * Suggested Start
+             * Format: date
+             * @description The first day of next month.
+             */
+            suggested_start: string;
+            /** Accounts */
+            accounts: components["schemas"]["SalaryAccountOption"][];
+            /** Default From Account Id */
+            default_from_account_id: number | null;
+            /** Default To Account Id */
+            default_to_account_id: number | null;
+            /**
+             * Create Refusal Key
+             * @description Why no transfer can be created now (an i18n key), or null when it can: fewer than two accounts, or a salary of 0.00.
+             */
+            create_refusal_key: string | null;
+        };
+        /**
+         * SalaryWindow
+         * @description The look-back windows the panel offers, in complete months.
+         * @enum {integer}
+         */
+        SalaryWindow: 6 | 12 | 24;
+        /**
+         * ScenarioDelta
+         * @description One change laid over the baseline forecast.
+         *
+         *     ``amount`` is signed the way the ledger is: negative takes money out
+         *     (a purchase, a new bill), positive puts it in (a windfall, a raise).
+         *     An income change may instead carry ``percent``, which is read against
+         *     the income the account actually earned — the balance series alone
+         *     cannot say what a third of someone's income is.
+         */
+        ScenarioDelta: {
+            kind: components["schemas"]["ScenarioDeltaKind"];
+            /** Label */
+            label: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Amount */
+            amount?: number | string | null;
+            /** Percent */
+            percent?: number | string | null;
+            cadence?: components["schemas"]["RecurrenceFrequency"] | null;
+        };
+        /**
+         * ScenarioDeltaKind
+         * @description The three things a reader can ask "what if" about.
+         * @enum {string}
+         */
+        ScenarioDeltaKind: "income_change" | "one_off" | "recurring";
+        /**
+         * ScenarioSimulationRequest
+         * @description An account (null for all), a horizon in months, and the changes to lay over it.
+         */
+        ScenarioSimulationRequest: {
+            /** Account Id */
+            account_id?: number | null;
+            /**
+             * Horizon Months
+             * @default 12
+             */
+            horizon_months: number;
+            /** Deltas */
+            deltas?: components["schemas"]["ScenarioDelta"][];
+        };
+        /**
+         * ScenarioSimulationResponse
+         * @description The baseline forecast, the same with the changes on it, and the verdict.
+         */
+        ScenarioSimulationResponse: {
+            /** Account Id */
+            account_id: number | null;
+            /** Account Name */
+            account_name: string;
+            /** Horizon Months */
+            horizon_months: number;
+            /** Forecaster Model */
+            forecaster_model: string;
+            /** Insufficient Data */
+            insufficient_data: boolean;
+            /**
+             * Points
+             * @description History, then the forecast with the changes applied
+             */
+            points: components["schemas"]["ForecastPointResponse"][];
+            /**
+             * Baseline
+             * @description The forecast without the changes; empty when there are none
+             */
+            baseline: components["schemas"]["ForecastPointResponse"][];
+            /**
+             * Scenarios
+             * @description The first event of each change, at most six, as the chart pins them; `pin_value` is the balance after it
+             */
+            scenarios: components["schemas"]["ForecastScenarioResponse"][];
+            /** @description Null when the history is too short */
+            verdict: components["schemas"]["ScenarioVerdict"] | null;
+            /**
+             * Today
+             * Format: date
+             * @description The server's today, where the chart marks it
+             */
+            today: string;
+        };
+        /**
+         * ScenarioVerdict
+         * @description The sentence above the chart: what the deltas did, in figures.
+         *
+         *     Every ``…_before`` reads the untouched baseline, so a reader can see
+         *     the size of the change rather than only where it landed.
+         */
+        ScenarioVerdict: {
+            /** Monthly Delta */
+            monthly_delta: string;
+            /** Balance Before */
+            balance_before: string | null;
+            /** Balance After */
+            balance_after: string | null;
+            /** First Negative Before */
+            first_negative_before: string | null;
+            /** First Negative After */
+            first_negative_after: string | null;
+            /** Runway Before */
+            runway_before: string | null;
+            /** Runway After */
+            runway_after: string | null;
+            /**
+             * Outcome
+             * @description Which of the three sentences the verdict says.
+             * @enum {string}
+             */
+            readonly outcome: "goes_negative" | "still_negative" | "stays_positive";
+        };
         /** SectionTotal */
         SectionTotal: {
             /** Pulled */
             pulled: string | null;
             /** Total */
             total: string;
+        };
+        /** SetupSectionUpdate */
+        SetupSectionUpdate: {
+            /** Open */
+            open: boolean;
+        };
+        /**
+         * SetupStatus
+         * @description The four things that must exist before the ledger adds up, and how many there are.
+         */
+        SetupStatus: {
+            /** Institutions */
+            institutions: number;
+            /** Accounts */
+            accounts: number;
+            /** Expense Categories */
+            expense_categories: number;
+            /** Income Categories */
+            income_categories: number;
+            /** Transactions */
+            transactions: number;
+            /** Steps */
+            steps: components["schemas"]["SetupStepStatus"][];
+            /** All Done */
+            all_done: boolean;
+        };
+        /** SetupStepStatus */
+        SetupStepStatus: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "institution" | "account" | "categories" | "import";
+            /** Done */
+            done: boolean;
         };
         /** SpendingByCategoryResponse */
         SpendingByCategoryResponse: {
@@ -6598,6 +8809,16 @@ export interface components {
             rows: components["schemas"]["CategoryShareResponse"][];
             /** Total */
             total: string;
+        };
+        /**
+         * SpendingTarget
+         * @description A target derived from spending for one multiplier (``KAL-FND-002``).
+         */
+        SpendingTarget: {
+            /** Months */
+            months: number;
+            /** Target */
+            target: string;
         };
         /**
          * SplitBalance
@@ -6621,7 +8842,110 @@ export interface components {
             /** Lines */
             lines?: (number | string | null)[];
         };
-        /** SubscriptionCreate */
+        /** StageUpdate */
+        StageUpdate: {
+            /** Done */
+            done: boolean;
+        };
+        /**
+         * SubscriptionCandidateAction
+         * @description A detected candidate, named by its key, found again over the same window.
+         */
+        SubscriptionCandidateAction: {
+            /** Key */
+            key: string;
+            /** Window Days */
+            window_days?: number | null;
+        };
+        /**
+         * SubscriptionCandidateResponse
+         * @description A recurring charge the detector found and nobody tracks or plans yet.
+         */
+        SubscriptionCandidateResponse: {
+            /**
+             * Key
+             * @description Names the candidate in track, plan and dismiss
+             */
+            key: string;
+            /** Payee Id */
+            payee_id: number | null;
+            /**
+             * Name
+             * @description The payee's name, or the merchant of the descriptions
+             */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Cadence Days */
+            cadence_days: number;
+            /**
+             * Cadence Kind
+             * @enum {string}
+             */
+            cadence_kind: "monthly" | "yearly" | "days";
+            /** Occurrences */
+            occurrences: number;
+            /**
+             * First Seen At
+             * Format: date
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date
+             */
+            last_seen_at: string;
+            /**
+             * Suggested Category Id
+             * @description The purpose a known merchant is filed under; null for one not known
+             */
+            suggested_category_id: number | null;
+            /**
+             * Can Plan
+             * @description A charge without an account cannot be planned
+             */
+            can_plan: boolean;
+        };
+        /** SubscriptionCandidateTrack */
+        SubscriptionCandidateTrack: {
+            /** Key */
+            key: string;
+            /** Window Days */
+            window_days?: number | null;
+            /**
+             * Category Id
+             * @description Files the subscription and its matching past charges here
+             */
+            category_id?: number | null;
+        };
+        /**
+         * SubscriptionCategoryGroupResponse
+         * @description Charges filed under one category of the Subscriptions tree, by merchant.
+         */
+        SubscriptionCategoryGroupResponse: {
+            /** Category Id */
+            category_id: number;
+            /** Category Name */
+            category_name: string;
+            /**
+             * Total
+             * @description The sum of the merchants' charges
+             */
+            total: string;
+            /** Merchants */
+            merchants: components["schemas"]["SubscriptionMerchantResponse"][];
+        };
+        /** SubscriptionCategoryOption */
+        SubscriptionCategoryOption: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+        };
+        /**
+         * SubscriptionCreate
+         * @description A new subscription. Text is trimmed; an empty URL or note is none.
+         */
         SubscriptionCreate: {
             /** Name */
             name: string;
@@ -6649,6 +8973,167 @@ export interface components {
             auto_renew: boolean;
             /** Notes */
             notes?: string | null;
+        };
+        /** SubscriptionMerchantResponse */
+        SubscriptionMerchantResponse: {
+            /** Label */
+            label: string;
+            /** Total Spent */
+            total_spent: string;
+            /** Charges */
+            charges: number;
+        };
+        /**
+         * SubscriptionPanel
+         * @description Everything the Subscriptions panel shows, read after due changes have settled.
+         */
+        SubscriptionPanel: {
+            totals: components["schemas"]["SubscriptionTotals"];
+            /**
+             * Current
+             * @description Active and muted, by name
+             */
+            current: components["schemas"]["SubscriptionPanelItem"][];
+            /**
+             * Cancelled
+             * @description Cancelled, by name
+             */
+            cancelled: components["schemas"]["SubscriptionPanelItem"][];
+            /**
+             * Renewals
+             * @description Active charges due in the next 30 days
+             */
+            renewals: components["schemas"]["RenewalRow"][];
+            /**
+             * Candidates
+             * @description Detected recurring charges, the largest first
+             */
+            candidates: components["schemas"]["SubscriptionCandidateResponse"][];
+            /**
+             * Groups
+             * @description Charges of the last 90 days under the Subscriptions tree
+             */
+            groups: components["schemas"]["SubscriptionCategoryGroupResponse"][];
+            /**
+             * Root Name
+             * @description The Subscriptions category, if there is one
+             */
+            root_name: string | null;
+            /**
+             * Categories
+             * @description The categories a subscription may be filed under, by name
+             */
+            categories: components["schemas"]["SubscriptionCategoryOption"][];
+            /**
+             * Tree Ready
+             * @description False while the Subscriptions tree lacks its purpose categories or still holds an unused billing-period one; `POST /subscriptions/category-tree` settles it
+             */
+            tree_ready: boolean;
+            /**
+             * Window Days
+             * @description The detector window the answer used
+             */
+            window_days: number;
+        };
+        /**
+         * SubscriptionPanelItem
+         * @description A subscription as the panel lists it, with what may be done to it.
+         */
+        SubscriptionPanelItem: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Cadence Days
+             * @default 30
+             */
+            cadence_days: number;
+            /** Payee Id */
+            payee_id?: number | null;
+            /** Category Id */
+            category_id?: number | null;
+            /** First Seen At */
+            first_seen_at?: string | null;
+            /** Next Expected At */
+            next_expected_at?: string | null;
+            /** Url */
+            url?: string | null;
+            /**
+             * Auto Renew
+             * @default true
+             */
+            auto_renew: boolean;
+            /** Notes */
+            notes?: string | null;
+            /** Id */
+            id: number;
+            status: components["schemas"]["SubscriptionStatus"];
+            /** Muted Until */
+            muted_until?: string | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /** Last Seen At */
+            last_seen_at?: string | null;
+            /**
+             * Cadence Kind
+             * @description `monthly` for 27 to 33 days, `yearly` for 350 to 380, else `days`
+             * @enum {string}
+             */
+            cadence_kind: "monthly" | "yearly" | "days";
+            /**
+             * Can Mute
+             * @description Only an active subscription can be muted
+             */
+            can_mute: boolean;
+            /**
+             * Can Cancel
+             * @description Only an active subscription can be cancelled
+             */
+            can_cancel: boolean;
+            /**
+             * Can Reactivate
+             * @description A muted or cancelled subscription can be made active again
+             */
+            can_reactivate: boolean;
+            /**
+             * Notes Preview
+             * @description The note on one line, cut after 80 characters; null without a note
+             */
+            notes_preview: string | null;
+            /**
+             * Notes Fold
+             * @description Whether the note has more than its preview shows, so it can be opened
+             */
+            notes_fold: boolean;
+        };
+        /**
+         * SubscriptionPlanned
+         * @description The planned transaction made from a candidate.
+         */
+        SubscriptionPlanned: {
+            /** Planned Transaction Id */
+            planned_transaction_id: number;
+            /** Name */
+            name: string;
+        };
+        /**
+         * SubscriptionRefile
+         * @description File a subscription under a category and move its matching past charges there.
+         */
+        SubscriptionRefile: {
+            /** Category Id */
+            category_id: number;
+            /** Window Days */
+            window_days?: number | null;
+        };
+        /** SubscriptionRefileCount */
+        SubscriptionRefileCount: {
+            /**
+             * Charges
+             * @description How many past charges would move, or moved
+             */
+            charges: number;
         };
         /** SubscriptionResponse */
         SubscriptionResponse: {
@@ -6693,9 +9178,29 @@ export interface components {
          * @enum {string}
          */
         SubscriptionStatus: "active" | "muted" | "cancelled";
+        /** SubscriptionTotals */
+        SubscriptionTotals: {
+            /** Active Count */
+            active_count: number;
+            /** Monthly Total */
+            monthly_total: string;
+            /** Yearly Total */
+            yearly_total: string;
+        };
+        /**
+         * SubscriptionTreeSetup
+         * @description The language the purpose categories are named in when they are added.
+         */
+        SubscriptionTreeSetup: {
+            /**
+             * Language
+             * @default en
+             */
+            language: string;
+        };
         /**
          * SubscriptionUpdate
-         * @description PATCH semantics — all fields optional.
+         * @description PATCH semantics — only the fields sent change; a null clears one.
          */
         SubscriptionUpdate: {
             /** Name */
@@ -7317,6 +9822,29 @@ export interface components {
          * @enum {string}
          */
         WeekStartMode: "iso_monday" | "month_day_1";
+        /** WizardHubResponse */
+        WizardHubResponse: {
+            setup: components["schemas"]["SetupStatus"];
+            /**
+             * Setup Open
+             * @description Whether the Setup section opens: the member's choice in this browser, else open until all four steps are done.
+             */
+            setup_open: boolean;
+            /** @description The first suggestion not dismissed in this browser, once setup is done. */
+            suggestion: components["schemas"]["MentorSuggestionResponse"] | null;
+            /**
+             * Waiting
+             * @description Suggestions not dismissed, once setup is done; else 0.
+             */
+            waiting: number;
+            /** In Household */
+            in_household: boolean;
+            /**
+             * Attention
+             * @description What every wizard section needs, most urgent section first, without dismissed suggestions and without the one in `suggestion`.
+             */
+            attention: components["schemas"]["AttentionSection"][];
+        };
         /** YTDSummaryResponse */
         YTDSummaryResponse: {
             /** Year */
@@ -11335,6 +13863,183 @@ export interface operations {
             };
         };
     };
+    subscription_panel_api_v1_subscriptions_panel_get: {
+        parameters: {
+            query?: {
+                /** @description Detector window in days; `subscriptions_detector_days` of the session. Left out: 730 */
+                window_days?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionPanel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_up_category_tree_api_v1_subscriptions_category_tree_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionTreeSetup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    track_candidate_api_v1_subscriptions_candidates_track_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionCandidateTrack"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionResponse"];
+                };
+            };
+            /** @description The candidate is no longer detected over this window */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or a category outside the Subscriptions tree */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    plan_candidate_api_v1_subscriptions_candidates_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionCandidateAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionPlanned"];
+                };
+            };
+            /** @description The candidate is no longer detected over this window */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or a category outside the Subscriptions tree */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dismiss_candidate_api_v1_subscriptions_candidates_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionCandidateAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The candidate is no longer detected over this window */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_subscription_api_v1_subscriptions__sub_id__get: {
         parameters: {
             query?: never;
@@ -11478,6 +14183,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The subscription's status does not allow this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -11511,6 +14223,13 @@ export interface operations {
             };
             /** @description Subscription not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The subscription's status does not allow this */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11562,6 +14281,131 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    mute_subscription_api_v1_subscriptions__sub_id__mute_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionResponse"];
+                };
+            };
+            /** @description Subscription not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The subscription's status does not allow this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_refile_api_v1_subscriptions__sub_id__refile_get: {
+        parameters: {
+            query: {
+                category_id: number;
+                /** @description Detector window in days; `subscriptions_detector_days` of the session. Left out: 730 */
+                window_days?: number | null;
+            };
+            header?: never;
+            path: {
+                sub_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionRefileCount"];
+                };
+            };
+            /** @description Subscription not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, a category outside the Subscriptions tree (ADR-028), or a payee that does not exist */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    refile_subscription_api_v1_subscriptions__sub_id__refile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionRefile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionRefileCount"];
+                };
+            };
+            /** @description Subscription not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, a category outside the Subscriptions tree (ADR-028), or a payee that does not exist */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -12350,6 +15194,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /** @description Transactions to add to the list */
+                include_ids?: number[];
             };
             header?: never;
             path?: never;
@@ -12719,6 +15565,69 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    reserve_fund_board_api_v1_reserve_funds_board_get: {
+        parameters: {
+            query?: {
+                /** @description All funds, or goals only */
+                show?: "all" | "goals";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReserveFundBoard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_monthly_contribution_api_v1_reserve_funds_monthly_contribution_get: {
+        parameters: {
+            query: {
+                yearly_amount: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularContributionPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -13319,6 +16228,856 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    link_irregular_suggestion_api_v1_reserve_funds__fund_id__suggestions_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrregularSuggestionLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularItemResponse"];
+                };
+            };
+            /** @description Fund, item, account or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The monthly transfer is planned already, or the item is linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body; the fund is not an irregular-expenses fund, is archived (read only), or has no account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    plan_irregular_funding_api_v1_reserve_funds__fund_id__funding_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrregularFundingCreate"];
+            };
+        };
+        responses: {
+            /** @description The existing transfer took the new amount */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularFundingResult"];
+                };
+            };
+            /** @description Fund, item, account or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The monthly transfer is planned already, or the item is linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body; the fund is not an irregular-expenses fund, is archived (read only), or has no account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    irregular_fund_history_api_v1_reserve_funds__fund_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularFundHistory"];
+                };
+            };
+            /** @description Fund, item, account or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The monthly transfer is planned already, or the item is linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body; the fund is not an irregular-expenses fund, is archived (read only), or has no account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_irregular_payment_api_v1_reserve_funds__fund_id__payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrregularPaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularFundEntry"];
+                };
+            };
+            /** @description Fund, item, account or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The monthly transfer is planned already, or the item is linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body; the fund is not an irregular-expenses fund, is archived (read only), or has no account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    link_irregular_payment_api_v1_reserve_funds__fund_id__payments__transaction_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+                transaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrregularPaymentLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularFundEntry"];
+                };
+            };
+            /** @description Fund, item, account or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The monthly transfer is planned already, or the item is linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body; the fund is not an irregular-expenses fund, is archived (read only), or has no account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    folded_groups_api_v1_reserve_funds__fund_id__folded_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularFoldedGroups"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_folded_groups_api_v1_reserve_funds__fund_id__folded_groups_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrregularFoldedGroups"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_grid_api_v1_gifts_grid_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_grid_api_v1_gifts_occasions_defaults_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftStarted"];
+                };
+            };
+        };
+    };
+    set_amount_api_v1_gifts_years__year__cells__person_id___occasion_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                person_id: number;
+                occasion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftAmountSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_cell_api_v1_gifts_years__year__cells__person_id___occasion_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                person_id: number;
+                occasion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_note_api_v1_gifts_cells__cell_id__note_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cell_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftNoteSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Gift not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_bought_api_v1_gifts_cells__cell_id__bought_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cell_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Gift or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The transaction already pays for another gift */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The transaction is no expense */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_not_bought_api_v1_gifts_cells__cell_id__bought_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cell_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Gift not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_buyable_api_v1_gifts_buyable_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftBuyableList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_previous_api_v1_gifts_years__year__copy_previous_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCopied"];
+                };
+            };
+            /** @description The year has gifts already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_lane_api_v1_gifts__lanes__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lanes: "people" | "occasions";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftLaneResponse"];
+                };
+            };
+            /** @description The name is in the grid already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_lane_api_v1_gifts__lanes___lane_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lanes: "people" | "occasions";
+                lane_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftLaneResponse"];
+                };
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is in the grid already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_lane_api_v1_gifts__lanes___lane_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lanes: "people" | "occasions";
+                lane_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_removal_api_v1_gifts__lanes___lane_id__removal_get: {
+        parameters: {
+            query?: {
+                from_year?: number | null;
+            };
+            header?: never;
+            path: {
+                lanes: "people" | "occasions";
+                lane_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftRemoval"];
+                };
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_lane_api_v1_gifts__lanes___lane_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lanes: "people" | "occasions";
+                lane_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftArchive"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -14495,6 +18254,660 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ForecastSettings-Output"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_scenarios_api_v1_forecast_simulation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioSimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioSimulationResponse"];
+                };
+            };
+            /** @description The account does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The forecast model gave no answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    read_readiness_api_v1_monthly_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyReadinessPage"];
+                };
+            };
+        };
+    };
+    mark_stage_api_v1_monthly_readiness_stages__stage__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stage: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyReadinessPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_budgets_api_v1_monthly_readiness_copy_budgets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetsCopied"];
+                };
+            };
+        };
+    };
+    acknowledge_bill_api_v1_monthly_readiness_bills__planned_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planned_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillSeenUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyReadinessPage"];
+                };
+            };
+            /** @description No such planned transaction */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_proposal_api_v1_salary_proposal_get: {
+        parameters: {
+            query?: {
+                window_months?: components["schemas"]["SalaryWindow"];
+                basis?: components["schemas"]["SalaryBasis"];
+                override?: (number | string) | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryProposalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_api_v1_salary_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalaryPlanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryPlanCreated"];
+                };
+            };
+            /** @description An account the family does not have */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_hub_api_v1_wizard_hub_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WizardHubResponse"];
+                };
+            };
+        };
+    };
+    dismiss_api_v1_wizard_dismissals__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: components["schemas"]["MentorKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_dismissals_api_v1_wizard_dismissals_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    keep_setup_section_api_v1_wizard_setup_section_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupSectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    radar_panel_api_v1_unplanned_radar__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadarPanel"];
+                };
+            };
+        };
+    };
+    plan_candidate_api_v1_unplanned_radar_candidates_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadarCandidatePlan"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadarPlanned"];
+                };
+            };
+            /** @description The candidate is no longer detected */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or a refused account or category */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dismiss_candidate_api_v1_unplanned_radar_candidates_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadarCandidateAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The candidate is no longer detected */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annual_summary_api_v1_annual_review_summary_get: {
+        parameters: {
+            query?: {
+                /** @description Default: this year */
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnualSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    carry_api_v1_annual_review_carry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarryPreview"];
+                };
+            };
+            /** @description Invalid body, or a year the review is not offered for */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    carry_diff_api_v1_annual_review_carry_diff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDiffResponse"];
+                };
+            };
+            /** @description Invalid body, or a year the review is not offered for */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    carry_apply_api_v1_annual_review_carry_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarryApplied"];
+                };
+            };
+            /** @description Invalid body, or a year the review is not offered for */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    commitments_api_v1_annual_review_commitments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Commitment"][];
+                };
+            };
+        };
+    };
+    adjust_commitment_api_v1_annual_review_commitments__kind___commitment_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["CommitmentKind"];
+                commitment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitmentAdjust"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such commitment among those step 3 lists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_commitment_api_v1_annual_review_commitments__kind___commitment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["CommitmentKind"];
+                commitment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such commitment among those step 3 lists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

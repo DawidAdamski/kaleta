@@ -25,22 +25,30 @@ from playwright.sync_api import Locator, Page, expect
 from tests.e2e.accounts_page import AccountsPage
 from tests.e2e.planned_page import PlannedPage
 from tests.e2e.seed_helpers import (
+    clear_gifts,
     delete_account,
     delete_category,
     delete_institution,
     delete_payee,
     delete_personal_loan,
     delete_planned_transaction,
+    delete_reserve_fund,
+    delete_subscription,
     delete_tag,
     delete_transaction,
     seed_account,
     seed_budget,
     seed_category,
+    seed_gift,
     seed_institution,
+    seed_irregular_charges,
+    seed_irregular_item,
     seed_payee,
     seed_personal_loan,
     seed_planned_transaction,
+    seed_reserve_fund,
     seed_rule,
+    seed_subscription,
     seed_tag,
     seed_transaction,
     update_account,
@@ -80,7 +88,16 @@ PAGES: list[tuple[str, int, str]] = [
     ("/settings", DESKTOP, "main .q-tab-panel"),
     ("/import", DESKTOP, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),
+    ("/wizard/annual-review", DESKTOP, 'main >> text="3 · Commitments"'),
     ("/wizard/budget-builder", DESKTOP, f'main >> text="{PLAN}"'),
+    ("/wizard/gifts", DESKTOP, 'main [data-testid="gift-grid-total"]'),
+    ("/wizard/monthly-readiness", DESKTOP, 'main >> text="Close last month"'),
+    ("/wizard/pay-yourself", DESKTOP, 'main >> text="Look-back window"'),
+    ("/wizard/personal-loans", DESKTOP, "main .loans-screen .q-card"),
+    ("/wizard/safety-funds", DESKTOP, "main .funds"),
+    ("/wizard/scenarios", DESKTOP, "main >> text=/What changes|Insufficient transaction history/"),
+    ("/wizard/subscriptions", DESKTOP, 'main >> text="All subscriptions"'),
+    ("/wizard/unplanned-radar", DESKTOP, 'main >> text="Detected irregular costs"'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
     ("/budgets", PHONE, f'main >> text="{CATEGORY}"'),
@@ -94,7 +111,17 @@ PAGES: list[tuple[str, int, str]] = [
     ("/planned", PHONE, f'main td:text-is("{PLAN}")'),
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
+    ("/wizard", PHONE, '[data-section="setup"]'),
+    ("/wizard/annual-review", PHONE, 'main >> text="3 · Commitments"'),
     ("/wizard/budget-builder", PHONE, f'main >> text="{PLAN}"'),
+    ("/wizard/gifts", PHONE, 'main [data-testid="gift-grid-total"]'),
+    ("/wizard/monthly-readiness", PHONE, 'main >> text="Close last month"'),
+    ("/wizard/pay-yourself", PHONE, 'main >> text="Look-back window"'),
+    ("/wizard/personal-loans", PHONE, "main .loans-screen .q-card"),
+    ("/wizard/safety-funds", PHONE, "main .funds"),
+    ("/wizard/scenarios", PHONE, "main >> text=/What changes|Insufficient transaction history/"),
+    ("/wizard/subscriptions", PHONE, 'main >> text="All subscriptions"'),
+    ("/wizard/unplanned-radar", PHONE, 'main >> text="Detected irregular costs"'),
 ]
 
 RULE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
@@ -242,6 +269,90 @@ def test_the_calendar_quick_add_has_no_accessibility_problem(
     page.get_by_role("dialog").get_by_role("button", name="Save").click()
     expect(page.get_by_text("Give the plan a name.")).to_be_visible()
     _check(page, "/payment-calendar", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_radar_and_review_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the radar's plan form with an error in it, the review's
+    adjust form and its question before a drop."""
+    account_id = seed_account(f"Radar A11y E2E {width}")
+    category_id = seed_category(f"Radar A11y Car E2E {width}")
+    seed_irregular_charges(
+        account_id, category_id, f"Serwis A11y E2E {width}", [(730, 900.0), (365, 900.0)]
+    )
+    sub_id = seed_subscription(f"Prasa A11y E2E {width}", 9.00, cadence_days=30)
+    try:
+        page.set_viewport_size({"width": width, "height": 900})
+        page.goto(f"{base_url}/wizard/unplanned-radar")
+        row = page.get_by_role("listitem").filter(has_text=f"Serwis A11y E2E {width}")
+        _wait_until_finished(page, row)
+        row.get_by_role("button", name="Plan it").click()
+        dialog = page.get_by_role("dialog")
+        dialog.get_by_label("Name").fill("")
+        dialog.get_by_role("button", name="Plan it").click()
+        expect(dialog.get_by_text("This must not be blank.")).to_be_visible()
+        _check(page, "/wizard/unplanned-radar", width, within=".q-dialog")
+        page.keyboard.press("Escape")
+        expect(dialog).to_have_count(0)
+
+        page.goto(f"{base_url}/wizard/annual-review")
+        line = page.locator('[data-testid^="anr-commitment-"]').filter(
+            has_text=f"Prasa A11y E2E {width}"
+        )
+        _wait_until_finished(page, line)
+        line.get_by_role("button", name="Adjust", exact=True).click()
+        expect(dialog).to_be_visible()
+        _check(page, "/wizard/annual-review", width, within=".q-dialog")
+        page.keyboard.press("Escape")
+        expect(dialog).to_have_count(0)
+        line.get_by_role("button", name="Drop", exact=True).click()
+        expect(dialog).to_be_visible()
+        _check(page, "/wizard/annual-review", width, within=".q-dialog")
+    finally:
+        delete_subscription(sub_id)
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_subscription_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the form with an error in it, and the cancel and delete questions."""
+    sub_id = seed_subscription("Dostęp A11y E2E", 12.00, cadence_days=30)
+    try:
+        _subscription_dialogs(page, base_url, width)
+    finally:
+        delete_subscription(sub_id)
+
+
+def _subscription_dialogs(page: Page, base_url: str, width: int) -> None:
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/wizard/subscriptions")
+    _wait_until_finished(page, page.locator('main >> text="Dostęp A11y E2E"'))
+
+    page.get_by_role("button", name="Add subscription").click()
+    page.get_by_role("dialog").get_by_role("button", name="Save").click()
+    expect(page.get_by_text("A subscription needs a name.")).to_be_visible()
+    _check(page, "/wizard/subscriptions", width, within=".q-dialog")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+    row = (
+        page.get_by_role("main")
+        .locator("div")
+        .filter(has=page.get_by_text("Dostęp A11y E2E", exact=True))
+        .filter(has=page.get_by_role("button", name="Edit"))
+        .last
+    )
+    row.get_by_role("button", name="Cancel", exact=True).click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    _check(page, "/wizard/subscriptions", width, within=".q-dialog")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    row.get_by_role("button", name="Delete").click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    _check(page, "/wizard/subscriptions", width, within=".q-dialog")
 
 
 @pytest.mark.parametrize("width", [DESKTOP, PHONE])
@@ -520,3 +631,72 @@ def test_the_budget_builder_diff_has_no_accessibility_problem(
     page.get_by_role("button", name="Apply plan").click()
     expect(page.get_by_role("dialog")).to_contain_text("Review changes")
     _check(page, "/wizard/budget-builder", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_an_irregular_fund_and_its_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the fund's page, its item form with an error, the payment
+    form and the question before an item goes."""
+    account_id = seed_account("Axe fund account")
+    fund_id = seed_reserve_fund(
+        "Axe fund", 0.0, account_id, kind="irregular", emergency_multiplier=None
+    )
+    seed_irregular_item(fund_id, "Axe item", "1200.00", due_month=3)
+    path = f"/wizard/safety-funds/{fund_id}"
+    try:
+        page.set_viewport_size({"width": width, "height": 900})
+        page.goto(f"{base_url}{path}")
+        _wait_until_finished(page, page.get_by_test_id("irregular-balance"))
+        _check(page, "/wizard/safety-funds/{fund_id}", width)
+
+        page.get_by_role("button", name="Add item").click()
+        page.get_by_role("dialog").get_by_role("button", name="Save").click()
+        expect(page.get_by_role("dialog").locator(".q-field--error").first).to_be_visible()
+        _check(page, "/wizard/safety-funds/{fund_id}", width, within=".q-dialog")
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+
+        page.get_by_role("button", name="Record a payment").click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        _check(page, "/wizard/safety-funds/{fund_id}", width, within=".q-dialog")
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+
+        row = page.locator('[data-testid^="irregular-item-"]').filter(has_text="Axe item")
+        row.get_by_role("button", name="Delete").click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        _check(page, "/wizard/safety-funds/{fund_id}", width, within=".q-dialog")
+    finally:
+        delete_reserve_fund(fund_id)
+        delete_account(account_id)
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_gift_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the bought picker with an error in it, and the question."""
+    clear_gifts()
+    seed_gift("Axe Mama", "Axe birthday", 200)
+    try:
+        page.set_viewport_size({"width": width, "height": 900})
+        page.goto(f"{base_url}/wizard/gifts")
+        _wait_until_finished(page, page.locator('main >> text="Axe Mama"'))
+
+        page.get_by_role("button", name="Options: Axe Mama, Axe birthday").click()
+        page.locator(".q-menu").get_by_text("Mark as bought", exact=True).click()
+        page.get_by_role("dialog").get_by_role("button", name="Link").click()
+        expect(page.get_by_text("Pick the transaction that paid for the gift.")).to_be_visible()
+        _check(page, "/wizard/gifts", width, within=".q-dialog")
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+
+        cell = page.get_by_role("textbox", name="Axe Mama, Axe birthday", exact=True)
+        cell.fill("")
+        cell.press("Tab")
+        expect(page.get_by_role("dialog")).to_be_visible()
+        _check(page, "/wizard/gifts", width, within=".q-dialog")
+    finally:
+        clear_gifts()

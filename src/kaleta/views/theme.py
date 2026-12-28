@@ -495,6 +495,17 @@ SETUP_TICK = "k-setup-tick"
 ROUTINE_ROW = "k-routine-row"
 #: A routine's one-line description inside that row.
 ROUTINE_DESC = "k-routine-desc"
+#: A routine's name inside that row, on a line no taller than its text.
+ROUTINE_TITLE = "k-routine-title"
+#: A setup card's count, on a line no taller than its text.
+SETUP_COUNT = "k-setup-count"
+#: The paragraph under the wizard's title: 13.5px at a reading leading.
+HUB_INTRO = "k-hub-intro"
+#: The suggestion's body text: 13px at a reading leading.
+MENTOR_TEXT = "k-mentor-text"
+#: The row under the suggestion that holds its two buttons, which `3d` draws
+#: larger than the page's other ink and outline buttons.
+MENTOR_ACTIONS = "k-mentor-actions"
 #: The suggestion at the head of the page: an accent rule down its left edge
 #: and a lightbulb, because it is the one thing that knows this ledger.
 MENTOR_EYEBROW = "k-mentor-eyebrow"
@@ -1522,13 +1533,36 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
    reads the index at a glance: a two-line paragraph per row turns thirteen
    rows into a page you have to read rather than scan. */
 .k-routine-desc{
-  font-size:11.5px;color:var(--k-muted);margin-top:2px;
+  font-size:11.5px;line-height:normal;color:var(--k-muted);margin-top:2px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%
 }
+/* `3d` sets a row's name and a setup card's count and action at their
+   text's own height: a 64px row pitch and a 104px card. spa-text-body's
+   20px line and spa-text-small's 16px one would add 6px to every row. Two
+   classes, so these win over the scale wherever the sheets load. */
+.k-routine-row .k-routine-title,
+.k-setup-card .k-setup-count,
+.k-setup-card .q-btn.k-link-action,
+.k-attention-row .q-btn.k-link-action{line-height:normal}
 .k-mentor-eyebrow{
-  font-size:10px;font-weight:600;letter-spacing:.2em;
+  font-size:10px;font-weight:600;letter-spacing:.2em;line-height:normal;
   text-transform:uppercase;color:var(--k-banner-btn-ink)
 }
+/* `3d` sets the suggestion's 18px title on a normal line, not the scale's 28px one:
+   eyebrow to title 22px, title to the first body line 27px. */
+.k-card-feature .spa-text-heading.k-mentor-title{line-height:normal}
+/* The intro and the suggestion's body read as paragraphs: `3d` gives both
+   a 1.6 leading, looser than any step of the scale. */
+.k-hub-intro{font-size:13.5px;font-weight:400;line-height:1.6}
+.k-mentor-text{font-size:13px;font-weight:400;line-height:1.6}
+/* The suggestion's buttons are the page's one call to act, so `3d` draws
+   them a size up from the ink and outline buttons elsewhere: a 12.5px
+   label, 9px above and below it, about 35px tall, and a 16px arrow. */
+.k-mentor-actions .q-btn.k-btn-ink,
+.k-mentor-actions .q-btn.k-btn-outline{font-size:12.5px;line-height:normal;min-height:0}
+.k-mentor-actions .q-btn.k-btn-ink{padding:9px 16px}
+.k-mentor-actions .q-btn.k-btn-outline{padding:9px 14px}
+.k-mentor-actions .q-btn.k-btn-ink .q-icon{font-size:16px}
 
 /* ── Report builder (artboard 3e) ─────────────────────────────────── */
 .k-report-rail{

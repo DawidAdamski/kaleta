@@ -62,8 +62,52 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'nav.transactions',
     load: () => import('./screens/transactions/TransactionsScreen.vue'),
   },
+  '/wizard': {
+    titleKey: 'nav.wizard',
+    load: () => import('./screens/wizard/hub/WizardScreen.vue'),
+  },
+  '/wizard/annual-review': {
+    titleKey: 'annual_review.title',
+    load: () => import('./screens/wizard/annual-review/AnnualReviewScreen.vue'),
+  },
   '/wizard/budget-builder': {
     titleKey: 'budget_builder.title',
     load: () => import('./screens/wizard/budget-builder/BudgetBuilderScreen.vue'),
+  },
+  '/wizard/gifts': {
+    titleKey: 'gifts.title',
+    load: () => import('./screens/gifts/GiftsScreen.vue'),
+  },
+  '/wizard/monthly-readiness': {
+    titleKey: 'monthly_readiness.title',
+    load: () => import('./screens/wizard/monthly-readiness/MonthlyReadinessScreen.vue'),
+  },
+  '/wizard/pay-yourself': {
+    titleKey: 'salary.title',
+    load: () => import('./screens/wizard/pay-yourself/PayYourselfScreen.vue'),
+  },
+  '/wizard/personal-loans': {
+    titleKey: 'personal_loans.title',
+    load: () => import('./screens/wizard/personal-loans/PersonalLoansScreen.vue'),
+  },
+  '/wizard/safety-funds': {
+    titleKey: 'nav.safety_funds',
+    load: () => import('./screens/wizard/safety-funds/FundsScreen.vue'),
+  },
+  '/wizard/safety-funds/{fund_id}': {
+    titleKey: 'nav.safety_funds',
+    load: () => import('./screens/wizard/safety-funds/IrregularFundScreen.vue'),
+  },
+  '/wizard/scenarios': {
+    titleKey: 'scenarios.title',
+    load: () => import('./screens/wizard/scenarios/ScenariosScreen.vue'),
+  },
+  '/wizard/subscriptions': {
+    titleKey: 'subscriptions.title',
+    load: () => import('./screens/wizard/subscriptions/SubscriptionsScreen.vue'),
+  },
+  '/wizard/unplanned-radar': {
+    titleKey: 'unplanned_radar.title',
+    load: () => import('./screens/wizard/unplanned-radar/UnplannedRadarScreen.vue'),
   },
 };

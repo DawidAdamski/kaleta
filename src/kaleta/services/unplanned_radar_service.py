@@ -25,8 +25,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.exceptions import ValidationError
-from kaleta.models.category import Category
+from kaleta.exceptions import NotFoundError, ValidationError
+from kaleta.models.account import Account
+from kaleta.models.category import Category, CategoryType
 from kaleta.models.dismissed_candidate import (
     DismissedCandidate,
     DismissedCandidateKind,
@@ -38,7 +39,14 @@ from kaleta.models.planned_transaction import PlannedTransaction, RecurrenceFreq
 from kaleta.models.subscription import Subscription, SubscriptionStatus
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.planned_transaction import PlannedTransactionCreate
-from kaleta.schemas.unplanned_radar import RadarCandidate, RadarPlannedRow
+from kaleta.schemas.unplanned_radar import (
+    RadarCandidate,
+    RadarCandidatePlan,
+    RadarCandidateResponse,
+    RadarPanel,
+    RadarPlannedRow,
+    RadarSummary,
+)
 from kaleta.services.loan_links import loan_linked_transaction_ids
 from kaleta.services.merchant_key import merchant_key_from_description
 from kaleta.services.planned_transaction_service import PlannedTransactionService
@@ -163,6 +171,65 @@ class UnplannedRadarService:
         logger.debug("Radar detected %s irregular candidate(s)", len(candidates))
         return candidates
 
+    async def panel(self, *, today: datetime.date | None = None) -> RadarPanel:
+        """The candidates with their totals, and the plans that carry earlier charges."""
+        candidates = await self.detect(today=today)
+        accounts = set((await self.session.execute(select(Account.id))).scalars().all())
+        expense = await self._expense_categories(
+            {c.category_id for c in candidates if c.category_id is not None}
+        )
+        return RadarPanel(
+            summary=RadarSummary.from_candidates(candidates),
+            candidates=[
+                RadarCandidateResponse(
+                    key=candidate_key(c),
+                    payee_id=c.payee_id,
+                    name=c.source_name,
+                    typical_amount=c.typical_amount,
+                    occurrences=c.occurrences,
+                    last_seen_at=c.last_seen_at,
+                    occurrence_dates=c.occurrence_dates,
+                    next_expected_at=c.next_expected_at,
+                    frequency=c.frequency,
+                    interval=c.interval,
+                    yearly_estimate=c.yearly_estimate,
+                    account_id=c.account_id if c.account_id in accounts else None,
+                    category_id=c.category_id if c.category_id in expense else None,
+                )
+                for c in candidates
+            ],
+            planned=await self.planned_with_history(),
+        )
+
+    async def find_candidate(
+        self, key: str, *, today: datetime.date | None = None
+    ) -> RadarCandidate:
+        """The candidate ``key`` names, detected again now; the client's copy is not trusted."""
+        for candidate in await self.detect(today=today):
+            if candidate_key(candidate) == key:
+                return candidate
+        raise NotFoundError(
+            "This irregular cost is no longer detected",
+            message_key="errors.unplanned_radar.candidate_gone",
+        )
+
+    async def dismiss_by_key(self, key: str, *, today: datetime.date | None = None) -> None:
+        await self.dismiss(await self.find_candidate(key, today=today))
+
+    async def _expense_categories(self, ids: set[int]) -> set[int]:
+        if not ids:
+            return set()
+        result = await self.session.execute(
+            select(Category.id).where(Category.id.in_(ids), Category.type == CategoryType.EXPENSE)
+        )
+        return set(result.scalars().all())
+
+    async def _expense_category(self, category_id: int | None) -> int | None:
+        """The category, when it is still there and for expenses."""
+        if category_id is None:
+            return None
+        return category_id if await self._expense_categories({category_id}) else None
+
     # ── Dismissal ─────────────────────────────────────────────────────────
 
     async def dismiss(self, candidate: RadarCandidate) -> None:
@@ -206,41 +273,82 @@ class UnplannedRadarService:
     ) -> PlannedTransaction:
         """Create the planned transaction and link the charges that produced it.
 
-        The historical charges keep pointing at the new plan
-        (``Transaction.planned_transaction_id``) so the plan carries its own
-        evidence trail.
+        A value left out (``None``) is the candidate's. The historical charges
+        keep pointing at the new plan (``Transaction.planned_transaction_id``)
+        so the plan carries its own evidence trail.
         """
-        planned_name = (name or candidate.source_name).strip()[:100]
+        return await self._convert(
+            candidate,
+            name=name if name is not None else candidate.source_name,
+            amount=amount if amount is not None else candidate.typical_amount,
+            start_date=start_date or candidate.next_expected_at,
+            account_id=account_id if account_id is not None else candidate.account_id,
+            category_id=category_id if category_id is not None else candidate.category_id,
+        )
+
+    async def plan_candidate(
+        self, choices: RadarCandidatePlan, *, today: datetime.date | None = None
+    ) -> PlannedTransaction:
+        """Plan the candidate ``choices.key`` names, detected again now.
+
+        A field the request left out is the candidate's; one it sent is used as
+        it is, so ``category_id: null`` is a plan without a category.
+        """
+        candidate = await self.find_candidate(choices.key, today=today)
+        sent = choices.model_fields_set
+        suggested_category = await self._expense_category(candidate.category_id)
+        return await self._convert(
+            candidate,
+            name=choices.name if choices.name is not None else candidate.source_name,
+            amount=choices.amount if choices.amount is not None else candidate.typical_amount,
+            start_date=choices.start_date or candidate.next_expected_at,
+            account_id=choices.account_id
+            if choices.account_id is not None
+            else candidate.account_id,
+            category_id=choices.category_id if "category_id" in sent else suggested_category,
+        )
+
+    async def _convert(
+        self,
+        candidate: RadarCandidate,
+        *,
+        name: str,
+        amount: Decimal,
+        start_date: datetime.date,
+        account_id: int,
+        category_id: int | None,
+    ) -> PlannedTransaction:
+        planned_name = name.strip()[:100]
         if not planned_name:
             raise ValidationError(
                 "A planned transaction needs a name",
                 message_key="errors.unplanned_radar.name_required",
+                field="name",
             )
-        planned_amount = amount if amount is not None else candidate.typical_amount
-        if planned_amount <= 0:
+        if amount <= 0:
             raise ValidationError(
                 "A planned transaction needs a positive amount",
                 message_key="errors.unplanned_radar.amount_not_positive",
+                field="amount",
             )
-
         payload = PlannedTransactionCreate(
             name=planned_name,
-            amount=planned_amount.quantize(_CENTS, rounding=ROUND_HALF_UP),
+            amount=amount.quantize(_CENTS, rounding=ROUND_HALF_UP),
             type=TransactionType.EXPENSE,
-            account_id=account_id if account_id is not None else candidate.account_id,
-            category_id=category_id if category_id is not None else candidate.category_id,
+            account_id=account_id,
+            category_id=category_id,
             payee_id=candidate.payee_id,
             frequency=candidate.frequency,
             interval=candidate.interval,
-            start_date=start_date or candidate.next_expected_at,
+            start_date=start_date,
         )
         planned_svc = PlannedTransactionService(self.session)
-        planned = await planned_svc.create(payload)
+        # One commit for the plan and its history: a failure half-way leaves neither.
+        planned = await planned_svc.add(payload)
         await planned_svc.link_history(planned, candidate.transaction_ids)
         await self.session.commit()
         logger.info(
-            "Radar converted %r into planned transaction %s",
-            candidate.source_name,
+            "Radar converted a candidate into planned transaction %s",
             planned.id,
         )
         return planned
@@ -365,6 +473,16 @@ class UnplannedRadarService:
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
+
+
+def candidate_key(candidate: RadarCandidate) -> str:
+    """Names a candidate the same at the next detection: its payee, or its merchant's index.
+
+    The merchant key is derived from descriptions, so the key carries its blind index.
+    """
+    if candidate.payee_id is not None:
+        return f"payee.{candidate.payee_id}"
+    return f"merchant.{merchant_key_index(candidate.source_name)}"
 
 
 def _amount_bucket(amount: Decimal) -> str:

@@ -142,6 +142,7 @@ async def test_totals_by_direction(api_client: AsyncClient) -> None:
         "you_owe": "150.00",
         "outstanding_count": 1,
         "settled_count": 1,
+        "by_currency": [{"currency": "PLN", "they_owe_you": "0.00", "you_owe": "150.00"}],
     }
 
 
@@ -216,6 +217,7 @@ async def test_unknown_counterparty_and_unknown_account_are_422(api_client: Asyn
     )
     assert no_acc.status_code == 422
     assert no_acc.json()["error"]["code"] == "unknown_account"
+    assert no_acc.json()["error"]["field"] == "link_account_id"
     null = await api_client.put(f"{PL}/{loan['id']}", json={"principal": None})
     assert null.status_code == 422
     assert (await api_client.get(f"{PL}/{loan['id']}")).json()["repayments"] == []
@@ -337,6 +339,140 @@ async def test_link_candidates_skip_linked_and_internal_transfers(api_client: As
     )
     after = {c["id"] for c in (await api_client.get(f"{PL}/link-candidates")).json()}
     assert w["income"] not in after
+
+
+async def _names(client: AsyncClient) -> list[str]:
+    return [cp["name"] for cp in (await client.get(f"{PL}/counterparties")).json()]
+
+
+def _by_name(name: str, principal: str = "400.00", **more: Any) -> dict[str, Any]:
+    return {
+        "counterparty_name": name,
+        "direction": "outgoing",
+        "principal": principal,
+        "opened_at": "2026-11-01",
+        **more,
+    }
+
+
+async def test_a_loan_names_its_person_and_is_saved_with_it(api_client: AsyncClient) -> None:
+    """Covers: KAL-DBT-001 — one request: the person of that name, or a new one."""
+    first = await api_client.post(f"{PL}/", json=_by_name("  Marek   Nowak "))
+    assert first.status_code == 201, first.text
+    second = await api_client.post(f"{PL}/", json=_by_name("Marek Nowak", "150.00"))
+    assert second.status_code == 201, second.text
+    assert first.json()["counterparty_id"] == second.json()["counterparty_id"]
+    assert await _names(api_client) == ["Marek Nowak"]
+
+    moved = await api_client.put(
+        f"{PL}/{second.json()['id']}", json={"counterparty_name": "Anna Kowalska"}
+    )
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["counterparty_name"] == "Anna Kowalska"
+    assert await _names(api_client) == ["Anna Kowalska", "Marek Nowak"]
+
+
+async def test_a_refused_loan_leaves_no_new_person_behind(api_client: AsyncClient) -> None:
+    """Covers: KAL-DBT-001 — the person is written first, the link refused after it."""
+    w = await _world(api_client)
+    taken = await api_client.post(
+        f"{PL}/", json=_by_name("Marek Nowak", transaction_id=w["income"])
+    )
+    assert taken.status_code == 201, taken.text
+    again = await api_client.post(f"{PL}/", json=_by_name("Ewa Nowa", transaction_id=w["income"]))
+    assert again.status_code == 409
+    assert again.json()["error"]["field"] == "transaction_id"
+    assert await _names(api_client) == ["Marek Nowak"]
+
+
+async def test_the_loan_form_is_cleaned_and_refused_at_its_fields(api_client: AsyncClient) -> None:
+    """Covers: KAL-DBT-001"""
+    saved = await api_client.post(
+        f"{PL}/", json=_by_name("Marek Nowak", currency=" eur", notes=" ")
+    )
+    assert saved.status_code == 201, saved.text
+    assert (saved.json()["currency"], saved.json()["notes"]) == ("EUR", None)
+    for body, field, key in [
+        (_by_name("   "), "counterparty_name", "errors.field.blank"),
+        (_by_name("Marek Nowak", "0"), "principal", "errors.field.above"),
+        (_by_name("Marek Nowak", currency="P1N"), "currency", "errors.personal_loan.currency"),
+        (_by_name("Marek Nowak", currency="PLNX"), "currency", "errors.personal_loan.currency"),
+        (_by_name("x" * 201), "counterparty_name", "errors.field.too_long"),
+    ]:
+        resp = await api_client.post(f"{PL}/", json=body)
+        assert resp.status_code == 422, (body, resp.text)
+        error = resp.json()["error"]
+        assert (error["field"], error["message_key"]) == (field, key)
+    both = await api_client.post(f"{PL}/", json=_by_name("Marek Nowak", counterparty_id=1))
+    assert both.json()["error"]["message_key"] == "errors.personal_loan.counterparty_ambiguous"
+
+
+async def test_a_mirrored_repayment_takes_a_category_of_its_type(api_client: AsyncClient) -> None:
+    """Covers: KAL-DBT-003 — money lent comes back as income, borrowed goes back as expense."""
+    w = await _world(api_client)
+    food = (await create_category(api_client, name="Jedzenie", type="expense"))["id"]
+    lent = (await api_client.post(f"{PL}/", json=_by_name("Marek Nowak"))).json()
+    borrowed = (
+        await api_client.post(f"{PL}/", json=_by_name("Anna Kowalska", direction="incoming"))
+    ).json()
+    assert (lent["repayment_category_type"], borrowed["repayment_category_type"]) == (
+        "income",
+        "expense",
+    )
+    wrong = await _repay(
+        api_client,
+        lent["id"],
+        amount="100.00",
+        date="2026-11-20",
+        link_account_id=w["account"],
+        link_category_id=food,
+    )
+    assert wrong.status_code == 422
+    error = wrong.json()["error"]
+    assert (error["code"], error["field"], error["message_key"]) == (
+        "repayment_category_type",
+        "link_category_id",
+        "errors.personal_loan.category_income",
+    )
+    assert (await api_client.get(f"{PL}/{lent['id']}")).json()["repayments"] == []
+    assert [a for a, _, _ in await _ledger(api_client, w["account"])] == ["250.00"]
+    right = await _repay(
+        api_client,
+        borrowed["id"],
+        amount="100.00",
+        date="2026-11-20",
+        link_account_id=w["account"],
+        link_category_id=food,
+    )
+    assert right.status_code == 201, right.text
+
+
+async def test_totals_are_given_per_currency(api_client: AsyncClient) -> None:
+    """Covers: KAL-DBT-002 — 400.00 PLN and 50.00 EUR are not 450.00 of anything."""
+    await api_client.post(f"{PL}/", json=_by_name("Marek Nowak"))
+    await api_client.post(f"{PL}/", json=_by_name("Hans Müller", "50.00", currency="EUR"))
+    await api_client.post(f"{PL}/", json=_by_name("Anna Kowalska", "150.00", direction="incoming"))
+    totals = (await api_client.get(f"{PL}/totals")).json()
+    assert totals["by_currency"] == [
+        {"currency": "EUR", "they_owe_you": "50.00", "you_owe": "0.00"},
+        {"currency": "PLN", "they_owe_you": "400.00", "you_owe": "150.00"},
+    ]
+
+
+async def test_link_candidates_include_the_current_links(api_client: AsyncClient) -> None:
+    """Covers: KAL-DBT-001 — an edit still offers the transaction the loan links."""
+    w = await _world(api_client)
+    await api_client.post(f"{PL}/", json=_by_name("Marek Nowak", transaction_id=w["income"]))
+    plain = {c["id"] for c in (await api_client.get(f"{PL}/link-candidates")).json()}
+    kept = await api_client.get(f"{PL}/link-candidates", params={"include_ids": [w["income"]]})
+    assert w["income"] not in plain
+    assert w["income"] in {c["id"] for c in kept.json()}
+    too_many = await api_client.get(
+        f"{PL}/link-candidates", params={"include_ids": list(range(1, 1002))}
+    )
+    assert too_many.status_code == 422
+    out_of_range = await api_client.get(f"{PL}/link-candidates", params={"include_ids": [2**31]})
+    assert out_of_range.status_code == 422
 
 
 def test_openapi_gives_every_personal_loan_operation_a_summary() -> None:

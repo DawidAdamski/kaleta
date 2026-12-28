@@ -14,13 +14,31 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from kaleta.schemas.fields import CollapsedText
+
 __all__ = [
+    "WINDOW_CHOICES",
     "BufferPoint",
     "MonthlyIncome",
+    "SalaryAccountOption",
     "SalaryBasis",
     "SalaryPlanCreate",
+    "SalaryPlanCreated",
     "SalaryProposal",
+    "SalaryProposalResponse",
+    "SalaryWindow",
 ]
+
+
+class SalaryWindow(enum.IntEnum):
+    """The look-back windows the panel offers, in complete months."""
+
+    SIX = 6
+    TWELVE = 12
+    TWENTY_FOUR = 24
+
+
+WINDOW_CHOICES = tuple(int(w) for w in SalaryWindow)
 
 
 class SalaryBasis(str, enum.Enum):  # noqa: UP042
@@ -90,8 +108,52 @@ class SalaryProposal(BaseModel):
 class SalaryPlanCreate(BaseModel):
     """Turn an accepted proposal into a recurring self-transfer."""
 
-    name: str = Field(..., min_length=1, max_length=100)
+    name: CollapsedText = Field(..., max_length=100)
     amount: Decimal = Field(..., gt=0, decimal_places=2)
     from_account_id: int
     to_account_id: int
+    start_date: datetime.date
+
+
+class SalaryAccountOption(BaseModel):
+    id: int
+    name: str
+    currency: str
+
+
+class SalaryProposalResponse(BaseModel):
+    """The proposal as the panel shows it, with what creating the transfer needs.
+
+    ``SalaryProposal``'s fields, each required, and its two properties as fields.
+    """
+
+    window_months: int
+    months: list[MonthlyIncome]
+    worst: Decimal
+    best: Decimal
+    median: Decimal
+    p25: Decimal
+    basis: SalaryBasis
+    salary: Decimal
+    projection: list[BufferPoint]
+    has_enough_history: bool
+    currencies: list[str]
+    final_buffer: Decimal
+    is_multi_currency: bool
+    required_months: int = Field(description="Complete months needed before a proposal.")
+    window_choices: list[int]
+    suggested_start: datetime.date = Field(description="The first day of next month.")
+    accounts: list[SalaryAccountOption]
+    default_from_account_id: int | None
+    default_to_account_id: int | None
+    create_refusal_key: str | None = Field(
+        description="Why no transfer can be created now (an i18n key), or null when it can: "
+        "fewer than two accounts, or a salary of 0.00."
+    )
+
+
+class SalaryPlanCreated(BaseModel):
+    id: int
+    name: str
+    amount: Decimal
     start_date: datetime.date

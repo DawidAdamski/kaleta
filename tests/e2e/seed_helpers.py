@@ -991,6 +991,11 @@ def delete_reserve_fund(fund_id: int) -> None:
     _run_async_worker(_delete)
 
 
+def archive_reserve_fund(fund_id: int) -> None:
+    """Archive a reserve fund through the REST API, as its card's button does."""
+    _client.post(f"{API_BASE}/reserve-funds/{fund_id}/archive").raise_for_status()
+
+
 def delete_transaction(transaction_id: int) -> None:
     """Remove a transaction seeded by a test, to keep the shared ledger tidy."""
     from sqlalchemy import delete
