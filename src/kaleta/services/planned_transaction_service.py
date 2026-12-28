@@ -342,6 +342,12 @@ class PlannedTransactionService:
 
     async def create(self, payload: PlannedTransactionCreate) -> PlannedTransaction:
         """Refused as a whole: a payee typed by name is kept only with the plan."""
+        pt = await self.add(payload)
+        await self._session.commit()
+        return await self.get(pt.id)  # type: ignore[return-value]
+
+    async def add(self, payload: PlannedTransactionCreate) -> PlannedTransaction:
+        """``create`` without the commit, for a write of several steps; the caller commits."""
         await self._check_references(
             account_id=payload.account_id,
             target_account_id=payload.target_account_id,
@@ -359,8 +365,8 @@ class PlannedTransactionService:
         values["payee_id"] = await self._payee_of(payload.payee_id, payload.payee_name)
         pt = PlannedTransaction(**values)
         self._session.add(pt)
-        await self._session.commit()
-        return await self.get(pt.id)  # type: ignore[return-value]
+        await self._session.flush()
+        return pt
 
     async def update(
         self, pt_id: int, payload: PlannedTransactionUpdate

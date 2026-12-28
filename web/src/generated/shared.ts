@@ -223,7 +223,8 @@ export const portedPaths = [
   "/wizard",
   "/wizard/budget-builder",
   "/wizard/monthly-readiness",
-  "/wizard/pay-yourself"
+  "/wizard/pay-yourself",
+  "/wizard/subscriptions"
 ] as const;
 
 export const accountCurrencies = {

@@ -29,6 +29,7 @@ from kaleta.schemas.account import ACCOUNT_GROUP_KEY, AccountGrouping
 from kaleta.schemas.ledger_preferences import LedgerGrouping, LedgerPageSize, UpcomingDays
 from kaleta.services.dedupe_service import duplicate_window_days, payee_max_distance
 from kaleta.services.planned_transaction_service import overdue_window_days
+from kaleta.services.subscription_service import detector_window_days
 
 if TYPE_CHECKING:
     from kaleta.config.settings import Settings
@@ -570,6 +571,7 @@ class BrowserSession:
     payee_dedupe_max_distance: int
     housekeeping_duplicate_days: int
     payment_calendar_overdue_days: int
+    subscriptions_detector_days: int
     transactions_page_size: LedgerPageSize
     transactions_grouping: LedgerGrouping
     transactions_upcoming_days: UpcomingDays
@@ -608,6 +610,9 @@ class BrowserSession:
             ),
             payment_calendar_overdue_days=overdue_window_days(
                 app.storage.user.get("payment_calendar_overdue_days")
+            ),
+            subscriptions_detector_days=detector_window_days(
+                app.storage.user.get("subscriptions_detector_days")
             ),
             transactions_page_size=ledger.transactions_page_size,
             transactions_grouping=ledger.transactions_grouping,

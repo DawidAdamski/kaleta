@@ -1584,7 +1584,7 @@ export interface paths {
         };
         /**
          * List subscriptions
-         * @description All subscriptions by name; `status` keeps only active, muted or cancelled ones.
+         * @description All subscriptions by name; `status` keeps only active, muted or cancelled ones. What is due (a cancellation whose day has come, a mute whose cycle has passed) settles first.
          */
         get: operations["list_subscriptions_api_v1_subscriptions__get"];
         put?: never;
@@ -1593,6 +1593,106 @@ export interface paths {
          * @description Creates an active subscription. `category_id`, when given, must be the Subscriptions root or one of its direct children (ADR-028). Without `next_expected_at` the next charge is projected from `first_seen_at` and `cadence_days`.
          */
         post: operations["create_subscription_api_v1_subscriptions__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/panel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything the Subscriptions panel shows
+         * @description Settles first what is due (a cancellation whose day has come, a mute whose cycle has passed), then answers the totals, the subscriptions, the renewals of the next 30 days, the detected recurring charges, and the charges of the last 90 days under the Subscriptions tree.
+         */
+        get: operations["subscription_panel_api_v1_subscriptions_panel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/category-tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set up the Subscriptions category tree
+         * @description Adds the Subscriptions category and its purpose categories, named in `language`, when they are missing, and removes an unused billing-period category. Does nothing to a tree that is ready (`tree_ready` of the panel).
+         */
+        post: operations["set_up_category_tree_api_v1_subscriptions_category_tree_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/candidates/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Track a detected recurring charge
+         * @description Detects again and tracks the candidate `key` names. With `category_id`, the subscription and its matching past charges in the window are filed there, in one write.
+         */
+        post: operations["track_candidate_api_v1_subscriptions_candidates_track_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/candidates/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan a detected recurring charge
+         * @description Creates a planned transaction from the candidate `key` names and links the charges that produced it as its history, in one write (KAL-REC-002).
+         */
+        post: operations["plan_candidate_api_v1_subscriptions_candidates_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/candidates/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a detected recurring charge
+         * @description Not a subscription: the candidate is not detected again.
+         */
+        post: operations["dismiss_candidate_api_v1_subscriptions_candidates_dismiss_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1632,7 +1732,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a subscription
-         * @description Cancels as of `effective_on` (default: today). A future date only schedules the cancellation: the subscription stays active, with `cancelled_at` set, until that day.
+         * @description Cancels as of `effective_on` (default: today). A future date only schedules the cancellation: the subscription stays active, with `cancelled_at` set, until that day. Only an active subscription can be cancelled.
          */
         post: operations["cancel_subscription_api_v1_subscriptions__sub_id__cancel_post"];
         delete?: never;
@@ -1652,7 +1752,7 @@ export interface paths {
         put?: never;
         /**
          * Reactivate a subscription
-         * @description Back to active: clears `muted_until` and `cancelled_at`.
+         * @description Back to active: clears `muted_until` and `cancelled_at`. Only a muted or cancelled subscription can be reactivated.
          */
         post: operations["reactivate_subscription_api_v1_subscriptions__sub_id__reactivate_post"];
         delete?: never;
@@ -1675,6 +1775,50 @@ export interface paths {
          * @description Backfill: expenses of the subscription's payee (or, without one, with its name's merchant key), within 10 % of its amount and 5 days of `next_expected_at`, set `last_seen_at` and move `next_expected_at` on, the way an import does. Charges are taken in date order up to today.
          */
         post: operations["match_subscription_api_v1_subscriptions__sub_id__match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/{sub_id}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mute a subscription for one cycle
+         * @description Muted until today plus its cadence; when that day comes it is active again. Only an active subscription can be muted.
+         */
+        post: operations["mute_subscription_api_v1_subscriptions__sub_id__mute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/{sub_id}/refile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count the past charges a re-file would move
+         * @description A dry run of `POST /subscriptions/{sub_id}/refile`: how many matching charges in the detector window are not filed under `category_id` yet. Writes nothing.
+         */
+        get: operations["count_refile_api_v1_subscriptions__sub_id__refile_get"];
+        put?: never;
+        /**
+         * File a subscription and move its past charges
+         * @description Files the subscription under `category_id` (the Subscriptions root or one of its children) and moves its matching charges in the detector window there, in one write.
+         */
+        post: operations["refile_subscription_api_v1_subscriptions__sub_id__refile_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3319,6 +3463,11 @@ export interface components {
              * @description How many days back due planned payments are looked for, 1 to 180; for `overdue_days` of `GET /payment-calendar/month` and `lookback_days` of `POST /planned-transactions/{pt_id}/post-due`
              */
             payment_calendar_overdue_days: number;
+            /**
+             * Subscriptions Detector Days
+             * @description How many days back the subscription detector looks, 1 to 1825; for `window_days` of `GET /subscriptions/panel` and its candidate actions
+             */
+            subscriptions_detector_days: number;
             /**
              * Transactions Page Size
              * @description How many rows a page of the ledger opens with
@@ -6789,6 +6938,25 @@ export interface components {
             /** Transaction Count */
             transaction_count: number;
         };
+        /**
+         * RenewalRow
+         * @description A single upcoming-charge row.
+         */
+        RenewalRow: {
+            /** Subscription Id */
+            subscription_id: number;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Expected At
+             * Format: date
+             */
+            expected_at: string;
+            /** Days Away */
+            days_away: number;
+        };
         /** RepaymentCreate */
         RepaymentCreate: {
             /** Amount */
@@ -7206,7 +7374,105 @@ export interface components {
             /** Done */
             done: boolean;
         };
-        /** SubscriptionCreate */
+        /**
+         * SubscriptionCandidateAction
+         * @description A detected candidate, named by its key, found again over the same window.
+         */
+        SubscriptionCandidateAction: {
+            /** Key */
+            key: string;
+            /** Window Days */
+            window_days?: number | null;
+        };
+        /**
+         * SubscriptionCandidateResponse
+         * @description A recurring charge the detector found and nobody tracks or plans yet.
+         */
+        SubscriptionCandidateResponse: {
+            /**
+             * Key
+             * @description Names the candidate in track, plan and dismiss
+             */
+            key: string;
+            /** Payee Id */
+            payee_id: number | null;
+            /**
+             * Name
+             * @description The payee's name, or the merchant of the descriptions
+             */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Cadence Days */
+            cadence_days: number;
+            /**
+             * Cadence Kind
+             * @enum {string}
+             */
+            cadence_kind: "monthly" | "yearly" | "days";
+            /** Occurrences */
+            occurrences: number;
+            /**
+             * First Seen At
+             * Format: date
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date
+             */
+            last_seen_at: string;
+            /**
+             * Suggested Category Id
+             * @description The purpose a known merchant is filed under; null for one not known
+             */
+            suggested_category_id: number | null;
+            /**
+             * Can Plan
+             * @description A charge without an account cannot be planned
+             */
+            can_plan: boolean;
+        };
+        /** SubscriptionCandidateTrack */
+        SubscriptionCandidateTrack: {
+            /** Key */
+            key: string;
+            /** Window Days */
+            window_days?: number | null;
+            /**
+             * Category Id
+             * @description Files the subscription and its matching past charges here
+             */
+            category_id?: number | null;
+        };
+        /**
+         * SubscriptionCategoryGroupResponse
+         * @description Charges filed under one category of the Subscriptions tree, by merchant.
+         */
+        SubscriptionCategoryGroupResponse: {
+            /** Category Id */
+            category_id: number;
+            /** Category Name */
+            category_name: string;
+            /**
+             * Total
+             * @description The sum of the merchants' charges
+             */
+            total: string;
+            /** Merchants */
+            merchants: components["schemas"]["SubscriptionMerchantResponse"][];
+        };
+        /** SubscriptionCategoryOption */
+        SubscriptionCategoryOption: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+        };
+        /**
+         * SubscriptionCreate
+         * @description A new subscription. Text is trimmed; an empty URL or note is none.
+         */
         SubscriptionCreate: {
             /** Name */
             name: string;
@@ -7234,6 +7500,167 @@ export interface components {
             auto_renew: boolean;
             /** Notes */
             notes?: string | null;
+        };
+        /** SubscriptionMerchantResponse */
+        SubscriptionMerchantResponse: {
+            /** Label */
+            label: string;
+            /** Total Spent */
+            total_spent: string;
+            /** Charges */
+            charges: number;
+        };
+        /**
+         * SubscriptionPanel
+         * @description Everything the Subscriptions panel shows, read after due changes have settled.
+         */
+        SubscriptionPanel: {
+            totals: components["schemas"]["SubscriptionTotals"];
+            /**
+             * Current
+             * @description Active and muted, by name
+             */
+            current: components["schemas"]["SubscriptionPanelItem"][];
+            /**
+             * Cancelled
+             * @description Cancelled, by name
+             */
+            cancelled: components["schemas"]["SubscriptionPanelItem"][];
+            /**
+             * Renewals
+             * @description Active charges due in the next 30 days
+             */
+            renewals: components["schemas"]["RenewalRow"][];
+            /**
+             * Candidates
+             * @description Detected recurring charges, the largest first
+             */
+            candidates: components["schemas"]["SubscriptionCandidateResponse"][];
+            /**
+             * Groups
+             * @description Charges of the last 90 days under the Subscriptions tree
+             */
+            groups: components["schemas"]["SubscriptionCategoryGroupResponse"][];
+            /**
+             * Root Name
+             * @description The Subscriptions category, if there is one
+             */
+            root_name: string | null;
+            /**
+             * Categories
+             * @description The categories a subscription may be filed under, by name
+             */
+            categories: components["schemas"]["SubscriptionCategoryOption"][];
+            /**
+             * Tree Ready
+             * @description False while the Subscriptions tree lacks its purpose categories or still holds an unused billing-period one; `POST /subscriptions/category-tree` settles it
+             */
+            tree_ready: boolean;
+            /**
+             * Window Days
+             * @description The detector window the answer used
+             */
+            window_days: number;
+        };
+        /**
+         * SubscriptionPanelItem
+         * @description A subscription as the panel lists it, with what may be done to it.
+         */
+        SubscriptionPanelItem: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Cadence Days
+             * @default 30
+             */
+            cadence_days: number;
+            /** Payee Id */
+            payee_id?: number | null;
+            /** Category Id */
+            category_id?: number | null;
+            /** First Seen At */
+            first_seen_at?: string | null;
+            /** Next Expected At */
+            next_expected_at?: string | null;
+            /** Url */
+            url?: string | null;
+            /**
+             * Auto Renew
+             * @default true
+             */
+            auto_renew: boolean;
+            /** Notes */
+            notes?: string | null;
+            /** Id */
+            id: number;
+            status: components["schemas"]["SubscriptionStatus"];
+            /** Muted Until */
+            muted_until?: string | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /** Last Seen At */
+            last_seen_at?: string | null;
+            /**
+             * Cadence Kind
+             * @description `monthly` for 27 to 33 days, `yearly` for 350 to 380, else `days`
+             * @enum {string}
+             */
+            cadence_kind: "monthly" | "yearly" | "days";
+            /**
+             * Can Mute
+             * @description Only an active subscription can be muted
+             */
+            can_mute: boolean;
+            /**
+             * Can Cancel
+             * @description Only an active subscription can be cancelled
+             */
+            can_cancel: boolean;
+            /**
+             * Can Reactivate
+             * @description A muted or cancelled subscription can be made active again
+             */
+            can_reactivate: boolean;
+            /**
+             * Notes Preview
+             * @description The note on one line, cut after 80 characters; null without a note
+             */
+            notes_preview: string | null;
+            /**
+             * Notes Fold
+             * @description Whether the note has more than its preview shows, so it can be opened
+             */
+            notes_fold: boolean;
+        };
+        /**
+         * SubscriptionPlanned
+         * @description The planned transaction made from a candidate.
+         */
+        SubscriptionPlanned: {
+            /** Planned Transaction Id */
+            planned_transaction_id: number;
+            /** Name */
+            name: string;
+        };
+        /**
+         * SubscriptionRefile
+         * @description File a subscription under a category and move its matching past charges there.
+         */
+        SubscriptionRefile: {
+            /** Category Id */
+            category_id: number;
+            /** Window Days */
+            window_days?: number | null;
+        };
+        /** SubscriptionRefileCount */
+        SubscriptionRefileCount: {
+            /**
+             * Charges
+             * @description How many past charges would move, or moved
+             */
+            charges: number;
         };
         /** SubscriptionResponse */
         SubscriptionResponse: {
@@ -7278,9 +7705,29 @@ export interface components {
          * @enum {string}
          */
         SubscriptionStatus: "active" | "muted" | "cancelled";
+        /** SubscriptionTotals */
+        SubscriptionTotals: {
+            /** Active Count */
+            active_count: number;
+            /** Monthly Total */
+            monthly_total: string;
+            /** Yearly Total */
+            yearly_total: string;
+        };
+        /**
+         * SubscriptionTreeSetup
+         * @description The language the purpose categories are named in when they are added.
+         */
+        SubscriptionTreeSetup: {
+            /**
+             * Language
+             * @default en
+             */
+            language: string;
+        };
         /**
          * SubscriptionUpdate
-         * @description PATCH semantics — all fields optional.
+         * @description PATCH semantics — only the fields sent change; a null clears one.
          */
         SubscriptionUpdate: {
             /** Name */
@@ -11943,6 +12390,183 @@ export interface operations {
             };
         };
     };
+    subscription_panel_api_v1_subscriptions_panel_get: {
+        parameters: {
+            query?: {
+                /** @description Detector window in days; `subscriptions_detector_days` of the session. Left out: 730 */
+                window_days?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionPanel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_up_category_tree_api_v1_subscriptions_category_tree_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionTreeSetup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    track_candidate_api_v1_subscriptions_candidates_track_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionCandidateTrack"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionResponse"];
+                };
+            };
+            /** @description The candidate is no longer detected over this window */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or a category outside the Subscriptions tree */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    plan_candidate_api_v1_subscriptions_candidates_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionCandidateAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionPlanned"];
+                };
+            };
+            /** @description The candidate is no longer detected over this window */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or a category outside the Subscriptions tree */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dismiss_candidate_api_v1_subscriptions_candidates_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionCandidateAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The candidate is no longer detected over this window */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_subscription_api_v1_subscriptions__sub_id__get: {
         parameters: {
             query?: never;
@@ -12086,6 +12710,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The subscription's status does not allow this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -12119,6 +12750,13 @@ export interface operations {
             };
             /** @description Subscription not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The subscription's status does not allow this */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12170,6 +12808,131 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    mute_subscription_api_v1_subscriptions__sub_id__mute_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionResponse"];
+                };
+            };
+            /** @description Subscription not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The subscription's status does not allow this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_refile_api_v1_subscriptions__sub_id__refile_get: {
+        parameters: {
+            query: {
+                category_id: number;
+                /** @description Detector window in days; `subscriptions_detector_days` of the session. Left out: 730 */
+                window_days?: number | null;
+            };
+            header?: never;
+            path: {
+                sub_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionRefileCount"];
+                };
+            };
+            /** @description Subscription not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, a category outside the Subscriptions tree (ADR-028), or a payee that does not exist */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    refile_subscription_api_v1_subscriptions__sub_id__refile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionRefile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionRefileCount"];
+                };
+            };
+            /** @description Subscription not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, a category outside the Subscriptions tree (ADR-028), or a payee that does not exist */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -31,6 +31,7 @@ from tests.e2e.seed_helpers import (
     delete_payee,
     delete_personal_loan,
     delete_planned_transaction,
+    delete_subscription,
     delete_tag,
     delete_transaction,
     seed_account,
@@ -41,6 +42,7 @@ from tests.e2e.seed_helpers import (
     seed_personal_loan,
     seed_planned_transaction,
     seed_rule,
+    seed_subscription,
     seed_tag,
     seed_transaction,
     update_account,
@@ -83,6 +85,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/wizard/budget-builder", DESKTOP, f'main >> text="{PLAN}"'),
     ("/wizard/monthly-readiness", DESKTOP, 'main >> text="Close last month"'),
     ("/wizard/pay-yourself", DESKTOP, 'main >> text="Look-back window"'),
+    ("/wizard/subscriptions", DESKTOP, 'main >> text="All subscriptions"'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
     ("/budgets", PHONE, f'main >> text="{CATEGORY}"'),
@@ -100,6 +103,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/wizard/budget-builder", PHONE, f'main >> text="{PLAN}"'),
     ("/wizard/monthly-readiness", PHONE, 'main >> text="Close last month"'),
     ("/wizard/pay-yourself", PHONE, 'main >> text="Look-back window"'),
+    ("/wizard/subscriptions", PHONE, 'main >> text="All subscriptions"'),
 ]
 
 RULE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
@@ -247,6 +251,47 @@ def test_the_calendar_quick_add_has_no_accessibility_problem(
     page.get_by_role("dialog").get_by_role("button", name="Save").click()
     expect(page.get_by_text("Give the plan a name.")).to_be_visible()
     _check(page, "/payment-calendar", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_subscription_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the form with an error in it, and the cancel and delete questions."""
+    sub_id = seed_subscription("Dostęp A11y E2E", 12.00, cadence_days=30)
+    try:
+        _subscription_dialogs(page, base_url, width)
+    finally:
+        delete_subscription(sub_id)
+
+
+def _subscription_dialogs(page: Page, base_url: str, width: int) -> None:
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/wizard/subscriptions")
+    _wait_until_finished(page, page.locator('main >> text="Dostęp A11y E2E"'))
+
+    page.get_by_role("button", name="Add subscription").click()
+    page.get_by_role("dialog").get_by_role("button", name="Save").click()
+    expect(page.get_by_text("A subscription needs a name.")).to_be_visible()
+    _check(page, "/wizard/subscriptions", width, within=".q-dialog")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+    row = (
+        page.get_by_role("main")
+        .locator("div")
+        .filter(has=page.get_by_text("Dostęp A11y E2E", exact=True))
+        .filter(has=page.get_by_role("button", name="Edit"))
+        .last
+    )
+    row.get_by_role("button", name="Cancel", exact=True).click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    _check(page, "/wizard/subscriptions", width, within=".q-dialog")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    row.get_by_role("button", name="Delete").click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    _check(page, "/wizard/subscriptions", width, within=".q-dialog")
 
 
 @pytest.mark.parametrize("width", [DESKTOP, PHONE])

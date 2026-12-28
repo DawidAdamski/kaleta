@@ -84,8 +84,8 @@ class SubscriptionSettlementScheduler:
     async def _settle_current(cls, *, where: str = "") -> None:
         try:
             async with AsyncSessionFactory() as session:
-                settled = await SubscriptionService(session).settle_due_cancellations()
+                settled = await SubscriptionService(session).settle_due()
             if settled:
-                logger.info("Settled %s due subscription cancellation(s)%s", settled, where)
+                logger.info("Settled %s due subscription change(s)%s", settled, where)
         except Exception:
             logger.exception("Subscription settlement failed%s", where)

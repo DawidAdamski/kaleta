@@ -291,10 +291,16 @@
     "subscription": {
       "cadence_range": "Częstotliwość musi wynosić od {min} do {max} dni.",
       "cadence_whole_days": "Częstotliwość musi być pełną liczbą dni.",
+      "candidate_gone": "Ta powtarzająca się płatność nie jest już wykrywana. Lista jest teraz aktualna.",
       "candidate_needs_account": "Nie można zaplanować wykrytej płatności bez konta",
       "planned_needs_name": "Zaplanowana transakcja wymaga nazwy",
       "planned_needs_positive_amount": "Zaplanowana transakcja wymaga dodatniej kwoty",
-      "not_found": "Nie znaleziono subskrypcji id={sub_id}"
+      "not_found": "Nie znaleziono subskrypcji id={sub_id}",
+      "already_active": "Ta subskrypcja jest już aktywna.",
+      "category_outside_tree": "Wybierz kategorię z drzewa Subskrypcje.",
+      "name_required": "Subskrypcja musi mieć nazwę.",
+      "not_active": "Wyciszyć lub anulować można tylko aktywną subskrypcję. Najpierw ją przywróć.",
+      "payee_not_found": "Ten odbiorca już nie istnieje."
     },
     "category": {
       "not_found": "Tej kategorii już nie ma.",
@@ -1050,6 +1056,7 @@
     "detector_hint": "Potwierdź, aby rozpocząć śledzenie. Już śledzeni odbiorcy są pomijani.",
     "detector_cadence_monthly": "Miesięczna",
     "detector_cadence_yearly": "Roczna",
+    "cadence_days_short": "{days} dni",
     "detector_occurrences": "{count} opłat · ostatnia {date}",
     "detector_confirm": "Śledź",
     "detector_dismiss": "To nie subskrypcja",

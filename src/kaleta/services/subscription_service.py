@@ -6,14 +6,20 @@ from __future__ import annotations
 import builtins
 import datetime
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.core.cadence import MONTHLY_CADENCE_RANGE, YEARLY_CADENCE_RANGE, CalendarCadence
-from kaleta.exceptions import NotFoundError, ValidationError
+from kaleta.core.cadence import (
+    MONTHLY_CADENCE_RANGE,
+    YEARLY_CADENCE_RANGE,
+    CalendarCadence,
+    cadence_kind,
+)
+from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.category import Category
 from kaleta.models.dismissed_candidate import (
     DismissedCandidate,
@@ -26,14 +32,23 @@ from kaleta.models.subscription import Subscription, SubscriptionStatus
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.planned_transaction import PlannedTransactionCreate
 from kaleta.schemas.subscription import (
+    MAX_WINDOW_DAYS,
     DetectorCandidate,
     RenewalRow,
+    SubscriptionCandidateResponse,
+    SubscriptionCategoryGroupResponse,
+    SubscriptionCategoryOption,
     SubscriptionCreate,
+    SubscriptionMerchantResponse,
+    SubscriptionPanel,
+    SubscriptionPanelItem,
+    SubscriptionResponse,
     SubscriptionTotals,
     SubscriptionUpdate,
 )
 from kaleta.seeders.catalog import SUBSCRIPTION_CHILDREN as _PURPOSE_NAMES_PL
 from kaleta.services.category_service import SUBSCRIPTION_PURPOSE_CHILDREN as _PURPOSE_NAMES_EN
+from kaleta.services.category_service import CategoryService
 from kaleta.services.merchant_key import merchant_key_from_description
 from kaleta.services.planned_transaction_service import PlannedTransactionService
 from kaleta.services.text_order import by_name
@@ -52,6 +67,25 @@ MIN_OCCURRENCES = 2  # need at least 2 charges to call something recurring
 # and this many days of its next expected date (plan payment-calendar-accuracy).
 CHARGE_AMOUNT_TOLERANCE_PCT = Decimal("0.10")
 CHARGE_DATE_TOLERANCE_DAYS = 5
+#: What the panel shows: renewals this far ahead, charges this far back.
+RENEWALS_DAYS = 30
+#: What an update may leave out but not clear.
+_NOT_NULL_FIELDS = frozenset({"name", "amount", "cadence_days", "auto_renew", "status"})
+GROUPED_CHARGES_DAYS = 90
+
+
+def detector_window_days(stored: object) -> int:
+    """The detector window a member chose in Settings, as it was kept.
+
+    Zero, nothing or no number means the default; more than the most is the most.
+    """
+    if not isinstance(stored, (int, float, str)) or isinstance(stored, bool):
+        return DETECTOR_WINDOW_DAYS
+    try:
+        days = int(stored)
+    except (ValueError, OverflowError):
+        return DETECTOR_WINDOW_DAYS
+    return min(days, MAX_WINDOW_DAYS) if days > 0 else DETECTOR_WINDOW_DAYS
 
 
 # ── By-category view shapes ──────────────────────────────────────────────────
@@ -81,55 +115,6 @@ class NotesPreview:
     can_toggle: bool
 
 
-class SubscriptionFormError(ValidationError):
-    """Raised when subscription form fields fail validation.
-
-    A :class:`ValidationError`, so a raise that carries ``message_key`` and
-    ``params`` reaches the dialog's toast translated; ``message`` stays the
-    English fallback (and what tests match on).
-    """
-
-
-#: The bounds ``SubscriptionCreate.cadence_days`` and the dialog's widget use.
-CADENCE_MIN_DAYS = 1
-CADENCE_MAX_DAYS = 400
-DEFAULT_CADENCE_DAYS = 30
-
-
-def _parse_cadence_days(value: object) -> int:
-    """A whole number of days in ``1..400`` from whatever the form holds.
-
-    NiceGUI's ``ui.number`` stores every edit as a float (``365.0``), so the
-    old ``int(str(value))`` failed on any cadence the user had touched.
-    ``None``/``""`` is the default 30; ``0`` is out of range, not the default.
-    """
-    if value is None or value == "":
-        return DEFAULT_CADENCE_DAYS
-    whole_days = SubscriptionFormError(
-        "Cadence must be a whole number of days.",
-        message_key="errors.subscription.cadence_whole_days",
-    )
-    if isinstance(value, bool):
-        raise whole_days
-    if isinstance(value, int):
-        days = value
-    else:
-        try:
-            number = Decimal(str(value).strip().replace(",", "."))
-        except (InvalidOperation, ValueError) as exc:
-            raise whole_days from exc
-        if not number.is_finite() or number != number.to_integral_value():
-            raise whole_days
-        days = int(number)
-    if not CADENCE_MIN_DAYS <= days <= CADENCE_MAX_DAYS:
-        raise SubscriptionFormError(
-            f"Cadence must be between {CADENCE_MIN_DAYS} and {CADENCE_MAX_DAYS} days.",
-            message_key="errors.subscription.cadence_range",
-            params={"min": CADENCE_MIN_DAYS, "max": CADENCE_MAX_DAYS},
-        )
-    return days
-
-
 def build_notes_preview(notes: str, *, max_chars: int = NOTE_PREVIEW_CHARS) -> NotesPreview:
     """Collapse multi-line notes into a preview line with optional expand."""
     preview_source = notes.replace("\n", " ").strip()
@@ -137,60 +122,6 @@ def build_notes_preview(notes: str, *, max_chars: int = NOTE_PREVIEW_CHARS) -> N
     preview_text = preview_source[:max_chars].rstrip() + "…" if is_truncated else preview_source
     can_toggle = is_truncated or "\n" in notes
     return NotesPreview(preview_text=preview_text, full_text=notes, can_toggle=can_toggle)
-
-
-def category_group_monthly_total(group: SubscriptionCategoryGroup) -> Decimal:
-    return sum((row.total_spent for row in group.merchants), Decimal("0"))
-
-
-def parse_subscription_form(
-    *,
-    name: str,
-    amount_value: object,
-    cadence_value: object,
-    first_seen_value: str,
-    next_expected_value: str,
-    category_id_value: object | None,
-    url_value: str,
-    notes_value: str,
-    auto_renew: bool,
-) -> SubscriptionCreate:
-    """Parse dialog fields into a ``SubscriptionCreate`` payload."""
-    name_stripped = (name or "").strip()
-    if not name_stripped:
-        raise SubscriptionFormError("Name required")
-    try:
-        amount = Decimal(str(amount_value or 0))
-    except (ValueError, TypeError) as exc:
-        raise SubscriptionFormError(str(exc)) from exc
-    if amount <= 0:
-        raise SubscriptionFormError("Amount must be > 0")
-    cadence = _parse_cadence_days(cadence_value)
-    try:
-        first_seen = datetime.date.fromisoformat(first_seen_value) if first_seen_value else None
-        next_expected = (
-            datetime.date.fromisoformat(next_expected_value) if next_expected_value else None
-        )
-        category_id = (
-            int(str(category_id_value))
-            if category_id_value is not None and category_id_value != ""
-            else None
-        )
-    except (ValueError, TypeError) as exc:
-        raise SubscriptionFormError(str(exc)) from exc
-    url = (url_value or "").strip() or None
-    notes = (notes_value or "").strip() or None
-    return SubscriptionCreate(
-        name=name_stripped,
-        amount=amount,
-        cadence_days=cadence,
-        first_seen_at=first_seen,
-        next_expected_at=next_expected,
-        category_id=category_id,
-        url=url,
-        auto_renew=auto_renew,
-        notes=notes,
-    )
 
 
 class SubscriptionService:
@@ -218,11 +149,25 @@ class SubscriptionService:
             raise ValidationError(
                 f"Category {category_id} is not the Subscriptions root or one of its children",
                 code="invalid_subscription_category",
+                message_key="errors.subscription.category_outside_tree",
+                field="category_id",
             )
         if payee_id is not None and await self.session.get(Payee, payee_id) is None:
-            raise ValidationError(f"Payee {payee_id} does not exist", code="unknown_payee")
+            raise ValidationError(
+                f"Payee {payee_id} does not exist",
+                code="unknown_payee",
+                message_key="errors.subscription.payee_not_found",
+                field="payee_id",
+            )
 
     async def create(self, payload: SubscriptionCreate) -> Subscription:
+        sub = await self._add(payload)
+        await self.session.commit()
+        await self.session.refresh(sub)
+        return sub
+
+    async def _add(self, payload: SubscriptionCreate) -> Subscription:
+        """A new subscription in the session, not committed: the caller's write keeps it."""
         await self._check_references(category_id=payload.category_id, payee_id=payload.payee_id)
         sub = Subscription(
             name=payload.name,
@@ -239,8 +184,7 @@ class SubscriptionService:
             status=SubscriptionStatus.ACTIVE,
         )
         self.session.add(sub)
-        await self.session.commit()
-        await self.session.refresh(sub)
+        await self.session.flush()
         return sub
 
     async def update(self, sub_id: int, payload: SubscriptionUpdate) -> Subscription | None:
@@ -248,6 +192,14 @@ class SubscriptionService:
         if sub is None:
             return None
         data = payload.model_dump(exclude_unset=True)
+        cleared = sorted(key for key in _NOT_NULL_FIELDS if key in data and data[key] is None)
+        if cleared:
+            raise ValidationError(
+                f"These fields cannot be empty: {', '.join(cleared)}",
+                code="null_field",
+                message_key="errors.field.required",
+                field=cleared[0],
+            )
         # Only a reference that changes is checked: a row filed before ADR-028
         # can still be edited without first being moved into the tree.
         new_category = data.get("category_id")
@@ -276,6 +228,7 @@ class SubscriptionService:
         sub = await self.get(sub_id)
         if sub is None:
             return None
+        _must_be_active(sub)
         ref = today or datetime.date.today()
         muted_until = ref + datetime.timedelta(days=sub.cadence_days)
         sub.status = SubscriptionStatus.MUTED
@@ -300,6 +253,7 @@ class SubscriptionService:
         sub = await self.get(sub_id)
         if sub is None:
             return None
+        _must_be_active(sub)
         ref = today or datetime.date.today()
         effective = effective_on or ref
         sub.cancelled_at = effective
@@ -326,10 +280,40 @@ class SubscriptionService:
             await self.session.commit()
         return len(due)
 
+    async def end_due_mutes(self, *, today: datetime.date | None = None) -> int:
+        """Make active again what was muted for a cycle that has passed."""
+        ref = today or datetime.date.today()
+        result = await self.session.execute(
+            select(Subscription).where(
+                Subscription.status == SubscriptionStatus.MUTED,
+                Subscription.muted_until.is_not(None),
+                Subscription.muted_until <= ref,
+            )
+        )
+        due = list(result.scalars().all())
+        for sub in due:
+            sub.status = SubscriptionStatus.ACTIVE
+            sub.muted_until = None
+        if due:
+            await self.session.commit()
+        return len(due)
+
+    async def settle_due(self, *, today: datetime.date | None = None) -> int:
+        """Cancellations whose day has come, and mutes whose cycle has passed."""
+        return await self.settle_due_cancellations(today=today) + await self.end_due_mutes(
+            today=today
+        )
+
     async def reactivate(self, sub_id: int) -> Subscription | None:
         sub = await self.get(sub_id)
         if sub is None:
             return None
+        # An active one with a cancellation still ahead may take it back.
+        if sub.status == SubscriptionStatus.ACTIVE and sub.cancelled_at is None:
+            raise ConflictError(
+                f"Subscription {sub_id} is active already",
+                message_key="errors.subscription.already_active",
+            )
         sub.status = SubscriptionStatus.ACTIVE
         sub.muted_until = None
         sub.cancelled_at = None
@@ -501,8 +485,10 @@ class SubscriptionService:
             payee_names[payee.id] = payee.name
 
         candidates: list[DetectorCandidate] = []
-        for (payee_id, _bucket), txs in pass1_groups.items():
-            candidate = _candidate_from_group(txs, name=payee_names[payee_id], payee_id=payee_id)
+        for (payee_id, bucket), txs in pass1_groups.items():
+            candidate = _candidate_from_group(
+                txs, name=payee_names[payee_id], payee_id=payee_id, key=f"payee.{payee_id}.{bucket}"
+            )
             if candidate is not None:
                 candidates.append(candidate)
 
@@ -537,13 +523,34 @@ class SubscriptionService:
                 continue
             pass2_groups[(key, bucket)].append(tx)
 
-        for (merchant_key, _bucket), txs in pass2_groups.items():
-            candidate = _candidate_from_group(txs, name=merchant_key, payee_id=None)
+        for (merchant_key, bucket), txs in pass2_groups.items():
+            candidate = _candidate_from_group(
+                txs,
+                name=merchant_key,
+                payee_id=None,
+                key=f"merchant.{merchant_key_index(merchant_key)}.{bucket}",
+            )
             if candidate is not None:
                 candidates.append(candidate)
 
         candidates.sort(key=lambda c: c.amount, reverse=True)
         return candidates
+
+    async def find_candidate(
+        self,
+        key: str,
+        *,
+        window_days: int | None = None,
+        today: datetime.date | None = None,
+    ) -> DetectorCandidate:
+        """The candidate ``key`` names, detected again now; the client's copy is not trusted."""
+        for candidate in await self.detect_candidates(today=today, window_days=window_days):
+            if candidate.key == key:
+                return candidate
+        raise NotFoundError(
+            "This recurring charge is no longer detected",
+            message_key="errors.subscription.candidate_gone",
+        )
 
     async def dismiss_candidate(self, candidate: DetectorCandidate) -> None:
         """Persist a 'not a subscription' decision so it doesn't resurface."""
@@ -613,16 +620,22 @@ class SubscriptionService:
             first_seen_at=candidate.first_seen_at,
             next_expected_at=next_expected,
         )
-        sub = await self.create(payload)
+        sub = await self._add(payload)
         # Optionally re-categorise the historical charges that match this
-        # candidate so the By-category view shows them immediately.
+        # candidate so the By-category view shows them immediately. One commit
+        # for both: a failure half-way leaves neither.
         if sub_category_id is not None:
-            await self._recategorise_matching(
-                candidate=candidate,
+            await self._recategorise(
+                payee_id=candidate.payee_id,
+                merchant_name=candidate.payee_name,
+                amount=candidate.amount,
                 sub_category_id=sub_category_id,
                 window_days=window_days,
                 today=ref_today,
+                commit=False,
             )
+        await self.session.commit()
+        await self.session.refresh(sub)
         return sub
 
     async def create_planned_from_candidate(
@@ -672,28 +685,11 @@ class SubscriptionService:
             start_date=_next_expected_after(candidate, today or datetime.date.today()),
         )
         planned_svc = PlannedTransactionService(self.session)
-        planned = await planned_svc.create(payload)
+        # One commit for the plan and its history: a failure half-way leaves neither.
+        planned = await planned_svc.add(payload)
         await planned_svc.link_history(planned, candidate.transaction_ids)
         await self.session.commit()
         return planned
-
-    async def _recategorise_matching(
-        self,
-        *,
-        candidate: DetectorCandidate,
-        sub_category_id: int,
-        window_days: int | None,
-        today: datetime.date,
-    ) -> int:
-        """Re-file the historical charges that match a detected candidate."""
-        return await self._recategorise(
-            payee_id=candidate.payee_id,
-            merchant_name=candidate.payee_name,
-            amount=candidate.amount,
-            sub_category_id=sub_category_id,
-            window_days=window_days,
-            today=today,
-        )
 
     async def _recategorise(
         self,
@@ -705,6 +701,7 @@ class SubscriptionService:
         window_days: int | None,
         today: datetime.date,
         dry_run: bool = False,
+        commit: bool = True,
     ) -> int:
         """Re-file (or, ``dry_run``, count) the charges that match a subscription.
 
@@ -745,7 +742,7 @@ class SubscriptionService:
                 continue
             tx.category_id = sub_category_id
             touched += 1
-        if not dry_run:
+        if not dry_run and commit:
             await self.session.commit()
         return touched
 
@@ -759,18 +756,13 @@ class SubscriptionService:
     ) -> int:
         """File a subscription under a purpose child and re-file its history.
 
-        Generalises the candidate flow (:meth:`_recategorise_matching`) to an
+        Generalises the candidate flow (:meth:`create_from_candidate`) to an
         existing subscription: its matching charges (payee or merchant-key +
         amount bucket) move to ``sub_category_id``. Returns how many charges
         were re-filed. A ``None`` category clears the filing and moves nothing.
         """
-        sub = await self.get(sub_id)
-        if sub is None:
-            raise NotFoundError(
-                f"Subscription id={sub_id} not found",
-                message_key="errors.subscription.not_found",
-                params={"sub_id": sub_id},
-            )
+        sub = await self._found(sub_id)
+        await self._check_references(category_id=sub_category_id, payee_id=None)
         sub.category_id = sub_category_id
         if sub_category_id is None:
             await self.session.commit()
@@ -793,13 +785,8 @@ class SubscriptionService:
         today: datetime.date | None = None,
     ) -> int:
         """How many matching charges would move to ``sub_category_id`` (no writes)."""
-        sub = await self.get(sub_id)
-        if sub is None:
-            raise NotFoundError(
-                f"Subscription id={sub_id} not found",
-                message_key="errors.subscription.not_found",
-                params={"sub_id": sub_id},
-            )
+        sub = await self._found(sub_id)
+        await self._check_references(category_id=sub_category_id, payee_id=None)
         return await self._recategorise(
             payee_id=sub.payee_id,
             merchant_name=sub.name,
@@ -809,6 +796,16 @@ class SubscriptionService:
             today=today or datetime.date.today(),
             dry_run=True,
         )
+
+    async def _found(self, sub_id: int) -> Subscription:
+        sub = await self.get(sub_id)
+        if sub is None:
+            raise NotFoundError(
+                f"Subscription id={sub_id} not found",
+                message_key="errors.subscription.not_found",
+                params={"sub_id": sub_id},
+            )
+        return sub
 
     async def _subscription_category_ids(self) -> set[int]:
         """Return the id set: Subscriptions root + every direct child."""
@@ -856,9 +853,9 @@ class SubscriptionService:
 
         # Fetch child categories to name the groups.
         root_result = await self.session.execute(
-            select(Category.id).where(Category.is_subscriptions_root.is_(True))
+            select(Category.id, Category.name).where(Category.is_subscriptions_root.is_(True))
         )
-        root_id = root_result.scalar_one()
+        root_id, root_name = root_result.one()
         cats_result = await self.session.execute(
             select(Category).where(Category.parent_id == root_id)
         )
@@ -914,7 +911,7 @@ class SubscriptionService:
             groups.append(
                 SubscriptionCategoryGroup(
                     category_id=root_id,
-                    category_name="Subscriptions",
+                    category_name=root_name,
                     merchants=tuple(root_merchants),
                 )
             )
@@ -970,8 +967,126 @@ class SubscriptionService:
             yearly_total=(monthly * 12).quantize(Decimal("0.01")),
         )
 
+    # ── The panel ─────────────────────────────────────────────────────────
+
+    async def panel(
+        self, *, window_days: int | None = None, today: datetime.date | None = None
+    ) -> SubscriptionPanel:
+        """What /wizard/subscriptions shows, after due cancellations and mutes settled.
+
+        The settling is the only write, and it is what the daily scheduler does too:
+        between midnight and its run, a due change is not shown as pending.
+        """
+        ref = today or datetime.date.today()
+        await self.settle_due(today=ref)
+        window = detector_window_days(window_days)
+        categories = CategoryService(self.session)
+        children = await categories.list_subscription_children()
+        root = await categories.get_subscriptions_root()
+        items = [_panel_item(sub) for sub in await self.list()]
+        detected = await self.detect_candidates(today=ref, window_days=window)
+        suggest = _purpose_suggester(children)
+        return SubscriptionPanel(
+            totals=await self.totals(today=ref),
+            current=[item for item in items if item.status != SubscriptionStatus.CANCELLED],
+            cancelled=[item for item in items if item.status == SubscriptionStatus.CANCELLED],
+            renewals=await self.upcoming_renewals(days=RENEWALS_DAYS, today=ref),
+            candidates=[
+                SubscriptionCandidateResponse(
+                    key=candidate.key,
+                    payee_id=candidate.payee_id,
+                    name=candidate.payee_name,
+                    amount=candidate.amount,
+                    cadence_days=candidate.cadence_days,
+                    cadence_kind=cadence_kind(candidate.cadence_days),
+                    occurrences=candidate.occurrences,
+                    first_seen_at=candidate.first_seen_at,
+                    last_seen_at=candidate.last_seen_at,
+                    suggested_category_id=suggest(candidate.payee_name),
+                    can_plan=candidate.account_id is not None,
+                )
+                for candidate in detected
+            ],
+            groups=[
+                SubscriptionCategoryGroupResponse(
+                    category_id=group.category_id,
+                    category_name=group.category_name,
+                    total=sum((row.total_spent for row in group.merchants), Decimal("0")),
+                    merchants=[
+                        SubscriptionMerchantResponse(
+                            label=row.label, total_spent=row.total_spent, charges=row.charges
+                        )
+                        for row in group.merchants
+                    ],
+                )
+                for group in await self.subscription_transactions_grouped(
+                    today=ref, window_days=GROUPED_CHARGES_DAYS
+                )
+            ],
+            root_name=root.name if root is not None else None,
+            categories=[SubscriptionCategoryOption(id=c.id, label=c.name) for c in children],
+            tree_ready=await categories.subscriptions_tree_ready(),
+            window_days=window,
+        )
+
+    async def track_candidate(
+        self,
+        key: str,
+        *,
+        category_id: int | None,
+        window_days: int | None = None,
+        today: datetime.date | None = None,
+    ) -> Subscription:
+        """Track the candidate ``key`` names, filing it and its past charges under the category."""
+        window = detector_window_days(window_days)
+        candidate = await self.find_candidate(key, window_days=window, today=today)
+        return await self.create_from_candidate(
+            candidate, sub_category_id=category_id, window_days=window, today=today
+        )
+
+    async def plan_candidate(
+        self, key: str, *, window_days: int | None = None, today: datetime.date | None = None
+    ) -> PlannedTransaction:
+        candidate = await self.find_candidate(
+            key, window_days=detector_window_days(window_days), today=today
+        )
+        return await self.create_planned_from_candidate(candidate, today=today)
+
+    async def dismiss_candidate_by_key(
+        self, key: str, *, window_days: int | None = None, today: datetime.date | None = None
+    ) -> None:
+        candidate = await self.find_candidate(
+            key, window_days=detector_window_days(window_days), today=today
+        )
+        await self.dismiss_candidate(candidate)
+
 
 # ── Helpers ──────────────────────────────────────────────────────────────
+
+
+def _panel_item(sub: Subscription) -> SubscriptionPanelItem:
+    preview = build_notes_preview(sub.notes) if sub.notes else None
+    active = sub.status == SubscriptionStatus.ACTIVE
+    return SubscriptionPanelItem(
+        **SubscriptionResponse.model_validate(sub).model_dump(),
+        cadence_kind=cadence_kind(sub.cadence_days),
+        can_mute=active,
+        can_cancel=active,
+        can_reactivate=not active,
+        notes_preview=preview.preview_text if preview is not None else None,
+        notes_fold=preview.can_toggle if preview is not None else False,
+    )
+
+
+def _purpose_suggester(children: builtins.list[Category]) -> Callable[[str], int | None]:
+    """The tree's child a known merchant is filed under, or ``None`` (KAL-SUB-008)."""
+    by_index = SubscriptionService.purpose_child_index_map(children)
+
+    def suggest(merchant: str) -> int | None:
+        index = suggest_purpose_index(merchant)
+        return by_index.get(index) if index is not None else None
+
+    return suggest
 
 
 def _amount_bucket(amount: Decimal) -> str:
@@ -1049,7 +1164,7 @@ def suggest_purpose_index(merchant_name: str | None) -> int | None:
 
 
 def _candidate_from_group(
-    txs: builtins.list[Transaction], *, name: str, payee_id: int | None
+    txs: builtins.list[Transaction], *, name: str, payee_id: int | None, key: str
 ) -> DetectorCandidate | None:
     """Return a DetectorCandidate if the tx group is a plausible subscription."""
     if len(txs) < MIN_OCCURRENCES:
@@ -1073,6 +1188,7 @@ def _candidate_from_group(
         account_id=ordered[-1].account_id,
         category_id=categories.most_common(1)[0][0] if categories else None,
         transaction_ids=[tx.id for tx in ordered],
+        key=key,
     )
 
 
@@ -1151,6 +1267,15 @@ def _settle_charge(sub: Subscription, charged_on: datetime.date) -> None:
         return
     sub.last_seen_at = charged_on
     sub.next_expected_at = CalendarCadence.from_days(sub.cadence_days, expected).after(expected)
+
+
+def _must_be_active(sub: Subscription) -> None:
+    """Only an active subscription is muted or cancelled; the others are reactivated first."""
+    if sub.status != SubscriptionStatus.ACTIVE:
+        raise ConflictError(
+            f"Subscription {sub.id} is not active",
+            message_key="errors.subscription.not_active",
+        )
 
 
 def _mark_cancelled(sub: Subscription) -> None:

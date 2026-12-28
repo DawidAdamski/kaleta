@@ -21,18 +21,33 @@ import datetime
 import enum
 from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import Literal
 
 __all__ = [
     "MONTHLY_CADENCE_RANGE",
     "YEARLY_CADENCE_RANGE",
+    "CadenceKind",
     "CadenceUnit",
     "CalendarCadence",
+    "cadence_kind",
 ]
 
 #: Cadences, in days, that are a monthly bill.
 MONTHLY_CADENCE_RANGE = range(27, 34)
 #: Cadences, in days, that are a yearly bill.
 YEARLY_CADENCE_RANGE = range(350, 381)
+
+
+#: How a cadence reads: a monthly bill, a yearly one, or a number of days.
+CadenceKind = Literal["monthly", "yearly", "days"]
+
+
+def cadence_kind(cadence_days: int) -> CadenceKind:
+    if cadence_days in MONTHLY_CADENCE_RANGE:
+        return "monthly"
+    if cadence_days in YEARLY_CADENCE_RANGE:
+        return "yearly"
+    return "days"
 
 
 class CadenceUnit(enum.StrEnum):

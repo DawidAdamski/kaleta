@@ -291,10 +291,16 @@
     "subscription": {
       "cadence_range": "Cadence must be between {min} and {max} days.",
       "cadence_whole_days": "Cadence must be a whole number of days.",
+      "candidate_gone": "This recurring charge is no longer detected. The list is up to date now.",
       "candidate_needs_account": "A detected charge without an account cannot be planned",
       "planned_needs_name": "A planned transaction needs a name",
       "planned_needs_positive_amount": "A planned transaction needs a positive amount",
-      "not_found": "Subscription id={sub_id} not found"
+      "not_found": "Subscription id={sub_id} not found",
+      "already_active": "This subscription is active already.",
+      "category_outside_tree": "Choose a category of the Subscriptions tree.",
+      "name_required": "A subscription needs a name.",
+      "not_active": "Only an active subscription can be muted or cancelled. Reactivate it first.",
+      "payee_not_found": "This payee no longer exists."
     },
     "category": {
       "not_found": "This category no longer exists.",
@@ -1050,6 +1056,7 @@
     "detector_hint": "Confirm to start tracking. Already-tracked payees are excluded.",
     "detector_cadence_monthly": "Monthly",
     "detector_cadence_yearly": "Yearly",
+    "cadence_days_short": "{days}d",
     "detector_occurrences": "{count} charges · last {date}",
     "detector_confirm": "Track",
     "detector_dismiss": "Not a subscription",

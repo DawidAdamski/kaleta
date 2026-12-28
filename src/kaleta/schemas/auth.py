@@ -73,6 +73,10 @@ class BrowserSessionResponse(BaseModel):
         "for `overdue_days` of `GET /payment-calendar/month` and `lookback_days` of "
         "`POST /planned-transactions/{pt_id}/post-due`"
     )
+    subscriptions_detector_days: int = Field(
+        description="How many days back the subscription detector looks, 1 to 1825; "
+        "for `window_days` of `GET /subscriptions/panel` and its candidate actions"
+    )
     transactions_page_size: LedgerPageSize = Field(
         description="How many rows a page of the ledger opens with"
     )
