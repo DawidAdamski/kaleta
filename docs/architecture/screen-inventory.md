@@ -41,7 +41,7 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 | `/payment-calendar` | [planning](screens/planning.md#page-payment-calendar) | L | 10 | 9 | 3c | port | ported |
 | `/planned` | [planning](screens/planning.md#page-planned) | M | 5 | 6 | — | port | ported |
 | `/forecast` | [planning](screens/planning.md#page-forecast) | L | 5 | 6 | 3a | port | ported |
-| `/wizard/subscriptions` | [planning](screens/planning.md#page-wizard-subscriptions) | L | 13 | 10 | — | port | nicegui |
+| `/wizard/subscriptions` | [planning](screens/planning.md#page-wizard-subscriptions) | L | 13 | 10 | — | port | ported |
 | `/wizard/safety-funds/{fund_id}` | [planning](screens/planning.md#page-wizard-safety-funds-fund-id) | L | 7 | 10 | — | port | nicegui |
 | `/wizard/safety-funds` | [planning](screens/planning.md#page-wizard-safety-funds) | L | 5 | 10 | — | port | nicegui |
 | `/wizard` | [planning](screens/planning.md#page-wizard) | M | 5 | 5 | 3d | port | nicegui |

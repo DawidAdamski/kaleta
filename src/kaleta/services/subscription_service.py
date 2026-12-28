@@ -8,7 +8,7 @@ import datetime
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -115,55 +115,6 @@ class NotesPreview:
     can_toggle: bool
 
 
-class SubscriptionFormError(ValidationError):
-    """Raised when subscription form fields fail validation.
-
-    A :class:`ValidationError`, so a raise that carries ``message_key`` and
-    ``params`` reaches the dialog's toast translated; ``message`` stays the
-    English fallback (and what tests match on).
-    """
-
-
-#: The bounds ``SubscriptionCreate.cadence_days`` and the dialog's widget use.
-CADENCE_MIN_DAYS = 1
-CADENCE_MAX_DAYS = 400
-DEFAULT_CADENCE_DAYS = 30
-
-
-def _parse_cadence_days(value: object) -> int:
-    """A whole number of days in ``1..400`` from whatever the form holds.
-
-    NiceGUI's ``ui.number`` stores every edit as a float (``365.0``), so the
-    old ``int(str(value))`` failed on any cadence the user had touched.
-    ``None``/``""`` is the default 30; ``0`` is out of range, not the default.
-    """
-    if value is None or value == "":
-        return DEFAULT_CADENCE_DAYS
-    whole_days = SubscriptionFormError(
-        "Cadence must be a whole number of days.",
-        message_key="errors.subscription.cadence_whole_days",
-    )
-    if isinstance(value, bool):
-        raise whole_days
-    if isinstance(value, int):
-        days = value
-    else:
-        try:
-            number = Decimal(str(value).strip().replace(",", "."))
-        except (InvalidOperation, ValueError) as exc:
-            raise whole_days from exc
-        if not number.is_finite() or number != number.to_integral_value():
-            raise whole_days
-        days = int(number)
-    if not CADENCE_MIN_DAYS <= days <= CADENCE_MAX_DAYS:
-        raise SubscriptionFormError(
-            f"Cadence must be between {CADENCE_MIN_DAYS} and {CADENCE_MAX_DAYS} days.",
-            message_key="errors.subscription.cadence_range",
-            params={"min": CADENCE_MIN_DAYS, "max": CADENCE_MAX_DAYS},
-        )
-    return days
-
-
 def build_notes_preview(notes: str, *, max_chars: int = NOTE_PREVIEW_CHARS) -> NotesPreview:
     """Collapse multi-line notes into a preview line with optional expand."""
     preview_source = notes.replace("\n", " ").strip()
@@ -171,60 +122,6 @@ def build_notes_preview(notes: str, *, max_chars: int = NOTE_PREVIEW_CHARS) -> N
     preview_text = preview_source[:max_chars].rstrip() + "…" if is_truncated else preview_source
     can_toggle = is_truncated or "\n" in notes
     return NotesPreview(preview_text=preview_text, full_text=notes, can_toggle=can_toggle)
-
-
-def category_group_monthly_total(group: SubscriptionCategoryGroup) -> Decimal:
-    return sum((row.total_spent for row in group.merchants), Decimal("0"))
-
-
-def parse_subscription_form(
-    *,
-    name: str,
-    amount_value: object,
-    cadence_value: object,
-    first_seen_value: str,
-    next_expected_value: str,
-    category_id_value: object | None,
-    url_value: str,
-    notes_value: str,
-    auto_renew: bool,
-) -> SubscriptionCreate:
-    """Parse dialog fields into a ``SubscriptionCreate`` payload."""
-    name_stripped = (name or "").strip()
-    if not name_stripped:
-        raise SubscriptionFormError("Name required")
-    try:
-        amount = Decimal(str(amount_value or 0))
-    except (ValueError, TypeError) as exc:
-        raise SubscriptionFormError(str(exc)) from exc
-    if amount <= 0:
-        raise SubscriptionFormError("Amount must be > 0")
-    cadence = _parse_cadence_days(cadence_value)
-    try:
-        first_seen = datetime.date.fromisoformat(first_seen_value) if first_seen_value else None
-        next_expected = (
-            datetime.date.fromisoformat(next_expected_value) if next_expected_value else None
-        )
-        category_id = (
-            int(str(category_id_value))
-            if category_id_value is not None and category_id_value != ""
-            else None
-        )
-    except (ValueError, TypeError) as exc:
-        raise SubscriptionFormError(str(exc)) from exc
-    url = (url_value or "").strip() or None
-    notes = (notes_value or "").strip() or None
-    return SubscriptionCreate(
-        name=name_stripped,
-        amount=amount,
-        cadence_days=cadence,
-        first_seen_at=first_seen,
-        next_expected_at=next_expected,
-        category_id=category_id,
-        url=url,
-        auto_renew=auto_renew,
-        notes=notes,
-    )
 
 
 class SubscriptionService:

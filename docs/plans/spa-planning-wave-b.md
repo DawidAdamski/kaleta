@@ -122,3 +122,45 @@ change is listed in the Implementation notes.
 ## Implementation notes
 
 (filled in as work progresses; each lane writes under its own heading)
+
+### Lane B2 notes
+
+`/wizard/subscriptions` moved to `web/src/screens/wizard/subscriptions/`.
+
+- **One read.** `GET /subscriptions/panel` answers totals, current and cancelled rows
+  (with `cadence_kind`, `can_mute`, `can_cancel`, `can_reactivate`, the note's preview),
+  30-day renewals, candidates, 90-day groups with their total, the tree's categories,
+  `tree_ready` and the window used. It settles due cancellations and ends due mutes
+  first; `GET /subscriptions/` settles too.
+- **Opening the page writes only when the tree needs it.** The read never seeds.
+  When `tree_ready` is false the page sends `POST /subscriptions/category-tree` once,
+  in the session's language, and shows the panel after it. KAL-SUB-005, -006 and
+  KAL-CAT-011 keep their wording. The set-up is one commit under the tree lock
+  (it was up to three commits).
+- **Candidates by key.** `payee.<id>.<bucket>` or `merchant.<blind index>.<bucket>`;
+  track, plan and dismiss detect again on the server (404 `candidate_gone` when the
+  key is no longer found). Tracking with its re-filed history, and a plan with its
+  linked charges, are one write each; `PlannedTransactionService.add` is `create`
+  without the commit (B6 can reuse it for the radar).
+- **Detector window.** `subscriptions_detector_days` is in the session (0 or none:
+  730, at most 1825) and the page passes it as `window_days`.
+- **BDD defaults applied.** KAL-WAC-002: `?focus=<id>` scrolls to the row and marks
+  it (`aria-current`). Mute: the scheduler and the panel read end a mute when
+  `muted_until` comes; new scenario KAL-SUB-012.
+- **Rules made stricter.** Only an active subscription is muted or cancelled (409);
+  reactivating an active one without a pending cancellation is a 409. Create and
+  update trim the name, make a blank URL or note null, take whole days (empty is
+  30 on create) and `MoneyAmount`; an update cannot null `name`, `amount`,
+  `cadence_days`, `auto_renew` or `status`. Refusals carry `message_key` and
+  `field` (category outside the tree, unknown payee). A re-file checks that the
+  category is in the tree. Every 404 of the router carries
+  `errors.subscription.not_found`.
+- **Differences from the old page.** An edit sends only changed fields, so it no
+  longer clears `payee_id` (the watch-out). The track dialog starts empty for an
+  unknown merchant instead of on the first category (KAL-SUB-008 says unset).
+  The root's pseudo-group is named after the root category, not a fixed
+  "Subscriptions". Fields are the SPA's standard ones, not NiceGUI's dense outlined.
+  The cancel date is required at the field (it was a toast).
+- **Removed with the view:** `parse_subscription_form`, `SubscriptionFormError`,
+  `category_group_monthly_total`; their tests now test `SubscriptionCreate`.
+
