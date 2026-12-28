@@ -382,6 +382,25 @@ change is listed in the Implementation notes.
   (`wizard.step_<key>_short`, English and Polish); the long text stays in its tooltip.
 - **Open question left to the owner**: the subscription dot on the payment calendar
   stays grey.
+- **Type ignores (rule 10)**: the four `@computed_field  # type: ignore[prop-decorator]`
+  lines in `schemas/annual_review.py` and `schemas/scenario.py` are the documented
+  mypy workaround for pydantic's computed fields, as `schemas/budget.py` and
+  `schemas/irregular_item.py` already have on main. The `return-value` ignore in
+  `PlannedTransactionService.create` is the line main had; lane B2 only moved it
+  when it split `add` out.
+- **Assertions removed (rule 4)**, each with where it went:
+  - `test_subscriptions.py`: the e2e file was rewritten around one page object
+    (lane B2); the same names, amounts, cadences and sections are asserted through it.
+  - `test_api_reserve_funds.py`: the count of reserve-fund operations is 26, not 17,
+    since lane B3 added the board, history, payment, funding and fold routes.
+  - `test_loan_ledger_link.py` and `test_personal_loan_service.py`: the tests of
+    `parse_loan_form` and `parse_repayment_form` went with those NiceGUI form
+    parsers (lane B5); the same rules are refused by the request schemas now and
+    tested in the loans API tests. The test of `compute_remaining`, which lane B5
+    removed with them although the function stays, is back.
+- **Gate attempt 2**: the hub's fund-attention e2e failed in the full run, because
+  other tests' funds made the hub fold four funds into one row (KAL-WAC-007); the
+  test now reads the folded row too and deletes its own fund.
 - **Owner trial (2026-12-28)**: the owner tried the ten screens on the trial app and
   accepted their look and behaviour ("wygląda wszystko w porządku"), which is the
   manual acceptance criterion.

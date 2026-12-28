@@ -25,6 +25,7 @@ from kaleta.schemas.personal_loan import (
     RepaymentCreate,
 )
 from kaleta.services import AccountService, PersonalLoanService
+from kaleta.services.personal_loan_service import compute_remaining
 
 
 async def _make_counterparty(session: AsyncSession, name: str) -> int:
@@ -314,3 +315,8 @@ class TestApiValidationGaps:
         assert rep is not None
         assert await svc.delete_repayment(rep.id, loan_id=second) is False
         assert await svc.delete_repayment(rep.id, loan_id=first) is True
+
+
+def test_compute_remaining() -> None:
+    """What is left of a loan: the principal less every repayment, to the grosz."""
+    assert compute_remaining(Decimal("500"), [Decimal("100"), Decimal("200")]) == Decimal("200.00")
