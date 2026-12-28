@@ -16,6 +16,13 @@ export const KIND_ICONS: Readonly<Record<Kind, string>> = {
 
 export const KINDS: readonly Kind[] = ['emergency', 'irregular', 'vacation'];
 
+/** The theme's text colour for a fund's progress band: readable on the card. */
+export const STATUS_TEXT: Readonly<Record<Schemas['FundProgressStatus'], string>> = {
+  good: 'k-trend--pos',
+  warning: 'k-trend--warn',
+  bad: 'k-trend--neg',
+};
+
 /** Quasar's colour for a fund's progress band. */
 export const STATUS_COLORS: Readonly<Record<Schemas['FundProgressStatus'], string>> = {
   good: 'positive',

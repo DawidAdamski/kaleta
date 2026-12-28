@@ -7,7 +7,7 @@ import type { components } from '../../../generated/api';
 import { t } from '../../../i18n';
 import { figuresText } from '../../../money';
 import FundReservoir from './FundReservoir.vue';
-import { KIND_ICONS, STATUS_COLORS, goalPaceText } from './fundText';
+import { KIND_ICONS, STATUS_COLORS, STATUS_TEXT, goalPaceText } from './fundText';
 
 type Card = components['schemas']['ReserveFundCard'];
 
@@ -62,7 +62,7 @@ const coverage = computed(() => {
           <div class="spa-text-subheading">
             {{ figuresText(fund.current_balance) }} / {{ figuresText(fund.target_amount) }}
           </div>
-          <div class="spa-text-body" :class="`text-${color}`">{{ fund.percent }}%</div>
+          <div class="spa-text-body" :class="STATUS_TEXT[fund.status]">{{ fund.percent }}%</div>
           <div v-if="fund.target_from_spending" class="spa-text-small k-muted">
             {{ t('safety_funds.target_derived_badge') }}
           </div>
@@ -117,7 +117,12 @@ const coverage = computed(() => {
       :level="fund.reservoir"
     />
     <div v-else class="fund-bar">
-      <q-linear-progress :value="bar" size="8px" :color="color" />
+      <q-linear-progress
+        :value="bar"
+        size="8px"
+        :color="color"
+        :aria-label="`${fund.name}: ${fund.percent}%`"
+      />
       <div
         v-for="tick in fund.month_ticks"
         :key="tick"
