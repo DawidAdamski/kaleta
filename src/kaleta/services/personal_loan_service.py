@@ -170,14 +170,17 @@ class PersonalLoanService:
     async def create_loan(self, payload: PersonalLoanCreate) -> PersonalLoan:
         """Save a new loan, and with ``counterparty_name`` its person, in one transaction."""
         if payload.counterparty_name is not None:
+            # Written first and refused with the loan: one transaction either way.
             counterparty_id = (await self._counterparty_named(payload.counterparty_name)).id
+            if payload.transaction_id is not None:
+                await self._check_linkable(payload.transaction_id, field="transaction_id")
         elif payload.counterparty_id is not None:
             counterparty_id = payload.counterparty_id
+            if payload.transaction_id is not None:
+                await self._check_linkable(payload.transaction_id, field="transaction_id")
             await self._check_counterparty(counterparty_id)
         else:  # the schema requires one of them
             raise ValidationError("A loan needs a counterparty.", code="null_field")
-        if payload.transaction_id is not None:
-            await self._check_linkable(payload.transaction_id, field="transaction_id")
         loan = PersonalLoan(
             counterparty_id=counterparty_id,
             direction=payload.direction,
