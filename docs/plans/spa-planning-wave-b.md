@@ -3,7 +3,7 @@ plan_id: spa-planning-wave-b
 title: Port the planning screens, wave B (the financial wizard and its pages)
 area: frontend
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
