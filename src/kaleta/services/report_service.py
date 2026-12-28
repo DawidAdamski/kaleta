@@ -133,33 +133,6 @@ class ReportPeriods:
 
 
 @dataclass
-class CashFlowStatement:
-    """Operating cash in vs out, categorised, for a single month.
-
-    For a personal-finance app there's no investing/financing split yet — all
-    flows are treated as operating. That scaffolding can be added later if
-    investment accounts are introduced.
-    """
-
-    year: int
-    month: int
-    inflows: list[CategoryAmount]
-    outflows: list[CategoryAmount]
-
-    @property
-    def total_inflows(self) -> Decimal:
-        return sum((c.amount for c in self.inflows), Decimal("0"))
-
-    @property
-    def total_outflows(self) -> Decimal:
-        return sum((c.amount for c in self.outflows), Decimal("0"))
-
-    @property
-    def net_cash_flow(self) -> Decimal:
-        return self.total_inflows - self.total_outflows
-
-
-@dataclass
 class BudgetVarianceRow:
     category: str
     planned: Decimal
@@ -802,21 +775,6 @@ class ReportService:
             ],
             loans_out=loans_out,
             loans_in=loans_in,
-        )
-
-    async def cash_flow_statement(self, year: int, month: int) -> CashFlowStatement:
-        """Operating cash in/out for the month.
-
-        Same underlying query as income statement but framed as cash-flow
-        buckets. Separated so the view can present a standard Cash Flow layout
-        (inflows ↑ / outflows ↓) with its own narrative.
-        """
-        stmt = await self.income_statement(year, month)
-        return CashFlowStatement(
-            year=year,
-            month=month,
-            inflows=stmt.income_by_category,
-            outflows=stmt.expense_by_category,
         )
 
     async def budget_variance(self, year: int, month: int) -> BudgetVarianceReport:

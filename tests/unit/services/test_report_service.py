@@ -176,39 +176,6 @@ class TestIncomeStatement:
         assert stmt.total_expenses == Decimal("0")
 
 
-# ── cash_flow_statement ────────────────────────────────────────────────────────
-
-
-class TestCashFlowStatement:
-    async def test_mirrors_income_statement_totals(
-        self, svc: ReportService, session: AsyncSession
-    ) -> None:
-        acc = await _make_account(session)
-        salary = await _make_category(session, "Salary", CategoryType.INCOME)
-        food = await _make_category(session, "Food", CategoryType.EXPENSE)
-        d = datetime.date(2025, 6, 10)
-        await _make_tx(
-            session,
-            account_id=acc,
-            category_id=salary,
-            amount=Decimal("3000"),
-            tx_type=TransactionType.INCOME,
-            date=d,
-        )
-        await _make_tx(
-            session,
-            account_id=acc,
-            category_id=food,
-            amount=Decimal("1000"),
-            tx_type=TransactionType.EXPENSE,
-            date=d,
-        )
-        cfs = await svc.cash_flow_statement(2025, 6)
-        assert cfs.total_inflows == Decimal("3000")
-        assert cfs.total_outflows == Decimal("1000")
-        assert cfs.net_cash_flow == Decimal("2000")
-
-
 # ── budget_variance ────────────────────────────────────────────────────────────
 
 
