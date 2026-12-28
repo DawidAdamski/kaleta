@@ -146,3 +146,31 @@ default below applies and is listed in the Implementation notes.
   `test_navigation.py`) use `/import` now.
 - **New scenarios:** KAL-RPT-013 (the library), KAL-RPT-014 (the income
   statement of a month), KAL-RPT-015 (the cash-flow address).
+
+### Lane R4 notes
+
+- **Largest transactions** reads `GET /reports/largest-transactions?days&limit`
+  (`ReportService.largest_expenses`): expenses only, dated from `days` before
+  today up to today, without transfers or personal-loan money (as the other
+  reports, KAL-DBT-004); equal amounts newest first. The answer names the window
+  (`start`, `end`) and each row's transaction and account id. `days` is 1–366 and
+  `limit` 1–100; the page offers 30/90/180/365 and 25/50/100, as before. The
+  dashboard widget keeps calling `largest_transactions` unchanged (wave B).
+- **The link to the ledger:** the ledger cannot open one transaction from its
+  address, so a row's date links to `/transactions?account_id=…&date_from=D&date_to=D&type=expense`,
+  where the expense is one of that day's rows (Open-question default, with this
+  choice). The Type column went, as every row is an expense; the description is
+  shown whole and wraps, where the old page cut it at 50 characters.
+- **Budget variance** keys budgets and spending by category id; each row has
+  `category_id` (null for spending without a category, shown as `—` as before),
+  and the answer has `over_budget_count`. Two categories of one name (`Inne`
+  under two parents) are two rows with a plan each; they read alike on the page,
+  as the old page shows names without the parent. The month stays the calendar
+  month; a line under the controls says so, and that unlike the Realization tab it
+  counts uncategorised spending and never calls a category without a budget over.
+- A month with no row shows the frame's empty state and no export (the old page
+  showed zeros and an empty table), as the income statement does.
+- **Frame change:** `ReportTable` scrolls sideways inside its card when it is
+  wider, and a column may be `nowrap`. On a phone the largest-transactions table
+  clipped its amounts before.
+- New scenarios: KAL-RPT-301 (largest transactions), KAL-RPT-302 (budget variance).
