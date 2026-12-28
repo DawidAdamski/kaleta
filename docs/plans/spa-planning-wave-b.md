@@ -207,3 +207,48 @@ change is listed in the Implementation notes.
 - **Removed with the view:** `parse_subscription_form`, `SubscriptionFormError`,
   `category_group_monthly_total`; their tests now test `SubscriptionCreate`.
 
+
+### Lane B6 notes
+
+`/wizard/unplanned-radar` and `/wizard/annual-review` moved to
+`web/src/screens/wizard/unplanned-radar/` and `.../annual-review/`. Gaps closed:
+`UnplannedRadarService` and `AnnualReviewService` (spa-api-gaps, Planning).
+
+- **Radar: candidates by key.** `payee.<id>` or `merchant.<blind index>` (no amount
+  bucket: the radar groups by source alone). Plan and dismiss detect again on the
+  server; 404 `errors.unplanned_radar.candidate_gone` when the key finds nothing. The
+  client never sends transaction ids, cadence or payee. `GET /unplanned-radar/` gives
+  candidates, the summary and the planned section in one read.
+- **Radar: sent or left out.** In the plan request a field left out is the
+  candidate's; `category_id: null` is a plan without a category (the watch-out: the
+  old dialog could not clear it); a null `account_id`, `name`, `amount` or
+  `start_date` is refused at its field. The page sends every field as it stands. The
+  suggested category is null when it is not for expenses (the old page hid it the same
+  way); the service refuses a non-expense one at `category_id`
+  (`PlannedTransactionService.add`). Conversion uses `add` plus `link_history`, one
+  commit (lane B2's pattern); a log line no longer carries the payee's name.
+- **Radar: planned section.** Kept its honest label "Planned with linked history"
+  and hint (it lists hand-linked charges too). No account in the family: the
+  account field is refused at the field ("Choose one."), instead of the old warning
+  toast before the dialog opened.
+- **Review: nothing held between preview and apply.** `POST /annual-review/carry`,
+  `/carry/diff`, `/carry/apply` take `{year, adjustments: {category_id: pct}}` and
+  build the next year's plan on the server each time, so a budget changed in between
+  is carried as it is now (tested). Apply is `YearlyPlanService.apply`, one write
+  (wave A). The confirm says that next-year budgets the plan does not cover stay
+  (the watch-out on the diff).
+- **Review: rules made stricter.** A per cent is rounded to 0.01 and refused outside
+  -100 to 1000 at `adjustments.<id>` (the old page raised one below -100 to -100).
+  The carry refuses a year outside this year and five back (`year`); the summary
+  reads such a year as the current one, as the old page did. Adjust needs an amount
+  above zero (`MoneyAmount`). Only what step 3 lists can be adjusted or dropped
+  (404 `commitment_not_found`), so a cancelled subscription or an item of an archived
+  fund is not touched through it. Adjusting a subscription and the item that reserves
+  for it is one commit (it was two).
+- **Review: plan defaults applied.** "Keep" is a label only and the page says so
+  (`annual_review.keep_hint`); "Drop" asks first (KAL-ANR-004, new, e2e cancels
+  once then confirms). A summary row carries `difference` and `over_plan`, the
+  summary `difference_total` and `years`.
+- **?focus links**: `wizard_action_service.py` writes none to these two pages.
+- **E2E year**: the review e2e used 2021, which leaves the five-year window on
+  2027-01-01; it now uses the oldest year offered, counted from today.
