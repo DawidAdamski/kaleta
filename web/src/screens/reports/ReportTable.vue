@@ -74,6 +74,8 @@ defineSlots<Record<`cell-${string}`, (scope: { row: ReportRow }) => unknown>>();
 }
 .report-table-body {
   background: transparent;
+  /* A table wider than a phone scrolls inside its card instead of being cut off. */
+  overflow-x: auto;
 }
 .report-name {
   white-space: normal;
