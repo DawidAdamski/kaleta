@@ -122,3 +122,46 @@ change is listed in the Implementation notes.
 ## Implementation notes
 
 (filled in as work progresses; each lane writes under its own heading)
+
+### Lane B1 notes
+
+- **Dismissals: bridged, not moved.** A table needs a migration, which this wave
+  has none of. They stay in the browser's session storage under the keys NiceGUI
+  always used (`wizard_mentor_dismissed`, `wizard_onboarding_open`), now read and
+  written only through `kaleta.auth.wizard_preferences.WizardPreferenceStore`: by
+  the API (`PUT /wizard/dismissals/{key}`, `DELETE /wizard/dismissals`,
+  `PUT /wizard/setup-section`), the dashboard banner and Settings' reset. The hub
+  filters on the server. Per browser, as before; moving them to the member is a
+  later plan with a migration.
+- **Eyebrow** (open question): counts only the suggestions still waiting
+  (`waiting`), as the default says (KAL-SET-010).
+- **Needs attention** (draft plan `wizard-action-items-explained`, folded in): a
+  section of its own between the suggestion and Setup, grouped by section, most
+  urgent first; three or more of one kind are one row with a count that opens to
+  their names (threshold 3, the draft's proposal). Suggestions appear there
+  except dismissed ones and the one the card shows. The dashboard banner's button
+  and its "+N more" row open `/wizard#attention`. Artboard `3d` has no such
+  section: a deviation for the critic to record.
+- **KAL-SET-001..012** rewritten to the hub's Setup section (plan default) and
+  automated (integration and e2e).
+- **Routines**: all 14 have a page, so the "Not built" label and footnote are
+  gone; the count line still reads "14 ready · 0 not built yet".
+- **Monthly readiness**: the read writes nothing (the old page created the month's
+  row). Copy and the stage-3 mark are one commit. A bill is acknowledged only for
+  a plan the family has (404 otherwise); every occurrence of a plan shares one
+  state, and the page shows the API's answer, so a weekly bill's boxes agree at
+  once. Month names come from `Intl` in the member's language. "Review
+  transactions" opens the ledger over last month (no uncategorised filter exists).
+  Not changed, recorded: the page always shows the server's current month even
+  when the month-end item asks to plan the next one (a month picker is a
+  feature); stage 2's "actual" is still the expected-share estimate, said in the
+  API description; amounts carry no currency, as before.
+- **Pay yourself**: windows 6/12/24 only (stricter request; the service still
+  takes any). The answer carries the final buffer, required months, the first
+  day of next month, the accounts (first two by name are the default) and
+  `create_refusal_key` (fewer than two accounts, or a salary of 0.00, which the
+  plan schema refuses). A plan name is collapsed and must not be blank
+  (`CollapsedText`, stricter). The create button is disabled after a success
+  until something in the form changes, and offers "Open in Planned". The legend
+  sits above the chart (it overlapped the axis on the old page).
+- **?focus links**: `wizard_action_service.py` writes none to this lane's pages.
