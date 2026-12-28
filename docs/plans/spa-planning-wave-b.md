@@ -145,7 +145,8 @@ change is listed in the Implementation notes.
 - **KAL-SET-001..012** rewritten to the hub's Setup section (plan default) and
   automated (integration and e2e).
 - **Routines**: all 14 have a page, so the "Not built" label and footnote are
-  gone; the count line still reads "14 ready · 0 not built yet".
+  gone; the count line read "14 ready · 0 not built yet" until the 3d critique,
+  and reads "14 ready" now (see the coordinator notes).
 - **Monthly readiness**: the read writes nothing (the old page created the month's
   row). Copy and the stage-3 mark are one commit. A bill is acknowledged only for
   a plan the family has (404 otherwise); every occurrence of a plan shares one

@@ -19,6 +19,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.exceptions import ConflictError
 from kaleta.models.account import Account, AccountType
 from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.reserve_fund import ReserveFund, ReserveFundKind
@@ -27,6 +28,7 @@ from kaleta.models.yearly_plan import YearlyPlan
 from kaleta.schemas.budget import BudgetCreate
 from kaleta.schemas.category import CategoryCreate, CategoryType
 from kaleta.services import BudgetService, CategoryService
+from kaleta.services.irregular_item_service import IrregularItemService
 from tests.integration.browser_sessions import World
 
 BASE = "/api/v1/annual-review"
@@ -265,6 +267,41 @@ async def test_adjusting_a_subscription_moves_its_item_in_one_write(
     assert await session.scalar(
         select(IrregularItem.yearly_amount).where(IrregularItem.id == item_id)
     ) == Decimal("360.00")
+
+
+async def test_adjusting_a_subscription_that_fails_half_way_changes_nothing(
+    api_client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-ANR-003, KAL-IRR-011 — the charge and its fund item are one write."""
+    sub = await _subscription(session, "Cloud archive", "300.00")
+    sub_id = sub.id
+    item = await _fund_with_item(
+        session,
+        name="Cloud archive",
+        yearly_amount=Decimal("300.00"),
+        source_subscription_id=sub_id,
+    )
+    item_id = item.id
+    follow = IrregularItemService.sync_from_subscription
+
+    async def _follow_then_fail(service: IrregularItemService, subscription: Subscription) -> None:
+        await follow(service, subscription)
+        raise ConflictError("the database went away")
+
+    monkeypatch.setattr(IrregularItemService, "sync_from_subscription", _follow_then_fail)
+    refused = await api_client.put(
+        f"{BASE}/commitments/subscription/{sub_id}", json={"amount": "360.00"}
+    )
+    monkeypatch.undo()
+
+    assert refused.status_code == 409
+    session.expire_all()
+    assert await session.scalar(
+        select(Subscription.amount).where(Subscription.id == sub_id)
+    ) == Decimal("300.00")
+    assert await session.scalar(
+        select(IrregularItem.yearly_amount).where(IrregularItem.id == item_id)
+    ) == Decimal("300.00")
 
 
 async def test_adjusting_and_dropping_an_item(
