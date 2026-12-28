@@ -14,11 +14,18 @@ end to end.
 from __future__ import annotations
 
 import datetime
+import re
 
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.seed_helpers import seed_account, seed_income_category, seed_transaction
+from tests.e2e.seed_helpers import (
+    delete_planned_transaction,
+    list_planned_transactions,
+    seed_account,
+    seed_income_category,
+    seed_transaction,
+)
 
 
 def _tenth_of_month(months_back: int) -> datetime.date:
@@ -36,6 +43,8 @@ def irregular_income(base_url: str) -> None:
     category name unique and the totals stable across both tests.
     """
     account_id = seed_account("Freelance business SAL E2E")
+    # The transfer needs somewhere to go: the panel offers it from two accounts on.
+    seed_account("Personal SAL E2E")
     category_id = seed_income_category("Invoices SAL E2E")
     for months_back, amount in ((4, 6000.0), (3, 9000.0), (2, 4000.0), (1, 12000.0)):
         seed_transaction(
@@ -70,3 +79,32 @@ def test_wizard_tile_opens_the_panel(page: Page, base_url: str) -> None:
 
     page.wait_for_url(f"{base_url}/wizard/pay-yourself", timeout=10000)
     expect(page.get_by_text("Proposed salary", exact=True)).to_be_visible(timeout=5000)
+
+
+def test_an_override_replays_the_buffer_and_becomes_the_transfer(page: Page, base_url: str) -> None:
+    """Covers: KAL-SAL-003, KAL-SAL-004
+
+    The window's figures depend on what other tests seeded, so the summary is
+    read for the salary it names, and the plan for what the panel wrote.
+    """
+    page.goto(f"{base_url}/wizard/pay-yourself")
+    salary = page.get_by_label("Monthly salary")
+    expect(salary).to_be_visible(timeout=10000)
+    salary.fill("5000")
+    page.get_by_role("button", name="Use this amount").click()
+    expect(page.get_by_text(re.compile(r"^Paying yourself 5,000\.00 a month"))).to_be_visible(
+        timeout=10000
+    )
+
+    page.get_by_label("Name", exact=True).fill("Salary SAL E2E")
+    page.get_by_role("button", name="Create monthly transfer").click()
+    expect(page.get_by_text("Monthly salary transfer created.")).to_be_visible(timeout=10000)
+
+    created = [p for p in list_planned_transactions() if p["name"] == "Salary SAL E2E"]
+    try:
+        assert [(p["amount"], p["frequency"], p["type"]) for p in created] == [
+            ("5000.00", "monthly", "transfer")
+        ]
+    finally:
+        for plan in created:
+            delete_planned_transaction(plan["id"])

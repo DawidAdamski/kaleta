@@ -2275,7 +2275,7 @@ Feature: Monthly Readiness
   I want a quick checklist at the turn of the month
   So that I close the previous month and set the next one up for success
 
-  KAL-RDY-001 @manual
+  KAL-RDY-001 @automated
   Scenario: Open Monthly Readiness from the Financial Wizard
     Given I completed initial setup
     And I am on the Financial Wizard page
@@ -2283,7 +2283,7 @@ Feature: Monthly Readiness
     Then I land on the Monthly Readiness page
     And I see four stages — Close last month, Confirm income, Allocate this month, Acknowledge upcoming bills
 
-  KAL-RDY-002 @manual
+  KAL-RDY-002 @automated
   Scenario: Stage 1 — Close last month with no uncategorised transactions
     Given every transaction in last month has a category
     And I am on the Monthly Readiness page
@@ -2291,14 +2291,14 @@ Feature: Monthly Readiness
     When I click "Mark closed" on stage 1
     Then stage 1 is marked as done
 
-  KAL-RDY-003 @manual
+  KAL-RDY-003 @automated
   Scenario: Stage 1 — Close last month flags uncategorised transactions
     Given there are 3 uncategorised expense transactions in last month
     And I am on the Monthly Readiness page
     Then stage 1 shows "3 transactions still need a category"
     And I can click "Review transactions" to jump to the Transactions page
 
-  KAL-RDY-004 @manual
+  KAL-RDY-004 @automated
   Scenario: Stage 2 — Confirm income compares expected vs actual
     Given there is an active monthly income planned transaction "Salary" of 5000
     And an actual income transaction of 5000 has landed this month
@@ -2307,7 +2307,7 @@ Feature: Monthly Readiness
     When I click "Confirm income" on stage 2
     Then stage 2 is marked as done
 
-  KAL-RDY-005 @manual
+  KAL-RDY-005 @automated
   Scenario: Stage 3 — Allocate this month copies budgets forward
     Given the previous month has budgets set for categories "Food" and "Rent"
     And the current month has a budget set for "Food" but not "Rent"
@@ -2317,7 +2317,7 @@ Feature: Monthly Readiness
     Then the current month has budgets for both "Food" and "Rent"
     And the existing "Food" budget is preserved
 
-  KAL-RDY-006 @manual
+  KAL-RDY-006 @automated
   Scenario: Stage 4 — Acknowledge upcoming bills
     Given there is an active monthly expense "Rent" of 2000 due this month
     And I am on the Monthly Readiness page
@@ -2325,7 +2325,7 @@ Feature: Monthly Readiness
     When I check the "Rent" checkbox
     Then the "seen" state persists across page reloads
 
-  KAL-RDY-007 @manual
+  KAL-RDY-007 @automated
   Scenario: All four stages complete marks the month ready
     Given I have completed stages 1, 2, 3, and 4
     And I am on the Monthly Readiness page
