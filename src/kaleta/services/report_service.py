@@ -19,11 +19,12 @@ from __future__ import annotations
 import calendar
 import datetime
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from sqlalchemy import extract, func, select
+from sqlalchemy import Row, Select, extract, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -35,6 +36,7 @@ from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.services.account_service import AccountService
 from kaleta.services.categorised_flows import categorised_flows_selectable
 from kaleta.services.loan_links import loan_linked_transaction_ids
+from kaleta.services.text_order import text_key
 
 #: Money is rounded to the grosz here, not in whatever formats it.
 _CENT = Decimal("0.01")
@@ -137,6 +139,8 @@ class BudgetVarianceRow:
     category: str
     planned: Decimal
     actual: Decimal
+    #: The category the row is about; ``None`` for spending without one.
+    category_id: int | None = None
 
     @property
     def variance(self) -> Decimal:
@@ -371,6 +375,17 @@ class LargeTransaction:
     description: str
     amount: Decimal
     type: TransactionType
+    id: int = 0
+    account_id: int = 0
+
+
+@dataclass
+class LargestExpenses:
+    """The largest expenses dated from ``start`` to ``end``, both days included."""
+
+    start: datetime.date
+    end: datetime.date
+    rows: list[LargeTransaction]
 
 
 @dataclass
@@ -778,10 +793,13 @@ class ReportService:
         )
 
     async def budget_variance(self, year: int, month: int) -> BudgetVarianceReport:
-        """Plan vs actual per expense category for one month.
+        """Plan vs actual per expense category for one calendar month.
 
         Rows include every category that either had a budget OR had actual
         spending — so the view can surface under-budget AND unbudgeted blow-ups.
+        Spending without a category is a row of its own (``category_id`` None).
+        Categories are told apart by id: two that share a name keep a row and a
+        plan each.
         """
         start, end = _month_bounds(year, month)
 
@@ -790,24 +808,29 @@ class ReportService:
             .options(selectinload(Budget.category))
             .where(Budget.year == year, Budget.month == month)
         )
-        budgets = list(budget_res.scalars().all())
-        planned_by_cat: dict[str, Decimal] = {
-            b.category.name: b.amount for b in budgets if b.category is not None
-        }
+        budgets = [b for b in budget_res.scalars().all() if b.category is not None]
+        planned: dict[int | None, Decimal] = {b.category_id: b.amount for b in budgets}
+        names: dict[int | None, str] = {b.category_id: b.category.name for b in budgets}
 
-        actual_rows = await self._sum_by_category(start, end, only_type=TransactionType.EXPENSE)
-        actual_by_cat: dict[str, Decimal] = {
-            r.name or "—": Decimal(str(r.total)) for r in actual_rows
-        }
+        actual: dict[int | None, Decimal] = {}
+        for row in await self._category_totals(start, end, TransactionType.EXPENSE):
+            actual[row.category_id] = actual.get(row.category_id, Decimal("0")) + Decimal(
+                str(row.total or 0)
+            )
+        names.update(await self._category_names(set(actual) - set(names)))
 
-        all_cats = sorted(set(planned_by_cat) | set(actual_by_cat))
+        def name(category_id: int | None) -> str:
+            return names.get(category_id) or "—"
+
+        ids = sorted(set(planned) | set(actual), key=lambda key: text_key(name(key)))
         rows = [
             BudgetVarianceRow(
-                category=cat,
-                planned=planned_by_cat.get(cat, Decimal("0")),
-                actual=actual_by_cat.get(cat, Decimal("0")),
+                category=name(category_id),
+                planned=planned.get(category_id, Decimal("0")),
+                actual=actual.get(category_id, Decimal("0")),
+                category_id=category_id,
             )
-            for cat in all_cats
+            for category_id in ids
         ]
         rows.sort(key=lambda r: r.actual, reverse=True)
         return BudgetVarianceReport(year=year, month=month, rows=rows)
@@ -955,23 +978,42 @@ class ReportService:
         """Top-N transactions by absolute amount in the last `days` days."""
         since = datetime.date.today() - datetime.timedelta(days=days)
 
-        stmt = (
-            select(Transaction)
-            .options(
-                selectinload(Transaction.account),
-                selectinload(Transaction.category),
-            )
-            .where(
-                Transaction.date >= since,
-                Transaction.is_internal_transfer == False,  # noqa: E712
-            )
-            .order_by(Transaction.amount.desc())
-            .limit(limit)
+        stmt = select(Transaction).where(
+            Transaction.date >= since,
+            Transaction.is_internal_transfer == False,  # noqa: E712
         )
         if tx_type is not None:
             stmt = stmt.where(Transaction.type == tx_type)
+        return await self._largest(stmt.order_by(Transaction.amount.desc()).limit(limit))
 
-        result = await self.session.execute(stmt)
+    async def largest_expenses(
+        self, days: int, limit: int, today: datetime.date
+    ) -> LargestExpenses:
+        """The *limit* largest expenses from *days* days before *today* up to *today*.
+
+        Only what has happened, and only spending: income, transfers, rows dated
+        after *today* and personal-loan money (neither income nor expense) are left
+        out. Equal amounts come newest first.
+        """
+        since = today - datetime.timedelta(days=days)
+        stmt = (
+            select(Transaction)
+            .where(
+                Transaction.date >= since,
+                Transaction.date <= today,
+                Transaction.type == TransactionType.EXPENSE,
+                Transaction.is_internal_transfer == False,  # noqa: E712
+                Transaction.id.not_in(loan_linked_transaction_ids()),
+            )
+            .order_by(Transaction.amount.desc(), Transaction.date.desc(), Transaction.id.desc())
+            .limit(limit)
+        )
+        return LargestExpenses(start=since, end=today, rows=await self._largest(stmt))
+
+    async def _largest(self, stmt: Select[Transaction]) -> list[LargeTransaction]:
+        result = await self.session.execute(
+            stmt.options(selectinload(Transaction.account), selectinload(Transaction.category))
+        )
         return [
             LargeTransaction(
                 date=tx.date,
@@ -980,6 +1022,8 @@ class ReportService:
                 description=tx.description or "",
                 amount=tx.amount,
                 type=tx.type,
+                id=tx.id,
+                account_id=tx.account_id,
             )
             for tx in result.scalars().all()
         ]
@@ -1009,17 +1053,13 @@ class ReportService:
                 loans_out = Decimal(str(row.total))
         return loans_in, loans_out
 
-    async def _sum_by_category(
+    async def _category_totals(
         self,
         start: datetime.date,
         end: datetime.date,
         only_type: TransactionType | None = None,
-    ) -> list[_CategoryTotal]:
-        """Return list of rows with .name (category), .type, .total columns.
-
-        Uncategorised transactions are bucketed under a NULL name row so the
-        caller can label them ("—" in the dataclasses).
-        """
+    ) -> Sequence[Row[int | None, TransactionType, Decimal | None]]:
+        """Totals per (category id, flow type) in ``[start, end)``; id None is uncategorised."""
         flow = categorised_flows_selectable()
         stmt = (
             select(
@@ -1042,15 +1082,30 @@ class ReportService:
             # Skip TRANSFER in category-based reports — transfers are
             # account-to-account movement, not income or expense.
             stmt = stmt.where(flow.c.type.in_([TransactionType.INCOME, TransactionType.EXPENSE]))
+        return (await self.session.execute(stmt)).all()
 
-        grouped = list((await self.session.execute(stmt)).all())
-        ids = {row.category_id for row in grouped if row.category_id is not None}
-        names: dict[int, str] = {}
-        if ids:
-            named = await self.session.execute(
-                select(Category.id, Category.name).where(Category.id.in_(ids))
-            )
-            names = {row.id: row.name for row in named}
+    async def _category_names(self, ids: set[int | None]) -> dict[int | None, str]:
+        wanted = {category_id for category_id in ids if category_id is not None}
+        if not wanted:
+            return {}
+        named = await self.session.execute(
+            select(Category.id, Category.name).where(Category.id.in_(wanted))
+        )
+        return {row.id: row.name for row in named}
+
+    async def _sum_by_category(
+        self,
+        start: datetime.date,
+        end: datetime.date,
+        only_type: TransactionType | None = None,
+    ) -> list[_CategoryTotal]:
+        """Return list of rows with .name (category), .type, .total columns.
+
+        Uncategorised transactions are bucketed under a NULL name row so the
+        caller can label them ("—" in the dataclasses).
+        """
+        grouped = await self._category_totals(start, end, only_type)
+        names = await self._category_names({row.category_id for row in grouped})
         # Grouped by id in SQL (names are ciphertext), merged by name here so
         # two categories that share a name still report as one, as before.
         totals: dict[tuple[str | None, TransactionType], Decimal] = {}

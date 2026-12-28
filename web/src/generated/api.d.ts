@@ -3291,9 +3291,29 @@ export interface paths {
         };
         /**
          * Budget vs actual for a calendar month
-         * @description Every expense category with a budget or with spending that month, by actual spend. `variance` is planned minus actual (positive is under budget); a category without a budget has no `variance_pct` or `spent_pct`.
+         * @description Every expense category with a budget or with spending that calendar month, by actual spend; spending without a category is a row with `category_id` null. `variance` is planned minus actual (positive is under budget); a category without a budget has no `variance_pct` or `spent_pct`, and is never over budget.
          */
         get: operations["report_budget_variance_api_v1_reports_budget_variance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/largest-transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The largest expenses of the last N days
+         * @description The `limit` largest expenses dated from `days` days ago up to today. Income, transfers, rows dated after today and personal-loan money are left out.
+         */
+        get: operations["report_largest_transactions_api_v1_reports_largest_transactions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4637,11 +4657,21 @@ export interface components {
             total_planned: string;
             /** Total Actual */
             total_actual: string;
+            /**
+             * Over Budget Count
+             * @description How many rows spent past a plan above zero
+             */
+            over_budget_count: number;
         };
         /** BudgetVarianceRowResponse */
         BudgetVarianceRowResponse: {
             /** Category */
             category: string;
+            /**
+             * Category Id
+             * @description The category; null for spending without one
+             */
+            category_id: number | null;
             /** Planned */
             planned: string;
             /** Actual */
@@ -6652,6 +6682,52 @@ export interface components {
             due_month?: number | null;
             /** Category Id */
             category_id?: number | null;
+        };
+        /** LargeExpenseResponse */
+        LargeExpenseResponse: {
+            /**
+             * Id
+             * @description The transaction
+             */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Account Id */
+            account_id: number;
+            /** Account */
+            account: string;
+            /**
+             * Category
+             * @description Its name; `—` when the expense has none
+             */
+            category: string;
+            /** Description */
+            description: string;
+            /** Amount */
+            amount: string;
+        };
+        /**
+         * LargestExpensesResponse
+         * @description The largest expenses of a window, largest first; equal amounts newest first.
+         */
+        LargestExpensesResponse: {
+            /**
+             * Start
+             * Format: date
+             * @description The first day of the window
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description The last day of the window: today
+             */
+            end: string;
+            /** Rows */
+            rows: components["schemas"]["LargeExpenseResponse"][];
         };
         /** LedgerCategory */
         LedgerCategory: {
@@ -18078,6 +18154,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetVarianceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_largest_transactions_api_v1_reports_largest_transactions_get: {
+        parameters: {
+            query?: {
+                /** @description How many days back the window starts */
+                days?: number;
+                /** @description How many expenses to return */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LargestExpensesResponse"];
                 };
             };
             /** @description Validation Error */

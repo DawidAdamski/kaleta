@@ -17,6 +17,8 @@ from kaleta.schemas.analysis import (
     CategoryAmountResponse,
     CategoryShareResponse,
     IncomeStatementResponse,
+    LargeExpenseResponse,
+    LargestExpensesResponse,
     LoanLineResponse,
     MerchantSpendResponse,
     MoneyFlowLinkResponse,
@@ -217,9 +219,10 @@ async def report_top_merchants(
     response_model=BudgetVarianceResponse,
     summary="Budget vs actual for a calendar month",
     description=(
-        "Every expense category with a budget or with spending that month, by actual "
-        "spend. `variance` is planned minus actual (positive is under budget); a "
-        "category without a budget has no `variance_pct` or `spent_pct`."
+        "Every expense category with a budget or with spending that calendar month, by "
+        "actual spend; spending without a category is a row with `category_id` null. "
+        "`variance` is planned minus actual (positive is under budget); a category "
+        "without a budget has no `variance_pct` or `spent_pct`, and is never over budget."
     ),
 )
 async def report_budget_variance(
@@ -234,6 +237,7 @@ async def report_budget_variance(
         rows=[
             BudgetVarianceRowResponse(
                 category=r.category,
+                category_id=r.category_id,
                 planned=r.planned,
                 actual=r.actual,
                 variance=r.variance,
@@ -245,6 +249,40 @@ async def report_budget_variance(
         ],
         total_planned=report.total_planned,
         total_actual=report.total_actual,
+        over_budget_count=len(report.over_budget_rows),
+    )
+
+
+@router.get(
+    "/largest-transactions",
+    response_model=LargestExpensesResponse,
+    summary="The largest expenses of the last N days",
+    description=(
+        "The `limit` largest expenses dated from `days` days ago up to today. Income, "
+        "transfers, rows dated after today and personal-loan money are left out."
+    ),
+)
+async def report_largest_transactions(
+    days: int = Query(90, ge=1, le=366, description="How many days back the window starts"),
+    limit: int = Query(50, ge=1, le=100, description="How many expenses to return"),
+    session: AsyncSession = Depends(get_session),
+) -> LargestExpensesResponse:
+    report = await ReportService(session).largest_expenses(days, limit, datetime.date.today())
+    return LargestExpensesResponse(
+        start=report.start,
+        end=report.end,
+        rows=[
+            LargeExpenseResponse(
+                id=row.id,
+                date=row.date,
+                account_id=row.account_id,
+                account=row.account,
+                category=row.category,
+                description=row.description,
+                amount=row.amount,
+            )
+            for row in report.rows
+        ],
     )
 
 

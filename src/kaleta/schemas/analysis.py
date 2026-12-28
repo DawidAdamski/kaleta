@@ -116,6 +116,7 @@ class MerchantSpendResponse(BaseModel):
 
 class BudgetVarianceRowResponse(BaseModel):
     category: str
+    category_id: int | None = Field(description="The category; null for spending without one")
     planned: Decimal
     actual: Decimal
     #: Planned minus actual: positive is under budget.
@@ -132,6 +133,25 @@ class BudgetVarianceResponse(BaseModel):
     rows: list[BudgetVarianceRowResponse]
     total_planned: Decimal
     total_actual: Decimal
+    over_budget_count: int = Field(description="How many rows spent past a plan above zero")
+
+
+class LargeExpenseResponse(BaseModel):
+    id: int = Field(description="The transaction")
+    date: datetime.date
+    account_id: int
+    account: str
+    category: str = Field(description="Its name; `—` when the expense has none")
+    description: str
+    amount: Decimal
+
+
+class LargestExpensesResponse(BaseModel):
+    """The largest expenses of a window, largest first; equal amounts newest first."""
+
+    start: datetime.date = Field(description="The first day of the window")
+    end: datetime.date = Field(description="The last day of the window: today")
+    rows: list[LargeExpenseResponse]
 
 
 class YTDSummaryResponse(BaseModel):
