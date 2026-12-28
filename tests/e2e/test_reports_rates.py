@@ -10,7 +10,9 @@ no other test books in, and takes its rows away again.
 
 from __future__ import annotations
 
+import calendar
 import datetime
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -71,6 +73,10 @@ class RatesPage:
     def row(self, name: str) -> Locator:
         return self.page.get_by_role("row").filter(has_text=name)
 
+    def tone(self, label: str) -> Locator:
+        """The icon of one headline figure, coloured as good or bad news."""
+        return self.figure(label).locator(".q-icon")
+
     @property
     def export(self) -> Locator:
         return self.page.get_by_text("Export CSV", exact=True)
@@ -123,17 +129,19 @@ def test_the_savings_rate_of_each_month(page: Page, base_url: str, ledger: Ledge
     rates.open("savings-rate", "Months")
     rates.pick("Months", "24")
 
-    label = f"{RATE_YEAR}-{RATE_MONTH:02d}"
-    row = rates.row(label)
+    row = rates.row(f"{calendar.month_abbr[RATE_MONTH]} {RATE_YEAR}")
     expect(row).to_contain_text("4,000.00", timeout=10000)
     expect(row).to_contain_text("3,000.00")
     expect(row).to_contain_text("1,000.00")
     expect(row).to_contain_text("25.0%")
+    # The average's rule and the unfinished last month are said, not left to guess.
+    expect(page.get_by_text("counts a month without income as 0%")).to_be_visible()
+    expect(page.get_by_text("is not over yet")).to_be_visible()
 
     name, lines = rates.download()
     assert name == "savings_rate.csv"
     assert lines[0] == "Month,Income,Expense,Savings,Savings Rate"
-    assert f"{label},4000.00,3000.00,1000.00,25.0%" in lines
+    assert f"{RATE_YEAR}-{RATE_MONTH:02d},4000.00,3000.00,1000.00,25.0%" in lines
 
 
 def test_a_year_against_the_year_before(page: Page, base_url: str, ledger: Ledger) -> None:
@@ -154,6 +162,8 @@ def test_a_year_against_the_year_before(page: Page, base_url: str, ledger: Ledge
     expect(rates.figure(str(YOY_YEAR))).to_contain_text("1,200.00", timeout=10000)
     expect(rates.figure(str(YOY_YEAR - 1))).to_contain_text("1,500.00")
     expect(rates.figure("Delta")).to_contain_text("-300.00")
+    # Less spent is good news.
+    expect(rates.tone("Delta")).to_have_class(re.compile("k-amount--in"))
 
     name, lines = rates.download()
     assert name == f"yoy_{YOY_YEAR}.csv"
@@ -165,6 +175,8 @@ def test_a_year_against_the_year_before(page: Page, base_url: str, ledger: Ledge
     expect(rates.figure(str(YOY_YEAR))).to_contain_text("1,500.00", timeout=10000)
     expect(rates.figure(str(YOY_YEAR - 1))).to_contain_text("2,000.00")
     expect(rates.figure("Delta")).to_contain_text("-500.00")
+    # Less earned is bad news; the old page showed it green.
+    expect(rates.tone("Delta")).to_have_class(re.compile("k-amount--out"))
 
 
 def test_the_summary_of_a_year(page: Page, base_url: str, ledger: Ledger) -> None:
@@ -182,6 +194,8 @@ def test_the_summary_of_a_year(page: Page, base_url: str, ledger: Ledger) -> Non
     rates.pick("Year", str(YTD_YEAR))
 
     expect(rates.figure("YTD Income")).to_contain_text("10,000.00", timeout=10000)
+    # A past year is the whole year, and the page says which days it summed.
+    expect(page.get_by_text(f"From 01.01.{YTD_YEAR} to 31.12.{YTD_YEAR}.")).to_be_visible()
     expect(rates.figure("YTD Expenses")).to_contain_text("4,500.00")
     expect(rates.figure("YTD Net")).to_contain_text("5,500.00")
     expect(rates.figure("Savings Rate")).to_contain_text("55.0%")

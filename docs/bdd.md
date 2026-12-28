@@ -4325,6 +4325,9 @@ Feature: Ready-made reports
     Given 17 months ago I earned 4000.00 and spent 3000.00
     When I open the Savings Rate for the last 24 months
     Then that month's row reads income 4,000.00, expenses 3,000.00, savings 1,000.00 and 25.0%
+      And the page says the average counts a month without income as 0%
+      And it says the last month is this one, which is not over yet
+      And the chart draws the 20% target across the rate
     When I export it to CSV
     Then the file has that month's line with the same figures
 
@@ -4334,16 +4337,22 @@ Feature: Ready-made reports
       And the year before it I spent 1000.00 in March and 500.00 in May, and earned 2000.00 in June
     When I open Year-over-Year for that year, on expenses
     Then that year reads 1,200.00, the year before 1,500.00 and the difference -300.00
+      And the difference reads as good news: less was spent
     When I export it to CSV
     Then March reads 1200.00 against 1000.00, 200.00 and 20.0%
     When I compare income instead
     Then that year reads 1,500.00, the year before 2,000.00 and the difference -500.00
+      And the difference reads as bad news: less was earned
+    When I open the year in progress
+    Then both years are compared over its months so far, and the page says so
 
   KAL-RPT-203 @automated
   Scenario: The summary of a year
     Given five years ago I earned 10000.00 and spent 3000.00 on rent and 1500.00 on food
     When I open the Year-to-Date Summary for that year
     Then income reads 10,000.00, expenses 4,500.00, the net 5,500.00 and the savings rate 55.0%
+      And the page says it summed the whole year, from 1 January to 31 December
+      And a category's share in the ring is of all the year's expenses, not of the ten drawn
     When I export it to CSV
     Then the file has the totals, the savings rate 55.00 and the categories, rent first
 ```

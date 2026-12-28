@@ -13,6 +13,8 @@ import {
   rateText,
   shortMonth,
 } from '../src/screens/reports/rates';
+import ReportChart from '../src/screens/reports/ReportChart.vue';
+import SavingsRateScreen from '../src/screens/reports/SavingsRateScreen.vue';
 import YearOverYearScreen from '../src/screens/reports/YearOverYearScreen.vue';
 import YtdSummaryScreen from '../src/screens/reports/YtdSummaryScreen.vue';
 import { useSessionStore } from '../src/stores/session';
@@ -128,4 +130,33 @@ test('the year-to-date CSV keeps a missing savings rate empty', async () => {
   expect(page.text()).toContain('From 01.01.2026 to 06.05.2026.');
   const href = page.get('a[download]').attributes('href') ?? '';
   expect(decodeURIComponent(href.split(',').slice(1).join(','))).toContain('savings_rate_pct,,\n');
+});
+
+test('the savings rate draws its target inside the series, where ECharts shows it', async () => {
+  const month = (number: number, rate: string | null) => ({
+    year: 2026,
+    month: number,
+    income: '1000.00',
+    expenses: '800.00',
+    savings: '200.00',
+    rate_pct: rate,
+    meets_target: rate !== null,
+    in_progress: number === 5,
+  });
+  const rates = {
+    months: [month(4, null), month(5, '20')],
+    target_pct: '20',
+    average_pct: '10',
+    empty: false,
+  };
+  mockFetch({ '/api/v1/reports/savings-rate': Response.json(rates) });
+  const page = await open(SavingsRateScreen);
+
+  const build = page.findComponent(ReportChart).props('build') as (
+    colours: Record<string, string>,
+  ) => { series: { markLine: { data: { yAxis: number }[] }; data: unknown[] }[] };
+  const option = build(new Proxy({}, { get: () => '#000000' }));
+  expect(option.series[0]?.markLine.data).toEqual([{ yAxis: 20 }]);
+  expect(option.series[0]?.data).toEqual([null, 20]);
+  expect(page.text()).toContain('The average counts a month without income as 0%.');
 });
