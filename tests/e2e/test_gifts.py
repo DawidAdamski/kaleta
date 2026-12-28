@@ -237,3 +237,49 @@ def test_the_year_switcher_moves_between_grids(page: Page, base_url: str) -> Non
         expect(page.get_by_role("button", name=f"Copy from {this_year}")).to_be_visible()
     finally:
         clear_gifts()
+
+
+def test_a_note_and_an_undone_purchase(page: Page, base_url: str) -> None:
+    """Covers: KAL-GFT-003
+
+    A note stays on its cell, and "Mark as not bought" unlinks the expense: the
+    cell is planned again, with its amount and note untouched.
+    """
+    clear_gifts()
+    account_id = seed_account("Konto (e2e gift note)")
+    category_id = seed_category("Prezenty e2e note", "expense")
+    tx_id = seed_transaction(account_id, category_id, 95.5, description="Perfumy dla Ani e2e")
+    cell_id = seed_gift("Ania", "Birthday", 120)
+    options = page.get_by_role("button", name="Options: Ania, Birthday", exact=True)
+    try:
+        page.goto(f"{base_url}/wizard/gifts")
+        options.click()
+        page.locator(".q-menu").get_by_text("Note", exact=True).click()
+        dialog = page.get_by_role("dialog")
+        dialog.get_by_label("Note", exact=True).fill("Perfumy, ta sama marka")
+        dialog.get_by_role("button", name="Save").click()
+        expect(dialog).to_have_count(0, timeout=10000)
+
+        options.click()
+        page.locator(".q-menu").get_by_text("Mark as bought", exact=True).click()
+        dialog.get_by_label("Transaction", exact=True).click()
+        page.get_by_role("option").filter(has_text="Perfumy dla Ani e2e").first.click()
+        dialog.get_by_role("button", name="Link").click()
+        expect(page.get_by_test_id(f"gift-bought-{cell_id}")).to_have_text(
+            "Bought 95.50", timeout=10000
+        )
+
+        options.click()
+        page.locator(".q-menu").get_by_text("Mark as not bought", exact=True).click()
+        expect(page.get_by_test_id(f"gift-bought-{cell_id}")).to_have_count(0, timeout=10000)
+
+        page.reload()
+        options.click()
+        page.locator(".q-menu").get_by_text("Note", exact=True).click()
+        expect(page.get_by_role("dialog").get_by_label("Note", exact=True)).to_have_value(
+            "Perfumy, ta sama marka", timeout=5000
+        )
+        expect(page.get_by_test_id("gift-total")).to_have_text("120.00")
+    finally:
+        clear_gifts()
+        delete_transaction(tx_id)
