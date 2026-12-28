@@ -11,7 +11,7 @@ import FundReservoir from '../src/screens/wizard/safety-funds/FundReservoir.vue'
 import FundsScreen from '../src/screens/wizard/safety-funds/FundsScreen.vue';
 import IrregularFundScreen from '../src/screens/wizard/safety-funds/IrregularFundScreen.vue';
 import { useSessionStore } from '../src/stores/session';
-import { mockFetch, refusal, session } from './support';
+import { bodyOf, mockFetch, refusal, session } from './support';
 
 const BOARD = '/api/v1/reserve-funds/board';
 
@@ -189,5 +189,34 @@ test('an address that is no irregular fund goes back to the funds', async () => 
   await flushPromises();
   expect(router.currentRoute.value.path).toBe('/wizard/safety-funds');
   expect(notify).not.toHaveBeenCalled();
+  screen.unmount();
+});
+
+test('editing a fund kept in an envelope leaves its backing alone', async () => {
+  const envelope = card(3, 'Koperta', {
+    backing_mode: 'envelope',
+    backing_account_id: null,
+    backing_category_id: 7,
+    backing_account_name: null,
+  });
+  const { sent, screen } = await openFunds('/wizard/safety-funds', {
+    [BOARD]: board([envelope]),
+    '/api/v1/accounts/': Response.json([{ id: 1, name: 'Gotówka', currency: 'PLN' }]),
+    '/api/v1/reserve-funds/3': Response.json(envelope),
+  });
+  const edit = document.querySelector<HTMLButtonElement>(
+    '[data-fund-id="3"] button[aria-label="Edit"]',
+  );
+  expect(edit).not.toBeNull();
+  edit?.click();
+  await flushPromises();
+  document.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+  await flushPromises();
+  const put = sent.find((request) => request.method === 'PUT');
+  if (put === undefined) throw new Error('The edit was not sent');
+  const body = JSON.parse(await bodyOf(put)) as Record<string, unknown>;
+  expect(body.name).toBe('Koperta');
+  expect(body).not.toHaveProperty('backing_mode');
+  expect(body).not.toHaveProperty('backing_account_id');
   screen.unmount();
 });

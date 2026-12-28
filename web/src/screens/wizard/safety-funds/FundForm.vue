@@ -133,25 +133,33 @@ function changeKind(kind: Kind): void {
   if (props.fund === null) form.name = defaultName(kind);
 }
 
-function body() {
+/** A fund kept in an envelope (a category) is edited without its backing: the form picks
+ * accounts only, and sending one would turn the envelope into an account-backed fund. */
+const envelope = computed(() => props.fund?.backing_mode === 'envelope');
+
+function fields() {
   return {
     name: form.name.trim() || defaultName(form.kind),
     kind: form.kind,
     target_amount: form.target || '0',
-    backing_mode: 'account' as const,
-    backing_account_id: form.account,
     emergency_multiplier: emergency.value ? months.value : null,
     target_from_spending: emergency.value && form.derived,
     target_date: goal.value ? form.date || null : null,
   };
 }
 
+function account() {
+  return { backing_mode: 'account' as const, backing_account_id: form.account };
+}
+
 function send() {
   const fund = props.fund;
-  if (fund === null) return api.POST('/api/v1/reserve-funds/', { body: body() });
+  if (fund === null) {
+    return api.POST('/api/v1/reserve-funds/', { body: { ...fields(), ...account() } });
+  }
   return api.PUT('/api/v1/reserve-funds/{fund_id}', {
     params: { path: { fund_id: fund.id } },
-    body: body(),
+    body: envelope.value ? fields() : { ...fields(), ...account() },
   });
 }
 
@@ -217,7 +225,7 @@ async function save(): Promise<boolean> {
       v-bind="errorProps('target_date')"
     />
     <q-select
-      v-if="accountOptions.length"
+      v-if="!envelope && accountOptions.length"
       v-model="form.account"
       :options="shownAccounts"
       emit-value
@@ -230,7 +238,9 @@ async function save(): Promise<boolean> {
       v-bind="errorProps('backing_account_id')"
       @filter="filterAccounts"
     />
-    <div v-else class="spa-text-body k-trend--warn">{{ t('safety_funds.need_account') }}</div>
+    <div v-else-if="!envelope" class="spa-text-body k-trend--warn">
+      {{ t('safety_funds.need_account') }}
+    </div>
   </form-dialog>
 </template>
 
