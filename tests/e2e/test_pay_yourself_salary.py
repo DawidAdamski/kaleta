@@ -58,6 +58,12 @@ def irregular_income(base_url: str) -> None:
 
 
 def test_panel_renders_the_proposal_and_the_action(page: Page, base_url: str) -> None:
+    """The action is offered for a salary above 0.
+
+    The worst month of the shared e2e database can be 0.00, when another test's income
+    leaves a month empty; the page then says why it offers no transfer. So the test sets
+    the salary it expects the action for.
+    """
     page.goto(f"{base_url}/wizard/pay-yourself")
 
     expect(page.get_by_text("Pay yourself a salary", exact=True).first).to_be_visible(timeout=5000)
@@ -65,6 +71,8 @@ def test_panel_renders_the_proposal_and_the_action(page: Page, base_url: str) ->
     expect(page.get_by_text("Worst month", exact=True)).to_be_visible()
     expect(page.get_by_text("Best month", exact=True)).to_be_visible()
     expect(page.get_by_text("Buffer projection", exact=True)).to_be_visible()
+    page.get_by_label("Monthly salary").fill("5000")
+    page.get_by_role("button", name="Use this amount").click()
     expect(page.get_by_role("button", name="Create monthly transfer")).to_be_visible()
 
 
