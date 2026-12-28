@@ -401,11 +401,10 @@ change is listed in the Implementation notes.
     tested in the loans API tests. The test of `compute_remaining`, which lane B5
     removed with them although the function stays, is back.
 - **The subscriptions tree set-up under the lock** (lane B2) takes
-  `lock_category_tree`, the advisory lock that `test_category_tree_races.py` proves
-  for creating and moving categories, and commits once. No test runs two set-ups at
-  once: the shared unit connection holds both sessions in one transaction, so the
-  lock cannot be seen there, and every family the integration suite can make already
-  has the tree from its migrations, so the set-up has nothing to add.
+  `lock_category_tree` and commits once. A unit test runs two set-ups at once on two
+  connections of its own (the shared unit connection holds every session in one
+  transaction, where a lock cannot be seen) and finds one root with eight children;
+  without the lock it finds two trees.
 - **Gate attempt 2**: the hub's fund-attention e2e failed in the full run, because
   other tests' funds made the hub fold four funds into one row (KAL-WAC-007); the
   test now reads the folded row too and deletes its own fund.
