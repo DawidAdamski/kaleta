@@ -81,7 +81,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/import", DESKTOP, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),
     ("/wizard/budget-builder", DESKTOP, f'main >> text="{PLAN}"'),
-    ("/wizard/personal-loans", DESKTOP, 'main .loans-screen .q-card'),
+    ("/wizard/personal-loans", DESKTOP, "main .loans-screen .q-card"),
     ("/wizard/scenarios", DESKTOP, "main >> text=/What changes|Insufficient transaction history/"),
     ("/", PHONE, '[data-band="latest"]'),
     ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
@@ -97,7 +97,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
     ("/wizard/budget-builder", PHONE, f'main >> text="{PLAN}"'),
-    ("/wizard/personal-loans", PHONE, 'main .loans-screen .q-card'),
+    ("/wizard/personal-loans", PHONE, "main .loans-screen .q-card"),
     ("/wizard/scenarios", PHONE, "main >> text=/What changes|Insufficient transaction history/"),
 ]
 

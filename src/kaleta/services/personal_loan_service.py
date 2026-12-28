@@ -491,14 +491,6 @@ class PersonalLoanService:
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
 
-class PersonalLoanFormError(Exception):
-    """Raised when personal-loan dialog fields fail validation."""
-
-    def __init__(self, message: str) -> None:
-        self.message = message
-        super().__init__(message)
-
-
 def repayment_category_type(direction: LoanDirection) -> CategoryType:
     """The type of a mirrored repayment: money lent comes back, money borrowed goes back."""
     return CategoryType.INCOME if direction == LoanDirection.OUTGOING else CategoryType.EXPENSE
@@ -509,81 +501,8 @@ def compute_remaining(principal: Decimal, repayments: builtins.list[Decimal]) ->
     return (principal - total_repaid).quantize(Decimal("0.01"))
 
 
-def parse_loan_form(
-    *,
-    counterparty: str,
-    direction_value: str,
-    principal_value: object,
-    currency_value: str,
-    opened_value: str,
-    due_value: str,
-    notes_value: str,
-) -> tuple[str, LoanDirection, Decimal, str, datetime.date, datetime.date | None, str | None]:
-    """Parse loan dialog fields into validated create/update payload parts."""
-    cp_name = (counterparty or "").strip()
-    if not cp_name:
-        raise PersonalLoanFormError("Counterparty required")
-    try:
-        principal = Decimal(str(principal_value or 0))
-        if principal <= 0:
-            raise PersonalLoanFormError("Amount must be > 0")
-        opened_at = datetime.date.fromisoformat(opened_value or datetime.date.today().isoformat())
-        due_at = datetime.date.fromisoformat(due_value) if due_value else None
-        currency = (currency_value or "PLN").strip().upper()[:3] or "PLN"
-        direction = LoanDirection(direction_value)
-        notes = (notes_value or "").strip() or None
-    except (ValueError, TypeError) as exc:
-        raise PersonalLoanFormError(str(exc)) from exc
-    return cp_name, direction, principal, currency, opened_at, due_at, notes
-
-
-def parse_repayment_form(
-    *,
-    amount_value: object,
-    date_value: str,
-    link_account_value: object | None,
-    link_category_value: object | None,
-    note_value: str,
-    link_transaction_value: object | None = None,
-) -> RepaymentCreate:
-    """Parse repayment dialog fields into a ``RepaymentCreate`` payload."""
-    try:
-        amount = Decimal(str(amount_value or 0))
-        if amount <= 0:
-            raise PersonalLoanFormError("Amount must be > 0")
-        rep_date = datetime.date.fromisoformat(date_value or datetime.date.today().isoformat())
-        link_acc_raw = link_account_value
-        link_acc = (
-            int(str(link_acc_raw))
-            if link_acc_raw is not None and int(str(link_acc_raw)) != 0
-            else None
-        )
-        link_cat = int(str(link_category_value)) if link_category_value is not None else None
-        link_tx = (
-            int(str(link_transaction_value)) if link_transaction_value not in (None, "") else None
-        )
-        note = (note_value or "").strip() or None
-    except (ValueError, TypeError) as exc:
-        raise PersonalLoanFormError(str(exc)) from exc
-    if link_tx is not None and link_acc is not None:
-        raise PersonalLoanFormError(
-            "Link an existing transaction or mirror to an account, not both"
-        )
-    return RepaymentCreate(
-        amount=amount,
-        date=rep_date,
-        note=note,
-        link_account_id=link_acc,
-        link_category_id=link_cat,
-        link_transaction_id=link_tx,
-    )
-
-
 __all__ = [
-    "PersonalLoanFormError",
     "PersonalLoanService",
     "compute_remaining",
-    "parse_loan_form",
-    "parse_repayment_form",
     "repayment_category_type",
 ]
