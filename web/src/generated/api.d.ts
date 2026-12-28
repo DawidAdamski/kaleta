@@ -2870,6 +2870,206 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/monthly-readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read this month's four stages
+         * @description Close last month (rows without a category, and the ledger over last month), confirm income (planned income against what came in), allocate this month (last month's budgets to copy) and acknowledge bills (this month's planned payments). Writes nothing.
+         */
+        get: operations["read_readiness_api_v1_monthly_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monthly-readiness/stages/{stage}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a stage done or undone
+         * @description All four done stamps the month ready; one undone clears it.
+         */
+        put: operations["mark_stage_api_v1_monthly_readiness_stages__stage__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monthly-readiness/copy-budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy last month's budgets into this one
+         * @description Categories that have a budget this month keep it. Marks stage 3 done in the same transaction: both happen, or neither.
+         */
+        post: operations["copy_budgets_api_v1_monthly_readiness_copy_budgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monthly-readiness/bills/{planned_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Acknowledge a planned bill, or take it back
+         * @description Kept per plan for the month, so every occurrence of a weekly bill shares it. A plan the family does not have is a 404.
+         */
+        put: operations["acknowledge_bill_api_v1_monthly_readiness_bills__planned_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/salary/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Propose a monthly salary from recent income
+         * @description Income of the last complete months (the running month never counts), the worst, median and best of them, the salary the `basis` gives, and the buffer it would have left after each month. `override` replaces the salary and replays the buffer; a page drops it when the window or the basis changes. Also the accounts a transfer can use, the first two by name as its default, the first day of next month as its start, and `create_refusal_key` when no transfer can be made.
+         */
+        get: operations["read_proposal_api_v1_salary_proposal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/salary/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the monthly salary transfer
+         * @description A monthly planned transfer of `amount` from one account to the other, starting on `start_date`. The accounts must differ; one the family does not have is a 404.
+         */
+        post: operations["create_plan_api_v1_salary_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wizard/hub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the financial wizard's hub
+         * @description How far setup is, the first suggestion not dismissed in this browser (once setup is done), how many are waiting, whether the family is a household, and what every wizard section needs, by section. Of a kind with three items or more, one row with the items under it. Texts are i18n keys with their parameters. A bearer token has no browser: nothing is dismissed for it and Setup opens until it is done.
+         */
+        get: operations["read_hub_api_v1_wizard_hub_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wizard/dismissals/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Dismiss a suggestion in this browser
+         * @description The hub shows the next suggestion, and the dashboard's banner leaves this one out. Kept with this browser's session, as the NiceGUI pages keep it. For cookie sessions only: a bearer token is refused with 401.
+         */
+        put: operations["dismiss_api_v1_wizard_dismissals__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wizard/dismissals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Bring back every dismissed suggestion
+         * @description What Settings' reset of the wizard does to them. For cookie sessions only.
+         */
+        delete: operations["restore_dismissals_api_v1_wizard_dismissals_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wizard/setup-section": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep the Setup section open or closed in this browser
+         * @description The member's choice wins over the default. For cookie sessions only.
+         */
+        put: operations["keep_setup_section_api_v1_wizard_setup_section_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2991,6 +3191,72 @@ export interface components {
             institution_id?: number | null;
             /** External Account Number */
             external_account_number?: string | null;
+        };
+        /**
+         * ActionKind
+         * @description The specific rule that fired. One i18n message per kind.
+         * @enum {string}
+         */
+        ActionKind: "subscription_renewal_due" | "subscription_candidates" | "fund_below_target" | "loan_due_soon" | "loan_overdue" | "plan_next_month" | "mentor_hint";
+        /**
+         * ActionSection
+         * @description Which wizard section produced the item — the widget groups by this.
+         * @enum {string}
+         */
+        ActionSection: "subscriptions" | "safety_funds" | "personal_loans" | "monthly_readiness" | "getting_started";
+        /**
+         * ActionSeverity
+         * @description How loudly an item asks for attention. Ordered least → most urgent.
+         * @enum {string}
+         */
+        ActionSeverity: "info" | "warning" | "danger";
+        /**
+         * AttentionEntry
+         * @description One item of a row that stands for several of one kind.
+         */
+        AttentionEntry: {
+            /** Title Key */
+            title_key: string;
+            /** Params */
+            params: {
+                [key: string]: string | number;
+            };
+            /** Href */
+            href: string;
+        };
+        /**
+         * AttentionRow
+         * @description One thing that needs attention, or several of one kind collapsed into one row.
+         *
+         *     A collapsed row has ``entries``; its ``count`` is their number and its texts
+         *     are the group's own (``wizard.attention_group_<kind>_title``).
+         */
+        AttentionRow: {
+            kind: components["schemas"]["ActionKind"];
+            severity: components["schemas"]["ActionSeverity"];
+            /** Title Key */
+            title_key: string;
+            /** Body Key */
+            body_key: string;
+            /** Href */
+            href: string;
+            /** Params */
+            params: {
+                [key: string]: string | number;
+            };
+            /** Entries */
+            entries: components["schemas"]["AttentionEntry"][];
+        };
+        /** AttentionSection */
+        AttentionSection: {
+            section: components["schemas"]["ActionSection"];
+            /** Rows */
+            rows: components["schemas"]["AttentionRow"][];
+        };
+        /** BillSeenUpdate */
+        BillSeenUpdate: {
+            /** Seen */
+            seen: boolean;
         };
         /**
          * BrowserSessionResponse
@@ -3558,6 +3824,28 @@ export interface components {
         BudgetWriteCountResponse: {
             /** Written */
             written: number;
+        };
+        /** BudgetsCopied */
+        BudgetsCopied: {
+            /** Written */
+            written: number;
+            page: components["schemas"]["MonthlyReadinessPage"];
+        };
+        /**
+         * BufferPoint
+         * @description One month of the buffer replay: what the salary would have left over.
+         */
+        BufferPoint: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Income */
+            income: string;
+            /** Surplus */
+            surplus: string;
+            /** Buffer */
+            buffer: string;
         };
         /**
          * CalendarCharge
@@ -5331,6 +5619,30 @@ export interface components {
             /** Settled Count */
             settled_count: number;
         };
+        /**
+         * MentorKey
+         * @description The suggestions ``WizardMentorService`` can make, by the key a dismissal keeps.
+         * @enum {string}
+         */
+        MentorKey: "uncategorised" | "no_budget" | "no_planned" | "missing_logos";
+        /** MentorSuggestionResponse */
+        MentorSuggestionResponse: {
+            key: components["schemas"]["MentorKey"];
+            /** Icon */
+            icon: string;
+            /** Title Key */
+            title_key: string;
+            /** Body Key */
+            body_key: string;
+            /** Cta Key */
+            cta_key: string;
+            /** Cta Url */
+            cta_url: string;
+            /** Params */
+            params: {
+                [key: string]: string | number;
+            };
+        };
         /** MerchantSpendResponse */
         MerchantSpendResponse: {
             /** Name */
@@ -5414,6 +5726,38 @@ export interface components {
              * @default budget
              */
             mode: string;
+        };
+        /**
+         * MonthlyIncome
+         * @description Total non-transfer income booked in one complete calendar month.
+         */
+        MonthlyIncome: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Total */
+            total: string;
+        };
+        /**
+         * MonthlyReadinessPage
+         * @description The four stages of the server's current month.
+         */
+        MonthlyReadinessPage: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Done Count */
+            done_count: number;
+            /** Ready */
+            ready: boolean;
+            /** In Household */
+            in_household: boolean;
+            close: components["schemas"]["ReadinessCloseStage"];
+            income: components["schemas"]["ReadinessIncomeStage"];
+            allocate: components["schemas"]["ReadinessAllocateStage"];
+            bills: components["schemas"]["ReadinessBillsStage"];
         };
         /**
          * NetWorthSnapshotResponse
@@ -6288,6 +6632,96 @@ export interface components {
              */
             date: string;
         };
+        /** ReadinessAllocateStage */
+        ReadinessAllocateStage: {
+            /** Done */
+            done: boolean;
+            /** From Year */
+            from_year: number;
+            /** From Month */
+            from_month: number;
+            /** New Count */
+            new_count: number;
+            /** Skipped Count */
+            skipped_count: number;
+            /**
+             * Can Copy
+             * @description There are budgets to copy and the stage is not done.
+             */
+            can_copy: boolean;
+        };
+        /** ReadinessBillRow */
+        ReadinessBillRow: {
+            /** Planned Id */
+            planned_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Account Name */
+            account_name: string;
+            /** Category Name */
+            category_name: string | null;
+            /**
+             * Seen
+             * @description Kept per plan: every occurrence of one plan shares it.
+             */
+            seen: boolean;
+        };
+        /** ReadinessBillsStage */
+        ReadinessBillsStage: {
+            /** Done */
+            done: boolean;
+            /** Rows */
+            rows: components["schemas"]["ReadinessBillRow"][];
+        };
+        /** ReadinessCloseStage */
+        ReadinessCloseStage: {
+            /** Done */
+            done: boolean;
+            /** Last Year */
+            last_year: number;
+            /** Last Month */
+            last_month: number;
+            /** Uncategorised Count */
+            uncategorised_count: number;
+            /**
+             * Review Href
+             * @description The ledger over last month.
+             */
+            review_href: string;
+        };
+        /** ReadinessIncomeRow */
+        ReadinessIncomeRow: {
+            /** Planned Id */
+            planned_id: number;
+            /** Name */
+            name: string;
+            /** Expected */
+            expected: string;
+            /**
+             * Actual
+             * @description This month's income split by each line's share of what is expected: an estimate, not a match of transactions to lines.
+             */
+            actual: string;
+            /**
+             * Received
+             * @description Whether `actual` is at least `expected`.
+             */
+            received: boolean;
+        };
+        /** ReadinessIncomeStage */
+        ReadinessIncomeStage: {
+            /** Done */
+            done: boolean;
+            /** Rows */
+            rows: components["schemas"]["ReadinessIncomeRow"][];
+        };
         /**
          * RealizationNoteKind
          * @description The two things a schedule can say about a row whose bar looks wrong.
@@ -6575,12 +7009,158 @@ export interface components {
             /** Spendable */
             spendable: boolean;
         };
+        /** SalaryAccountOption */
+        SalaryAccountOption: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Currency */
+            currency: string;
+        };
+        /**
+         * SalaryBasis
+         * @description Which statistic of the income window feeds the proposed salary.
+         * @enum {string}
+         */
+        SalaryBasis: "worst" | "p25" | "median";
+        /**
+         * SalaryPlanCreate
+         * @description Turn an accepted proposal into a recurring self-transfer.
+         */
+        SalaryPlanCreate: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
+            /** From Account Id */
+            from_account_id: number;
+            /** To Account Id */
+            to_account_id: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+        };
+        /** SalaryPlanCreated */
+        SalaryPlanCreated: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+        };
+        /**
+         * SalaryProposalResponse
+         * @description The proposal as the panel shows it, with what creating the transfer needs.
+         *
+         *     ``SalaryProposal``'s fields, each required, and its two properties as fields.
+         */
+        SalaryProposalResponse: {
+            /** Window Months */
+            window_months: number;
+            /** Months */
+            months: components["schemas"]["MonthlyIncome"][];
+            /** Worst */
+            worst: string;
+            /** Best */
+            best: string;
+            /** Median */
+            median: string;
+            /** P25 */
+            p25: string;
+            basis: components["schemas"]["SalaryBasis"];
+            /** Salary */
+            salary: string;
+            /** Projection */
+            projection: components["schemas"]["BufferPoint"][];
+            /** Has Enough History */
+            has_enough_history: boolean;
+            /** Currencies */
+            currencies: string[];
+            /** Final Buffer */
+            final_buffer: string;
+            /** Is Multi Currency */
+            is_multi_currency: boolean;
+            /**
+             * Required Months
+             * @description Complete months needed before a proposal.
+             */
+            required_months: number;
+            /** Window Choices */
+            window_choices: number[];
+            /**
+             * Suggested Start
+             * Format: date
+             * @description The first day of next month.
+             */
+            suggested_start: string;
+            /** Accounts */
+            accounts: components["schemas"]["SalaryAccountOption"][];
+            /** Default From Account Id */
+            default_from_account_id: number | null;
+            /** Default To Account Id */
+            default_to_account_id: number | null;
+            /**
+             * Create Refusal Key
+             * @description Why no transfer can be created now (an i18n key), or null when it can: fewer than two accounts, or a salary of 0.00.
+             */
+            create_refusal_key: string | null;
+        };
+        /**
+         * SalaryWindow
+         * @description The look-back windows the panel offers, in complete months.
+         * @enum {integer}
+         */
+        SalaryWindow: 6 | 12 | 24;
         /** SectionTotal */
         SectionTotal: {
             /** Pulled */
             pulled: string | null;
             /** Total */
             total: string;
+        };
+        /** SetupSectionUpdate */
+        SetupSectionUpdate: {
+            /** Open */
+            open: boolean;
+        };
+        /**
+         * SetupStatus
+         * @description The four things that must exist before the ledger adds up, and how many there are.
+         */
+        SetupStatus: {
+            /** Institutions */
+            institutions: number;
+            /** Accounts */
+            accounts: number;
+            /** Expense Categories */
+            expense_categories: number;
+            /** Income Categories */
+            income_categories: number;
+            /** Transactions */
+            transactions: number;
+            /** Steps */
+            steps: components["schemas"]["SetupStepStatus"][];
+            /** All Done */
+            all_done: boolean;
+        };
+        /** SetupStepStatus */
+        SetupStepStatus: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "institution" | "account" | "categories" | "import";
+            /** Done */
+            done: boolean;
         };
         /** SpendingByCategoryResponse */
         SpendingByCategoryResponse: {
@@ -6620,6 +7200,11 @@ export interface components {
             amount: number | string;
             /** Lines */
             lines?: (number | string | null)[];
+        };
+        /** StageUpdate */
+        StageUpdate: {
+            /** Done */
+            done: boolean;
         };
         /** SubscriptionCreate */
         SubscriptionCreate: {
@@ -7317,6 +7902,29 @@ export interface components {
          * @enum {string}
          */
         WeekStartMode: "iso_monday" | "month_day_1";
+        /** WizardHubResponse */
+        WizardHubResponse: {
+            setup: components["schemas"]["SetupStatus"];
+            /**
+             * Setup Open
+             * @description Whether the Setup section opens: the member's choice in this browser, else open until all four steps are done.
+             */
+            setup_open: boolean;
+            /** @description The first suggestion not dismissed in this browser, once setup is done. */
+            suggestion: components["schemas"]["MentorSuggestionResponse"] | null;
+            /**
+             * Waiting
+             * @description Suggestions not dismissed, once setup is done; else 0.
+             */
+            waiting: number;
+            /** In Household */
+            in_household: boolean;
+            /**
+             * Attention
+             * @description What every wizard section needs, most urgent section first, without dismissed suggestions and without the one in `suggestion`.
+             */
+            attention: components["schemas"]["AttentionSection"][];
+        };
         /** YTDSummaryResponse */
         YTDSummaryResponse: {
             /** Year */
@@ -14495,6 +15103,294 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ForecastSettings-Output"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_readiness_api_v1_monthly_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyReadinessPage"];
+                };
+            };
+        };
+    };
+    mark_stage_api_v1_monthly_readiness_stages__stage__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stage: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyReadinessPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_budgets_api_v1_monthly_readiness_copy_budgets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetsCopied"];
+                };
+            };
+        };
+    };
+    acknowledge_bill_api_v1_monthly_readiness_bills__planned_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planned_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillSeenUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyReadinessPage"];
+                };
+            };
+            /** @description No such planned transaction */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_proposal_api_v1_salary_proposal_get: {
+        parameters: {
+            query?: {
+                window_months?: components["schemas"]["SalaryWindow"];
+                basis?: components["schemas"]["SalaryBasis"];
+                override?: (number | string) | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryProposalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_api_v1_salary_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalaryPlanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryPlanCreated"];
+                };
+            };
+            /** @description An account the family does not have */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_hub_api_v1_wizard_hub_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WizardHubResponse"];
+                };
+            };
+        };
+    };
+    dismiss_api_v1_wizard_dismissals__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: components["schemas"]["MentorKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_dismissals_api_v1_wizard_dismissals_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    keep_setup_section_api_v1_wizard_setup_section_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupSectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

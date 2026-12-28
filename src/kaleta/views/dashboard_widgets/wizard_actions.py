@@ -8,8 +8,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-from nicegui import app, ui
+from nicegui import ui
 
+from kaleta.auth.wizard_preferences import WizardPreferenceStore
 from kaleta.i18n import t
 from kaleta.schemas.wizard_actions import ActionItem, ActionSeverity
 from kaleta.services import WizardActionService
@@ -44,8 +45,8 @@ def drop_dismissed(items: list[ActionItem], dismissed: set[str]) -> list[ActionI
     """Hide mentor hints the user dismissed on the wizard page.
 
     Pure on purpose — the caller supplies *dismissed*, because those keys live
-    in ``app.storage.user`` (browser-scoped), which the services layer cannot
-    read. Non-mentor items have no ``dismiss_key`` and always survive.
+    in the browser's session storage (``kaleta.auth.wizard_preferences``), which
+    the services layer cannot read. Non-mentor items have no ``dismiss_key`` and always survive.
     """
     if not dismissed:
         return items
@@ -53,8 +54,8 @@ def drop_dismissed(items: list[ActionItem], dismissed: set[str]) -> list[ActionI
 
 
 def _dismissed_mentor_keys() -> set[str]:
-    """The keys ``views/wizard.py`` writes when the user dismisses a hint."""
-    return set(app.storage.user.get("wizard_mentor_dismissed", []))
+    """What the wizard hub (``/api/v1/wizard/dismissals``) keeps for this browser."""
+    return set(WizardPreferenceStore.dismissed())
 
 
 def _message_params(item: ActionItem) -> dict[str, str | int]:
@@ -150,7 +151,7 @@ def _render_attention_card(items: list[ActionItem]) -> None:
             # the only way to the rest of the list, and the wizard is where
             # the rest of it lives. The phone card carries no "Open" pill —
             # `1f` makes every row its own target instead.
-            with _row_element("/wizard"):
+            with _row_element("/wizard#attention"):
                 _row_body(t("dashboard_widgets.wizard_actions_more", count=len(items) - MAX_ROWS))
 
 
@@ -209,6 +210,6 @@ async def render_wizard_actions(session: AsyncSession, ctx: RenderContext) -> No
         # the accent on the accent, which is a label and not a button.
         ui.button(
             t("dashboard_widgets.wizard_actions_open"),
-            on_click=lambda: ui.navigate.to("/wizard"),
+            on_click=lambda: ui.navigate.to("/wizard#attention"),
             color=None,
         ).props("unelevated no-caps dense").classes("k-banner-btn shrink-0")
