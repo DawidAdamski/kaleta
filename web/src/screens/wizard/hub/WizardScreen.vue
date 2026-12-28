@@ -16,7 +16,7 @@ import type { components } from '../../../generated/api';
 import AppLink from '../../../shell/AppLink.vue';
 import AttentionPanel from './AttentionPanel.vue';
 import MentorCard from './MentorCard.vue';
-import { ROUTINES, routineText, routineTitle } from './routines';
+import { ROUTINES, routineShort, routineText, routineTitle } from './routines';
 import SetupSection from './SetupSection.vue';
 
 type MentorKey = components['schemas']['MentorKey'];
@@ -106,8 +106,10 @@ async function dismiss(key: MentorKey): Promise<void> {
     <section class="routines">
       <div class="k-section-rule">
         <span class="k-section-rule-title">{{ t('wizard.routines_title') }}</span>
+        <!-- Only the ready count: every routine has a page, so the artboard's
+             "· 8 not built yet" would always read "· 0" here. -->
         <span class="k-muted spa-text-small">
-          {{ t('wizard.routines_count', { ready: ROUTINES.length, planned: 0 }) }}
+          {{ tPlural('wizard.routines_ready', ROUTINES.length) }}
         </span>
       </div>
       <div class="routine-grid">
@@ -119,9 +121,12 @@ async function dismiss(key: MentorKey): Promise<void> {
         >
           <q-icon :name="routine.icon" size="20px" class="k-ink-2 routine-icon" />
           <div class="routine-text">
-            <div class="k-ink spa-text-body spa-strong">{{ t(routineTitle(routine.key)) }}</div>
-            <div class="k-routine-desc">{{ t(routineText(routine.key)) }}</div>
+            <div class="k-ink spa-text-body spa-strong">
+              {{ t(routineTitle(routine.key)) }}
+            </div>
+            <div class="k-routine-desc">{{ t(routineShort(routine.key)) }}</div>
           </div>
+          <!-- The row shows the short line; the whole description stays here. -->
           <q-tooltip>{{ t(routine.section) }} — {{ t(routineText(routine.key)) }}</q-tooltip>
           <app-link
             :path="routine.path"

@@ -109,6 +109,12 @@ export function routineTitle(key: RoutineKey): MessageKey {
   return `wizard.step_${key}`;
 }
 
+/** The one line the row shows: `3d` reads the index at a glance. */
+export function routineShort(key: RoutineKey): MessageKey {
+  return `wizard.step_${key}_short`;
+}
+
+/** The whole description, for the row's tooltip. */
 export function routineText(key: RoutineKey): MessageKey {
   return `wizard.step_${key}_desc`;
 }
