@@ -907,11 +907,15 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
    classes, so these win over the scale wherever the sheets load. */
 .k-routine-row .k-routine-title,
 .k-setup-card .k-setup-count,
-.k-setup-card .q-btn.k-link-action{line-height:normal}
+.k-setup-card .q-btn.k-link-action,
+.k-attention-row .q-btn.k-link-action{line-height:normal}
 .k-mentor-eyebrow{
-  font-size:10px;font-weight:600;letter-spacing:.2em;
+  font-size:10px;font-weight:600;letter-spacing:.2em;line-height:normal;
   text-transform:uppercase;color:var(--k-banner-btn-ink)
 }
+/* `3d` sets the suggestion's 18px title on a normal line, not the scale's 28px one:
+   eyebrow to title 22px, title to the first body line 27px. */
+.k-card-feature .spa-text-heading.k-mentor-title{line-height:normal}
 /* The intro and the suggestion's body read as paragraphs: `3d` gives both
    a 1.6 leading, looser than any step of the scale. */
 .k-hub-intro{font-size:13.5px;font-weight:400;line-height:1.6}

@@ -51,7 +51,7 @@ function sectionName(section: Section['section']): string {
       <div
         v-for="(row, index) in section.rows"
         :key="`${section.section}-${index}`"
-        class="attention-row"
+        class="attention-row k-attention-row"
         :data-action-kind="row.kind"
         :data-severity="row.severity"
       >
@@ -101,6 +101,11 @@ function sectionName(section: Section['section']): string {
 <style scoped>
 .attention-section-name {
   margin-top: 16px;
+}
+.attention-more {
+  /* On the same line box as the Open link beside it: no padding of its own. */
+  padding: 0;
+  min-height: 0;
 }
 .attention-row {
   display: flex;

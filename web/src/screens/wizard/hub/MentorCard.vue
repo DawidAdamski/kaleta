@@ -22,7 +22,7 @@ const linkTo = useLinkTo();
       </div>
       <template v-else>
         <div class="k-mentor-eyebrow">{{ t('wizard.mentor_heading') }}</div>
-        <div class="k-ink spa-text-heading mentor-title">
+        <div class="k-ink spa-text-heading k-mentor-title mentor-title">
           {{ translated(suggestion.title_key, suggestion.params) }}
         </div>
         <div class="k-ink-2 k-mentor-text mentor-text">
