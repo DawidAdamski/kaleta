@@ -404,8 +404,8 @@ def _month_bounds(year: int, month: int) -> tuple[datetime.date, datetime.date]:
 def check_report_range(start: datetime.date, end: datetime.date) -> None:
     """Refuse a range that ends before it starts, or spans over a report's limit.
 
-    ``end`` is exclusive: a page that lets the member pick the last day passes
-    the day after it (``money_flow_service.inclusive_end_exclusive``). The
+    ``end`` is exclusive: a page that lets the member pick the last day asks for
+    it as ``last``, and ``report_window.ReportWindow`` passes the day after. The
     refusal is about the field ``end``, where the period controls show it.
     """
     if end <= start:

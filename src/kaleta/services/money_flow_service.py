@@ -702,8 +702,3 @@ def month_bounds(year: int, month: int) -> tuple[datetime.date, datetime.date]:
 
 def year_bounds(year: int) -> tuple[datetime.date, datetime.date]:
     return datetime.date(year, 1, 1), datetime.date(year + 1, 1, 1)
-
-
-def inclusive_end_exclusive(end_inclusive: datetime.date) -> datetime.date:
-    """Convert an inclusive UI/API end date to half-open exclusive end."""
-    return end_inclusive + datetime.timedelta(days=1)
