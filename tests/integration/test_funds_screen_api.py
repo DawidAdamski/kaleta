@@ -154,7 +154,7 @@ async def test_a_goal_dated_by_the_server_when_none_is_given(api_client: AsyncCl
 async def test_closing_a_goal_that_fails_half_way_changes_nothing(
     api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The release and the archiving are one write. Covers: KAL-GOL-004"""
+    """Covers: KAL-GOL-004 — the release and the archiving are one write."""
     main = await _account(api_client, "PKO Main", "500.00")
     vault = await _account(api_client, "Konto wakacyjne")
     goal = await _fund(api_client, vault, name="Holidays", kind="vacation")
@@ -389,7 +389,7 @@ async def test_a_payment_refused_at_its_field(api_client: AsyncClient) -> None:
 async def test_a_payment_that_fails_half_way_leaves_nothing(
     api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The expense and its link to the item are one write. Covers: KAL-IRR-004"""
+    """Covers: KAL-IRR-004 — the expense and its link to the item are one write."""
     fund_id, _ = await _irregular(api_client)
     insurance = await _expense(api_client, "Ubezpieczenia")
     car = await _item(api_client, fund_id, "Car insurance", "1200.00", category_id=insurance)
