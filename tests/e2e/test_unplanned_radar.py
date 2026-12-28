@@ -45,7 +45,7 @@ class RadarPage:
         return self.page.locator(".q-card").filter(has_text=heading)
 
     def _row(self, heading: str, name: str) -> Locator:
-        return self.card(heading).locator("div.row").filter(has_text=name)
+        return self.card(heading).get_by_role("listitem").filter(has_text=name)
 
     def candidate(self, name: str) -> Locator:
         return self._row(self.CANDIDATES, name)
@@ -66,9 +66,8 @@ class RadarPage:
         self.dialog.get_by_role("button", name="Plan it").click()
 
     def dismiss(self, name: str) -> None:
-        # The old page reloads itself after a dismissal: let that finish.
-        with self.page.expect_navigation(wait_until="load", timeout=15000):
-            self.candidate(name).get_by_role("button", name="Not a repeating cost").click()
+        self.candidate(name).get_by_role("button", name="Not a repeating cost").click()
+        expect(self.candidate(name)).to_have_count(0, timeout=10000)
 
 
 def test_irregular_repeat_cost_is_detected(page: Page, base_url: str) -> None:
@@ -135,6 +134,29 @@ def test_plan_an_irregular_cost_from_the_radar(page: Page, base_url: str) -> Non
     assert saved[0]["category_id"] == category_id
 
     expect(radar.candidate("Serwis Plan E2E")).to_have_count(0)
+
+
+def test_a_refused_plan_stays_open_with_the_reason_at_its_field(page: Page, base_url: str) -> None:
+    """Covers: KAL-REC-007
+
+    A blank name is refused at the name field; the dialog stays, and once the
+    name is back one Enter saves the plan once.
+    """
+    account_id = seed_account("Radar Refuse E2E")
+    category_id = seed_category("Radar Refuse Car E2E")
+    seed_irregular_charges(account_id, category_id, "Serwis Refuse E2E", CAR_SERVICE_CHARGES)
+
+    radar = RadarPage(page, base_url)
+    dialog = radar.start_plan("Serwis Refuse E2E")
+    name = dialog.get_by_label("Name")
+    name.fill("   ")
+    radar.save_plan()
+    expect(dialog.get_by_text("This must not be blank.")).to_be_visible(timeout=5000)
+
+    name.fill("Serwis i opony E2E")
+    name.press("Enter")
+    expect(radar.planned("Serwis i opony E2E")).to_have_count(1, timeout=10000)
+    assert [pt["name"] for pt in list_planned_transactions()].count("Serwis i opony E2E") == 1
 
 
 def test_dismissed_candidate_does_not_come_back(page: Page, base_url: str) -> None:

@@ -38,6 +38,7 @@ from tests.e2e.seed_helpers import (
     seed_budget,
     seed_category,
     seed_institution,
+    seed_irregular_charges,
     seed_payee,
     seed_personal_loan,
     seed_planned_transaction,
@@ -82,10 +83,12 @@ PAGES: list[tuple[str, int, str]] = [
     ("/settings", DESKTOP, "main .q-tab-panel"),
     ("/import", DESKTOP, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),
+    ("/wizard/annual-review", DESKTOP, 'main >> text="3 · Commitments"'),
     ("/wizard/budget-builder", DESKTOP, f'main >> text="{PLAN}"'),
     ("/wizard/monthly-readiness", DESKTOP, 'main >> text="Close last month"'),
     ("/wizard/pay-yourself", DESKTOP, 'main >> text="Look-back window"'),
     ("/wizard/subscriptions", DESKTOP, 'main >> text="All subscriptions"'),
+    ("/wizard/unplanned-radar", DESKTOP, 'main >> text="Detected irregular costs"'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
     ("/budgets", PHONE, f'main >> text="{CATEGORY}"'),
@@ -100,10 +103,12 @@ PAGES: list[tuple[str, int, str]] = [
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
     ("/wizard", PHONE, '[data-section="setup"]'),
+    ("/wizard/annual-review", PHONE, 'main >> text="3 · Commitments"'),
     ("/wizard/budget-builder", PHONE, f'main >> text="{PLAN}"'),
     ("/wizard/monthly-readiness", PHONE, 'main >> text="Close last month"'),
     ("/wizard/pay-yourself", PHONE, 'main >> text="Look-back window"'),
     ("/wizard/subscriptions", PHONE, 'main >> text="All subscriptions"'),
+    ("/wizard/unplanned-radar", PHONE, 'main >> text="Detected irregular costs"'),
 ]
 
 RULE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
@@ -251,6 +256,49 @@ def test_the_calendar_quick_add_has_no_accessibility_problem(
     page.get_by_role("dialog").get_by_role("button", name="Save").click()
     expect(page.get_by_text("Give the plan a name.")).to_be_visible()
     _check(page, "/payment-calendar", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_radar_and_review_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the radar's plan form with an error in it, the review's
+    adjust form and its question before a drop."""
+    account_id = seed_account(f"Radar A11y E2E {width}")
+    category_id = seed_category(f"Radar A11y Car E2E {width}")
+    seed_irregular_charges(
+        account_id, category_id, f"Serwis A11y E2E {width}", [(730, 900.0), (365, 900.0)]
+    )
+    sub_id = seed_subscription(f"Prasa A11y E2E {width}", 9.00, cadence_days=30)
+    try:
+        page.set_viewport_size({"width": width, "height": 900})
+        page.goto(f"{base_url}/wizard/unplanned-radar")
+        row = page.get_by_role("listitem").filter(has_text=f"Serwis A11y E2E {width}")
+        _wait_until_finished(page, row)
+        row.get_by_role("button", name="Plan it").click()
+        dialog = page.get_by_role("dialog")
+        dialog.get_by_label("Name").fill("")
+        dialog.get_by_role("button", name="Plan it").click()
+        expect(dialog.get_by_text("This must not be blank.")).to_be_visible()
+        _check(page, "/wizard/unplanned-radar", width, within=".q-dialog")
+        page.keyboard.press("Escape")
+        expect(dialog).to_have_count(0)
+
+        page.goto(f"{base_url}/wizard/annual-review")
+        line = page.locator('[data-testid^="anr-commitment-"]').filter(
+            has_text=f"Prasa A11y E2E {width}"
+        )
+        _wait_until_finished(page, line)
+        line.get_by_role("button", name="Adjust", exact=True).click()
+        expect(dialog).to_be_visible()
+        _check(page, "/wizard/annual-review", width, within=".q-dialog")
+        page.keyboard.press("Escape")
+        expect(dialog).to_have_count(0)
+        line.get_by_role("button", name="Drop", exact=True).click()
+        expect(dialog).to_be_visible()
+        _check(page, "/wizard/annual-review", width, within=".q-dialog")
+    finally:
+        delete_subscription(sub_id)
 
 
 @pytest.mark.parametrize("width", [DESKTOP, PHONE])

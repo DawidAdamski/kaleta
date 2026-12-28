@@ -46,10 +46,12 @@ PORTED_PATHS: tuple[str, ...] = (
     "/tags",
     "/transactions",
     "/wizard",
+    "/wizard/annual-review",
     "/wizard/budget-builder",
     "/wizard/monthly-readiness",
     "/wizard/pay-yourself",
     "/wizard/subscriptions",
+    "/wizard/unplanned-radar",
 )
 
 #: Old addresses of ported pages, answered with a 302 for one release.
