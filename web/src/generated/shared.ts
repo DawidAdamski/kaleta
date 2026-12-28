@@ -225,8 +225,10 @@ export const portedPaths = [
   "/wizard/gifts",
   "/wizard/monthly-readiness",
   "/wizard/pay-yourself",
+  "/wizard/personal-loans",
   "/wizard/safety-funds",
   "/wizard/safety-funds/{fund_id}",
+  "/wizard/scenarios",
   "/wizard/subscriptions"
 ] as const;
 

@@ -3857,7 +3857,7 @@ Feature: What-if Scenarios
     When I remove that change
     Then the projected balance is the baseline again
 
-  KAL-WIF-006 @manual
+  KAL-WIF-006 @automated
   Scenario: Scenarios are not saved
     # Session-only in v1 by design; a saved-scenarios table is a follow-up.
     Given I have built a scenario with several changes
@@ -4016,6 +4016,27 @@ Feature: Debt Tracking
     And the salary income baseline for the month shows 3000.00, not 3900.00 — the borrowing is not income
     And the safety-fund 3-month burn rate is 40.00 (120.00 ÷ 3), the loan excluded
     And the what-if 3-month income baseline is 1000.00 (3000.00 ÷ 3), the borrowing excluded
+
+  KAL-DBT-006 @automated
+  Scenario: Removing a repayment asks first
+    Given "Marek" owes 400.00 and repaid 100.00
+    When I remove that repayment and cancel the question
+    Then "Marek" still shows 300.00
+    When I remove it again and confirm
+    Then "Marek" shows 400.00 again
+
+  KAL-DBT-007 @automated
+  Scenario: A loan that cannot be saved is told at its field
+    Given I am adding a loan
+    When I leave the person blank, or write a currency that is not three letters
+    Then the field says what is wrong, in my own language, and the dialog stays open
+    And a loan in another currency is totalled on its own line, not added to złoty
+
+  KAL-DBT-008 @automated
+  Scenario: A link to one loan marks it
+    Given a "Needs attention" item about a loan to "Ania"
+    When I open its link to the Personal Loans page
+    Then the page scrolls to the loan to "Ania" and marks it
 ```
 
 ## Feature: Investment Tracking

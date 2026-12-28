@@ -23,9 +23,12 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.exceptions import ForecastUnavailableError
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.planned_transaction import RecurrenceFrequency
 from kaleta.schemas.scenario import (
+    DEFAULT_HORIZON_MONTHS,
+    MAX_HORIZON_MONTHS,
     ScenarioDelta,
     ScenarioDeltaKind,
     ScenarioVerdict,
@@ -33,6 +36,7 @@ from kaleta.schemas.scenario import (
 )
 from kaleta.services.forecast_service import (
     ForecastResult,
+    ForecastService,
     ScenarioShift,
     apply_scenarios,
 )
@@ -45,11 +49,6 @@ from kaleta.services.reserve_fund_service import (
 
 _CENTS = Decimal("0.01")
 _TENTHS = Decimal("0.1")
-
-#: The horizon the panel offers, in months. The plan's open question settled
-#: on matching the forecast presets rather than inventing a third scale.
-DEFAULT_HORIZON_MONTHS = 12
-MAX_HORIZON_MONTHS = 24
 
 #: Days to a month, for turning a horizon into the days the forecaster counts
 #: in. Approximate on purpose: the horizon is a reading window, not a date.
@@ -272,6 +271,30 @@ class ScenarioService:
         result = await self.session.execute(stmt)
         total = result.scalar_one() or Decimal("0")
         return Decimal(total) / TRAILING_WINDOW_MONTHS
+
+    async def simulate_account(
+        self,
+        account_id: int | None,
+        months: int,
+        deltas: list[ScenarioDelta],
+        *,
+        today: datetime.date | None = None,
+    ) -> ScenarioSimulation:
+        """The account's forecast over *months*, then *deltas* laid over it.
+
+        One call, so that the percentage of an income change is read against the
+        same account the baseline was drawn for. Refused with
+        ``ForecastUnavailableError`` when the model failed on a history long enough
+        to forecast; too short a history is an answer (``insufficient_data``).
+        """
+        baseline = await ForecastService(self.session).forecast_account(
+            account_id, horizon_days=horizon_days(months)
+        )
+        if baseline.model_failed:
+            raise ForecastUnavailableError(
+                "The forecast model gave no answer", message_key="forecast.unavailable"
+            )
+        return await self.simulate(baseline, deltas, account_id=account_id, today=today)
 
     async def simulate(
         self,

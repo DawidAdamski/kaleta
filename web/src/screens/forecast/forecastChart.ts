@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * The forecast chart's options: `views/components/forecast_chart.py`, drawn by the
- * same library. Every value comes from `POST /forecast/view`; numbers are only
- * turned into positions here, never added up.
+ * same library. Every value comes from `POST /forecast/view`, or from
+ * `POST /forecast/simulation` for the what-if panel; numbers are only turned into
+ * positions here, never added up.
  */
 import {
   BODY,
@@ -15,7 +16,12 @@ import type { components } from '../../generated/api';
 import { t } from '../../i18n';
 import { signedFiguresText } from '../../money';
 
-type View = components['schemas']['ForecastViewResponse'];
+/** What the chart draws, of the Forecast page's answer or of the what-if panel's. */
+export type ChartAnswer = Pick<
+  components['schemas']['ForecastViewResponse'],
+  'points' | 'baseline' | 'scenarios' | 'today'
+>;
+type View = ChartAnswer;
 type Point = components['schemas']['ForecastPointResponse'];
 type Series = LineSeriesOption[];
 type Pair = [string, number];

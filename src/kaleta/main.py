@@ -142,13 +142,11 @@ def _register_views() -> None:
         login_mfa,
         magic_link,
         net_worth,
-        personal_loans,
         reports,
         reports_canned,
         reset_password,
         settings,
         unlock,
-        wizard_scenarios,
         wizard_unplanned_radar,
     )
 
@@ -167,11 +165,9 @@ def _register_views() -> None:
     reports.register()
     reports_canned.register()
     annual_review.register()
-    personal_loans.register()
     net_worth.register()
     credit_calculator.register()
     credit.register()
-    wizard_scenarios.register()
     wizard_unplanned_radar.register()
     settings.register()
 

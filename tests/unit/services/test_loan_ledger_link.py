@@ -43,7 +43,6 @@ from kaleta.services.money_flow_service import (
     MoneyFlowService,
     month_bounds,
 )
-from kaleta.services.personal_loan_service import PersonalLoanFormError, parse_repayment_form
 from kaleta.services.reserve_fund_service import ReserveFundService
 
 YESTERDAY = datetime.date(2026, 9, 26)
@@ -160,7 +159,7 @@ class TestLoanTransactionLink:
         await _lend(session, "Marek", "400.00", transaction_id=transfer)
 
         # A request that passed the check before the first one committed.
-        async def _passes(_self: PersonalLoanService, _tx_id: int) -> None:
+        async def _passes(_self: PersonalLoanService, _tx_id: int, *, field: str) -> None:
             return None
 
         monkeypatch.setattr(PersonalLoanService, "_check_linkable", _passes)
@@ -181,7 +180,7 @@ class TestLoanTransactionLink:
         )
         await svc.record_repayment(loan_id, payload)
 
-        async def _passes(_self: PersonalLoanService, _tx_id: int) -> None:
+        async def _passes(_self: PersonalLoanService, _tx_id: int, *, field: str) -> None:
             return None
 
         monkeypatch.setattr(PersonalLoanService, "_check_linkable", _passes)
@@ -288,31 +287,6 @@ class TestLoanTransactionLink:
         found = await PersonalLoanService(session).list_link_candidates(limit=1, include_ids=[old])
 
         assert [c.id for c in found] == [newer, old]
-
-
-class TestRepaymentFormLink:
-    def test_existing_transaction_is_parsed(self) -> None:
-        payload = parse_repayment_form(
-            amount_value=250,
-            date_value="2026-09-26",
-            link_account_value=0,
-            link_category_value=None,
-            note_value="",
-            link_transaction_value=7,
-        )
-        assert payload.link_transaction_id == 7
-        assert payload.link_account_id is None
-
-    def test_existing_transaction_and_mirror_account_conflict(self) -> None:
-        with pytest.raises(PersonalLoanFormError):
-            parse_repayment_form(
-                amount_value=250,
-                date_value="2026-09-26",
-                link_account_value=3,
-                link_category_value=None,
-                note_value="",
-                link_transaction_value=7,
-            )
 
 
 # ── KAL-DBT-004: lent money is not an expense ────────────────────────────────

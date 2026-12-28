@@ -2149,7 +2149,7 @@ export interface paths {
         };
         /**
          * Personal loan totals
-         * @description What outstanding loans still come to, by direction: `they_owe_you` for money lent, `you_owe` for money borrowed; plus how many loans are open and settled.
+         * @description What outstanding loans still come to, by direction: `they_owe_you` for money lent, `you_owe` for money borrowed; plus how many loans are open and settled. The two sums add every currency together; `by_currency` has them per currency.
          */
         get: operations["loan_totals_api_v1_personal_loans_totals_get"];
         put?: never;
@@ -2169,7 +2169,7 @@ export interface paths {
         };
         /**
          * Transactions a loan or repayment can link to
-         * @description Recent transactions, newest first, that are not internal transfers and not already linked to a loan or a repayment.
+         * @description Recent transactions, newest first, that are not internal transfers and not already linked to a loan or a repayment. `include_ids` adds these transactions however old or linked they are: the current links of a loan being edited.
          */
         get: operations["link_candidates_api_v1_personal_loans_link_candidates_get"];
         put?: never;
@@ -2195,7 +2195,7 @@ export interface paths {
         put?: never;
         /**
          * Create a personal loan
-         * @description Records money lent (`outgoing`) or borrowed (`incoming`). `transaction_id` links the ledger transaction that moved the principal.
+         * @description Records money lent (`outgoing`) or borrowed (`incoming`). The person is `counterparty_id`, or `counterparty_name`: the one of that name, or a new one, saved with the loan in one transaction. `transaction_id` links the ledger transaction that moved the principal.
          */
         post: operations["create_personal_loan_api_v1_personal_loans__post"];
         delete?: never;
@@ -2215,7 +2215,7 @@ export interface paths {
         get: operations["get_personal_loan_api_v1_personal_loans__loan_id__get"];
         /**
          * Update a personal loan
-         * @description Partially updates the loan. `transaction_id: null` unlinks the principal; `status: settled` closes the loan by hand and stamps `settled_at`, `outstanding` reopens it.
+         * @description Partially updates the loan. `counterparty_name` moves it to the person of that name, a new one if there is none, in the same transaction. `transaction_id: null` unlinks the principal; `status: settled` closes the loan by hand and stamps `settled_at`, `outstanding` reopens it.
          */
         put: operations["update_personal_loan_api_v1_personal_loans__loan_id__put"];
         post?: never;
@@ -2240,7 +2240,7 @@ export interface paths {
         put?: never;
         /**
          * Record a repayment
-         * @description Records a repayment, and settles the loan once nothing is left (an overpaid loan has a negative `remaining`). `link_transaction_id` points at an existing transaction; `link_account_id` (with optional `link_category_id`) instead mirrors the repayment as a new income (money lent) or expense (money borrowed).
+         * @description Records a repayment, and settles the loan once nothing is left (an overpaid loan has a negative `remaining`). `link_transaction_id` points at an existing transaction; `link_account_id` (with optional `link_category_id`) instead mirrors the repayment as a new income (money lent) or expense (money borrowed); its category must be of the loan's `repayment_category_type`.
          */
         post: operations["record_repayment_api_v1_personal_loans__loan_id__repayments_post"];
         delete?: never;
@@ -3417,6 +3417,26 @@ export interface paths {
          * @description Appends one what-if to those this browser keeps and answers with all its settings. At most 50 what-ifs: one more answers 422. For cookie sessions only: a bearer token is refused with 401.
          */
         post: operations["add_forecast_scenario_api_v1_forecast_scenarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecast/simulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What-if scenarios: changes laid over an account's forecast
+         * @description Computes, stores nothing. The forecast of `account_id` (all accounts when null) over `horizon_months` (30 days each), then every change in `deltas`: an income change (an amount, or a percent of the income the account earned in the last three months), a one-off amount, or a recurring amount. A change dated before the first forecast day starts on it. `points` is the history and the changed forecast, `baseline` the forecast without the changes, `verdict` the figures before and after. With fewer than 14 days of history `insufficient_data` is true and `verdict` null. When the model fails on a history long enough to forecast, the answer is 503 `forecast_unavailable`.
+         */
+        post: operations["simulate_scenarios_api_v1_forecast_simulation_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6477,6 +6497,18 @@ export interface components {
             transaction_id: number;
         };
         /**
+         * LoanCurrencyTotals
+         * @description What the outstanding loans in one currency still come to.
+         */
+        LoanCurrencyTotals: {
+            /** Currency */
+            currency: string;
+            /** They Owe You */
+            they_owe_you: string;
+            /** You Owe */
+            you_owe: string;
+        };
+        /**
          * LoanDirection
          * @description Who owes whom.
          *
@@ -6519,6 +6551,8 @@ export interface components {
             outstanding_count: number;
             /** Settled Count */
             settled_count: number;
+            /** By Currency */
+            by_currency?: components["schemas"]["LoanCurrencyTotals"][];
         };
         /**
          * MentorKey
@@ -7057,10 +7091,16 @@ export interface components {
             /** Name */
             name?: string | null;
         };
-        /** PersonalLoanCreate */
+        /**
+         * PersonalLoanCreate
+         * @description A new loan. The person is an existing ``counterparty_id``, or ``counterparty_name``:
+         *     the one of that name, or a new one, saved together with the loan.
+         */
         PersonalLoanCreate: {
             /** Counterparty Id */
-            counterparty_id: number;
+            counterparty_id?: number | null;
+            /** Counterparty Name */
+            counterparty_name?: string | null;
             direction: components["schemas"]["LoanDirection"];
             /** Principal */
             principal: number | string;
@@ -7085,9 +7125,11 @@ export interface components {
         PersonalLoanUpdate: {
             /** Counterparty Id */
             counterparty_id?: number | null;
+            /** Counterparty Name */
+            counterparty_name?: string | null;
             direction?: components["schemas"]["LoanDirection"] | null;
             /** Principal */
-            principal?: number | string | null;
+            principal?: (number | string) | null;
             /** Currency */
             currency?: string | null;
             /** Opened At */
@@ -7136,6 +7178,7 @@ export interface components {
             repaid_total: string;
             /** Remaining */
             remaining: string;
+            repayment_category_type: components["schemas"]["CategoryType"];
         };
         /** PlanTotals */
         PlanTotals: {
@@ -8139,6 +8182,120 @@ export interface components {
          * @enum {integer}
          */
         SalaryWindow: 6 | 12 | 24;
+        /**
+         * ScenarioDelta
+         * @description One change laid over the baseline forecast.
+         *
+         *     ``amount`` is signed the way the ledger is: negative takes money out
+         *     (a purchase, a new bill), positive puts it in (a windfall, a raise).
+         *     An income change may instead carry ``percent``, which is read against
+         *     the income the account actually earned — the balance series alone
+         *     cannot say what a third of someone's income is.
+         */
+        ScenarioDelta: {
+            kind: components["schemas"]["ScenarioDeltaKind"];
+            /** Label */
+            label: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Amount */
+            amount?: number | string | null;
+            /** Percent */
+            percent?: number | string | null;
+            cadence?: components["schemas"]["RecurrenceFrequency"] | null;
+        };
+        /**
+         * ScenarioDeltaKind
+         * @description The three things a reader can ask "what if" about.
+         * @enum {string}
+         */
+        ScenarioDeltaKind: "income_change" | "one_off" | "recurring";
+        /**
+         * ScenarioSimulationRequest
+         * @description An account (null for all), a horizon in months, and the changes to lay over it.
+         */
+        ScenarioSimulationRequest: {
+            /** Account Id */
+            account_id?: number | null;
+            /**
+             * Horizon Months
+             * @default 12
+             */
+            horizon_months: number;
+            /** Deltas */
+            deltas?: components["schemas"]["ScenarioDelta"][];
+        };
+        /**
+         * ScenarioSimulationResponse
+         * @description The baseline forecast, the same with the changes on it, and the verdict.
+         */
+        ScenarioSimulationResponse: {
+            /** Account Id */
+            account_id: number | null;
+            /** Account Name */
+            account_name: string;
+            /** Horizon Months */
+            horizon_months: number;
+            /** Forecaster Model */
+            forecaster_model: string;
+            /** Insufficient Data */
+            insufficient_data: boolean;
+            /**
+             * Points
+             * @description History, then the forecast with the changes applied
+             */
+            points: components["schemas"]["ForecastPointResponse"][];
+            /**
+             * Baseline
+             * @description The forecast without the changes; empty when there are none
+             */
+            baseline: components["schemas"]["ForecastPointResponse"][];
+            /**
+             * Scenarios
+             * @description The first event of each change, at most six, as the chart pins them; `pin_value` is the balance after it
+             */
+            scenarios: components["schemas"]["ForecastScenarioResponse"][];
+            /** @description Null when the history is too short */
+            verdict: components["schemas"]["ScenarioVerdict"] | null;
+            /**
+             * Today
+             * Format: date
+             * @description The server's today, where the chart marks it
+             */
+            today: string;
+        };
+        /**
+         * ScenarioVerdict
+         * @description The sentence above the chart: what the deltas did, in figures.
+         *
+         *     Every ``…_before`` reads the untouched baseline, so a reader can see
+         *     the size of the change rather than only where it landed.
+         */
+        ScenarioVerdict: {
+            /** Monthly Delta */
+            monthly_delta: string;
+            /** Balance Before */
+            balance_before: string | null;
+            /** Balance After */
+            balance_after: string | null;
+            /** First Negative Before */
+            first_negative_before: string | null;
+            /** First Negative After */
+            first_negative_after: string | null;
+            /** Runway Before */
+            runway_before: string | null;
+            /** Runway After */
+            runway_after: string | null;
+            /**
+             * Outcome
+             * @description Which of the three sentences the verdict says.
+             * @enum {string}
+             */
+            readonly outcome: "goes_negative" | "still_negative" | "stays_positive";
+        };
         /** SectionTotal */
         SectionTotal: {
             /** Pulled */
@@ -14582,6 +14739,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /** @description Transactions to add to the list */
+                include_ids?: number[];
             };
             header?: never;
             path?: never;
@@ -17649,6 +17808,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    simulate_scenarios_api_v1_forecast_simulation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioSimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioSimulationResponse"];
+                };
+            };
+            /** @description The account does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The forecast model gave no answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

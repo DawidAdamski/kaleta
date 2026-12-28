@@ -91,7 +91,9 @@ PAGES: list[tuple[str, int, str]] = [
     ("/wizard/gifts", DESKTOP, 'main [data-testid="gift-grid-total"]'),
     ("/wizard/monthly-readiness", DESKTOP, 'main >> text="Close last month"'),
     ("/wizard/pay-yourself", DESKTOP, 'main >> text="Look-back window"'),
+    ("/wizard/personal-loans", DESKTOP, "main .loans-screen .q-card"),
     ("/wizard/safety-funds", DESKTOP, "main .funds"),
+    ("/wizard/scenarios", DESKTOP, "main >> text=/What changes|Insufficient transaction history/"),
     ("/wizard/subscriptions", DESKTOP, 'main >> text="All subscriptions"'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
@@ -111,7 +113,9 @@ PAGES: list[tuple[str, int, str]] = [
     ("/wizard/gifts", PHONE, 'main [data-testid="gift-grid-total"]'),
     ("/wizard/monthly-readiness", PHONE, 'main >> text="Close last month"'),
     ("/wizard/pay-yourself", PHONE, 'main >> text="Look-back window"'),
+    ("/wizard/personal-loans", PHONE, "main .loans-screen .q-card"),
     ("/wizard/safety-funds", PHONE, "main .funds"),
+    ("/wizard/scenarios", PHONE, "main >> text=/What changes|Insufficient transaction history/"),
     ("/wizard/subscriptions", PHONE, 'main >> text="All subscriptions"'),
 ]
 
