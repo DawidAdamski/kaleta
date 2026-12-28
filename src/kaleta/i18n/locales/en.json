@@ -2968,7 +2968,6 @@
     "note": "Note",
     "note_title": "Note: {person}, {occasion}",
     "note_saved": "Note saved.",
-    "invalid_amount": "Enter an amount of zero or more.",
     "cell_empty": "Type an amount first.",
     "mark_bought": "Mark as bought",
     "mark_not_bought": "Mark as not bought",

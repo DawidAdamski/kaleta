@@ -50,7 +50,7 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 | `/wizard/scenarios` | [planning](screens/planning.md#page-wizard-scenarios) | M | 3 | 8 | — | port | nicegui |
 | `/wizard/unplanned-radar` | [planning](screens/planning.md#page-wizard-unplanned-radar) | M | 5 | 5 | — | port | nicegui |
 | `/wizard/annual-review` | [planning](screens/planning.md#page-wizard-annual-review) | M | 7 | 5 | — | port | nicegui |
-| `/wizard/gifts` | [planning](screens/planning.md#page-wizard-gifts) | L | 12 | 6 | — | port | nicegui |
+| `/wizard/gifts` | [planning](screens/planning.md#page-wizard-gifts) | L | 12 | 6 | — | port | ported |
 | `/wizard/personal-loans` | [planning](screens/planning.md#page-wizard-personal-loans) | M | 3 | 4 | — | port | nicegui |
 
 ## Dashboard, reports and wealth
