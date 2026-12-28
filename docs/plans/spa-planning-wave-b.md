@@ -347,3 +347,37 @@ change is listed in the Implementation notes.
 - **?focus links**: `wizard_action_service.py` writes none to these two pages.
 - **E2E year**: the review e2e used 2021, which leaves the five-year window on
   2027-01-01; it now uses the oldest year offered, counted from today.
+
+### Coordinator notes
+
+- **Lanes and memory**: six lanes, at most three lane databases at once beside
+  `kaleta-testpg`; B4 to B6 started as B2, B1 and B3 finished. No OOM.
+- **Merges**: the shared lists (`PORTED_PATHS`, `screens.ts`, the accessibility
+  `PAGES`, `main.py`) were joined in order; generated files were regenerated, never
+  merged by hand. The number-field floor of `test_number_fields_round.py` went
+  28 → 15 over the wave, each step to the count left.
+- **Fixes after the lanes**:
+  - The categories screen's count badge was white on Quasar red (3.7:1) and green
+    (2.8:1); axe skips a one-digit badge, so it failed only once subscriptions
+    seeded a tenth expense category in the accessibility run. It takes `red-9` and
+    `green-9` now (outside the wave's screens, needed for verify).
+  - Lane B3's fund form sent `backing_mode: account` on every save, so editing a
+    fund kept in an envelope would have turned it into an account-backed fund. An
+    edit of an envelope fund sends no backing now; a vitest fails without the fix.
+  - Two Covers lines of lane B3 did not start their docstrings, so spec_coverage
+    counted them for nothing.
+  - The drawer test reads the safety funds' name in the top bar, as for the payment
+    calendar: the page keeps its NiceGUI title "Safety & Reserve Funds".
+  - The salary e2e sets a salary of 5,000 before it looks for the transfer button:
+    with the shared e2e data the worst month can be 0.00, and the ported panel then
+    rightly offers no transfer and says why.
+  - `TransactionForm.choose` scrolls to the option when typing its name did not
+    focus it within three seconds: Quasar's search forgets the typed text after a
+    pause between keys, which a loaded run made once more.
+- **Artboard 3d**: three critic rounds; the last has no open row and `check 3d`
+  passes. Recorded deviations: the shared header, the Needs attention panel (a
+  working feature the artboard does not draw), seeded counts, and all fourteen
+  routines having a page. Each routine got a one-line description
+  (`wizard.step_<key>_short`, English and Polish); the long text stays in its tooltip.
+- **Open question left to the owner**: the subscription dot on the payment calendar
+  stays grey.
