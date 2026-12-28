@@ -4319,6 +4319,33 @@ Feature: Ready-made reports
     When I open it
     Then the Income Statement opens instead
       And the library has no card for the Cash Flow Statement
+
+  KAL-RPT-201 @automated
+  Scenario: The savings rate of each month
+    Given 17 months ago I earned 4000.00 and spent 3000.00
+    When I open the Savings Rate for the last 24 months
+    Then that month's row reads income 4,000.00, expenses 3,000.00, savings 1,000.00 and 25.0%
+    When I export it to CSV
+    Then the file has that month's line with the same figures
+
+  KAL-RPT-202 @automated
+  Scenario: A year against the year before
+    Given three years ago I spent 1200.00 in March and earned 1500.00 in June
+      And the year before it I spent 1000.00 in March and 500.00 in May, and earned 2000.00 in June
+    When I open Year-over-Year for that year, on expenses
+    Then that year reads 1,200.00, the year before 1,500.00 and the difference -300.00
+    When I export it to CSV
+    Then March reads 1200.00 against 1000.00, 200.00 and 20.0%
+    When I compare income instead
+    Then that year reads 1,500.00, the year before 2,000.00 and the difference -500.00
+
+  KAL-RPT-203 @automated
+  Scenario: The summary of a year
+    Given five years ago I earned 10000.00 and spent 3000.00 on rent and 1500.00 on food
+    When I open the Year-to-Date Summary for that year
+    Then income reads 10,000.00, expenses 4,500.00, the net 5,500.00 and the savings rate 55.0%
+    When I export it to CSV
+    Then the file has the totals, the savings rate 55.00 and the categories, rent first
 ```
 
 ## Feature: Money Flow
