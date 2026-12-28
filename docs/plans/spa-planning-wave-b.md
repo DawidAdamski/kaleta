@@ -122,3 +122,33 @@ change is listed in the Implementation notes.
 ## Implementation notes
 
 (filled in as work progresses; each lane writes under its own heading)
+
+### Lane B5 notes
+
+- Loans: a loan is saved with `counterparty_name`; the person is found or added
+  in the same transaction (closes the inventory's get-or-create gap). Request
+  schemas made stricter: currency is three letters (upper-cased), notes blank is
+  none, principal and repayment amount round to the grosz, ids bounded to int32.
+  The old form had these rules already (`parse_loan_form`).
+- A mirrored repayment's category must be of the loan's
+  `repayment_category_type` (new response field); refused at `link_category_id`.
+- Totals: `by_currency` added; the page shows one line per currency. The old
+  two sums stay in the answer for other clients, described as cross-currency.
+- `link-candidates` takes `include_ids` (max 1,000): the edit dialog shows the
+  loan's own linked transaction.
+- Open-question default applied: removing a repayment asks first (KAL-DBT-006,
+  e2e cancels once, then confirms). `?focus=<id>` marks and scrolls to the loan
+  (KAL-DBT-008). KAL-DBT-007 covers refusals at their field and per-currency totals.
+- Not done: paging of the loan list (a family's loans are few; the answer stays
+  a plain list).
+- Scenarios: `POST /forecast/simulation` (account, horizon 1–24 months, at most
+  50 changes) returns history, changed forecast, baseline (only with changes), up
+  to six pins with their point value, and the verdict with a serialised `outcome`.
+  Refusals of a change carry message keys at `deltas.N.<field>`; a percent below
+  -100 is `scenarios.bad_percent`. The horizon constants moved to `schemas.scenario`.
+- A blank change name becomes the kind's name in the page (display only); the
+  API requires a name. The cadence list stays monthly/quarterly/yearly in the page;
+  the API accepts all cadences, as before.
+- The chart is `forecastChartOption` of wave A, typed to accept any answer with
+  points, baseline, scenarios and today. Monthly cashflow 0.00 reads neutral
+  (`netTone`), not green as on the old page.

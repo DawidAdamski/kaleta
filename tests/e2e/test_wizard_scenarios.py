@@ -72,7 +72,7 @@ def _choose(page: Page, label: str, option: str) -> None:
     Scrolling to it is what a reader does too; the alternative is naming test
     accounts to sort early, which would pass by luck rather than by working.
     """
-    page.locator(f'[aria-label="{label}"]').click()
+    page.get_by_role("combobox", name=label, exact=True).click()
     menu = page.locator(".q-menu").last
     target = menu.get_by_role("option", name=option, exact=True)
     for _ in range(_MAX_OPTION_SCROLLS):
@@ -145,7 +145,7 @@ def _add_delta(
 
 def _remove_delta(page: Page, name: str) -> None:
     card = _deltas_card(page)
-    card.locator("div.row").filter(has_text=name).get_by_role("button").click()
+    card.locator(".scenarios-delta").filter(has_text=name).get_by_role("button").click()
     expect(card.get_by_text(name, exact=True)).to_have_count(0, timeout=_TIMEOUT)
 
 
@@ -239,7 +239,9 @@ def test_the_panel_works_without_prophet(page: Page, base_url: str) -> None:
 
     _open(page, base_url, account)
 
-    expect(page.locator(".nicegui-echart").first).to_be_visible(timeout=_TIMEOUT)
+    expect(page.get_by_role("img", name=f"Baseline and scenario — {account}")).to_be_visible(
+        timeout=_TIMEOUT
+    )
     expect(page.locator('[data-verdict="balance"]')).to_be_visible()
     expect(page.get_by_text(re.compile("prophet", re.IGNORECASE))).to_have_count(0)
 

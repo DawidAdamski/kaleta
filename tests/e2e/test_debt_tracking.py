@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """E2E tests for Feature: Debt Tracking.
 
-Covers: KAL-DBT-001, KAL-DBT-002, KAL-DBT-003, KAL-DBT-004
+Covers: KAL-DBT-001, KAL-DBT-002, KAL-DBT-003, KAL-DBT-004, KAL-DBT-006, KAL-DBT-007,
+KAL-DBT-008
 Page URL: /wizard/personal-loans
 
 ``LoansPage`` holds every selector. The suite shares one database, so the
@@ -17,6 +18,7 @@ from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.ledger import pick_open_menu_option
 from tests.e2e.seed_helpers import (
+    delete_personal_loan,
     seed_account,
     seed_category,
     seed_personal_loan,
@@ -44,7 +46,7 @@ class LoansPage:
 
     def loan(self, counterparty: str) -> Locator:
         """The block of one loan, found by the name of the person."""
-        return self.page.locator(".rounded.border").filter(
+        return self.page.locator(".loan").filter(
             has=self.page.get_by_text(counterparty, exact=True)
         )
 
@@ -154,3 +156,71 @@ def test_lent_money_is_not_an_expense(page: Page, base_url: str) -> None:
         timeout=10000
     )
     expect(page.get_by_text("Przelew Marek DBT004 E2E", exact=True)).to_have_count(0)
+
+
+def test_deleting_a_repayment_asks_first(page: Page, base_url: str) -> None:
+    """Covers: KAL-DBT-006
+
+    The first question is cancelled and the repayment stays; the second is
+    confirmed, and what is left grows back.
+    """
+    loan_id = seed_personal_loan("Marek Undo E2E", 400.0, direction="outgoing")
+    try:
+        loans = LoansPage(page, base_url)
+        loans.record_repayment("Marek Undo E2E", "100")
+        expect(loans.remaining("Marek Undo E2E", "300.00")).to_be_visible(timeout=5000)
+
+        remove = loans.loan("Marek Undo E2E").get_by_role("button", name="Remove repayment")
+        remove.click()
+        expect(loans.dialog.get_by_text("Remove repayment?", exact=True)).to_be_visible()
+        loans.dialog.get_by_role("button", name="Cancel").click()
+        expect(loans.dialog).to_be_hidden()
+        expect(loans.remaining("Marek Undo E2E", "300.00")).to_be_visible()
+
+        remove.click()
+        loans.dialog.get_by_role("button", name="Remove repayment").click()
+        expect(loans.remaining("Marek Undo E2E", "400.00")).to_be_visible(timeout=5000)
+    finally:
+        delete_personal_loan(loan_id)
+
+
+def test_a_refused_loan_is_told_at_its_field(page: Page, base_url: str) -> None:
+    """Covers: KAL-DBT-007
+
+    A blank name and a currency that is no code are refused at their fields in
+    plain words, and the dialog stays open; per-currency totals do not mix.
+    """
+    loans = LoansPage(page, base_url)
+    loans.add_button.click()
+    loans.dialog.get_by_label("Counterparty").fill("   ")
+    loans.dialog.get_by_label("Amount", exact=True).fill("50")
+    loans.dialog.get_by_role("button", name="Save").click()
+    expect(loans.dialog.get_by_text("This must not be blank.")).to_be_visible(timeout=5000)
+
+    loans.dialog.get_by_label("Counterparty").fill("Jean DBT007 E2E")
+    loans.dialog.get_by_label("Currency").fill("E1")
+    loans.dialog.get_by_role("button", name="Save").click()
+    expect(loans.dialog.get_by_text("A currency is three letters, for example PLN.")).to_be_visible(
+        timeout=5000
+    )
+
+    loans.dialog.get_by_label("Currency").fill("chf")
+    loans.dialog.get_by_role("button", name="Save").click()
+    expect(loans.dialog).to_be_hidden(timeout=5000)
+    expect(loans.loan("Jean DBT007 E2E").get_by_text("Remaining: 50.00 CHF")).to_be_visible()
+    # No other test lends in francs, so the header's CHF line is this loan alone.
+    expect(page.get_by_text("50.00 CHF", exact=True)).to_be_visible()
+
+
+def test_a_focus_link_marks_its_loan(page: Page, base_url: str) -> None:
+    """Covers: KAL-DBT-008"""
+    loan_id = seed_personal_loan("Ania Focus E2E", 90.0, direction="incoming")
+    try:
+        loans = LoansPage(page, base_url, f"?focus={loan_id}")
+        marked = page.locator(".loan--focused")
+        expect(marked).to_have_count(1, timeout=5000)
+        expect(marked).to_contain_text("Ania Focus E2E")
+        expect(marked).to_be_in_viewport()
+        expect(loans.loan("Ania Focus E2E")).to_have_class("loan loan--focused")
+    finally:
+        delete_personal_loan(loan_id)

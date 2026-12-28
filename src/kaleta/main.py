@@ -145,7 +145,6 @@ def _register_views() -> None:
         magic_link,
         monthly_readiness,
         net_worth,
-        personal_loans,
         reports,
         reports_canned,
         reset_password,
@@ -155,7 +154,6 @@ def _register_views() -> None:
         unlock,
         wizard,
         wizard_salary,
-        wizard_scenarios,
         wizard_unplanned_radar,
     )
 
@@ -178,14 +176,12 @@ def _register_views() -> None:
     irregular_fund.register()
     gifts.register()
     subscriptions.register()
-    personal_loans.register()
     monthly_readiness.register()
     net_worth.register()
     credit_calculator.register()
     credit.register()
     wizard.register()
     wizard_salary.register()
-    wizard_scenarios.register()
     wizard_unplanned_radar.register()
     settings.register()
 
