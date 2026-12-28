@@ -31,7 +31,7 @@ def _card(page: Page, name: str) -> Locator:
 
 
 def _fill_number(scope: Locator, label: str, value: str) -> None:
-    field = scope.get_by_role("spinbutton", name=label, exact=True)
+    field = scope.get_by_label(label, exact=True)
     field.click(click_count=3)
     field.fill(value)
 

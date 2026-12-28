@@ -138,7 +138,6 @@ def _register_views() -> None:
         gifts,
         import_view,
         investments,
-        irregular_fund,
         join,
         login,
         login_mfa,
@@ -149,7 +148,6 @@ def _register_views() -> None:
         reports,
         reports_canned,
         reset_password,
-        safety_funds,
         settings,
         subscriptions,
         unlock,
@@ -173,9 +171,7 @@ def _register_views() -> None:
     import_view.register()
     reports.register()
     reports_canned.register()
-    safety_funds.register()
     annual_review.register()
-    irregular_fund.register()
     gifts.register()
     subscriptions.register()
     personal_loans.register()
