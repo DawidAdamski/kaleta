@@ -101,3 +101,48 @@ default below applies and is listed in the Implementation notes.
 ## Implementation notes
 
 (filled in as work progresses; each lane writes under its own heading)
+
+### Lane R1 notes
+
+- **The frame** is `web/src/screens/reports/ReportFrame.vue`; the comment at its
+  top says how a report uses it. Its parts: `PeriodControls`, `ReportFigure`,
+  `ReportChart` (the chart library loads with the first chart), `ReportTable`
+  (a `cell-<key>` slot for a link), `ReportRow`, and `period.ts`, `csv.ts`,
+  `reportChart.ts` (`themed`, as `chart_utils.apply_dark` did), `parts.ts`.
+- **Periods come from the API.** `GET /reports/period` gives this month, this
+  year, the range a report opens on (the 1st of the month to today) and the years
+  on offer: every year with a transaction, and this year. That replaces the
+  current year and five back of four views. A range has both days included; the
+  endpoint refuses a reversed or over-366-day one through `check_report_range`,
+  with `field: "end"`, and the frame shows it under the field, keeping the report
+  away instead of drawing an empty one (Open-question default). The two range
+  endpoints already answer that way. They still take an exclusive `end`, so a
+  page over them passes the day after the last one, or gets a new parameter:
+  lane R2's choice, not done here.
+- **Currency:** `GET /session` names the currency Settings chose (`currency`,
+  one of the offered ones, else PLN); the frame hands it to the report, and
+  amounts read `1,234.50 PLN` instead of `zł` (Open-question default).
+  `test_debt_tracking.py` changed its row name from `zł` to `PLN` for it.
+- **CSV in the browser:** a `data:` link with a byte-order mark, built from what
+  the API answered, as the old pages built it in Python. The API does not
+  translate, and the headers were in the member's language. The button is a link
+  now, so the e2e test finds it by role link.
+- **Income statement:** the API answers `loans`, the non-zero loan lines, lent
+  first (KAL-DBT-004). A month with no income, expense or loan line shows the
+  empty state and no export, where the old page showed zeros and two empty
+  tables. Long category names wrap in the tables; on the old page they pushed
+  the amount out of sight. The bars are stacked, one per category; the old ones
+  stood half a bar off, beside an empty one. The axis names are cut at 120px.
+- **Cash flow:** `/reports/cash-flow` answers 302 to the income statement
+  (`MOVED_PATHS`), for one release; the library lists no card for it;
+  `ReportService.cash_flow_statement` and its six i18n keys went with the view.
+  KAL-RPT-015.
+- **Library:** the catalog moved to `web/src/screens/reports/catalog.ts`; the
+  NiceGUI `catalog.py` went with the landing page. "Open Builder" is a link now,
+  not a button. The accent text that failed contrast on `/reports` is gone: the
+  entry left `KNOWN` in `test_accessibility.py` because axe no longer finds it,
+  which shrinks the list and loosens nothing.
+- **Tests that used `/reports` as a NiceGUI page** (`test_spa_shell.py`,
+  `test_navigation.py`) use `/import` now.
+- **New scenarios:** KAL-RPT-013 (the library), KAL-RPT-014 (the income
+  statement of a month), KAL-RPT-015 (the cash-flow address).

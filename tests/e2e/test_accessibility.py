@@ -75,6 +75,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/budgets", DESKTOP, f'main >> text="{CATEGORY}"'),
     ("/payment-calendar", DESKTOP, f'main >> text="{PLAN}"'),
     ("/reports", DESKTOP, 'main >> text="Open Builder"'),
+    ("/reports/income-statement", DESKTOP, f'main td:text-is("{CATEGORY}")'),
     ("/net-worth", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/accounts", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/categories", DESKTOP, f'main >> text="{CATEGORY}"'),
@@ -109,6 +110,8 @@ PAGES: list[tuple[str, int, str]] = [
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
     ("/payment-calendar", PHONE, f'main >> text="{PLAN}"'),
     ("/planned", PHONE, f'main td:text-is("{PLAN}")'),
+    ("/reports", PHONE, 'main >> text="Open Builder"'),
+    ("/reports/income-statement", PHONE, f'main td:text-is("{CATEGORY}")'),
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
     ("/wizard", PHONE, '[data-section="setup"]'),
@@ -127,12 +130,10 @@ PAGES: list[tuple[str, int, str]] = [
 RULE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
 FAILING_IMPACTS = {"serious", "critical"}
 
-_CHORE_ACCENT = "docs/plans/chores.md: accent text on the page ground"
 _CHORE_SPLIT = "docs/plans/chores.md: split bar segments have a label and no role"
 
 #: (path, width, axe rule id) -> the plan or chore that fixes it.
 KNOWN: dict[tuple[str, int, str], str] = {
-    ("/reports", DESKTOP, "color-contrast"): _CHORE_ACCENT,
     ("/", PHONE, "aria-prohibited-attr"): _CHORE_SPLIT,
     ("/net-worth", DESKTOP, "aria-prohibited-attr"): _CHORE_SPLIT,
 }

@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """E2E tests for Feature: Ready-made reports — the library and the income statement.
 
-Covers: KAL-RPT-013, KAL-RPT-014
+Covers: KAL-RPT-013, KAL-RPT-014, KAL-RPT-015
 
-Page URLs: /reports, /reports/income-statement. ``ReportsPage`` holds every
+Page URLs: /reports, /reports/income-statement, and /reports/cash-flow, which
+leads to the income statement now. ``ReportsPage`` holds every
 selector. The loan lines of the income statement are in ``test_debt_tracking.py``
 (KAL-DBT-004), opening a card from the keyboard in ``test_pointer_only_controls.py``
 (KAL-UIX-009).
@@ -64,11 +65,15 @@ class ReportsPage:
 
     @property
     def builder(self) -> Locator:
-        return self.page.get_by_text("Open Builder", exact=True)
+        return self.page.get_by_role("link", name="Open Builder")
+
+    @property
+    def export(self) -> Locator:
+        return self.page.get_by_role("link", name="Export CSV")
 
     def open_income_statement(self) -> None:
         self.page.goto(f"{self.base_url}/reports/income-statement")
-        expect(self.figure("Total Income")).to_be_visible(timeout=20000)
+        expect(self.page.get_by_role("combobox", name="Month")).to_be_visible(timeout=20000)
 
     def pick(self, label: str, option: str) -> None:
         self.page.get_by_role("combobox", name=label).click()
@@ -118,7 +123,10 @@ def test_the_library_lists_the_ready_made_reports(page: Page, base_url: str) -> 
 
     for title, path in LISTED:
         expect(reports.card(title)).to_have_attribute("href", path)
-    expect(reports.builder).to_be_visible()
+    # Merged into the income statement: no card of its own any more.
+    expect(reports.card("Cash Flow Statement")).to_have_count(0)
+    expect(page.locator('main a[href^="/reports/"]')).to_have_count(len(LISTED) + 1)
+    expect(reports.builder).to_have_attribute("href", "/reports/builder")
 
     reports.card("Income Statement").click()
     expect(page).to_have_url(f"{base_url}/reports/income-statement", timeout=10000)
@@ -138,10 +146,24 @@ def test_the_income_statement_of_a_month(page: Page, base_url: str, march: None)
     expect(reports.row("Expense", "Jedzenie RPT014")).to_contain_text("420.50")
 
     with page.expect_download() as download:
-        page.get_by_role("button", name="Export CSV").click()
+        reports.export.click()
     assert download.value.suggested_filename == f"income_statement_{YEAR}_{MONTH:02d}.csv"
     lines = Path(download.value.path()).read_text(encoding="utf-8-sig").splitlines()
     assert lines[0] == "Type,Category,Amount"
     assert "income,Pensja RPT014,5000.00" in lines
     assert "expense,Czynsz RPT014,1800.00" in lines
     assert "expense,Jedzenie RPT014,420.50" in lines
+
+    # A month with nothing in it says so, instead of a page of zeros.
+    reports.show_month(YEAR, MONTH + 1)
+    expect(page.get_by_text("Nothing in this period", exact=True)).to_be_visible(timeout=10000)
+    expect(reports.export).to_have_count(0)
+
+
+def test_the_cash_flow_address_leads_to_the_income_statement(page: Page, base_url: str) -> None:
+    """Covers: KAL-RPT-015"""
+    page.goto(f"{base_url}/reports/cash-flow")
+    expect(page).to_have_url(f"{base_url}/reports/income-statement", timeout=10000)
+    expect(page.get_by_role("heading", name="Income Statement", level=2)).to_be_visible(
+        timeout=20000
+    )

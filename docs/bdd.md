@@ -4310,6 +4310,15 @@ Feature: Ready-made reports
       And the income table lists the salary and the expense table the rent and the food
     When I export it to CSV
     Then the file has one line per category with its type and amount
+    When I open a month with nothing in it
+    Then the page says there is nothing in this period, and offers no export
+
+  KAL-RPT-015 @automated
+  Scenario: The cash-flow statement is part of the income statement
+    Given I kept a link to the old Cash Flow Statement
+    When I open it
+    Then the Income Statement opens instead
+      And the library has no card for the Cash Flow Statement
 ```
 
 ## Feature: Money Flow
