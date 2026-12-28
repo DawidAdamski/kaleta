@@ -17,10 +17,12 @@ from kaleta.schemas.analysis import (
     CategoryAmountResponse,
     CategoryShareResponse,
     IncomeStatementResponse,
+    LoanLineResponse,
     MerchantSpendResponse,
     MoneyFlowLinkResponse,
     MoneyFlowNodeResponse,
     MoneyFlowResponse,
+    ReportPeriodResponse,
     SafeToSpendResponse,
     SpendingByCategoryResponse,
     YoYComparisonResponse,
@@ -28,10 +30,11 @@ from kaleta.schemas.analysis import (
     YTDSummaryResponse,
 )
 from kaleta.services.money_flow_service import FlowMode, MoneyFlowService
-from kaleta.services.report_service import ReportService
-
-#: The longest date range one spending or merchants report may cover.
-MAX_REPORT_SPAN_DAYS = 366
+from kaleta.services.report_service import (
+    MAX_REPORT_SPAN_DAYS,
+    ReportService,
+    check_report_range,
+)
 
 _RANGE_422: dict[int | str, dict[str, Any]] = {
     422: {"description": f"`end` not after `start`, or a range over {MAX_REPORT_SPAN_DAYS} days"}
@@ -40,11 +43,24 @@ _RANGE_422: dict[int | str, dict[str, Any]] = {
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
-def _check_range(start: datetime.date, end: datetime.date) -> None:
-    if end <= start:
-        raise ValidationError("end must be after start")
-    if (end - start).days > MAX_REPORT_SPAN_DAYS:
-        raise ValidationError(f"The range may span at most {MAX_REPORT_SPAN_DAYS} days.")
+@router.get(
+    "/period",
+    response_model=ReportPeriodResponse,
+    summary="The periods a report offers",
+    description=(
+        "Where a report's period controls start, and the years they offer: every year "
+        "with a transaction, and this year."
+    ),
+)
+async def report_period(session: AsyncSession = Depends(get_session)) -> ReportPeriodResponse:
+    periods = await ReportService(session).periods(datetime.date.today())
+    return ReportPeriodResponse(
+        year=periods.today.year,
+        month=periods.today.month,
+        start=periods.month_start,
+        end=periods.today,
+        years=list(periods.years),
+    )
 
 
 @router.get(
@@ -74,6 +90,10 @@ async def report_cashflow(
     "/income-statement",
     response_model=IncomeStatementResponse,
     summary="Income statement for a calendar month",
+    description=(
+        "Income and expenses of the month by category, their totals and the net, and "
+        "the personal-loan money that is neither."
+    ),
 )
 async def report_income_statement(
     year: int = Query(..., ge=1970, le=2100),
@@ -95,6 +115,10 @@ async def report_income_statement(
         total_income=stmt.total_income,
         total_expenses=stmt.total_expenses,
         net=stmt.net_income,
+        loans=[
+            LoanLineResponse(direction=direction, amount=amount)
+            for direction, amount in stmt.loan_lines
+        ],
     )
 
 
@@ -152,7 +176,7 @@ async def report_spending_by_category(
     end: datetime.date = Query(..., description="Range end (exclusive)"),
     session: AsyncSession = Depends(get_session),
 ) -> SpendingByCategoryResponse:
-    _check_range(start, end)
+    check_report_range(start, end)
     report = await ReportService(session).spending_by_category(start, end)
     return SpendingByCategoryResponse(
         start=report.start,
@@ -183,7 +207,7 @@ async def report_top_merchants(
     limit: int = Query(20, ge=1, le=100, description="How many payees to return"),
     session: AsyncSession = Depends(get_session),
 ) -> list[MerchantSpendResponse]:
-    _check_range(start, end)
+    check_report_range(start, end)
     rows = await ReportService(session).top_merchants(start, end, limit)
     return [MerchantSpendResponse(name=r.name, amount=r.amount, count=r.count) for r in rows]
 

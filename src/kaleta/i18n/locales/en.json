@@ -481,6 +481,10 @@
       "webhook_https": "The webhook must be an https:// address.",
       "custom_channels_off": "This instance does not allow your own mail server or a messenger webhook.",
       "webhook_required": "Enter a webhook address to turn on the messenger channel."
+    },
+    "report": {
+      "range_reversed": "The end of the period is before its start.",
+      "range_too_long": "A period can be at most {days} days long."
     }
   },
   "dashboard": {
@@ -2185,7 +2189,15 @@
     "liability": "Liability",
     "loans": "Loans",
     "loans_out": "Lent or repaid",
-    "loans_in": "Borrowed or paid back to you"
+    "loans_in": "Borrowed or paid back to you",
+    "period": "Period",
+    "period_month": "Month",
+    "period_year": "Year",
+    "period_range": "Custom range",
+    "range_from": "From",
+    "range_to": "To",
+    "empty_title": "Nothing in this period",
+    "empty_hint": "Choose another period, or record transactions in this one."
   },
   "money_flow": {
     "budget": "Budget",

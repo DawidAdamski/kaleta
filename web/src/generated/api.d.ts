@@ -3168,6 +3168,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The periods a report offers
+         * @description Where a report's period controls start, and the years they offer: every year with a transaction, and this year.
+         */
+        get: operations["report_period_api_v1_reports_period_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/cashflow": {
         parameters: {
             query?: never;
@@ -3192,7 +3212,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Income statement for a calendar month */
+        /**
+         * Income statement for a calendar month
+         * @description Income and expenses of the month by category, their totals and the net, and the personal-loan money that is neither.
+         */
         get: operations["report_income_statement_api_v1_reports_income_statement_get"];
         put?: never;
         post?: never;
@@ -4085,6 +4108,11 @@ export interface components {
              * @description Interface language chosen in this browser, e.g. `en`
              */
             language: string;
+            /**
+             * Currency
+             * @description The currency Settings chose for this browser's totals, e.g. `PLN`; the reports write their amounts in it
+             */
+            currency: string;
             /**
              * Dark Mode
              * @description Whether this browser uses the dark theme
@@ -6195,6 +6223,11 @@ export interface components {
             total_expenses: string;
             /** Net */
             net: string;
+            /**
+             * Loans
+             * @description Personal-loan money of the month, which is neither income nor expense: lent first, a direction with none left out
+             */
+            loans?: components["schemas"]["LoanLineResponse"][];
         };
         /** InstitutionCreate */
         InstitutionCreate: {
@@ -6832,6 +6865,17 @@ export interface components {
          * @enum {string}
          */
         LoanDirection: "outgoing" | "incoming";
+        /** LoanLineResponse */
+        LoanLineResponse: {
+            /**
+             * Direction
+             * @description `out`: lent or repaid; `in`: borrowed or paid back to you
+             * @enum {string}
+             */
+            direction: "out" | "in";
+            /** Amount */
+            amount: string;
+        };
         /**
          * LoanLinkCandidate
          * @description A ledger transaction the loan or repayment dialog may link.
@@ -8242,6 +8286,39 @@ export interface components {
             note?: string | null;
             /** Linked Transaction Id */
             linked_transaction_id?: number | null;
+        };
+        /**
+         * ReportPeriodResponse
+         * @description What a report's period controls offer, and where they start.
+         */
+        ReportPeriodResponse: {
+            /**
+             * Year
+             * @description This year
+             */
+            year: number;
+            /**
+             * Month
+             * @description This month, 1 to 12
+             */
+            month: number;
+            /**
+             * Start
+             * Format: date
+             * @description The first day of this month
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description Today; with `start`, the range a report opens on
+             */
+            end: string;
+            /**
+             * Years
+             * @description Every year with a transaction, and this year
+             */
+            years: number[];
         };
         /**
          * ReserveFundBackingMode
@@ -17789,6 +17866,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_period_api_v1_reports_period_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPeriodResponse"];
                 };
             };
         };

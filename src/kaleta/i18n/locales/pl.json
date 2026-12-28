@@ -481,6 +481,10 @@
       "webhook_https": "Adres webhooka musi zaczynać się od https://.",
       "custom_channels_off": "Ta instancja nie pozwala na własny serwer poczty ani webhook komunikatora.",
       "webhook_required": "Podaj adres webhooka, żeby włączyć kanał komunikatora."
+    },
+    "report": {
+      "range_reversed": "Koniec okresu jest przed jego początkiem.",
+      "range_too_long": "Okres może mieć najwyżej {days} dni."
     }
   },
   "dashboard": {
@@ -2185,7 +2189,15 @@
     "liability": "Zobowiązanie",
     "loans": "Pożyczki",
     "loans_out": "Pożyczone lub spłacone",
-    "loans_in": "Pożyczone od kogoś lub oddane Tobie"
+    "loans_in": "Pożyczone od kogoś lub oddane Tobie",
+    "period": "Okres",
+    "period_month": "Miesiąc",
+    "period_year": "Rok",
+    "period_range": "Własny zakres",
+    "range_from": "Od",
+    "range_to": "Do",
+    "empty_title": "Nic w tym okresie",
+    "empty_hint": "Wybierz inny okres albo zapisz transakcje w tym."
   },
   "money_flow": {
     "budget": "Budżet",

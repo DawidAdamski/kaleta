@@ -427,6 +427,7 @@ async def test_the_session_says_who_it_is_and_how_to_look(laptop: Browser, famil
         "username": "jan@example.com",
         "family_id": family.member.tenant_id,
         "language": "pl",
+        "currency": "PLN",
         "dark_mode": True,
         "sidebar_mini": True,
         "accounts_group_by": "type",
@@ -461,6 +462,19 @@ async def test_the_distance_of_look_alike_payees_is_cleaned_up(
     laptop.bucket["payee_dedupe_max_distance"] = stored
     body = (await laptop.http.get(SESSION)).json()
     assert body["payee_dedupe_max_distance"] == given
+
+
+@pytest.mark.parametrize(
+    ("stored", "given"),
+    [("EUR", "EUR"), ("PLN", "PLN"), ("XYZ", "PLN"), ("eur", "PLN"), (None, "PLN"), (5, "PLN")],
+)
+async def test_the_currency_of_the_reports_is_one_settings_offers(
+    laptop: Browser, stored: object, given: str
+) -> None:
+    """Covers: KAL-RPT-014 — whatever this browser had stored, the reports name a currency."""
+    laptop.bucket["currency"] = stored
+    body = (await laptop.http.get(SESSION)).json()
+    assert body["currency"] == given
 
 
 @pytest.mark.parametrize(

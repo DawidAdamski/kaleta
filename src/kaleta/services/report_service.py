@@ -21,11 +21,13 @@ import datetime
 from collections import Counter
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
 
 from sqlalchemy import extract, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from kaleta.exceptions import ValidationError
 from kaleta.models.budget import Budget
 from kaleta.models.category import Category
 from kaleta.models.payee import Payee
@@ -36,6 +38,11 @@ from kaleta.services.loan_links import loan_linked_transaction_ids
 
 #: Money is rounded to the grosz here, not in whatever formats it.
 _CENT = Decimal("0.01")
+
+#: The longest date range one report may cover.
+MAX_REPORT_SPAN_DAYS = 366
+#: The years a report may be asked for (the bounds of the API's ``year``).
+_FIRST_YEAR, _LAST_YEAR = 1970, 2100
 
 # ── Shared dataclasses ────────────────────────────────────────────────────────
 
@@ -73,6 +80,10 @@ class CategoryAmount:
     amount: Decimal
 
 
+#: Which way loan money went: lent out or repaid (``out``), borrowed or paid back (``in``).
+LoanDirection = Literal["out", "in"]
+
+
 @dataclass
 class IncomeStatement:
     """Personal P&L for a single month: income - expenses by category."""
@@ -97,6 +108,28 @@ class IncomeStatement:
     @property
     def net_income(self) -> Decimal:
         return self.total_income - self.total_expenses
+
+    @property
+    def loan_lines(self) -> list[tuple[LoanDirection, Decimal]]:
+        """The loan money that moved, lent first; a direction with none is left out."""
+        lines: list[tuple[LoanDirection, Decimal]] = [
+            ("out", self.loans_out),
+            ("in", self.loans_in),
+        ]
+        return [(direction, amount) for direction, amount in lines if amount]
+
+
+@dataclass(frozen=True)
+class ReportPeriods:
+    """What a report's period controls offer, and where they start."""
+
+    today: datetime.date
+    #: Every year with a transaction, and this year, oldest first.
+    years: tuple[int, ...]
+
+    @property
+    def month_start(self) -> datetime.date:
+        return self.today.replace(day=1)
 
 
 @dataclass
@@ -393,6 +426,28 @@ def _month_bounds(year: int, month: int) -> tuple[datetime.date, datetime.date]:
     start = datetime.date(year, month, 1)
     end = datetime.date(year + 1, 1, 1) if month == 12 else datetime.date(year, month + 1, 1)
     return start, end
+
+
+def check_report_range(start: datetime.date, end: datetime.date) -> None:
+    """Refuse a range that ends before it starts, or spans over a report's limit.
+
+    ``end`` is exclusive: a page that lets the member pick the last day passes
+    the day after it (``money_flow_service.inclusive_end_exclusive``). The
+    refusal is about the field ``end``, where the period controls show it.
+    """
+    if end <= start:
+        raise ValidationError(
+            "end must be after start",
+            message_key="errors.report.range_reversed",
+            field="end",
+        )
+    if (end - start).days > MAX_REPORT_SPAN_DAYS:
+        raise ValidationError(
+            f"The range may span at most {MAX_REPORT_SPAN_DAYS} days.",
+            message_key="errors.report.range_too_long",
+            params={"days": MAX_REPORT_SPAN_DAYS},
+            field="end",
+        )
 
 
 # ── Service ───────────────────────────────────────────────────────────────────
@@ -710,6 +765,20 @@ class ReportService:
         return list(result.scalars().all())
 
     # ── Canonical finance reports ────────────────────────────────────────────
+
+    async def periods(self, today: datetime.date) -> ReportPeriods:
+        """The years a report offers: from the first transaction's to the last's.
+
+        This year is always one of them, so an empty ledger still has a year.
+        """
+        result = await self.session.execute(
+            select(func.min(Transaction.date), func.max(Transaction.date))
+        )
+        first, last = result.one()
+        oldest = min(today.year, first.year if first else today.year)
+        newest = max(today.year, last.year if last else today.year)
+        years = range(max(oldest, _FIRST_YEAR), min(newest, _LAST_YEAR) + 1)
+        return ReportPeriods(today=today, years=tuple(years))
 
     async def income_statement(self, year: int, month: int) -> IncomeStatement:
         """Personal P&L for one month, broken out by category."""

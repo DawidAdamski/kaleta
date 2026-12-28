@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -38,6 +39,13 @@ class CategoryAmountResponse(BaseModel):
     amount: Decimal
 
 
+class LoanLineResponse(BaseModel):
+    direction: Literal["out", "in"] = Field(
+        description="`out`: lent or repaid; `in`: borrowed or paid back to you"
+    )
+    amount: Decimal
+
+
 class IncomeStatementResponse(BaseModel):
     year: int
     month: int
@@ -46,6 +54,21 @@ class IncomeStatementResponse(BaseModel):
     total_income: Decimal
     total_expenses: Decimal
     net: Decimal
+    loans: list[LoanLineResponse] = Field(
+        default_factory=list,
+        description="Personal-loan money of the month, which is neither income nor expense: "
+        "lent first, a direction with none left out",
+    )
+
+
+class ReportPeriodResponse(BaseModel):
+    """What a report's period controls offer, and where they start."""
+
+    year: int = Field(description="This year")
+    month: int = Field(description="This month, 1 to 12")
+    start: datetime.date = Field(description="The first day of this month")
+    end: datetime.date = Field(description="Today; with `start`, the range a report opens on")
+    years: list[int] = Field(description="Every year with a transaction, and this year")
 
 
 class MoneyFlowNodeResponse(BaseModel):

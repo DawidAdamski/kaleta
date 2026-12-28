@@ -25,7 +25,12 @@ from kaleta.config import settings
 from kaleta.core.weeks import WeekStartMode
 from kaleta.crypto import key_ring, tenant_member_ref
 from kaleta.db.tenant_context import TenantContext, set_tenant
-from kaleta.schemas.account import ACCOUNT_GROUP_KEY, AccountGrouping
+from kaleta.schemas.account import (
+    ACCOUNT_GROUP_KEY,
+    DEFAULT_ACCOUNT_CURRENCY,
+    OFFERED_CURRENCIES,
+    AccountGrouping,
+)
 from kaleta.schemas.ledger_preferences import LedgerGrouping, LedgerPageSize, UpcomingDays
 from kaleta.services.dedupe_service import duplicate_window_days, payee_max_distance
 from kaleta.services.planned_transaction_service import overdue_window_days
@@ -564,6 +569,7 @@ class BrowserSession:
     username: str
     family_id: int
     language: str
+    currency: str
     dark_mode: bool
     sidebar_mini: bool
     accounts_group_by: AccountGrouping
@@ -594,6 +600,7 @@ class BrowserSession:
             username=str(app.storage.user.get(SESSION_USERNAME, "")),
             family_id=tenant.tenant_id,
             language=str(app.storage.user.get("language", "en")),
+            currency=_currency(app.storage.user.get("currency")),
             dark_mode=bool(app.storage.user.get("dark_mode", False)),
             sidebar_mini=bool(app.storage.user.get("sidebar_mini", False)),
             accounts_group_by=(
@@ -622,6 +629,13 @@ class BrowserSession:
             locked=not is_unlocked(),
             csrf_token=csrf_token,
         )
+
+
+def _currency(stored: object) -> str:
+    """The currency Settings chose for this browser, or the default for anything else."""
+    if isinstance(stored, str) and stored in OFFERED_CURRENCIES:
+        return stored
+    return DEFAULT_ACCOUNT_CURRENCY
 
 
 def _collapsed_groups(stored: object) -> list[str]:

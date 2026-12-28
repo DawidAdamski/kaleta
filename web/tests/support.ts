@@ -9,6 +9,7 @@ export function session(changes: Partial<Session> = {}): Session {
     username: 'anna.nowak',
     family_id: 7,
     language: 'pl',
+    currency: 'PLN',
     dark_mode: true,
     sidebar_mini: false,
     accounts_group_by: 'type',
