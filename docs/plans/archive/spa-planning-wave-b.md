@@ -3,17 +3,18 @@ plan_id: spa-planning-wave-b
 title: Port the planning screens, wave B (the financial wizard and its pages)
 area: frontend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-28
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Port the planning screens, wave B
 
-Parent: [spa-screens-planning](spa-screens-planning.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+Parent: [spa-screens-planning](../spa-screens-planning.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md). Method:
 `docs/architecture/porting-a-screen.md`. Inventory:
 `docs/architecture/screens/planning.md`. Wave A:
-[spa-planning-wave-a](archive/spa-planning-wave-a.md).
+[spa-planning-wave-a](spa-planning-wave-a.md).
 
 ## Intent
 
@@ -411,3 +412,215 @@ change is listed in the Implementation notes.
 - **Owner trial (2026-12-28)**: the owner tried the ten screens on the trial app and
   accepted their look and behaviour ("wygląda wszystko w porządku"), which is the
   manual acceptance criterion.
+
+## Implementation
+
+Landed on 2026-12-28 (PR #585).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `0dcc3aa4` | Dawid Adamski | 2026-12-28 | Merge pull request #585 from DawidAdamski/plan/spa-planning-wave-b |
+
+**Files changed:**
+- docs/architecture/screen-inventory.md
+- docs/bdd.md
+- docs/design/restyle/fidelity/3d.md
+- docs/harness/runs/spa-planning-wave-b.jsonl
+- docs/plans/spa-planning-wave-b.md
+- src/kaleta/api/v1/__init__.py
+- src/kaleta/api/v1/annual_review.py
+- src/kaleta/api/v1/forecast.py
+- src/kaleta/api/v1/gifts.py
+- src/kaleta/api/v1/monthly_readiness.py
+- src/kaleta/api/v1/personal_loans.py
+- src/kaleta/api/v1/reserve_funds.py
+- src/kaleta/api/v1/salary.py
+- src/kaleta/api/v1/subscriptions.py
+- src/kaleta/api/v1/unplanned_radar.py
+- src/kaleta/api/v1/wizard_hub.py
+- src/kaleta/auth/fund_folds.py
+- src/kaleta/auth/session.py
+- src/kaleta/auth/wizard_preferences.py
+- src/kaleta/core/cadence.py
+- src/kaleta/core/reservoir.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/schemas/annual_review.py
+- src/kaleta/schemas/auth.py
+- src/kaleta/schemas/gift.py
+- src/kaleta/schemas/irregular_item.py
+- src/kaleta/schemas/monthly_readiness.py
+- src/kaleta/schemas/personal_loan.py
+- src/kaleta/schemas/reserve_fund.py
+- src/kaleta/schemas/salary.py
+- src/kaleta/schemas/scenario.py
+- src/kaleta/schemas/subscription.py
+- src/kaleta/schemas/unplanned_radar.py
+- src/kaleta/schemas/wizard_hub.py
+- src/kaleta/services/annual_review_service.py
+- src/kaleta/services/category_service.py
+- src/kaleta/services/gift_service.py
+- src/kaleta/services/irregular_item_service.py
+- src/kaleta/services/monthly_readiness_service.py
+- src/kaleta/services/personal_loan_service.py
+- src/kaleta/services/planned_transaction_service.py
+- src/kaleta/services/reserve_fund_board.py
+- src/kaleta/services/reserve_fund_service.py
+- src/kaleta/services/salary_service.py
+- src/kaleta/services/scenario_service.py
+- src/kaleta/services/subscription_service.py
+- src/kaleta/services/subscription_settlement_scheduler.py
+- src/kaleta/services/transaction_service.py
+- src/kaleta/services/unplanned_radar_service.py
+- src/kaleta/services/wizard_hub_service.py
+- src/kaleta/spa.py
+- src/kaleta/views/annual_review.py
+- src/kaleta/views/components/forecast_chart.py
+- src/kaleta/views/components/reservoir.py
+- src/kaleta/views/dashboard_widgets/wizard_actions.py
+- src/kaleta/views/gifts.py
+- src/kaleta/views/irregular_fund.py
+- src/kaleta/views/monthly_readiness.py
+- src/kaleta/views/personal_loans/__init__.py
+- src/kaleta/views/personal_loans/dialogs.py
+- src/kaleta/views/personal_loans/helpers.py
+- src/kaleta/views/personal_loans/page.py
+- src/kaleta/views/personal_loans/rows.py
+- src/kaleta/views/safety_funds.py
+- src/kaleta/views/settings/features_tab.py
+- src/kaleta/views/subscriptions/__init__.py
+- src/kaleta/views/subscriptions/constants.py
+- src/kaleta/views/subscriptions/dialogs.py
+- src/kaleta/views/subscriptions/helpers.py
+- src/kaleta/views/subscriptions/page.py
+- src/kaleta/views/subscriptions/rows.py
+- src/kaleta/views/theme.py
+- src/kaleta/views/wizard.py
+- src/kaleta/views/wizard_salary.py
+- src/kaleta/views/wizard_scenarios.py
+- src/kaleta/views/wizard_unplanned_radar.py
+- tests/e2e/ledger.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_annual_review.py
+- tests/e2e/test_categories.py
+- tests/e2e/test_debt_tracking.py
+- tests/e2e/test_gifts.py
+- tests/e2e/test_irregular_fund.py
+- tests/e2e/test_monthly_readiness.py
+- tests/e2e/test_navigation.py
+- tests/e2e/test_pay_yourself_salary.py
+- tests/e2e/test_reserve_funds.py
+- tests/e2e/test_savings_goals.py
+- tests/e2e/test_setup_wizard.py
+- tests/e2e/test_subscriptions.py
+- tests/e2e/test_unplanned_radar.py
+- tests/e2e/test_wizard_hub.py
+- tests/e2e/test_wizard_scenarios.py
+- tests/integration/test_annual_review_api.py
+- tests/integration/test_api_gifts.py
+- tests/integration/test_api_personal_loans.py
+- tests/integration/test_api_reserve_funds.py
+- tests/integration/test_api_scenarios.py
+- tests/integration/test_error_i18n_irregular_items.py
+- tests/integration/test_funds_screen_api.py
+- tests/integration/test_monthly_readiness_api.py
+- tests/integration/test_salary_api.py
+- tests/integration/test_session_writes.py
+- tests/integration/test_subscriptions_panel_api.py
+- tests/integration/test_unplanned_radar_api.py
+- tests/integration/test_wizard_hub_api.py
+- tests/unit/core/test_reservoir.py
+- tests/unit/services/test_loan_ledger_link.py
+- tests/unit/services/test_personal_loan_service.py
+- tests/unit/services/test_subscription_service.py
+- tests/unit/services/test_subscription_tree_lock.py
+- tests/unit/views/test_forecast_chart.py
+- tests/unit/views/test_number_fields_round.py
+- tests/unit/views/test_wizard_index.py
+- tests/unit/views/test_wizard_scenarios.py
+- web/src/components/ConfirmDialog.vue
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/generated/theme.css
+- web/src/screens.ts
+- web/src/screens/categories/CategoryGroup.vue
+- web/src/screens/forecast/forecastChart.ts
+- web/src/screens/gifts/GiftBoughtDialog.vue
+- web/src/screens/gifts/GiftCell.vue
+- web/src/screens/gifts/GiftLane.vue
+- web/src/screens/gifts/GiftNameDialog.vue
+- web/src/screens/gifts/GiftNoteDialog.vue
+- web/src/screens/gifts/GiftsScreen.vue
+- web/src/screens/gifts/queue.ts
+- web/src/screens/wizard/annual-review/AdjustForm.vue
+- web/src/screens/wizard/annual-review/AnnualReviewScreen.vue
+- web/src/screens/wizard/annual-review/CarryCard.vue
+- web/src/screens/wizard/annual-review/CarryDialog.vue
+- web/src/screens/wizard/annual-review/CommitmentsCard.vue
+- web/src/screens/wizard/annual-review/SummaryCard.vue
+- web/src/screens/wizard/annual-review/review.css
+- web/src/screens/wizard/annual-review/reviewText.ts
+- web/src/screens/wizard/hub/AttentionPanel.vue
+- web/src/screens/wizard/hub/MentorCard.vue
+- web/src/screens/wizard/hub/SetupSection.vue
+- web/src/screens/wizard/hub/WizardScreen.vue
+- web/src/screens/wizard/hub/routines.ts
+- web/src/screens/wizard/hub/setup.ts
+- web/src/screens/wizard/monthly-readiness/MonthlyReadinessScreen.vue
+- web/src/screens/wizard/monthly-readiness/StageCard.vue
+- web/src/screens/wizard/pay-yourself/PayYourselfScreen.vue
+- web/src/screens/wizard/pay-yourself/salaryChart.ts
+- web/src/screens/wizard/personal-loans/LoanCard.vue
+- web/src/screens/wizard/personal-loans/LoanForm.vue
+- web/src/screens/wizard/personal-loans/PersonalLoansScreen.vue
+- web/src/screens/wizard/personal-loans/RepaymentForm.vue
+- web/src/screens/wizard/personal-loans/loansText.ts
+- web/src/screens/wizard/safety-funds/ArchivedFundCard.vue
+- web/src/screens/wizard/safety-funds/CloseGoalDialog.vue
+- web/src/screens/wizard/safety-funds/ContributeDialog.vue
+- web/src/screens/wizard/safety-funds/FundCard.vue
+- web/src/screens/wizard/safety-funds/FundForm.vue
+- web/src/screens/wizard/safety-funds/FundReservoir.vue
+- web/src/screens/wizard/safety-funds/FundingCard.vue
+- web/src/screens/wizard/safety-funds/FundsScreen.vue
+- web/src/screens/wizard/safety-funds/HistoryCard.vue
+- web/src/screens/wizard/safety-funds/IrregularFundScreen.vue
+- web/src/screens/wizard/safety-funds/ItemForm.vue
+- web/src/screens/wizard/safety-funds/ItemsCard.vue
+- web/src/screens/wizard/safety-funds/LinkSuggestionDialog.vue
+- web/src/screens/wizard/safety-funds/PaymentForm.vue
+- web/src/screens/wizard/safety-funds/SuggestionsCard.vue
+- web/src/screens/wizard/safety-funds/fundText.ts
+- web/src/screens/wizard/safety-funds/irregularText.ts
+- web/src/screens/wizard/scenarios/DeltaForm.vue
+- web/src/screens/wizard/scenarios/ScenariosScreen.vue
+- web/src/screens/wizard/scenarios/scenarioText.ts
+- web/src/screens/wizard/subscriptions/CancelDialog.vue
+- web/src/screens/wizard/subscriptions/CandidateRow.vue
+- web/src/screens/wizard/subscriptions/RefileDialog.vue
+- web/src/screens/wizard/subscriptions/SubscriptionForm.vue
+- web/src/screens/wizard/subscriptions/SubscriptionRow.vue
+- web/src/screens/wizard/subscriptions/SubscriptionsScreen.vue
+- web/src/screens/wizard/subscriptions/TrackDialog.vue
+- web/src/screens/wizard/subscriptions/subscriptionText.ts
+- web/src/screens/wizard/unplanned-radar/CandidateRow.vue
+- web/src/screens/wizard/unplanned-radar/PlanForm.vue
+- web/src/screens/wizard/unplanned-radar/PlannedRow.vue
+- web/src/screens/wizard/unplanned-radar/UnplannedRadarScreen.vue
+- web/src/screens/wizard/unplanned-radar/radarText.ts
+- web/tests/annualReview.test.ts
+- web/tests/gifts.test.ts
+- web/tests/safetyFunds.test.ts
+- web/tests/scenarios.test.ts
+- web/tests/subscriptions.test.ts
+- web/tests/support.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
