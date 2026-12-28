@@ -264,7 +264,7 @@ change is listed in the Implementation notes.
   automated by `test_emptying_a_gift_asks_first` (cancels once, then confirms).
 - The bought picker searches the server by description, amount or date, so an
   expense older than the newest 50 can be linked; it says when more are left out.
-- `?focus=` does not apply: `wizard_action_service.py` writes no link to gifts.
+- The focus links do not apply (`?focus=`): `wizard_action_service.py` writes no link to gifts.
 - The irregular-fund service is not touched: the fund reads `GiftService.summary`,
   unchanged (KAL-GFT-002 passes on the NiceGUI fund page).
 - Differences from the old page: buttons and figures as before, but amounts are
@@ -283,7 +283,7 @@ change is listed in the Implementation notes.
   `repayment_category_type` (new response field); refused at `link_category_id`.
 - Totals: `by_currency` added; the page shows one line per currency. The old
   two sums stay in the answer for other clients, described as cross-currency.
-- `link-candidates` takes `include_ids` (max 1,000): the edit dialog shows the
+- The link candidates (`link-candidates`) take `include_ids` (max 1,000): the edit dialog shows the
   loan's own linked transaction.
 - Open-question default applied: removing a repayment asks first (KAL-DBT-006,
   e2e cancels once, then confirms). `?focus=<id>` marks and scrolls to the loan
@@ -371,7 +371,7 @@ change is listed in the Implementation notes.
   - The salary e2e sets a salary of 5,000 before it looks for the transfer button:
     with the shared e2e data the worst month can be 0.00, and the ported panel then
     rightly offers no transfer and says why.
-  - `TransactionForm.choose` scrolls to the option when typing its name did not
+  - The ledger helper `TransactionForm.choose` scrolls to the option when typing its name did not
     focus it within three seconds: Quasar's search forgets the typed text after a
     pause between keys, which a loaded run made once more.
 - **Artboard 3d**: three critic rounds; the last has no open row and `check 3d`
