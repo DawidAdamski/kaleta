@@ -1,32 +1,46 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from __future__ import annotations
 
-from typing import Any
+import datetime
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.api.deps import get_session
+from kaleta.api.deps import get_browser_user_id, get_session
+from kaleta.auth.fund_folds import FundFoldStore
 from kaleta.exceptions import NotFoundError
 from kaleta.models.reserve_fund import ReserveFund
+from kaleta.schemas.fields import MoneyAmount
 from kaleta.schemas.irregular_item import (
+    IrregularContributionPreview,
+    IrregularFoldedGroups,
+    IrregularFundEntry,
+    IrregularFundHistory,
+    IrregularFundingCreate,
+    IrregularFundingResult,
     IrregularFundPlan,
     IrregularItemCreate,
     IrregularItemResponse,
     IrregularItemUpdate,
+    IrregularPaymentCreate,
+    IrregularPaymentLink,
     IrregularSuggestion,
     IrregularSuggestionAccept,
     IrregularSuggestionDismiss,
+    IrregularSuggestionLink,
 )
 from kaleta.schemas.reserve_fund import (
     GoalClose,
     GoalContribution,
+    ReserveFundBoard,
     ReserveFundCreate,
     ReserveFundResponse,
     ReserveFundUpdate,
     ReserveFundWithProgress,
 )
 from kaleta.services.irregular_item_service import IrregularItemService
+from kaleta.services.reserve_fund_board import ReserveFundBoardService
 from kaleta.services.reserve_fund_service import ReserveFundService
 
 _ITEM_ERRORS: dict[int | str, dict[str, Any]] = {
@@ -66,6 +80,19 @@ _GOAL_ERRORS: dict[int | str, dict[str, Any]] = {
     },
 }
 
+_WRITE_ERRORS: dict[int | str, dict[str, Any]] = {
+    404: {"description": "Fund, item, account or transaction not found"},
+    409: {"description": "The monthly transfer is planned already, or the item is linked"},
+    422: {
+        "description": (
+            "Invalid body; the fund is not an irregular-expenses fund, is archived "
+            "(read only), or has no account"
+        )
+    },
+}
+
+_FundId = Path(ge=1, le=2**31 - 1)
+
 router = APIRouter(prefix="/reserve-funds", tags=["Reserve funds"])
 
 
@@ -89,6 +116,43 @@ async def list_reserve_funds(
 ) -> list[ReserveFundResponse]:
     funds = await ReserveFundService(session).list(include_archived=include_archived)
     return [ReserveFundResponse.model_validate(fund) for fund in funds]
+
+
+@router.get(
+    "/board",
+    response_model=ReserveFundBoard,
+    summary="The funds page: every fund, read for its card",
+    description=(
+        "Live and archived funds with their progress and what each card shows: the "
+        "colour band, survival months, month ticks, a goal's pace line and release "
+        "account, and the reservoir's level and width. `show=goals` keeps savings "
+        "goals only; the reservoirs are sized against the largest target shown. "
+        "Also the 12-month average monthly spend and the derived target for every "
+        "multiplier."
+    ),
+)
+async def reserve_fund_board(
+    show: Literal["all", "goals"] = Query("all", description="All funds, or goals only"),
+    session: AsyncSession = Depends(get_session),
+) -> ReserveFundBoard:
+    return await ReserveFundBoardService(session).board(goals_only=show == "goals")
+
+
+@router.get(
+    "/monthly-contribution",
+    response_model=IrregularContributionPreview,
+    summary="What a yearly cost asks for each month",
+    description=(
+        "The irregular fund's rule for an amount not saved yet: rounded to the grosz, "
+        "then a tenth of it a month."
+    ),
+)
+async def preview_monthly_contribution(
+    yearly_amount: Annotated[MoneyAmount, Query(gt=0)],
+    session: AsyncSession = Depends(get_session),
+) -> IrregularContributionPreview:
+    del session  # no rows are read; the dependency keeps the family's checks
+    return IrregularItemService.preview(yearly_amount)
 
 
 @router.post(
@@ -246,8 +310,8 @@ async def list_irregular_items(
     fund_id: int,
     session: AsyncSession = Depends(get_session),
 ) -> list[IrregularItemResponse]:
-    items = await IrregularItemService(session).items(fund_id)
-    return [IrregularItemResponse.model_validate(item) for item in items]
+    service = IrregularItemService(session)
+    return service.responses(await service.items(fund_id), datetime.date.today())
 
 
 @router.get(
@@ -373,3 +437,137 @@ async def dismiss_irregular_suggestion(
     session: AsyncSession = Depends(get_session),
 ) -> None:
     await IrregularItemService(session).dismiss(fund_id, data.source_kind, data.source_id)
+
+
+@router.post(
+    "/{fund_id}/suggestions/link",
+    response_model=IrregularItemResponse,
+    summary="Link a suggested item to an existing one",
+    description=(
+        "Links the suggestion's subscription or plan to an item of this fund that has "
+        "no source yet, instead of creating a new item."
+    ),
+    responses=_WRITE_ERRORS,
+)
+async def link_irregular_suggestion(
+    fund_id: int,
+    data: IrregularSuggestionLink,
+    session: AsyncSession = Depends(get_session),
+) -> IrregularItemResponse:
+    item = await IrregularItemService(session).link_suggestion(
+        fund_id, data.source_kind, data.source_id, data.item_id
+    )
+    return IrregularItemResponse.model_validate(item)
+
+
+@router.post(
+    "/{fund_id}/funding",
+    response_model=IrregularFundingResult,
+    status_code=201,
+    summary="Plan the monthly transfer that feeds an irregular fund",
+    description=(
+        "A monthly planned transfer of the fund's monthly total from `from_account_id` "
+        "into the fund's account, starting on `start_date` (by default the first day "
+        "of next month). An active transfer on the same route takes the new amount "
+        "instead, answered with 200 and `refreshed: true`; the same amount is 409."
+    ),
+    responses={200: {"description": "The existing transfer took the new amount"}, **_WRITE_ERRORS},
+)
+async def plan_irregular_funding(
+    fund_id: int,
+    data: IrregularFundingCreate,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+) -> IrregularFundingResult:
+    result = await IrregularItemService(session).plan_funding(fund_id, data)
+    if result.refreshed:
+        response.status_code = 200
+    return result
+
+
+@router.get(
+    "/{fund_id}/history",
+    response_model=IrregularFundHistory,
+    summary="An irregular fund's history",
+    description=(
+        "The latest movements on the fund's account, newest first, each a "
+        "contribution, a payment of an item, an unplanned payment or money moved out."
+    ),
+    responses=_WRITE_ERRORS,
+)
+async def irregular_fund_history(
+    fund_id: int,
+    session: AsyncSession = Depends(get_session),
+) -> IrregularFundHistory:
+    return await IrregularItemService(session).history_page(fund_id)
+
+
+@router.post(
+    "/{fund_id}/payments",
+    response_model=IrregularFundEntry,
+    status_code=201,
+    summary="Record a payment from an irregular fund",
+    description=(
+        "An expense from the fund's account, paying one item (`item_id`) or an "
+        "unplanned cost. Without `category_id` it takes the item's category. The "
+        "expense and its link are one write."
+    ),
+    responses=_WRITE_ERRORS,
+)
+async def record_irregular_payment(
+    fund_id: int,
+    data: IrregularPaymentCreate,
+    session: AsyncSession = Depends(get_session),
+) -> IrregularFundEntry:
+    service = IrregularItemService(session)
+    tx = await service.record_payment(fund_id, data)
+    return await service.entry(fund_id, tx.id)
+
+
+@router.put(
+    "/{fund_id}/payments/{transaction_id}",
+    response_model=IrregularFundEntry,
+    summary="Say which item a payment from the fund paid",
+    description="`item_id: null` makes the payment unplanned.",
+    responses=_WRITE_ERRORS,
+)
+async def link_irregular_payment(
+    fund_id: int,
+    data: IrregularPaymentLink,
+    transaction_id: int = Path(ge=1, le=2**31 - 1),
+    session: AsyncSession = Depends(get_session),
+) -> IrregularFundEntry:
+    service = IrregularItemService(session)
+    await service.link_payment(fund_id, transaction_id, data.item_id)
+    return await service.entry(fund_id, transaction_id)
+
+
+@router.get(
+    "/{fund_id}/folded-groups",
+    response_model=IrregularFoldedGroups,
+    summary="The groups of a fund's page this browser keeps folded",
+    description="For cookie sessions only: a bearer token is refused with 401.",
+)
+async def folded_groups(
+    fund_id: int = _FundId,
+    _user_id: int = Depends(get_browser_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> IrregularFoldedGroups:
+    await IrregularItemService(session).plan_exists(fund_id)
+    return IrregularFoldedGroups(groups=FundFoldStore.read(fund_id))
+
+
+@router.put(
+    "/{fund_id}/folded-groups",
+    status_code=204,
+    summary="Keep the folded groups of a fund's page for this browser",
+    description="Every folded group, replacing the last list. Cookie sessions only.",
+)
+async def save_folded_groups(
+    data: IrregularFoldedGroups,
+    fund_id: int = _FundId,
+    _user_id: int = Depends(get_browser_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    await IrregularItemService(session).plan_exists(fund_id)
+    FundFoldStore.save(fund_id, list(data.groups))

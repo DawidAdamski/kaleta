@@ -14,19 +14,21 @@ Every number stays in the DOM as text: the SVG carries an ``aria-label`` and a
 
 from __future__ import annotations
 
-import enum
 import itertools
-from dataclasses import dataclass
 from decimal import Decimal
 from html import escape
 
 from nicegui import ui
 
+from kaleta.core.reservoir import (
+    MIN_WIDTH_RATIO,
+    ReservoirLevel,
+    ReservoirState,
+    width_ratio,
+)
 from kaleta.i18n import t
 
-#: The narrowest reservoir, as a share of the widest one. Below this a small
-#: fund's percentage label no longer fits inside it.
-MIN_WIDTH_RATIO = Decimal("0.35")
+__all__ = ["MIN_WIDTH_RATIO", "Reservoir", "ReservoirLevel", "ReservoirState", "width_ratio"]
 
 #: Pixel geometry of the SVG. Height is fixed; width scales with the target.
 _HEIGHT = 132
@@ -36,65 +38,6 @@ _PAD = 4
 _WAVE_AMPLITUDE = 4
 
 _ids = itertools.count(1)
-
-
-class ReservoirState(enum.StrEnum):
-    """What the reservoir shows. ``UNAVAILABLE`` is the degraded empty state."""
-
-    UNAVAILABLE = "unavailable"
-    EMPTY = "empty"
-    PARTIAL = "partial"
-    FULL = "full"
-    OVERFLOW = "overflow"
-
-
-@dataclass(frozen=True)
-class ReservoirLevel:
-    """How full a reservoir is — the pure arithmetic behind the picture.
-
-    ``percent`` is rounded exactly as the bar layout rounds its label (the
-    service quantizes the fraction to 0.01, the view rounds ×100), so the two
-    layouts never disagree about the same fund. ``fill`` is the drawn height,
-    clamped to 0…1.
-    """
-
-    state: ReservoirState
-    percent: int
-    fill: Decimal
-
-    @classmethod
-    def of(cls, current: Decimal, target: Decimal, *, available: bool = True) -> ReservoirLevel:
-        """Level for ``current`` against ``target``.
-
-        A target of zero (or less) or a fund with no backing account has no
-        meaningful level: it degrades to ``UNAVAILABLE`` with nothing drawn,
-        never a division by zero.
-        """
-        if not available or target <= 0:
-            return cls(ReservoirState.UNAVAILABLE, 0, Decimal("0"))
-        fraction = (current / target).quantize(Decimal("0.01"))
-        percent = round(float(fraction) * 100)
-        if fraction <= 0:
-            return cls(ReservoirState.EMPTY, percent, Decimal("0"))
-        if fraction > 1:
-            return cls(ReservoirState.OVERFLOW, percent, Decimal("1"))
-        if fraction == 1:
-            return cls(ReservoirState.FULL, percent, Decimal("1"))
-        return cls(ReservoirState.PARTIAL, percent, fraction)
-
-
-def width_ratio(target: Decimal, largest_target: Decimal) -> Decimal:
-    """A reservoir's width as a share of the widest one on the page.
-
-    Linear in the target, floored at :data:`MIN_WIDTH_RATIO` so the smallest
-    fund stays legible. With no positive target anywhere every reservoir is
-    full width.
-    """
-    if largest_target <= 0 or target >= largest_target:
-        return Decimal("1")
-    if target <= 0:
-        return MIN_WIDTH_RATIO
-    return max(MIN_WIDTH_RATIO, target / largest_target)
 
 
 class Reservoir:

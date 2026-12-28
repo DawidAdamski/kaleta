@@ -280,7 +280,9 @@
       "item_other_fund": "Ta pozycja należy do innego funduszu.",
       "payment_needs_category": "Wybierz kategorię płatności.",
       "transaction_not_found": "Nie znaleziono transakcji {transaction_id}.",
-      "only_expense_is_payment": "Płatnością jest tylko wydatek opłacony z konta funduszu."
+      "only_expense_is_payment": "Płatnością jest tylko wydatek opłacony z konta funduszu.",
+      "fund_archived": "Ten fundusz jest w archiwum. Przywróć go, aby go zmienić.",
+      "item_already_linked": "Ta pozycja jest już połączona z harmonogramem płatności."
     },
     "rule": {
       "priority": "Wpisz liczbę całkowitą, najwyżej dziewięć cyfr.",

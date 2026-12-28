@@ -334,8 +334,12 @@ class ReserveFundService:
         amount: Decimal,
         on: datetime.date,
         description: str,
+        commit: bool = True,
     ) -> None:
-        """One internal transfer between two of the user's accounts."""
+        """One internal transfer between two of the user's accounts.
+
+        ``commit=False`` stages it for a caller that commits more with it.
+        """
         if source_id == target_id:
             raise ValidationError(
                 "Money cannot move from an account to itself.",
@@ -370,7 +374,9 @@ class ReserveFundService:
             )
 
         await TransactionService(self.session).create_transfer(
-            leg(source_id, TransferDirection.OUT), leg(target_id, TransferDirection.IN)
+            leg(source_id, TransferDirection.OUT),
+            leg(target_id, TransferDirection.IN),
+            commit=commit,
         )
 
     async def contribute(self, fund_id: int, payload: GoalContribution) -> None:
@@ -384,7 +390,7 @@ class ReserveFundService:
             source_id=payload.from_account_id,
             target_id=backing_id,
             amount=payload.amount,
-            on=payload.date,
+            on=payload.date or datetime.date.today(),
             description=payload.description,
         )
 
@@ -416,9 +422,10 @@ class ReserveFundService:
         """Archive a goal, first moving its balance to *release_to_account_id*.
 
         No account means the money stays where it is. Nothing is moved when
-        the backing account holds nothing.
+        the backing account holds nothing. The release and the archiving are
+        one commit: a refusal of either leaves the goal open and the money put.
         """
-        _, backing_id = await self._goal(fund_id)
+        fund, backing_id = await self._goal(fund_id)
         if payload.release_to_account_id is not None:
             balance = await AccountService(self.session).balance(backing_id)
             if balance > 0:
@@ -426,17 +433,15 @@ class ReserveFundService:
                     source_id=backing_id,
                     target_id=payload.release_to_account_id,
                     amount=balance,
-                    on=payload.date,
+                    on=payload.date or datetime.date.today(),
                     description=payload.description,
+                    commit=False,
                 )
-        archived = await self.archive(fund_id)
-        if archived is None:  # deleted between the two steps
-            raise NotFoundError(
-                f"Reserve fund {fund_id} not found.",
-                message_key="errors.reserve_fund.fund_not_found",
-                params={"fund_id": fund_id},
-            )
-        return archived
+        fund.is_archived = True
+        fund.archived_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+        await self.session.commit()
+        await self.session.refresh(fund)
+        return fund
 
     async def with_progress(
         self, fund: ReserveFund, *, today: datetime.date | None = None

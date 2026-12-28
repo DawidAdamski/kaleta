@@ -280,7 +280,9 @@
       "item_other_fund": "That item belongs to another fund.",
       "payment_needs_category": "Choose a category for the payment.",
       "transaction_not_found": "Transaction {transaction_id} not found.",
-      "only_expense_is_payment": "Only an expense paid from the fund's account is a payment."
+      "only_expense_is_payment": "Only an expense paid from the fund's account is a payment.",
+      "fund_archived": "This fund is archived. Restore it to change it.",
+      "item_already_linked": "That item is linked to a payment schedule already."
     },
     "rule": {
       "priority": "Write a whole number with at most nine digits.",

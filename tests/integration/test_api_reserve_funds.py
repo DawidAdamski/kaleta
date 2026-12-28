@@ -297,5 +297,7 @@ def test_openapi_gives_every_reserve_fund_operation_a_summary() -> None:
     ]
     # list, create, get, put, delete, archive, unarchive, contribute, close + 5 item routes
     # + 3 suggestion routes (list, accept, dismiss)
-    assert len(ops) == 17
+    # + the funds page and the fund's page: board, monthly contribution, link a
+    # suggestion, funding, history, record and link a payment, folded groups (2)
+    assert len(ops) == 26
     assert all(op.get("summary") for _, _, op in ops)
