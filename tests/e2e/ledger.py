@@ -236,8 +236,15 @@ class TransactionForm:
         expect(self.page.get_by_role("option").first).to_be_visible(timeout=5000)
         self.page.keyboard.type(option)
         wanted = self.page.get_by_role("option", name=option, exact=True)
-        expect(wanted.first).to_have_class(re.compile(r"q-manual-focusable--focused"))
-        self.page.keyboard.press("Enter")
+        try:
+            expect(wanted.first).to_have_class(
+                re.compile(r"q-manual-focusable--focused"), timeout=3000
+            )
+            self.page.keyboard.press("Enter")
+        except AssertionError:
+            # Quasar's search forgets what was typed after a pause between two keys,
+            # which a loaded run can make; the list is then scrolled to the option.
+            pick_open_menu_option(self.page, option)
         expect(self.page.locator(".q-menu")).to_have_count(0, timeout=5000)
 
     def pick_category(self, name: str, field: Locator | None = None) -> None:
