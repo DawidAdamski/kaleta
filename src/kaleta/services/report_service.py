@@ -767,7 +767,7 @@ class ReportService:
         )
 
         data: dict[tuple[int, int], dict[str, Decimal]] = {
-            (y, m): {"income": Decimal("0"), "expenses": Decimal("0")} for y, m in months
+            (y, m): {"income": Decimal("0.00"), "expenses": Decimal("0.00")} for y, m in months
         }
         for row in result:
             key = (int(row.year), int(row.month))
@@ -969,8 +969,8 @@ class ReportService:
         rows = [
             YoYRow(
                 month=m,
-                this_year=buckets.get((year, m), Decimal("0")),
-                last_year=buckets.get((year - 1, m), Decimal("0")),
+                this_year=buckets.get((year, m), Decimal("0.00")),
+                last_year=buckets.get((year - 1, m), Decimal("0.00")),
             )
             for m in range(1, 13)
         ]
@@ -1001,8 +1001,8 @@ class ReportService:
             )
             .group_by(Transaction.type)
         )
-        income = Decimal("0")
-        expenses = Decimal("0")
+        income = Decimal("0.00")
+        expenses = Decimal("0.00")
         for row in totals:
             if row.type == TransactionType.INCOME:
                 income = Decimal(str(row.total))
