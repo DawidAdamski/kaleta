@@ -2999,7 +2999,6 @@
     "note": "Notatka",
     "note_title": "Notatka: {person}, {occasion}",
     "note_saved": "Zapisano notatkę.",
-    "invalid_amount": "Wpisz kwotę równą lub większą od zera.",
     "cell_empty": "Najpierw wpisz kwotę.",
     "mark_bought": "Oznacz jako kupione",
     "mark_not_bought": "Oznacz jako niekupione",
@@ -3012,6 +3011,9 @@
     "bought_done": "Prezent oznaczony jako kupiony.",
     "bought_no_tx": "Brak ostatniego wydatku do podłączenia. Najpierw dodaj zakup do księgi.",
     "not_bought_done": "Prezent oznaczony jako niekupiony.",
+    "empty_confirm": "Usunąć prezent: {person}, {occasion}? Razem z nim zniknie notatka; wydatek, którym za niego zapłacono, zostaje w księdze.",
+    "bought_more": "Widać tylko {count} najnowszych. Wpisz tekst, żeby znaleźć starszy.",
+    "bought_none_found": "Żaden wydatek nie pasuje.",
     "default_occasions": {
       "birthday": "Urodziny",
       "name_day": "Imieniny",

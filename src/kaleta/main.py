@@ -135,7 +135,6 @@ def _register_views() -> None:
         credit,
         credit_calculator,
         dashboard,
-        gifts,
         import_view,
         investments,
         join,
@@ -168,7 +167,6 @@ def _register_views() -> None:
     reports.register()
     reports_canned.register()
     annual_review.register()
-    gifts.register()
     personal_loans.register()
     net_worth.register()
     credit_calculator.register()

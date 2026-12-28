@@ -235,3 +235,39 @@ change is listed in the Implementation notes.
   instead of becoming today.
 - Group headers are a plain button over a slide, not `q-expansion-item`: axe's
   label-content-name-mismatch fires on its header (the icon's ligature text).
+
+### Lane B4 notes
+
+- API: `/api/v1/gifts` (`api/v1/gifts.py`). `GET /grid?year=` writes nothing; a
+  family that never had an occasion gets the defaults from
+  `POST /occasions/defaults`, in the session's language, which the page sends once
+  when the grid says `started: false`. Every cell write (`PUT`/`DELETE
+  /years/{y}/cells/{p}/{o}`, `PUT /cells/{id}/note`, `PUT`/`DELETE
+  /cells/{id}/bought`) answers with the year's grid, so the totals are the
+  server's. People and occasions share `/{people|occasions}/…` routes (add,
+  rename, move, removal preview, archive). Every gap the inventory lists is closed.
+- Rules moved: the default occasions and their names (`GiftService.start`); an
+  amount is rounded to the grosz by `MoneyAmount` and must be 0 or more; an amount
+  keeps the note and a note keeps the amount (separate routes, no resend); a note
+  or a bought mark needs a cell (by its id); the copy source is always the year
+  before (`copy_from_year`, `POST /years/{y}/copy-previous`); the removal preview
+  returns the year it names and the archive takes that year back; the year switcher
+  stops at 2000 and 2100 (`previous_year`/`next_year`).
+- Stricter requests: a name is stripped and at most 100 characters; a taken name
+  is refused at the field `name` (was a toast); ids are int32; the picker's
+  `search` is at most 100 characters and `limit` at most 200.
+- Saving a cell: on leaving it or on Enter, only when the amount changed (no save
+  per key). The writes of the page run one after another (`queue.ts`); only the
+  last answer is shown, and when that one is refused the grid is read again.
+- Emptying a cell deletes the gift with its note and unlinks its expenses, as
+  before, but asks first now (plan default for one-click deletes): KAL-GFT-008,
+  automated by `test_emptying_a_gift_asks_first` (cancels once, then confirms).
+- The bought picker searches the server by description, amount or date, so an
+  expense older than the newest 50 can be linked; it says when more are left out.
+- `?focus=` does not apply: `wizard_action_service.py` writes no link to gifts.
+- The irregular-fund service is not touched: the fund reads `GiftService.summary`,
+  unchanged (KAL-GFT-002 passes on the NiceGUI fund page).
+- Differences from the old page: buttons and figures as before, but amounts are
+  in `k-mono` and in the member's decimal sign (`200,00` in Polish); a name over
+  240px is cut with an ellipsis instead of widening its column; the cell is a text
+  box (`inputmode=decimal`), not a number spinner.

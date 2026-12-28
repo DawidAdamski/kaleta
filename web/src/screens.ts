@@ -70,6 +70,10 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'budget_builder.title',
     load: () => import('./screens/wizard/budget-builder/BudgetBuilderScreen.vue'),
   },
+  '/wizard/gifts': {
+    titleKey: 'gifts.title',
+    load: () => import('./screens/gifts/GiftsScreen.vue'),
+  },
   '/wizard/monthly-readiness': {
     titleKey: 'monthly_readiness.title',
     load: () => import('./screens/wizard/monthly-readiness/MonthlyReadinessScreen.vue'),
