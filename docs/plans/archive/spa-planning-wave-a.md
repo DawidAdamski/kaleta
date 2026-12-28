@@ -3,14 +3,15 @@ plan_id: spa-planning-wave-a
 title: Port the planning screens, wave A (budgets, plans, calendar, forecast)
 area: frontend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-28
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Port the planning screens, wave A
 
-Parent: [spa-screens-planning](spa-screens-planning.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+Parent: [spa-screens-planning](../spa-screens-planning.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md). Method:
 `docs/architecture/porting-a-screen.md`. Inventory:
 `docs/architecture/screens/planning.md`.
 
@@ -333,3 +334,191 @@ the Implementation notes:
   app and accepted their look and behaviour ("ładnie i szybko działa"): the
   manual criterion. The subscription dot question stays open; until the owner
   answers, charges keep the grey dot.
+
+## Implementation
+
+Landed on 2026-12-28 (PR #582).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `b2017126` | Dawid Adamski | 2026-12-28 | Merge pull request #582 from DawidAdamski/plan/spa-planning-wave-a |
+
+**Files changed:**
+- docs/architecture/screen-inventory.md
+- docs/bdd.md
+- docs/design/restyle/fidelity/2a.md
+- docs/design/restyle/fidelity/2b.md
+- docs/design/restyle/fidelity/2c.md
+- docs/design/restyle/fidelity/3a.md
+- docs/design/restyle/fidelity/3c.md
+- docs/harness/runs/spa-planning-wave-a.jsonl
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/spa-planning-wave-a.md
+- src/kaleta/api/errors.py
+- src/kaleta/api/v1/__init__.py
+- src/kaleta/api/v1/budgets.py
+- src/kaleta/api/v1/forecast.py
+- src/kaleta/api/v1/payment_calendar.py
+- src/kaleta/api/v1/planned.py
+- src/kaleta/api/v1/yearly_plans.py
+- src/kaleta/auth/budget_month.py
+- src/kaleta/auth/forecast_preferences.py
+- src/kaleta/auth/session.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/schemas/auth.py
+- src/kaleta/schemas/budget.py
+- src/kaleta/schemas/forecast.py
+- src/kaleta/schemas/payment_calendar.py
+- src/kaleta/schemas/planned_transaction.py
+- src/kaleta/schemas/wizard_projections.py
+- src/kaleta/schemas/yearly_plan.py
+- src/kaleta/services/budget_builder_service.py
+- src/kaleta/services/budget_service.py
+- src/kaleta/services/forecast_service.py
+- src/kaleta/services/payment_calendar_service.py
+- src/kaleta/services/planned_transaction_service.py
+- src/kaleta/services/wizard_projection_service.py
+- src/kaleta/services/yearly_plan_service.py
+- src/kaleta/spa.py
+- src/kaleta/views/__init__.py
+- src/kaleta/views/budget_builder.py
+- src/kaleta/views/budget_plan/__init__.py
+- src/kaleta/views/budget_plan/constants.py
+- src/kaleta/views/budget_plan/dialogs.py
+- src/kaleta/views/budget_plan/grid.py
+- src/kaleta/views/budget_plan/helpers.py
+- src/kaleta/views/budget_plan/panel.py
+- src/kaleta/views/budget_plan/toolbar.py
+- src/kaleta/views/budgets/__init__.py
+- src/kaleta/views/budgets/chart.py
+- src/kaleta/views/budgets/constants.py
+- src/kaleta/views/budgets/dialogs.py
+- src/kaleta/views/budgets/helpers.py
+- src/kaleta/views/budgets/overview.py
+- src/kaleta/views/budgets/page.py
+- src/kaleta/views/budgets/realization.py
+- src/kaleta/views/components/forecast_chart.py
+- src/kaleta/views/components/payee_field.py
+- src/kaleta/views/error_handling.py
+- src/kaleta/views/forecast.py
+- src/kaleta/views/layout.py
+- src/kaleta/views/payment_calendar.py
+- src/kaleta/views/planned_transactions.py
+- src/kaleta/views/settings/user_prefs.py
+- src/kaleta/views/theme.py
+- tests/e2e/budgets_page.py
+- tests/e2e/ledger.py
+- tests/e2e/planned_page.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_budget_builder.py
+- tests/e2e/test_budget_builder_apply.py
+- tests/e2e/test_budget_comparisons.py
+- tests/e2e/test_budget_plan.py
+- tests/e2e/test_budget_plan_editing.py
+- tests/e2e/test_budget_realization.py
+- tests/e2e/test_budgets_unified.py
+- tests/e2e/test_dashboard_desktop.py
+- tests/e2e/test_dialog_enter.py
+- tests/e2e/test_forecast.py
+- tests/e2e/test_navigation.py
+- tests/e2e/test_payment_calendar_accuracy.py
+- tests/e2e/test_planned_category_by_type.py
+- tests/e2e/test_planned_page.py
+- tests/e2e/test_planned_payee_target.py
+- tests/e2e/test_planned_transactions.py
+- tests/e2e/test_spa_shell.py
+- tests/e2e/test_transactions.py
+- tests/integration/test_api_forecast.py
+- tests/integration/test_api_planned.py
+- tests/integration/test_budgets_page_api.py
+- tests/integration/test_forecast_settings.py
+- tests/integration/test_payment_calendar_api.py
+- tests/integration/test_planned_screen_api.py
+- tests/integration/test_session_writes.py
+- tests/integration/test_yearly_plans_api.py
+- tests/unit/services/test_budget_service.py
+- tests/unit/services/test_forecast_service.py
+- tests/unit/services/test_forecast_view.py
+- tests/unit/services/test_payment_calendar_service.py
+- tests/unit/views/test_budget_plan_cells.py
+- tests/unit/views/test_budgets_tabs.py
+- tests/unit/views/test_forecast_chart.py
+- tests/unit/views/test_number_fields_round.py
+- tests/unit/views/test_payment_calendar_cells.py
+- tests/unit/views/test_realization_note.py
+- tests/unit/views/test_theme.py
+- tests/unit/views/test_user_prefs.py
+- web/package-lock.json
+- web/package.json
+- web/src/components/EChart.vue
+- web/src/components/charts.ts
+- web/src/components/fieldErrors.ts
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/generated/theme.css
+- web/src/screens.ts
+- web/src/screens/budgets/BudgetChart.vue
+- web/src/screens/budgets/BudgetsScreen.vue
+- web/src/screens/budgets/MonthBudgetsDialog.vue
+- web/src/screens/budgets/OverviewTab.vue
+- web/src/screens/budgets/PlanCellDialog.vue
+- web/src/screens/budgets/PlanGrid.vue
+- web/src/screens/budgets/PlanRow.vue
+- web/src/screens/budgets/PlanTab.vue
+- web/src/screens/budgets/PlanYearDialog.vue
+- web/src/screens/budgets/PlanYears.vue
+- web/src/screens/budgets/PrevDecember.vue
+- web/src/screens/budgets/RealizationRow.vue
+- web/src/screens/budgets/RealizationTab.vue
+- web/src/screens/budgets/TabControls.vue
+- web/src/screens/budgets/budgetText.ts
+- web/src/screens/forecast/ForecastScreen.vue
+- web/src/screens/forecast/ScenarioForm.vue
+- web/src/screens/forecast/forecastChart.ts
+- web/src/screens/forecast/forecastText.ts
+- web/src/screens/payment-calendar/CalendarCell.vue
+- web/src/screens/payment-calendar/DayPanel.vue
+- web/src/screens/payment-calendar/LinkDialog.vue
+- web/src/screens/payment-calendar/OccurrenceItem.vue
+- web/src/screens/payment-calendar/OccurrenceMenu.vue
+- web/src/screens/payment-calendar/OverdueStrip.vue
+- web/src/screens/payment-calendar/PaymentCalendarScreen.vue
+- web/src/screens/payment-calendar/QuickAddDialog.vue
+- web/src/screens/payment-calendar/calendarText.ts
+- web/src/screens/planned/PlannedForm.vue
+- web/src/screens/planned/PlannedRow.vue
+- web/src/screens/planned/PlannedScreen.vue
+- web/src/screens/planned/PriceDrifts.vue
+- web/src/screens/planned/plannedText.ts
+- web/src/screens/transactions/LedgerFilters.vue
+- web/src/screens/transactions/LedgerRow.vue
+- web/src/screens/transactions/PlannedDialog.vue
+- web/src/screens/transactions/SelectionBar.vue
+- web/src/screens/transactions/TransactionsScreen.vue
+- web/src/screens/wizard/budget-builder/BudgetBuilderScreen.vue
+- web/src/screens/wizard/budget-builder/DiffDialog.vue
+- web/src/screens/wizard/budget-builder/PlanLine.vue
+- web/src/screens/wizard/budget-builder/PlanSection.vue
+- web/src/screens/wizard/budget-builder/PulledRows.vue
+- web/src/screens/wizard/budget-builder/links.ts
+- web/src/screens/wizard/budget-builder/plan.ts
+- web/src/shell/NavDrawer.vue
+- web/src/shell/shell.css
+- web/tests/budgetBuilder.test.ts
+- web/tests/budgets.test.ts
+- web/tests/forecast.test.ts
+- web/tests/paymentCalendar.test.ts
+- web/tests/planned.test.ts
+- web/tests/support.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA. Still @planned in docs/bdd.md: KAL-FCT-012 — retag before or after archiving.
