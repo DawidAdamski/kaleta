@@ -3311,7 +3311,7 @@ export interface paths {
         };
         /**
          * Year-to-date summary
-         * @description Income, expenses, net, savings rate and the ten largest expense categories for the year — up to today for the current year. Without `year`, this year.
+         * @description Income, expenses, net, savings rate and the ten largest expense categories for the year — up to today for the current year. Without `year`, this year. A category's `share_pct` is its share of all the year's expenses.
          */
         get: operations["report_ytd_api_v1_reports_ytd_get"];
         put?: never;
@@ -3334,6 +3334,26 @@ export interface paths {
          * @description Twelve rows, January to December: the year's monthly totals against the previous year's, on the `expense` or `income` basis.
          */
         get: operations["report_yoy_api_v1_reports_yoy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/savings-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Savings rate of the last N months
+         * @description One row per month, oldest first, ending with this month, which is not over yet: income, expenses, what was kept, and the rate. `average_pct` is the mean of the months' rates, where a month without income counts as 0%.
+         */
+        get: operations["report_savings_rate_api_v1_reports_savings_rate_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8714,6 +8734,54 @@ export interface components {
          * @enum {integer}
          */
         SalaryWindow: 6 | 12 | 24;
+        /** SavingsRateMonthResponse */
+        SavingsRateMonthResponse: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Income */
+            income: string;
+            /** Expenses */
+            expenses: string;
+            /** Savings */
+            savings: string;
+            /**
+             * Rate Pct
+             * @description Savings as a share of income, in %; null in a month without income
+             */
+            rate_pct: string | null;
+            /**
+             * Meets Target
+             * @description Kept at least `target_pct` of income
+             */
+            meets_target: boolean;
+            /**
+             * In Progress
+             * @description This month, which is not over yet
+             */
+            in_progress: boolean;
+        };
+        /** SavingsRateResponse */
+        SavingsRateResponse: {
+            /** Months */
+            months: components["schemas"]["SavingsRateMonthResponse"][];
+            /**
+             * Target Pct
+             * @description The share of income a month should keep
+             */
+            target_pct: string;
+            /**
+             * Average Pct
+             * @description The mean of the months' rates; a month without income counts as 0%
+             */
+            average_pct: string;
+            /**
+             * Empty
+             * @description No income and no expense in any of the months
+             */
+            empty: boolean;
+        };
         /**
          * ScenarioDelta
          * @description One change laid over the baseline forecast.
@@ -9935,7 +10003,24 @@ export interface components {
             /** Savings Rate Pct */
             savings_rate_pct: string | null;
             /** Top Expense Categories */
-            top_expense_categories: components["schemas"]["CategoryAmountResponse"][];
+            top_expense_categories: components["schemas"]["CategoryShareResponse"][];
+            /**
+             * Start
+             * Format: date
+             * @description The first day summed: 1 January
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description The last day summed: today for this year, 31 December for another
+             */
+            end: string;
+            /**
+             * Empty
+             * @description No income and no expense in the period
+             */
+            empty: boolean;
         };
         /** YearlyPlanApplied */
         YearlyPlanApplied: {
@@ -10003,6 +10088,27 @@ export interface components {
             total_last_year: string;
             /** Total Delta */
             total_delta: string;
+            /**
+             * Months Compared
+             * @description The months the `to date` figures cover, from January: 12 for a past year, up to this month (not over yet) for this year
+             */
+            months_compared: number;
+            /** This Year To Date */
+            this_year_to_date: string;
+            /** Last Year Same Months */
+            last_year_same_months: string;
+            /** Delta To Date */
+            delta_to_date: string;
+            /**
+             * Favourable
+             * @description Whether `delta_to_date` is good news: less spent on the expense basis, more earned on the income basis. Null when nothing changed
+             */
+            favourable: boolean | null;
+            /**
+             * Empty
+             * @description Nothing on this basis in either year
+             */
+            empty: boolean;
         };
         /** YoYRowResponse */
         YoYRowResponse: {
@@ -18149,6 +18255,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    report_savings_rate_api_v1_reports_savings_rate_get: {
+        parameters: {
+            query?: {
+                /** @description Number of months including this one */
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsRateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

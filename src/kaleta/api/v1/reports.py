@@ -24,6 +24,8 @@ from kaleta.schemas.analysis import (
     MoneyFlowResponse,
     ReportPeriodResponse,
     SafeToSpendResponse,
+    SavingsRateMonthResponse,
+    SavingsRateResponse,
     SpendingByCategoryResponse,
     YoYComparisonResponse,
     YoYRowResponse,
@@ -32,6 +34,7 @@ from kaleta.schemas.analysis import (
 from kaleta.services.money_flow_service import FlowMode, MoneyFlowService
 from kaleta.services.report_service import (
     MAX_REPORT_SPAN_DAYS,
+    SAVINGS_RATE_TARGET_PCT,
     ReportService,
     check_report_range,
 )
@@ -254,7 +257,8 @@ async def report_budget_variance(
     summary="Year-to-date summary",
     description=(
         "Income, expenses, net, savings rate and the ten largest expense categories "
-        "for the year — up to today for the current year. Without `year`, this year."
+        "for the year — up to today for the current year. Without `year`, this year. "
+        "A category's `share_pct` is its share of all the year's expenses."
     ),
 )
 async def report_ytd(
@@ -269,9 +273,14 @@ async def report_ytd(
         net=report.net,
         savings_rate_pct=report.savings_rate_pct,
         top_expense_categories=[
-            CategoryAmountResponse(category=c.category, amount=c.amount)
+            CategoryShareResponse(
+                category=c.category, amount=c.amount, share_pct=report.share_pct(c.amount)
+            )
             for c in report.top_expense_categories
         ],
+        start=report.start,
+        end=report.end,
+        empty=report.empty,
     )
 
 
@@ -309,6 +318,48 @@ async def report_yoy(
         total_this_year=report.total_this_year,
         total_last_year=report.total_last_year,
         total_delta=report.total_delta,
+        months_compared=report.months_compared,
+        this_year_to_date=report.this_year_to_date,
+        last_year_same_months=report.last_year_same_months,
+        delta_to_date=report.delta_to_date,
+        favourable=report.favourable,
+        empty=report.empty,
+    )
+
+
+@router.get(
+    "/savings-rate",
+    response_model=SavingsRateResponse,
+    summary="Savings rate of the last N months",
+    description=(
+        "One row per month, oldest first, ending with this month, which is not over "
+        "yet: income, expenses, what was kept, and the rate. `average_pct` is the mean "
+        "of the months' rates, where a month without income counts as 0%."
+    ),
+)
+async def report_savings_rate(
+    months: int = Query(12, ge=1, le=60, description="Number of months including this one"),
+    session: AsyncSession = Depends(get_session),
+) -> SavingsRateResponse:
+    points = await ReportService(session).savings_rate(months)
+    last = len(points) - 1
+    return SavingsRateResponse(
+        months=[
+            SavingsRateMonthResponse(
+                year=p.year,
+                month=p.month,
+                income=p.income,
+                expenses=p.expenses,
+                savings=p.savings,
+                rate_pct=p.rate_pct,
+                meets_target=p.meets_target(SAVINGS_RATE_TARGET_PCT),
+                in_progress=index == last,
+            )
+            for index, p in enumerate(points)
+        ],
+        target_pct=SAVINGS_RATE_TARGET_PCT,
+        average_pct=ReportService.average_savings_rate_pct(points),
+        empty=all(p.empty for p in points),
     )
 
 
