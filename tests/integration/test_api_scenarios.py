@@ -84,6 +84,28 @@ async def test_without_changes_the_verdict_is_the_baseline(api_client: AsyncClie
     assert sum(1 for p in body["points"] if p["is_forecast"]) == 90
 
 
+async def test_a_model_that_fails_is_a_refusal(
+    api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-FCT-015 — what-ifs over a failed model are refused, not drawn flat."""
+    account = await _flat_account(api_client)
+
+    class Broken(NaiveForecaster):
+        def run(self, running: dict[datetime.date, float], horizon_days: int) -> Any:
+            return None
+
+    monkeypatch.setattr(forecast_module, "get_forecaster", Broken)
+    resp = await api_client.post(
+        SIMULATION, json={"account_id": account, "horizon_months": 3, "deltas": [_one_off("900")]}
+    )
+    error = resp.json()["error"]
+    assert (resp.status_code, error["code"], error["message_key"]) == (
+        503,
+        "forecast_unavailable",
+        "forecast.unavailable",
+    )
+
+
 async def test_a_one_off_lowers_the_horizon_by_its_amount(api_client: AsyncClient) -> None:
     """Covers: KAL-WIF-005 — exactly 1000.00 lower; the pin sits on the line."""
     account = await _flat_account(api_client)
