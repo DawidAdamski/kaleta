@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import datetime
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.seed_helpers import (
     clear_gifts,
@@ -27,9 +27,13 @@ from tests.e2e.seed_helpers import (
 )
 
 
+def _cell(page: Page, person: str, occasion: str) -> Locator:
+    return page.get_by_role("textbox", name=f"{person}, {occasion}", exact=True)
+
+
 def _type_amount(page: Page, person: str, occasion: str, amount: str) -> None:
     """Type into one cell and commit it (Tab), as a user tabbing along a row."""
-    field = page.get_by_role("spinbutton", name=f"{person}, {occasion}", exact=True)
+    field = _cell(page, person, occasion)
     field.click()
     field.fill(amount)
     field.press("Tab")
@@ -132,9 +136,7 @@ def test_mark_a_gift_as_bought(page: Page, base_url: str) -> None:
             "Bought 189.99", timeout=10000
         )
         # The planned amount is untouched.
-        expect(page.get_by_role("spinbutton", name="Mum, Birthday", exact=True)).to_have_value(
-            "200.00"
-        )
+        expect(_cell(page, "Mum", "Birthday")).to_have_value("200.00")
     finally:
         clear_gifts()
         delete_transaction(tx_id)
@@ -176,9 +178,7 @@ def test_adding_an_occasion_adds_an_empty_column(page: Page, base_url: str) -> N
         ids = gift_lane_ids()
         expect(page.get_by_test_id(f"gift-col-total-{ids['Rocznica ślubu']}")).to_have_text("0.00")
         expect(page.get_by_test_id("gift-total")).to_have_text("200.00")
-        expect(
-            page.get_by_role("spinbutton", name="Mama, Rocznica ślubu", exact=True)
-        ).to_have_value("")
+        expect(_cell(page, "Mama", "Rocznica ślubu")).to_have_value("")
     finally:
         clear_gifts()
 
@@ -283,3 +283,33 @@ def test_a_note_and_an_undone_purchase(page: Page, base_url: str) -> None:
     finally:
         clear_gifts()
         delete_transaction(tx_id)
+
+
+def test_emptying_a_gift_asks_first(page: Page, base_url: str) -> None:
+    """Covers: KAL-GFT-008
+
+    Mum — Birthday 200.00: clearing it asks; Cancel puts 200.00 back, and
+    confirming empties the cell and takes the year to 0.00, also after a reload.
+    """
+    clear_gifts()
+    seed_gift("Mum", "Birthday", 200)
+    cell = _cell(page, "Mum", "Birthday")
+    question = page.get_by_role("dialog").filter(has_text="Delete the gift for Mum, Birthday?")
+    try:
+        page.goto(f"{base_url}/wizard/gifts")
+        expect(page.get_by_test_id("gift-total")).to_have_text("200.00", timeout=10000)
+
+        _type_amount(page, "Mum", "Birthday", "")
+        expect(question).to_be_visible(timeout=5000)
+        question.get_by_role("button", name="Cancel").click()
+        expect(cell).to_have_value("200.00")
+        expect(page.get_by_test_id("gift-total")).to_have_text("200.00")
+
+        _type_amount(page, "Mum", "Birthday", "")
+        question.get_by_role("button", name="Delete").click()
+        expect(page.get_by_test_id("gift-total")).to_have_text("0.00", timeout=10000)
+        page.reload()
+        expect(page.get_by_test_id("gift-total")).to_have_text("0.00", timeout=10000)
+        expect(cell).to_have_value("")
+    finally:
+        clear_gifts()

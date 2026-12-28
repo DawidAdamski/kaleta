@@ -25,6 +25,7 @@ from playwright.sync_api import Locator, Page, expect
 from tests.e2e.accounts_page import AccountsPage
 from tests.e2e.planned_page import PlannedPage
 from tests.e2e.seed_helpers import (
+    clear_gifts,
     delete_account,
     delete_category,
     delete_institution,
@@ -36,6 +37,7 @@ from tests.e2e.seed_helpers import (
     seed_account,
     seed_budget,
     seed_category,
+    seed_gift,
     seed_institution,
     seed_payee,
     seed_personal_loan,
@@ -81,6 +83,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/import", DESKTOP, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),
     ("/wizard/budget-builder", DESKTOP, f'main >> text="{PLAN}"'),
+    ("/wizard/gifts", DESKTOP, 'main [data-testid="gift-grid-total"]'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
     ("/budgets", PHONE, f'main >> text="{CATEGORY}"'),
@@ -95,6 +98,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
     ("/wizard/budget-builder", PHONE, f'main >> text="{PLAN}"'),
+    ("/wizard/gifts", PHONE, 'main [data-testid="gift-grid-total"]'),
 ]
 
 RULE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
@@ -520,3 +524,32 @@ def test_the_budget_builder_diff_has_no_accessibility_problem(
     page.get_by_role("button", name="Apply plan").click()
     expect(page.get_by_role("dialog")).to_contain_text("Review changes")
     _check(page, "/wizard/budget-builder", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_gift_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the bought picker with an error in it, and the question."""
+    clear_gifts()
+    seed_gift("Axe Mama", "Axe birthday", 200)
+    try:
+        page.set_viewport_size({"width": width, "height": 900})
+        page.goto(f"{base_url}/wizard/gifts")
+        _wait_until_finished(page, page.locator('main >> text="Axe Mama"'))
+
+        page.get_by_role("button", name="Options: Axe Mama, Axe birthday").click()
+        page.locator(".q-menu").get_by_text("Mark as bought", exact=True).click()
+        page.get_by_role("dialog").get_by_role("button", name="Link").click()
+        expect(page.get_by_text("Pick the transaction that paid for the gift.")).to_be_visible()
+        _check(page, "/wizard/gifts", width, within=".q-dialog")
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+
+        cell = page.get_by_role("textbox", name="Axe Mama, Axe birthday", exact=True)
+        cell.fill("")
+        cell.press("Tab")
+        expect(page.get_by_role("dialog")).to_be_visible()
+        _check(page, "/wizard/gifts", width, within=".q-dialog")
+    finally:
+        clear_gifts()
