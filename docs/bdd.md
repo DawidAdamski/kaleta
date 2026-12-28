@@ -36,128 +36,100 @@ Run rarely: shape the ledger so daily capture is effortless later.
 
 ## Feature: Initial Setup Wizard
 
+The Setup section of the Financial Wizard (`/wizard`, artboard `3d`): four
+done-cards and the one suggestion above them. These scenarios once described a
+step-by-step Setup page with a zero-based budget, which was never built; they
+were rewritten to what the hub does (plan `spa-planning-wave-b`).
+
 ```gherkin
 Feature: Initial Setup Wizard
   As a new user
-  I want to be guided step by step through the initial configuration
+  I want to see what is still missing before the ledger adds up
   So that I can start tracking my full financial picture from day one
-  with every zloty assigned to a purpose (zero-based budget approach)
 
-  # --- Wizard entry ---
+  KAL-SET-001 @automated
+  Scenario: A fresh ledger opens the Setup section with all four steps pending
+    Given the ledger has no institution, account, category or transaction
+    When I open the Financial Wizard
+    Then the Setup section is open
+    And the steps "Institutions", "Accounts", "Categories" and "First import" are pending
 
-  KAL-SET-001 @manual
-  Scenario: Fresh installation redirects to Setup wizard
-    Given the database is empty
-    When I open the application
-    Then I am redirected to the Setup page
-    And I see a welcome message explaining the zero-based budgeting approach
-    And I see the list of setup steps to complete
+  KAL-SET-002 @automated
+  Scenario: A finished setup keeps the section closed
+    Given the ledger has an institution, an account, an expense and an income category and a transaction
+    When I open the Financial Wizard
+    Then the Setup section is closed and says "All four done"
+    And the eyebrow says "Setup complete"
 
-  KAL-SET-002 @manual
-  Scenario: Returning user skips wizard if setup is complete
-    Given the setup wizard has been completed
-    When I open the application
-    Then I land on the main Dashboard page
-    And I do not see the setup wizard
+  KAL-SET-003 @automated
+  Scenario: The institution step counts the institutions and leads to them
+    Given I have added an institution
+    When I open the Financial Wizard
+    Then the "Institutions" step is done and counts the institutions
+    And its "Edit" leads to the institutions page
 
-  # --- Step 1: Add first institution ---
+  KAL-SET-004 @automated
+  Scenario: The account step counts the accounts and leads to them
+    Given I have added an account
+    When I open the Financial Wizard
+    Then the "Accounts" step is done and counts the accounts
+    And its "Edit" leads to the accounts page
 
-  KAL-SET-003 @manual
-  Scenario: Wizard step 1 — add an institution
-    Given I am on the Setup wizard at step "Institution"
-    When I fill in "Name" with "PKO Bank Polski"
-    And I select type "Bank"
-    And I click "Save and continue"
-    Then step "Institution" is marked as complete
-    And I advance to step "Accounts"
+  KAL-SET-005 @automated
+  Scenario: Categories are done only with an expense and an income category
+    Given I have expense categories but no income category
+    When I open the Financial Wizard
+    Then the "Categories" step is pending
+    When I add an income category
+    Then the "Categories" step is done and reads "1 expense · 1 income"
 
-  # --- Step 2: Add accounts with opening balances ---
+  KAL-SET-006 @automated
+  Scenario: The import step counts the transactions and offers more
+    Given the ledger has transactions
+    When I open the Financial Wizard
+    Then the "First import" step is done, counts the transactions and offers "Import more"
 
-  KAL-SET-004 @manual
-  Scenario: Wizard step 2 — add an account with opening balance
-    Given I am on the Setup wizard at step "Accounts"
-    When I click "Add Account"
-    And I fill in "Name" with "PKO Main"
-    And I fill in "Currency" with "PLN"
-    And I fill in "Opening Balance" with "5000"
-    And I click "Save"
-    Then "PKO Main" appears in the accounts list with opening balance "5000 PLN"
+  KAL-SET-007 @automated
+  Scenario: My choice to open or close the section is kept
+    Given the Setup section is open
+    When I close it
+    And I open the Financial Wizard again in the same browser
+    Then the Setup section is closed
 
-  KAL-SET-005 @manual
-  Scenario: Wizard step 2 — add multiple accounts
-    Given I am on the Setup wizard at step "Accounts"
-    When I add account "PKO Main" with opening balance "5000"
-    And I add account "Cash Wallet" with opening balance "300"
-    And I add account "mBank Savings" with opening balance "20000"
-    And I click "Continue"
-    Then all three accounts are saved
-    And total funds to assign show "25300 PLN"
-    And I advance to step "Categories"
+  KAL-SET-008 @automated
+  Scenario: The suggestion waits until setup is done
+    Given a step of setup is pending
+    And there are more than 5 transactions without a category
+    When I open the Financial Wizard
+    Then no suggestion is shown
+    When setup is done
+    Then "Suggested next" shows "Un-categorised transactions"
 
-  # --- Step 3: Set up categories ---
+  KAL-SET-009 @automated
+  Scenario: Dismissing a suggestion shows the next one
+    Given two suggestions are waiting
+    When I dismiss the first one
+    Then the second one is shown
+    And the dashboard's "Needs attention" no longer lists the first one in this browser
 
-  KAL-SET-006 @manual
-  Scenario: Wizard step 3 — set up expense categories
-    Given I am on the Setup wizard at step "Categories"
-    When I add expense categories "Food", "Transport", "Housing", "Entertainment"
-    And I add income categories "Salary", "Freelance"
-    And I click "Continue"
-    Then the categories are saved
-    And I advance to step "Budget"
+  KAL-SET-010 @automated
+  Scenario: The eyebrow counts only the suggestions still waiting
+    Given two suggestions, one of them dismissed in this browser
+    When I open the Financial Wizard
+    Then the eyebrow says "Setup complete · 1 suggestion waiting"
 
-  KAL-SET-007 @manual
-  Scenario: Wizard step 3 — use suggested default categories
-    Given I am on the Setup wizard at step "Categories"
-    When I click "Load suggested categories"
-    Then a predefined set of common expense and income categories is loaded
-    And I can remove or rename any of them before continuing
+  KAL-SET-011 @automated
+  Scenario: Every routine opens its page
+    When I open the Financial Wizard
+    Then the Routines list 14 routines, each with "Open"
+    And "Pay yourself a salary" opens the salary page
 
-  # --- Step 4: Assign all money to budget (zero-based) ---
-
-  KAL-SET-008 @manual
-  Scenario: Wizard step 4 — assign all opening balance to budget categories
-    Given I am on the Setup wizard at step "Budget"
-    And the total unassigned funds are "25300 PLN"
-    When I assign "5000" to "Housing"
-    And I assign "2000" to "Food"
-    And I assign "18300" to "Savings"
-    Then the unassigned amount shows "0 PLN"
-    And a "Every zloty is assigned" confirmation is displayed
-    And I can click "Finish Setup"
-
-  KAL-SET-009 @manual
-  Scenario: Wizard step 4 — cannot finish with unassigned money
-    Given I am on the Setup wizard at step "Budget"
-    And the total unassigned funds are "25300 PLN"
-    When I assign only "20000" across categories
-    Then the unassigned amount shows "5300 PLN"
-    And the "Finish Setup" button is disabled
-    And I see a message "5,300.00 PLN still needs to be assigned"
-
-  KAL-SET-010 @manual
-  Scenario: Wizard step 4 — cannot over-assign more than available funds
-    Given the total unassigned funds are "25300 PLN"
-    And I am on the Setup wizard at step "Budget"
-    When I try to assign "30000" across categories
-    Then I see a validation error "Total assigned exceeds available funds"
-
-  # --- Finishing setup ---
-
-  KAL-SET-011 @manual
-  Scenario: Completing all steps marks setup as done
-    Given I have completed all wizard steps
-    When I click "Finish Setup"
-    Then I am redirected to the main Dashboard
-    And the dashboard shows my accounts with balances
-    And the budget overview reflects my initial assignments
-
-  KAL-SET-012 @manual
-  Scenario: Resume incomplete setup from wizard page
-    Given I completed steps "Institution" and "Accounts" but not "Categories"
-    When I navigate to the Setup page
-    Then I see steps "Institution" and "Accounts" marked as complete
-    And step "Categories" is highlighted as the current step
-    And I can continue from where I left off
+  KAL-SET-012 @automated
+  Scenario: Setup resumes where it stopped
+    Given I added an institution and an account but no category
+    When I open the Financial Wizard
+    Then the "Institutions" and "Accounts" steps are done
+    And the "Categories" step is pending and says what it is for
 ```
 
 ## Feature: Onboarding Wizard
@@ -6943,6 +6915,21 @@ Feature: Wizard Action Items
     When I resize it between 4x1 and 4x2 in edit mode
     Then both sizes render the actions without clipping
     And each action still shows its severity
+
+  KAL-WAC-006 @automated
+  Scenario: The wizard says what needs attention and why
+    Given a safety fund below target
+    When I open the financial wizard from the dashboard banner
+    Then I see "Needs attention" with that item
+    And a sentence saying why
+    And a link to the fund
+
+  KAL-WAC-007 @automated
+  Scenario: Many items of one kind are one row
+    Given three subscription renewals are due
+    When I open the financial wizard
+    Then they show as one row with a count
+    And the row expands to their names
 ```
 
 ## Feature: Reminders

@@ -9,11 +9,19 @@ from decimal import Decimal
 from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.exceptions import ValidationError
+from kaleta.exceptions import NotFoundError, ValidationError
 from kaleta.models.category import Category
 from kaleta.models.monthly_readiness import MonthlyReadiness
+from kaleta.models.planned_transaction import PlannedTransaction
 from kaleta.models.transaction import Transaction, TransactionSplit, TransactionType
 from kaleta.schemas.monthly_readiness import (
+    MonthlyReadinessPage,
+    ReadinessAllocateStage,
+    ReadinessBillRow,
+    ReadinessBillsStage,
+    ReadinessCloseStage,
+    ReadinessIncomeRow,
+    ReadinessIncomeStage,
     Stage1CloseLastMonth,
     Stage2ConfirmIncome,
     Stage2IncomeRow,
@@ -24,6 +32,7 @@ from kaleta.schemas.monthly_readiness import (
 )
 from kaleta.services.budget_service import BudgetService
 from kaleta.services.loan_links import loan_linked_transaction_ids
+from kaleta.services.member_name_service import MemberNameService
 from kaleta.services.planned_transaction_service import PlannedTransactionService
 
 
@@ -36,6 +45,16 @@ def _prev_month(year: int, month: int) -> tuple[int, int]:
 def _month_bounds(year: int, month: int) -> tuple[datetime.date, datetime.date]:
     last_day = calendar.monthrange(year, month)[1]
     return datetime.date(year, month, 1), datetime.date(year, month, last_day)
+
+
+def _set_stage(row: MonthlyReadiness, stage: int, done: bool) -> None:
+    """Set a stage's flag; all four done stamps the month ready, one undone clears it."""
+    setattr(row, f"stage_{stage}_done", done)
+    if row.stage_1_done and row.stage_2_done and row.stage_3_done and row.stage_4_done:
+        if row.ready_at is None:
+            row.ready_at = datetime.datetime.now(datetime.UTC)
+    else:
+        row.ready_at = None
 
 
 class MonthlyReadinessService:
@@ -65,15 +84,100 @@ class MonthlyReadinessService:
         if stage not in (1, 2, 3, 4):
             raise ValidationError(f"stage must be 1..4, got {stage}")
         row = await self.get_or_create(year, month)
-        setattr(row, f"stage_{stage}_done", done)
-        if row.stage_1_done and row.stage_2_done and row.stage_3_done and row.stage_4_done:
-            if row.ready_at is None:
-                row.ready_at = datetime.datetime.now(datetime.UTC)
-        else:
-            row.ready_at = None
+        _set_stage(row, stage, done)
         await self.session.commit()
         await self.session.refresh(row)
         return row
+
+    async def copy_budgets_forward(self, year: int, month: int) -> int:
+        """Copy last month's budgets into this one and mark stage 3 done, all or nothing.
+
+        The stage is set first and flushed; ``BudgetService.bulk_upsert`` commits it
+        with the budgets it writes, in one commit. When there is nothing to copy, the
+        commit here is the only one. Returns the rows written.
+        """
+        row = await self._find(year, month)
+        if row is None:
+            row = MonthlyReadiness(year=year, month=month)
+            self.session.add(row)
+        _set_stage(row, 3, True)
+        await self.session.flush()
+        written = await self.apply_stage_3(year, month)
+        await self.session.commit()
+        return written
+
+    async def acknowledge_bill(
+        self, year: int, month: int, planned_id: int, *, seen: bool
+    ) -> list[int]:
+        """``set_seen`` for a plan the family has; another id is a 404."""
+        if await self.session.get(PlannedTransaction, planned_id) is None:
+            raise NotFoundError(
+                f"Planned transaction {planned_id} not found.",
+                message_key="errors.planned_transaction.not_found",
+                params={"planned_id": planned_id},
+            )
+        return await self.set_seen(year, month, planned_id, seen=seen)
+
+    async def page(self, year: int, month: int) -> MonthlyReadinessPage:
+        """The four stages of a month as the page shows them. Writes nothing."""
+        row = await self._find(year, month)
+        done = {
+            stage: bool(row is not None and getattr(row, f"stage_{stage}_done"))
+            for stage in (1, 2, 3, 4)
+        }
+        seen_ids = set(json.loads(row.seen_planned_ids)) if row is not None else set()
+        close = await self.stage_1(year, month)
+        income = await self.stage_2(year, month)
+        allocate = await self.stage_3(year, month)
+        bills = await self._bills(year, month, seen_ids)
+        last_start, last_end = _month_bounds(close.last_year, close.last_month)
+        names = await MemberNameService(self.session).names()
+        return MonthlyReadinessPage(
+            year=year,
+            month=month,
+            done_count=sum(done.values()),
+            ready=all(done.values()),
+            in_household=MemberNameService.is_household(names),
+            close=ReadinessCloseStage(
+                done=done[1],
+                last_year=close.last_year,
+                last_month=close.last_month,
+                uncategorised_count=close.uncategorised_count,
+                review_href=f"/transactions?date_from={last_start}&date_to={last_end}",
+            ),
+            income=ReadinessIncomeStage(
+                done=done[2],
+                rows=[
+                    ReadinessIncomeRow(
+                        planned_id=r.planned_id,
+                        name=r.name,
+                        expected=r.expected,
+                        actual=r.actual,
+                        received=r.actual >= r.expected,
+                    )
+                    for r in income.rows
+                ],
+            ),
+            allocate=ReadinessAllocateStage(
+                done=done[3],
+                from_year=allocate.from_year,
+                from_month=allocate.from_month,
+                new_count=allocate.new_count,
+                skipped_count=allocate.skipped_count,
+                can_copy=allocate.new_count > 0 and not done[3],
+            ),
+            bills=ReadinessBillsStage(
+                done=done[4], rows=[ReadinessBillRow(**r.model_dump()) for r in bills.rows]
+            ),
+        )
+
+    async def _find(self, year: int, month: int) -> MonthlyReadiness | None:
+        result = await self.session.execute(
+            select(MonthlyReadiness).where(
+                MonthlyReadiness.year == year, MonthlyReadiness.month == month
+            )
+        )
+        return result.scalar_one_or_none()
 
     async def set_seen(self, year: int, month: int, planned_id: int, *, seen: bool) -> list[int]:
         row = await self.get_or_create(year, month)
@@ -194,12 +298,13 @@ class MonthlyReadinessService:
         return await bsvc.copy_forward(from_year, from_month, year, month)
 
     async def stage_4(self, year: int, month: int) -> Stage4AcknowledgeBills:
+        row = await self.get_or_create(year, month)
+        return await self._bills(year, month, set(json.loads(row.seen_planned_ids)))
+
+    async def _bills(self, year: int, month: int, seen_ids: set[int]) -> Stage4AcknowledgeBills:
         start, end = _month_bounds(year, month)
         pts_svc = PlannedTransactionService(self.session)
         occurrences = await pts_svc.get_occurrences(start, end)
-
-        row = await self.get_or_create(year, month)
-        seen_ids = set(json.loads(row.seen_planned_ids))
 
         rows = [
             Stage4PlannedRow(

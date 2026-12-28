@@ -15,6 +15,7 @@ from kaleta.api.v1.import_rules import router as import_rules_router
 from kaleta.api.v1.imports import router as imports_router
 from kaleta.api.v1.institutions import router as institutions_router
 from kaleta.api.v1.ledger import router as ledger_router
+from kaleta.api.v1.monthly_readiness import router as monthly_readiness_router
 from kaleta.api.v1.net_worth import router as net_worth_router
 from kaleta.api.v1.notifications import router as notifications_router
 from kaleta.api.v1.payees import router as payees_router
@@ -23,10 +24,12 @@ from kaleta.api.v1.personal_loans import router as personal_loans_router
 from kaleta.api.v1.planned import router as planned_router
 from kaleta.api.v1.reports import router as reports_router
 from kaleta.api.v1.reserve_funds import router as reserve_funds_router
+from kaleta.api.v1.salary import router as salary_router
 from kaleta.api.v1.subscriptions import router as subscriptions_router
 from kaleta.api.v1.tags import router as tags_router
 from kaleta.api.v1.transactions import router as transactions_router
 from kaleta.api.v1.transfer_pairs import router as transfer_pairs_router
+from kaleta.api.v1.wizard_hub import router as wizard_hub_router
 from kaleta.api.v1.yearly_plans import router as yearly_plans_router
 
 v1_router = APIRouter(prefix="/v1", dependencies=[Depends(require_api_auth)])
@@ -56,3 +59,6 @@ v1_router.include_router(holdings_router)
 v1_router.include_router(notifications_router)
 v1_router.include_router(reports_router)
 v1_router.include_router(forecast_router)
+v1_router.include_router(monthly_readiness_router)
+v1_router.include_router(salary_router)
+v1_router.include_router(wizard_hub_router)

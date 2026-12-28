@@ -29,12 +29,16 @@ from kaleta.models.planned_transaction import PlannedTransaction, RecurrenceFreq
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.planned_transaction import PlannedTransactionCreate
 from kaleta.schemas.salary import (
+    WINDOW_CHOICES,
     BufferPoint,
     MonthlyIncome,
+    SalaryAccountOption,
     SalaryBasis,
     SalaryPlanCreate,
     SalaryProposal,
+    SalaryProposalResponse,
 )
+from kaleta.services.account_service import AccountService
 from kaleta.services.loan_links import loan_linked_transaction_ids
 from kaleta.services.planned_transaction_service import PlannedTransactionService
 
@@ -218,6 +222,45 @@ class SalaryService:
             projection=projection,
             has_enough_history=has_enough_history,
             currencies=currencies,
+        )
+
+    async def proposal_page(
+        self,
+        *,
+        window_months: int = DEFAULT_WINDOW_MONTHS,
+        basis: SalaryBasis = SalaryBasis.WORST,
+        override: Decimal | None = None,
+        today: datetime.date | None = None,
+    ) -> SalaryProposalResponse:
+        """``propose``, with the accounts a transfer can use and whether it can be made.
+
+        The first two accounts by name are the default source and target. A transfer needs two
+        accounts and a salary above 0.00, which ``SalaryPlanCreate`` requires.
+        """
+        today = today or datetime.date.today()
+        proposal = await self.propose(
+            window_months=window_months, basis=basis, override=override, today=today
+        )
+        accounts = await AccountService(self.session).list()
+        options = [SalaryAccountOption(id=a.id, name=a.name, currency=a.currency) for a in accounts]
+        if len(options) < 2:
+            refusal: str | None = "salary.need_two_accounts"
+        elif proposal.salary <= 0:
+            refusal = "salary.zero_salary"
+        else:
+            refusal = None
+        next_year, next_month = _shift_month(today.year, today.month, 1)
+        return SalaryProposalResponse(
+            **proposal.model_dump(),
+            final_buffer=proposal.final_buffer,
+            is_multi_currency=proposal.is_multi_currency,
+            required_months=MIN_HISTORY_MONTHS,
+            window_choices=list(WINDOW_CHOICES),
+            suggested_start=datetime.date(next_year, next_month, 1),
+            accounts=options,
+            default_from_account_id=options[0].id if len(options) >= 2 else None,
+            default_to_account_id=options[1].id if len(options) >= 2 else None,
+            create_refusal_key=refusal,
         )
 
     # ── Accepting a proposal ──────────────────────────────────────────────
