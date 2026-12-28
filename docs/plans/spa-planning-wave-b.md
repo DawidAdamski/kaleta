@@ -389,11 +389,11 @@ change is listed in the Implementation notes.
   `PlannedTransactionService.create` is the line main had; lane B2 only moved it
   when it split `add` out.
 - **Assertions removed (rule 4)**, each with where it went:
-  - `test_subscriptions.py`: the e2e file was rewritten around one page object
+  - The subscriptions e2e file (`test_subscriptions.py`) was rewritten around one page object
     (lane B2); the same names, amounts, cadences and sections are asserted through it.
-  - `test_api_reserve_funds.py`: the count of reserve-fund operations is 26, not 17,
+  - In `test_api_reserve_funds.py` the count of reserve-fund operations is 26, not 17,
     since lane B3 added the board, history, payment, funding and fold routes.
-  - `test_loan_ledger_link.py` and `test_personal_loan_service.py`: the tests of
+  - In `test_loan_ledger_link.py` and `test_personal_loan_service.py` the tests of
     `parse_loan_form` and `parse_repayment_form` went with those NiceGUI form
     parsers (lane B5); the same rules are refused by the request schemas now and
     tested in the loans API tests. The test of `compute_remaining`, which lane B5
