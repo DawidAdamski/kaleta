@@ -382,3 +382,6 @@ change is listed in the Implementation notes.
   (`wizard.step_<key>_short`, English and Polish); the long text stays in its tooltip.
 - **Open question left to the owner**: the subscription dot on the payment calendar
   stays grey.
+- **Owner trial (2026-12-28)**: the owner tried the ten screens on the trial app and
+  accepted their look and behaviour ("wygląda wszystko w porządku"), which is the
+  manual acceptance criterion.
