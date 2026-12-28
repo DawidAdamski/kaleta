@@ -51,13 +51,14 @@ from kaleta.views.theme import (
 _APP_VERSION = f"v{app_version()}"
 
 # Drawer geometry from artboards `1c` (236px, the dashboard) and `2a` (64px
-# mini, the working screens).
+# mini, the working screens). The rail is 65: `2a` draws 64px of rail with its
+# 1px rule outside it (no border-box), and Quasar counts the rule in.
 _DRAWER_WIDTH = "width=236"
 # The drawer stops being furniture and becomes an overlay at the same width
 # the tab bar appears at — Quasar would otherwise hand over at 1023px, and a
 # window 768-1023px wide would get neither a docked drawer nor a tab bar.
 _DRAWER_BREAKPOINT = "breakpoint=767"
-_MINI_PROPS = "mini mini-to-overlay mini-width=64"
+_MINI_PROPS = "mini mini-to-overlay mini-width=65"
 _MINI_PROPS_OFF = "mini mini-to-overlay mini-width"
 
 # Pinned entries rendered above the groups: (icon, path, label_key).

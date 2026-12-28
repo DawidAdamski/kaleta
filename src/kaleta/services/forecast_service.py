@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.db.tenant_context import current_tenant
-from kaleta.exceptions import NotFoundError
+from kaleta.exceptions import ForecastUnavailableError, NotFoundError
 from kaleta.models.account import Account
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.services.account_service import AccountService
@@ -26,6 +26,10 @@ from kaleta.services.loan_links import loan_linked_transaction_ids
 from kaleta.services.text_order import by_name
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from sqlalchemy.engine import Row
+
     from kaleta.services.planned_transaction_service import PlannedOccurrence
 
 logger = logging.getLogger(__name__)
@@ -68,6 +72,10 @@ class ForecastResult:
     insufficient_data: bool = False
     planned_occurrences: list[PlannedOccurrence] = field(default_factory=list)
     forecaster_model: str = "prophet"
+    #: The history was long enough, and the model still gave no answer (Prophet
+    #: failed). ``insufficient_data`` is set as well, so older readers see no
+    #: forecast; the Forecast page says that the model, not the history, failed.
+    model_failed: bool = False
 
     @property
     def historical(self) -> list[ForecastPoint]:
@@ -198,6 +206,13 @@ def point_shifted_by(result: ForecastResult, date: datetime.date) -> ForecastPoi
     return next((p for p in result.forecast if p.date == date), None)
 
 
+def planned_delta(occurrence: PlannedOccurrence) -> Decimal:
+    """How a planned occurrence moves the forecast: income up, anything else down."""
+    if occurrence.type == TransactionType.INCOME:
+        return occurrence.amount
+    return -occurrence.amount
+
+
 @dataclass(frozen=True, slots=True)
 class ForecastKpis:
     """The four figures artboard 3a puts above the chart.
@@ -251,6 +266,102 @@ def forecast_kpis(result: ForecastResult) -> ForecastKpis:
     )
 
 
+#: The horizons the Forecast page offers, in days, and the one it starts with.
+FORECAST_HORIZONS: tuple[int, ...] = (30, 60, 90)
+DEFAULT_FORECAST_HORIZON = 60
+
+#: How many forecast days the page lists under the chart.
+UPCOMING_DAYS = 14
+
+
+@dataclass(frozen=True, slots=True)
+class ScenarioPin:
+    """A what-if and the forecast point it moved: ``None`` when its date is no point."""
+
+    shift: ScenarioShift
+    point: ForecastPoint | None
+
+
+@dataclass(frozen=True, slots=True)
+class ForecastView:
+    """Everything the Forecast page draws, composed once on the server.
+
+    ``result`` is the forecast with the preset, then the what-ifs, applied; the
+    figures (``kpis``) are read off it, so they always agree with the line.
+    ``baseline`` is the raw forecast with the same what-ifs, the dotted reference
+    line, and only there when the preset is not the baseline.
+    """
+
+    result: ForecastResult
+    baseline: ForecastResult | None
+    kpis: ForecastKpis | None
+    pins: list[ScenarioPin]
+    #: The date a new what-if is offered: the first forecast point from today on.
+    default_scenario_date: datetime.date
+
+    @property
+    def upcoming(self) -> list[ForecastPoint]:
+        """The first forecast days, for the table under the chart."""
+        return self.result.forecast[:UPCOMING_DAYS]
+
+
+def compose_forecast(
+    raw: ForecastResult,
+    preset: ForecastPreset,
+    shifts: list[ScenarioShift],
+    today: datetime.date | None = None,
+) -> ForecastView:
+    """The preset first, then the what-ifs; the reference line gets the what-ifs only.
+
+    Neither step asks the forecaster again: both shift the run in hand, so a
+    what-if never costs a forecast (KAL-FCT-013).
+    """
+    day = today or datetime.date.today()
+    if raw.insufficient_data or not raw.points:
+        return ForecastView(raw, None, None, [], day)
+    result = apply_scenarios(apply_preset(raw, preset), shifts)
+    baseline = None if preset is ForecastPreset.BASELINE else apply_scenarios(raw, shifts)
+    pins = [ScenarioPin(shift, point_shifted_by(result, shift.date)) for shift in shifts]
+    return ForecastView(
+        result=result,
+        baseline=baseline,
+        kpis=forecast_kpis(result),
+        pins=pins,
+        default_scenario_date=default_scenario_date(result, day) or day,
+    )
+
+
+def recent_points(
+    points: list[ForecastPoint], days: int | None, today: datetime.date
+) -> list[ForecastPoint]:
+    """The forecast, and only the history of the last ``days`` days before today.
+
+    What a chart draws, not what the model learned from: ``None`` keeps it all.
+    """
+    if days is None:
+        return points
+    first = today - datetime.timedelta(days=days)
+    return [p for p in points if p.is_forecast or p.date >= first]
+
+
+def _daily_net(
+    rows: Sequence[Row[datetime.date, TransactionType, Decimal]],
+) -> dict[datetime.date, float]:
+    """Each day's net: income adds, an expense takes away, a transfer does nothing."""
+    daily: dict[datetime.date, float] = {}
+    for row in rows:
+        d = (
+            row.day
+            if isinstance(row.day, datetime.date)
+            else datetime.date.fromisoformat(str(row.day))
+        )
+        if row.type == TransactionType.INCOME:
+            daily[d] = daily.get(d, 0.0) + float(row.total)
+        elif row.type == TransactionType.EXPENSE:
+            daily[d] = daily.get(d, 0.0) - float(row.total)
+    return daily
+
+
 class ForecastService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -266,7 +377,7 @@ class ForecastService:
         history_days: int = 365,
     ) -> ForecastResult:
         """Forecast daily balance for one account (or total if account_id is None)."""
-        account_name = "All Accounts"
+        account_name = "All accounts"
         if account_id is not None:
             account = await self.session.get(Account, account_id)
             if account is None:
@@ -274,27 +385,17 @@ class ForecastService:
             account_name = account.name
 
         # ── Pull daily net cashflow from DB ──────────────────────────────────
-        since = datetime.date.today() - datetime.timedelta(days=history_days)
-
-        stmt = (
-            select(
-                Transaction.date.label("day"),
-                Transaction.type,
-                func.sum(Transaction.amount).label("total"),
-            )
-            .where(
-                Transaction.date >= since,
-                Transaction.is_internal_transfer == False,  # noqa: E712
-                Transaction.id.not_in(loan_linked_transaction_ids()),
-            )
-            .group_by("day", Transaction.type)
-            .order_by("day")
+        # History ends today. A row dated after it (entered ahead, or the
+        # rest of the month a seed fills) is not history: it would carry the
+        # actual line past the chart's today and start the prediction late.
+        # It moves the forecast instead, from its own day, as a planned one does.
+        today = datetime.date.today()
+        horizon_end = today + datetime.timedelta(days=horizon_days)
+        since = today - datetime.timedelta(days=history_days)
+        rows = await self._daily_totals(account_id, since, today)
+        ahead = await self._daily_totals(
+            account_id, today + datetime.timedelta(days=1), horizon_end
         )
-        if account_id is not None:
-            stmt = stmt.where(Transaction.account_id == account_id)
-
-        result = await self.session.execute(stmt)
-        rows = result.all()
 
         if not rows:
             return ForecastResult(
@@ -304,18 +405,7 @@ class ForecastService:
                 forecaster_model=active_forecaster_model(),
             )
 
-        # Build daily net: income positive, expense negative
-        daily: dict[datetime.date, float] = {}
-        for row in rows:
-            d = (
-                row.day
-                if isinstance(row.day, datetime.date)
-                else datetime.date.fromisoformat(str(row.day))
-            )
-            if row.type == TransactionType.INCOME:
-                daily[d] = daily.get(d, 0.0) + float(row.total)
-            elif row.type == TransactionType.EXPENSE:
-                daily[d] = daily.get(d, 0.0) - float(row.total)
+        daily = _daily_net(rows)
 
         if len(daily) < 14:
             return ForecastResult(
@@ -325,9 +415,9 @@ class ForecastService:
                 forecaster_model=active_forecaster_model(),
             )
 
-        # Get current balance as starting point
+        # Today's balance as the starting point: a row dated ahead is not in it yet.
         balances = await AccountService(self.session).balances(
-            [account_id] if account_id is not None else None
+            [account_id] if account_id is not None else None, as_of=today
         )
         current_balance = float(sum(balances.values(), start=Decimal("0")))
 
@@ -343,6 +433,12 @@ class ForecastService:
         offset = current_balance - running[sorted_days[-1]]
         for d in sorted_days:
             running[d] += offset
+        # A quiet day is still a day: the balance stood still until today, so
+        # the actual line reaches the chart's today and the prediction starts
+        # tomorrow, as the table under it does.
+        if sorted_days[-1] < today:
+            running[today] = current_balance
+            sorted_days.append(today)
 
         # ── Run forecaster in thread pool (Prophet or naive fallback) ────────
         model = active_forecaster_model()
@@ -370,6 +466,7 @@ class ForecastService:
                 points=[],
                 insufficient_data=True,
                 forecaster_model=model,
+                model_failed=True,
             )
 
         history_dates = set(sorted_days)
@@ -387,20 +484,19 @@ class ForecastService:
         # ── Overlay planned transactions on the forecast ──────────────────────
         from kaleta.services.planned_transaction_service import PlannedTransactionService
 
-        today = datetime.date.today()
-        horizon_end = today + datetime.timedelta(days=horizon_days)
         planned_svc = PlannedTransactionService(self.session)
         planned_occs = await planned_svc.get_occurrences(
             today + datetime.timedelta(days=1), horizon_end, account_id
         )
 
-        if planned_occs:
-            delta_by_date: dict[datetime.date, float] = {}
-            for occ in planned_occs:
-                amt = float(occ.amount)
-                delta = amt if occ.type == TransactionType.INCOME else -amt
-                delta_by_date[occ.date] = delta_by_date.get(occ.date, 0.0) + delta
+        delta_by_date: dict[datetime.date, float] = {}
+        for occ in planned_occs:
+            delta = float(planned_delta(occ))
+            delta_by_date[occ.date] = delta_by_date.get(occ.date, 0.0) + delta
+        for day, delta in _daily_net(ahead).items():
+            delta_by_date[day] = delta_by_date.get(day, 0.0) + delta
 
+        if delta_by_date:
             cumulative = 0.0
             for point in points:
                 if point.is_forecast:
@@ -415,3 +511,47 @@ class ForecastService:
             planned_occurrences=planned_occs,
             forecaster_model=model,
         )
+
+    async def _daily_totals(
+        self, account_id: int | None, first: datetime.date, last: datetime.date
+    ) -> Sequence[Row[datetime.date, TransactionType, Decimal]]:
+        """Income and expense summed per day between two days (inclusive)."""
+        stmt = (
+            select(
+                Transaction.date.label("day"),
+                Transaction.type,
+                func.sum(Transaction.amount).label("total"),
+            )
+            .where(
+                Transaction.date >= first,
+                Transaction.date <= last,
+                Transaction.is_internal_transfer == False,  # noqa: E712
+                Transaction.id.not_in(loan_linked_transaction_ids()),
+            )
+            .group_by("day", Transaction.type)
+            .order_by("day")
+        )
+        if account_id is not None:
+            stmt = stmt.where(Transaction.account_id == account_id)
+        return (await self.session.execute(stmt)).all()
+
+    async def forecast_view(
+        self,
+        account_id: int | None,
+        horizon_days: int,
+        preset: ForecastPreset,
+        shifts: list[ScenarioShift],
+        today: datetime.date | None = None,
+    ) -> ForecastView:
+        """The Forecast page's answer: the forecast, composed (``compose_forecast``).
+
+        Refused with ``ForecastUnavailableError`` when the model failed on a history
+        long enough to forecast; too short a history is an answer, not a refusal.
+        """
+        raw = await self.forecast_account(account_id, horizon_days)
+        if raw.model_failed:
+            raise ForecastUnavailableError(
+                "The forecast model gave no answer",
+                message_key="forecast.unavailable",
+            )
+        return compose_forecast(raw, preset, shifts, today)

@@ -36,7 +36,7 @@ def _strip(page: Page) -> Locator:
 
 
 def _strip_item(page: Page, name: str) -> Locator:
-    return _strip(page).locator(".nicegui-row").filter(has_text=name).last
+    return _strip(page).get_by_role("group", name=name)
 
 
 def _menu_item(page: Page, text: str) -> Locator:
@@ -113,7 +113,7 @@ def test_an_overdue_item_is_linked_to_its_payment(page: Page, base_url: str) -> 
     item.get_by_role("button", name="More actions").click()
     _menu_item(page, "Link to existing…").click()
     dialog = page.locator(".q-dialog")
-    candidate = dialog.locator(".nicegui-row").filter(has_text="PGNIG GAZ")
+    candidate = dialog.locator("[data-link-candidate]").filter(has_text="PGNIG GAZ")
     expect(candidate).to_contain_text("183.40", timeout=10000)
     candidate.get_by_role("button", name="Link").click()
 
@@ -151,3 +151,30 @@ def test_an_overdue_item_is_skipped_and_the_skip_undone(page: Page, base_url: st
     expect(panel.get_by_role("button", name="Undo skip")).to_have_count(0, timeout=10000)
     page.get_by_role("button", name="Next month").click()
     expect(_strip(page)).to_contain_text("Fryzjer Pominiecie E2E", timeout=10000)
+
+
+def test_a_plan_is_added_on_a_day_and_posted_from_it(page: Page, base_url: str) -> None:
+    """Quick add plans something on the picked day; a due item posts from the day panel.
+
+    The name is the API's to refuse, at its field; Enter saves.
+    """
+    today = datetime.date.today()
+    seed_account("Konto Szybkie E2E")
+    page.goto(f"{base_url}/payment-calendar")
+    panel = page.locator(".k-day-panel")
+    panel.get_by_role("button", name=f"Add for {today:%d.%m}").click()
+    dialog = page.locator(".q-dialog")
+    expect(dialog).to_contain_text(f"Start date: {today.isoformat()}")
+    dialog.get_by_role("button", name="Save").click()
+    expect(dialog.get_by_text("Give the plan a name.")).to_be_visible(timeout=10000)
+
+    dialog.get_by_label("Name").fill("Kwiaciarnia Szybka E2E")
+    dialog.get_by_label("Amount").fill("42,50")
+    dialog.get_by_label("Name").press("Enter")
+    expect(dialog).to_be_hidden(timeout=10000)
+
+    item = panel.locator(".k-day-item").filter(has_text="Kwiaciarnia Szybka E2E")
+    expect(item).to_contain_text("-42.50", timeout=10000)
+    item.get_by_role("button", name="Post").click()
+    expect(page.get_by_text('Posted "Kwiaciarnia Szybka E2E".')).to_be_visible(timeout=10000)
+    expect(item).to_have_count(0)

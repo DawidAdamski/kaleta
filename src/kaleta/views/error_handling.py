@@ -20,7 +20,6 @@ from kaleta.i18n import t
 from kaleta.observability import SessionRingBuffer, set_session_resolver
 from kaleta.services.event_capture import capture_exception_async
 from kaleta.views.components.icon_button import icon_button
-from kaleta.views.settings.user_prefs import get_events_enabled
 
 #: asyncio holds only a weak reference to a task it did not await; without
 #: this set a toast could be collected before it is shown.
@@ -170,6 +169,10 @@ async def _notify_with_event(exc: KaletaError, client: Any | None) -> None:
             route: str | None = client.request.url.path
         except Exception:
             route = None
+
+        # Imported here: the settings package imports its page, whose tabs
+        # import this module, so a module-level import is a cycle.
+        from kaleta.views.settings.user_prefs import get_events_enabled
 
         user_id = app.storage.user.get(SESSION_USER_ID)
         event_id = await capture_exception_async(

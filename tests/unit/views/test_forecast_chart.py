@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The forecast chart's options, and the page's staleness rule (artboard 3a).
+"""The forecast chart's options (artboard 3a), as the what-if wizard draws them.
 
 Covers: KAL-FCT-001 — "a shaded confidence interval surrounds the prediction".
 Surrounds is the word the old chart got wrong: it stacked the band's height
@@ -14,7 +14,6 @@ from typing import Any
 
 from kaleta.services.forecast_service import ForecastPoint, ForecastResult, ScenarioShift
 from kaleta.views.components.forecast_chart import forecast_chart
-from kaleta.views.forecast import stale_action
 
 TODAY = datetime.date.today()
 
@@ -71,7 +70,7 @@ class TestTheBandSurroundsThePrediction:
 
     def test_the_band_height_is_the_interval(self) -> None:
         options = forecast_chart(_result())
-        band = _series(options, "Confidence band")["data"]
+        band = _series(options, "Confidence")["data"]
 
         assert [v for _, v in band] == [200.0, 300.0]
 
@@ -80,7 +79,7 @@ class TestTheBandSurroundsThePrediction:
         # the prediction inside it, not above it.
         options = forecast_chart(_result())
         floor = _series(options, "Lower bound")["data"]
-        band = _series(options, "Confidence band")["data"]
+        band = _series(options, "Confidence")["data"]
 
         assert [f + b for (_, f), (_, b) in zip(floor, band, strict=True)] == [1090.0, 1130.0]
 
@@ -88,7 +87,7 @@ class TestTheBandSurroundsThePrediction:
         options = forecast_chart(_result())
 
         assert _series(options, "Lower bound")["stack"] == "confidence"
-        assert _series(options, "Confidence band")["stack"] == "confidence"
+        assert _series(options, "Confidence")["stack"] == "confidence"
 
 
 class TestThePredictionMeetsTheHistory:
@@ -153,49 +152,3 @@ class TestTheBaselineReference:
         options = forecast_chart(_result(), baseline=_result())
 
         assert _series(options, "Baseline (reference)")["lineStyle"]["type"] == "dotted"
-
-
-class TestStaleAction:
-    """When the page may say "press Re-run", and when it must not.
-
-    This rule has been wrong four times — a mark that would not go away, one
-    that outlived a failure and blamed the reader for it, one that erased
-    "Insufficient transaction history", and one that stuck after the
-    selection went away and came back — and the Prophet branch that reaches
-    it is not installed in this environment, so it is asserted directly.
-    """
-
-    def _act(self, **over: bool) -> str:
-        args: dict[str, bool] = {
-            "prophet_available": True,
-            "running": False,
-            "controls_match": True,
-        }
-        args.update(over)
-        return stale_action(**args)
-
-    def test_a_page_that_answers_the_controls_clears_the_mark(self) -> None:
-        # Change the account and change it back: the hint has to go too.
-        assert self._act(controls_match=True) == "clear"
-
-    def test_controls_ahead_of_the_page_are_marked(self) -> None:
-        assert self._act(controls_match=False) == "mark"
-
-    def test_the_naive_path_never_marks_anything(self) -> None:
-        # Its re-run lands within the debounce; there is nothing to warn of.
-        assert self._act(prophet_available=False, controls_match=False) == "leave"
-        assert self._act(prophet_available=False, controls_match=True) == "leave"
-
-    def test_nothing_is_said_while_a_run_is_in_flight(self) -> None:
-        # The recorded selection is still the previous run's, so a match here
-        # would describe a page that is not on screen.
-        assert self._act(running=True, controls_match=True) == "leave"
-        assert self._act(running=True, controls_match=False) == "leave"
-
-    def test_a_failure_is_this_selection_s_answer_like_any_other(self) -> None:
-        # "Insufficient transaction history" for account A is what A says.
-        # Selecting B makes it stale; selecting A again makes it current, and
-        # the mark has to come off — the message itself is restored, because
-        # `_clear_and_say` records it the way a drawn chart records its own.
-        assert self._act(controls_match=False) == "mark"
-        assert self._act(controls_match=True) == "clear"

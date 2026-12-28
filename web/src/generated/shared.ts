@@ -209,13 +209,18 @@ export const tabBar = [
 
 export const portedPaths = [
   "/accounts",
+  "/budgets",
   "/categories",
+  "/forecast",
   "/housekeeping",
   "/institutions",
   "/payees",
+  "/payment-calendar",
+  "/planned",
   "/rules",
   "/tags",
-  "/transactions"
+  "/transactions",
+  "/wizard/budget-builder"
 ] as const;
 
 export const accountCurrencies = {

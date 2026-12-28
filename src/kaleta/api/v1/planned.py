@@ -15,11 +15,21 @@ from kaleta.models.planned_transaction import PlannedTransaction
 from kaleta.schemas.planned_transaction import (
     PlannedOccurrenceResponse,
     PlannedOccurrenceSkipResponse,
+    PlannedPostDueResponse,
+    PlannedPriceAccept,
+    PlannedPriceDrift,
     PlannedTransactionCreate,
+    PlannedTransactionListItem,
     PlannedTransactionResponse,
     PlannedTransactionUpdate,
 )
-from kaleta.services.planned_transaction_service import PlannedTransactionService
+from kaleta.services.planned_price_drift_service import PlannedPriceDriftService
+from kaleta.services.planned_transaction_service import (
+    DEFAULT_OVERDUE_DAYS,
+    MAX_OVERDUE_DAYS,
+    PlannedListRow,
+    PlannedTransactionService,
+)
 
 # The longest window one occurrences request may ask for.
 MAX_OCCURRENCE_SPAN_DAYS = 366
@@ -52,18 +62,49 @@ def _found(pt: PlannedTransaction | None, pt_id: int) -> PlannedTransactionRespo
     return PlannedTransactionResponse.model_validate(pt)
 
 
+def _list_item(row: PlannedListRow) -> PlannedTransactionListItem:
+    plan = PlannedTransactionResponse.model_validate(row.plan)
+    return PlannedTransactionListItem(
+        **plan.model_dump(),
+        account_name=row.account_name,
+        target_account_name=row.target_account_name,
+        category_name=row.category_name,
+        payee_name=row.payee_name,
+        signed_amount=row.signed_amount,
+        next_occurrence=row.next_occurrence,
+    )
+
+
 @router.get(
     "/",
-    response_model=list[PlannedTransactionResponse],
+    response_model=list[PlannedTransactionListItem],
     summary="List planned transactions",
-    description="Every plan by start date, then name; `active` keeps only active or paused ones.",
+    description=(
+        "Every plan by start date, then name, with the names of its accounts, category "
+        "and payee, and its next date; `active` keeps only active or paused ones."
+    ),
 )
 async def list_planned(
     active: bool | None = Query(None, description="Only active (true) or paused (false) plans"),
     session: AsyncSession = Depends(get_session),
-) -> list[PlannedTransactionResponse]:
-    plans = await PlannedTransactionService(session).list(active=active)
-    return [PlannedTransactionResponse.model_validate(pt) for pt in plans]
+) -> list[PlannedTransactionListItem]:
+    rows = await PlannedTransactionService(session).list_rows()
+    return [_list_item(row) for row in rows if active is None or row.plan.is_active is active]
+
+
+@router.get(
+    "/price-drifts",
+    response_model=list[PlannedPriceDrift],
+    summary="Plans whose price changed",
+    description=(
+        "Active expense plans whose latest new payment came in more than 5% away from "
+        "the planned amount, by name. Accept one with `POST /{pt_id}/accept-price`."
+    ),
+)
+async def list_price_drifts(
+    session: AsyncSession = Depends(get_session),
+) -> list[PlannedPriceDrift]:
+    return await PlannedPriceDriftService(session).detect()
 
 
 @router.post(
@@ -140,6 +181,52 @@ async def toggle_planned(
     session: AsyncSession = Depends(get_session),
 ) -> PlannedTransactionResponse:
     return _found(await PlannedTransactionService(session).toggle_active(pt_id), pt_id)
+
+
+@router.post(
+    "/{pt_id}/post-due",
+    response_model=PlannedPostDueResponse,
+    summary="Post a plan's due occurrences",
+    description=(
+        "Every occurrence of an active plan from `lookback_days` ago up to today that is "
+        "not posted, skipped or settled yet becomes a transaction, all of them or none. "
+        "A paused plan posts nothing. Posting again posts nothing new."
+    ),
+    responses=_404,
+)
+async def post_planned_due(
+    pt_id: int,
+    lookback_days: int = Query(
+        DEFAULT_OVERDUE_DAYS,
+        ge=1,
+        le=MAX_OVERDUE_DAYS,
+        description="How many days back to look; `payment_calendar_overdue_days` of the session",
+    ),
+    session: AsyncSession = Depends(get_session),
+) -> PlannedPostDueResponse:
+    service = PlannedTransactionService(session)
+    if await service.get(pt_id) is None:
+        raise _gone(pt_id)
+    posted = await service.post_due(lookback_days=lookback_days, planned_id=pt_id)
+    return PlannedPostDueResponse(posted=len(posted))
+
+
+@router.post(
+    "/{pt_id}/accept-price",
+    response_model=PlannedTransactionResponse,
+    summary="Plan at the price last paid",
+    description="Sets the plan's amount to the one its latest payment showed (`/price-drifts`).",
+    responses={**_404, **_422},
+)
+async def accept_planned_price(
+    pt_id: int,
+    data: PlannedPriceAccept,
+    session: AsyncSession = Depends(get_session),
+) -> PlannedTransactionResponse:
+    if await PlannedTransactionService(session).get(pt_id) is None:
+        raise _gone(pt_id)
+    await PlannedPriceDriftService(session).accept(pt_id, data.amount)
+    return _found(await PlannedTransactionService(session).get(pt_id), pt_id)
 
 
 @router.get(

@@ -145,6 +145,11 @@ def _navigated(page: Page, *, timeout: float) -> None:
     _connected(page)
 
 
+#: Pages whose title in the page is not their name: the payment calendar shows the
+#: month (artboard 3c), its name is in the top bar.
+_TITLED_BY_ITS_CONTENT = frozenset({"/payment-calendar"})
+
+
 def _click_nav(page: Page, label: str, path: str, base_url: str) -> None:
     """Click one drawer entry and assert it lands on its page, live."""
     entry = _drawer(page).get_by_text(label, exact=True)
@@ -152,7 +157,12 @@ def _click_nav(page: Page, label: str, path: str, base_url: str) -> None:
     if _stays_in_the_document(page, path):
         _arm_nav_probe(page)
         entry.click()
-        expect(page.get_by_role("main").get_by_role("heading", name=label)).to_be_visible()
+        if path in _TITLED_BY_ITS_CONTENT:
+            # The page's name is in the top bar; its own title is what it shows.
+            expect(page.get_by_role("banner").get_by_role("heading", name=label)).to_be_visible()
+            expect(page.get_by_role("main").get_by_role("heading").first).to_be_visible()
+        else:
+            expect(page.get_by_role("main").get_by_role("heading", name=label)).to_be_visible()
         # The overlay closes by itself here too, only without a new document.
         expect(_drawer(page)).to_be_hidden()
         assert page.evaluate(f"() => window.{_NAV_PROBE}") is True, "the page was loaded again"
@@ -253,7 +263,7 @@ def _shows_focus(control: Locator) -> None:
 
 def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
     """Covers: KAL-NAV-010"""
-    _goto_desktop(page, base_url, "/budgets")
+    _goto_desktop(page, base_url, "/reports")
     nav = page.get_by_role("navigation", name="Navigation", exact=True)
 
     entries = PINNED + [item for _group, items in GROUPS for item in items]
@@ -266,12 +276,12 @@ def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
 
     current = nav.locator('[aria-current="page"]')
     expect(current).to_have_count(1)
-    expect(current).to_have_attribute("href", "/budgets")
+    expect(current).to_have_attribute("href", "/reports")
 
 
 def test_the_api_docs_entry_opens_a_new_tab(page: Page, base_url: str) -> None:
     """Covers: KAL-NAV-010"""
-    _goto_desktop(page, base_url, "/budgets")
+    _goto_desktop(page, base_url, "/reports")
     entry = _drawer(page).get_by_role("link", name="API Docs", exact=True)
     expect(entry).to_have_attribute("href", "/api-docs")
     expect(entry).to_have_attribute("target", "_blank")

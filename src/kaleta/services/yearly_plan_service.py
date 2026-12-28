@@ -2,51 +2,36 @@
 from __future__ import annotations
 
 import json
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.models.category import Category
+from kaleta.exceptions import NotFoundError, ValidationError
+from kaleta.models.category import Category, CategoryType
 from kaleta.models.yearly_plan import YearlyPlan
 from kaleta.schemas.budget import BudgetCreate
 from kaleta.schemas.yearly_plan import (
     BudgetDiff,
     BudgetDiffEntry,
+    DiffOutcome,
     FixedLine,
     IncomeLine,
     ReserveLine,
     VariableLine,
     YearlyPlanPayload,
 )
-from kaleta.services.budget_service import BudgetService
-
-_TWO = Decimal("0.01")
+from kaleta.services.budget_service import BudgetService, split_yearly_total
 
 
 def _split_yearly_to_months(amount: Decimal) -> list[Decimal]:
-    """Split a yearly amount into 12 monthly values.
+    """A yearly amount as 12 monthly values, split as the budget plan splits it.
 
-    Base month value is `amount / 12` rounded to 2 decimals. Any rounding
-    remainder is spread across the last three months so the 12 values
-    sum exactly to the yearly amount (per the plan's rounding rule).
+    ``split_yearly_total`` is the one rule; a month may be zero for an amount under
+    0.12, never below it. Zero or a negative amount is twelve zeros.
     """
-    if amount <= 0:
-        return [Decimal("0.00")] * 12
-    base = (amount / Decimal(12)).quantize(_TWO, rounding=ROUND_HALF_UP)
-    monthly = [base] * 12
-    remainder = (amount - base * 12).quantize(_TWO, rounding=ROUND_HALF_UP)
-    if remainder == 0:
-        return monthly
-    # Distribute remainder evenly over the last 3 months (months 10, 11, 12)
-    # in 0.01 cents. Positive and negative remainders both work.
-    cents = int((remainder / _TWO).to_integral_value())
-    idx = [11, 10, 9]
-    step = 1 if cents > 0 else -1
-    for i in range(abs(cents)):
-        monthly[idx[i % 3]] += _TWO * step
-    return monthly
+    return list(split_yearly_total(amount))
 
 
 class YearlyPlanService:
@@ -71,6 +56,12 @@ class YearlyPlanService:
         )
 
     async def upsert(self, payload: YearlyPlanPayload) -> YearlyPlan:
+        plan = await self._write(payload)
+        await self.session.commit()
+        return plan
+
+    async def _write(self, payload: YearlyPlanPayload) -> YearlyPlan:
+        """``upsert`` without the commit, for a write of several steps."""
         income_json = json.dumps([_line_dict(x) for x in payload.income_lines])
         fixed_json = json.dumps([_line_dict(x) for x in payload.fixed_lines])
         variable_json = json.dumps([_line_dict(x) for x in payload.variable_lines])
@@ -112,9 +103,7 @@ class YearlyPlanService:
             stmt.returning(YearlyPlan),
             execution_options={"populate_existing": True},
         )
-        plan = result.scalar_one()
-        await self.session.commit()
-        return plan
+        return result.scalar_one()
 
     def derive(self, payload: YearlyPlanPayload) -> dict[tuple[int, int], Decimal]:
         """Return {(category_id, month): amount} from a payload.
@@ -176,11 +165,57 @@ class YearlyPlanService:
 
         return BudgetDiff(added=added, updated=updated, unchanged_count=unchanged)
 
+    @staticmethod
+    def outcome(diff: BudgetDiff) -> DiffOutcome:
+        """Whether applying would change a budget row, and if not, why not."""
+        if diff.added or diff.updated:
+            return "changes"
+        return "nothing_to_change" if diff.unchanged_count else "empty_plan"
+
+    async def check_categories(self, payload: YearlyPlanPayload) -> None:
+        """Every category a line names exists and is for expenses.
+
+        Refused at the line's field (``variable_lines.2.category_id``): a page shows it
+        there. A category of another family is not in this one's schema, so it is gone.
+        """
+        fixed, variable = payload.fixed_lines, payload.variable_lines
+        lines = [("fixed_lines", i, x.category_id) for i, x in enumerate(fixed)]
+        lines += [("variable_lines", i, x.category_id) for i, x in enumerate(variable)]
+        wanted = {cid for _s, _i, cid in lines if cid is not None}
+        if not wanted:
+            return
+        rows = await self.session.execute(
+            select(Category.id, Category.type).where(Category.id.in_(wanted))
+        )
+        types = {row.id: row.type for row in rows}
+        for section, index, cid in lines:
+            if cid is None:
+                continue
+            field = f"{section}.{index}.category_id"
+            if cid not in types:
+                raise NotFoundError(
+                    f"Category {cid} not found.",
+                    message_key="errors.category.not_found",
+                    field=field,
+                )
+            if types[cid] != CategoryType.EXPENSE:
+                raise ValidationError(
+                    f"Category {cid} is not an expense category.",
+                    message_key="errors.yearly_plan.category_not_expense",
+                    field=field,
+                )
+
     async def apply(self, payload: YearlyPlanPayload) -> int:
-        """Upsert Budget rows for the year from the derivation. Returns row count."""
-        await self.upsert(payload)
+        """Store the plan and upsert its Budget rows, all or nothing. Returns the row count.
+
+        The rows are written before the one commit, so a refusal half-way leaves
+        both the plan and the budgets as they were.
+        """
+        await self.check_categories(payload)
+        await self._write(payload)
         derived = self.derive(payload)
         if not derived:
+            await self.session.commit()
             return 0
         entries = [
             BudgetCreate(category_id=cid, amount=amt, month=month, year=payload.year)

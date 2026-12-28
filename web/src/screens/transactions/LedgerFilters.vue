@@ -264,6 +264,8 @@ function shown(choices: readonly Choice[]): Choice[] {
       />
     </filter-chip>
 
+    <!-- Not on artboard 2a: plan restyle-transactions-filter-chips (archived) kept this
+         way to /tags, since removing a page's link is a navigation change, not a restyle. -->
     <app-link path="/tags" class="filter-manage">
       <icon-button icon="label" size="sm" class="k-muted" :name="t('transactions.manage_tags')" />
     </app-link>

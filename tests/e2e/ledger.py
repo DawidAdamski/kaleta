@@ -112,11 +112,14 @@ def pick_open_menu_option(page: Page, option: str) -> None:
             target.first.dispatch_event("click")
             return
         # One more look after the last step: the virtual list renders the
-        # slice it scrolled to a moment later.
+        # slice it scrolled to a moment later. A list that did not move is the
+        # bottom only if it stays still for about two seconds: under a loaded
+        # e2e run Quasar can take that long to draw the next slice, and three
+        # quick looks gave up on options that were there (two flaky failures).
         stalled = 0 if _scroll_menu(menu) else stalled + 1
-        if stalled > 2:
+        if stalled > 8:
             break
-        page.wait_for_timeout(40)
+        page.wait_for_timeout(40 if stalled == 0 else 250)
     raise AssertionError(f"Select option not found after scrolling: {option!r}")
 
 
@@ -222,9 +225,19 @@ class TransactionForm:
         return self.dialog.locator("label.q-field").filter(has=combobox)
 
     def choose(self, field: str, option: str) -> None:
-        """Pick *option* in the select labelled *field* ("Type", "Account", "To Account")."""
+        """Pick *option* in the select labelled *field* ("Type", "Account", "To Account").
+
+        By typing its name, as a member can on any Quasar select: the select's own
+        keyboard search moves to the option and scrolls the list there. Scrolling
+        the account list by hand, after the suite has filled it, sometimes never
+        drew the option under a loaded ``-n 4`` run (as in the categories test).
+        """
         self.dialog.get_by_role("combobox", name=field, exact=True).click()
-        pick_open_menu_option(self.page, option)
+        expect(self.page.get_by_role("option").first).to_be_visible(timeout=5000)
+        self.page.keyboard.type(option)
+        wanted = self.page.get_by_role("option", name=option, exact=True)
+        expect(wanted.first).to_have_class(re.compile(r"q-manual-focusable--focused"))
+        self.page.keyboard.press("Enter")
         expect(self.page.locator(".q-menu")).to_have_count(0, timeout=5000)
 
     def pick_category(self, name: str, field: Locator | None = None) -> None:

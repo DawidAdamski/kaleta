@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from playwright.sync_api import Locator, Page, expect
 
+from tests.e2e.budgets_page import BudgetsPage
 from tests.e2e.seed_helpers import (
     list_budgets,
     seed_account,
@@ -26,16 +27,8 @@ TARGET_MONTH = max(datetime.date.today().month, 2)
 SOURCE_MONTH = TARGET_MONTH - 1
 
 
-def _set_cell(page: Page, category: str, month: int, amount: str) -> None:
-    row = page.locator(".k-plan-row").filter(has_text=category).first
-    row.locator(".k-plan-cell").nth(month - 1).click()
-    dialog = page.get_by_role("dialog")
-    expect(dialog).to_be_visible(timeout=5000)
-    field = dialog.locator("input[type='number']").first
-    field.click(click_count=3)
-    field.fill(amount)
-    dialog.get_by_role("button", name="Save").click()
-    expect(dialog).to_be_hidden(timeout=5000)
+def _set_cell(page: Page, category_id: int, month: int, amount: str) -> None:
+    BudgetsPage(page, "").set_cell(category_id, month, amount)
 
 
 def test_copy_previous_month_then_adjust_two_categories(page: Page, base_url: str) -> None:
@@ -55,11 +48,11 @@ def test_copy_previous_month_then_adjust_two_categories(page: Page, base_url: st
     page.goto(f"{base_url}/budget-plan")
     expect(page.get_by_text("Food CMP E2E").first).to_be_visible(timeout=10000)
 
-    page.get_by_role("button", name="Copy from previous month").click()
+    page.get_by_role("button", name="Copy forward").click()
     expect(page.get_by_text("categories copied forward").first).to_be_visible(timeout=5000)
 
-    _set_cell(page, "Food CMP E2E", TARGET_MONTH, "850")
-    _set_cell(page, "Transport CMP E2E", TARGET_MONTH, "250")
+    _set_cell(page, food, TARGET_MONTH, "850")
+    _set_cell(page, transport, TARGET_MONTH, "250")
 
     budgets = list_budgets(CURRENT_YEAR, TARGET_MONTH)
     saved = {b["category_id"]: Decimal(str(b["amount"])) for b in budgets}
@@ -130,6 +123,6 @@ def test_plan_this_year_while_seeing_the_same_month_in_past_years(
         # label, empty Month slot, then January…December.
         expect(reference.locator(":scope > *").nth(1 + 7)).to_have_text(spent)
 
-    _set_cell(page, category, 7, "380")
+    _set_cell(page, cat_id, 7, "380")
     saved = {b["category_id"]: Decimal(str(b["amount"])) for b in list_budgets(CURRENT_YEAR, 7)}
     assert saved.get(cat_id) == Decimal("380")

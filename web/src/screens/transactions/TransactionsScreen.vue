@@ -522,6 +522,11 @@ const EXPORT = '/api/v1/transactions/export';
 .col-account {
   width: 150px;
 }
+/* `2a` gives the account name its whole 150px track; the description's own 9px
+   inset keeps them apart, so the name does not lose 9px on its right as well. */
+.ledger-table :deep(td.ledger-account) {
+  padding-right: 0;
+}
 .col-category {
   width: 168px;
 }

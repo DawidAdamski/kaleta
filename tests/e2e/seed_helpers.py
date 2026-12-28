@@ -414,34 +414,31 @@ def list_budgets(year: int, month: int) -> list[dict[str, Any]]:
     return list(resp.json())
 
 
-def seed_yearly_plan_variable(year: int, category_id: int, name: str, yearly_amount: float) -> None:
-    """Store a Budget Builder yearly plan with a single variable line.
-
-    Lets a test open ``/wizard/budget-builder`` with the line already in the
-    form, so clicking Apply yields a non-empty diff without driving the inputs.
-    Runs in a worker thread (pytest-playwright's loop is already running).
-    """
-    from decimal import Decimal
-
+def get_yearly_plan(year: int) -> dict[str, Any]:
+    """The Budget Builder's plan of a year, as the service keeps it (JSON-ready)."""
     from kaleta.db import AsyncSessionFactory
-    from kaleta.schemas.yearly_plan import VariableLine, YearlyPlanPayload
     from kaleta.services import YearlyPlanService
 
-    async def _create() -> None:
+    async def _read() -> dict[str, Any]:
         async with AsyncSessionFactory() as session:
-            payload = YearlyPlanPayload(
-                year=year,
-                variable_lines=[
-                    VariableLine(
-                        name=name,
-                        amount=Decimal(str(yearly_amount)),
-                        category_id=category_id,
-                    )
-                ],
-            )
-            await YearlyPlanService(session).upsert(payload)
+            payload = await YearlyPlanService(session).get_payload(year)
+            return payload.model_dump(mode="json")
 
-    _run_async_worker(_create)
+    result: dict[str, Any] = _run_async_worker(_read)
+    return result
+
+
+def put_yearly_plan(plan: dict[str, Any]) -> None:
+    """Store a whole plan (the shape ``get_yearly_plan`` returns), budgets untouched."""
+    from kaleta.db import AsyncSessionFactory
+    from kaleta.schemas.yearly_plan import YearlyPlanPayload
+    from kaleta.services import YearlyPlanService
+
+    async def _write() -> None:
+        async with AsyncSessionFactory() as session:
+            await YearlyPlanService(session).upsert(YearlyPlanPayload.model_validate(plan))
+
+    _run_async_worker(_write)
 
 
 def seed_many_transactions(
@@ -836,9 +833,13 @@ def list_planned_transactions() -> list[dict[str, Any]]:
                     "frequency": pt.frequency.value,
                     "interval": pt.interval,
                     "start_date": pt.start_date.isoformat(),
+                    "end_date": pt.end_date.isoformat() if pt.end_date else None,
+                    "type": pt.type.value,
                     "account_id": pt.account_id,
+                    "target_account_id": pt.target_account_id,
                     "category_id": pt.category_id,
                     "payee_id": pt.payee_id,
+                    "is_active": pt.is_active,
                 }
                 for pt in rows
             ]

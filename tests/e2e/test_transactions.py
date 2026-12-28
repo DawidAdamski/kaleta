@@ -819,12 +819,12 @@ def test_a_rows_actions_are_in_reach_without_scrolling_sideways(page: Page, base
 
 
 def _assert_row_actions_in_reach(page: Page) -> None:
-    """The first row's two actions are on screen at 1360px with the 64px rail."""
+    """The first row's two actions are on screen at 1360px with the 65px rail."""
     # The class lands when the state flips; the width animates after it.
     page.wait_for_function(
         """() => {
           const a = document.querySelector('aside.q-drawer');
-          return a && Math.round(a.getBoundingClientRect().width) === 64;
+          return a && Math.round(a.getBoundingClientRect().width) === 65;
         }""",
         timeout=10000,
     )

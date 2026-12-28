@@ -151,6 +151,9 @@
     "session": {
       "csrf_failed": "Sesja zmieniła się od otwarcia tej strony. Spróbuj ponownie."
     },
+    "yearly_plan": {
+      "category_not_expense": "Wybierz kategorię wydatków."
+    },
     "tag": {
       "not_found": "Tego tagu już nie ma.",
       "name_taken": "Tag \"{name}\" już istnieje."
@@ -321,7 +324,11 @@
       "third_level": "„{name}” ma podkategorie. Zachowaj ją albo inną kategorię główną, a nie podkategorię."
     },
     "budget": {
-      "year_required": "Należy wybrać co najmniej jeden rok"
+      "year_required": "Należy wybrać co najmniej jeden rok",
+      "category_gone": "Ta kategoria już nie istnieje.",
+      "expense_only": "Budżety są tylko dla kategorii wydatków.",
+      "yearly_total_too_small": "Suma roczna musi wynosić co najmniej {minimum}, by podzielić ją na 12 miesięcy.",
+      "range_or_dates": "Podaj zakres albo datę początku i końca."
     },
     "account": {
       "ambiguous_external_number": "Więcej niż jedno konto pasuje do tego numeru konta.",
@@ -430,9 +437,17 @@
       "posted_rows_missing": "Zaksięgowane pozycje zniknęły po zatwierdzeniu: {missing}",
       "not_found": "Nie znaleziono transakcji planowanej {planned_id}.",
       "not_an_occurrence": "Plan nie ma wystąpienia {date}.",
+      "not_due": "Płatność z {date} jeszcze nie przypada.",
       "occurrence_settled": "Wystąpienie z {date} jest już rozliczone.",
       "other_occurrence_date": "Ta płatność wypada w dniu innego wystąpienia tego planu ({date}): powiąż ją z nim.",
-      "transaction_linked": "Ta transakcja rozlicza już inne zaplanowane wystąpienie."
+      "transaction_linked": "Ta transakcja rozlicza już inne zaplanowane wystąpienie.",
+      "name_required": "Nadaj planowi nazwę.",
+      "end_before_start": "Data końca nie może być wcześniejsza niż data początku.",
+      "interval_too_large": "Wpisz {max} lub mniej.",
+      "category_on_transfer": "Przelew nie ma kategorii.",
+      "category_not_income": "Wybierz kategorię przychodu.",
+      "category_not_expense": "Wybierz kategorię wydatku.",
+      "target_requires_transfer": "Tylko przelew trafia na drugie konto."
     },
     "planned_price_drift": {
       "positive_amount": "Transakcja planowana wymaga dodatniej kwoty.",
@@ -874,7 +889,24 @@
     "source_subscription": "Subskrypcja",
     "source_planned": "Planowana",
     "source_reserve": "Rezerwa",
-    "source_loan": "Pożyczka"
+    "source_loan": "Pożyczka",
+    "loan_label": "Pożyczka nr {id}",
+    "cadence_daily": "codziennie",
+    "cadence_weekly": "co tydzień",
+    "cadence_biweekly": "co dwa tygodnie",
+    "cadence_monthly": "co miesiąc",
+    "cadence_quarterly": "co kwartał",
+    "cadence_yearly": "co rok",
+    "cadence_every_daily": "co {interval} dni",
+    "cadence_every_weekly": "co {interval} tyg.",
+    "cadence_every_biweekly": "co {interval} × 2 tyg.",
+    "cadence_every_monthly": "co {interval} mies.",
+    "cadence_every_quarterly": "co {interval} kw.",
+    "cadence_every_yearly": "co {interval} lat(a)",
+    "cadence_days": "co {days} dni",
+    "cadence_derived": "co miesiąc (wyliczone)",
+    "diff_added_entry": "{category} · {month}/{year} → +{amount}",
+    "diff_updated_entry": "{category} · {month}/{year} → {current} ⇒ {proposed}"
   },
   "safety_funds": {
     "layout_bars": "Paski",
@@ -1380,7 +1412,7 @@
     "remaining": "Pozostało",
     "no_budgets": "Brak wpisów budżetu na ten miesiąc.",
     "add": "Dodaj budżet",
-    "edit": "Edytuj budżet",
+    "edit": "Edytuj budżety",
     "total_budgeted": "Łącznie zaplanowano",
     "total_spent": "Łącznie wydano",
     "total_remaining": "Łącznie pozostało",
@@ -1426,7 +1458,7 @@
       "status_on_track": "Na plan",
       "status_warning": "Uwaga",
       "status_over": "Przekroczono",
-      "elapsed_hint": "Miesiąc upłynął w {pct}%",
+      "elapsed_hint": "Upłynęło {pct}% miesiąca",
       "note_paid_in_full": "Opłacone w całości dnia {date} — zgodnie z planem",
       "note_planned_on": "{amount} zaplanowane na {date}",
       "col_pace_vs": "Tempo wobec {pct}% miesiąca",
@@ -1436,7 +1468,7 @@
   },
   "budget_plan": {
     "title": "Plan budżetu",
-    "copy_from": "Kopiuj z poprzedniego miesiąca",
+    "copy_from": "Kopiuj dalej",
     "copy_forward_into": "Skopiuj plan z poprzedniego miesiąca do",
     "copy_forward_done": "Skopiowano {count} kategorii.",
     "copy_forward_nothing": "Nic do skopiowania — źródłowy miesiąc jest pusty albo wszystkie kategorie są już ustawione.",
@@ -1473,7 +1505,7 @@
     "monthly_header": "Miesięcznie",
     "year_header": "Rok",
     "total": "RAZEM",
-    "years_label": "Lata:",
+    "years_label": "Lata",
     "planned": "Plan",
     "actual": "Wykonanie",
     "row_actions": "Akcje wiersza",
@@ -1482,7 +1514,9 @@
     "prev_december": "Gru ’{year} {amount}",
     "prev_december_hint": "Wydatki w grudniu {year} — miesiąc przed styczniem",
     "reference_row": "wykonanie {year}",
-    "help_text_more": "Zaznacz też wcześniejsze lata, aby widzieć ich faktyczne wydatki pod każdą kategorią, planując najpóźniejszy rok. Pomarańczowa ~ w kolumnie Miesiąc oznacza, że nie wszystkie dwanaście miesięcy ma tę samą kwotę."
+    "help_text_more": "Zaznacz też wcześniejsze lata, aby widzieć ich faktyczne wydatki pod każdą kategorią, planując najpóźniejszy rok. Pomarańczowa ~ w kolumnie Miesiąc oznacza, że nie wszystkie dwanaście miesięcy ma tę samą kwotę.",
+    "clear_all_confirm": "Wyczyścić wszystkie miesiące kategorii {category} w tym roku?",
+    "yearly_split_hint": "Każdy miesiąc dostaje dwunastą część; pozostałe grosze trafiają do ostatnich miesięcy."
   },
   "import": {
     "title": "Import",
@@ -1689,24 +1723,24 @@
     "insufficient": "Zbyt mało historii transakcji do prognozowania.",
     "today": "Dziś",
     "confidence_band": "Przedział ufności",
-    "days_30": "30 dni",
-    "days_60": "60 dni",
-    "days_90": "90 dni",
+    "days_30": "30 d",
+    "days_60": "60 d",
+    "days_90": "90 d",
     "running_prophet": "Uruchamianie Prophet — może to potrwać kilka sekund...",
     "running_naive": "Uruchamianie prognozy...",
-    "fallback_docs_link": "Zainstaluj Prophet (opcjonalny extra)",
-    "chart_title_account": "Prognoza salda — {account}",
-    "upcoming_14": "Nadchodzące 14 dni",
+    "fallback_docs_link": "Jak włączyć Prophet",
+    "chart_title_account": "{account}: saldo rzeczywiste i prognozowane",
+    "upcoming_14": "Najbliższe 14 dni",
     "lower_ci": "Dolna",
     "upper_ci": "Górna",
-    "planned_in_period": "Planowane transakcje w tym okresie",
+    "planned_in_period": "Zaplanowane w tym okresie",
     "all_accounts": "Wszystkie konta",
     "status_running": "{account} · {days} dni historii · horyzont {horizon} dni",
     "preset_conservative": "Konserwatywny",
     "preset_baseline": "Bazowy",
     "preset_optimistic": "Optymistyczny",
     "baseline_reference": "Bazowy (referencja)",
-    "scenarios_title": "Scenariusze \"co jeśli\"",
+    "scenarios_title": "Scenariusze",
     "scenarios_empty": "Brak scenariuszy — dodaj, aby zamodelować premię, duży wydatek lub podwyżkę.",
     "scenario_add": "Dodaj scenariusz",
     "scenario_label": "Etykieta",
@@ -1720,7 +1754,7 @@
     "kpi_confidence": "Pewność",
     "kpi_at_date": "na {date}",
     "kpi_confidence_hint": "Połowa 80% przedziału na koniec horyzontu",
-    "fallback_footnote": "Prophet nie jest zainstalowany — projekcja uproszczona.",
+    "fallback_footnote": "Prophet nie jest zainstalowany, więc prognozę liczy model sezonowo-naiwny.",
     "scenario_remove": "Usuń scenariusz {label}",
     "failed": "Nie udało się policzyć prognozy. Spróbuj ponownie.",
     "kpi_predicted_in": "Prognoza za {days} dni",
@@ -1728,7 +1762,11 @@
     "kpi_confidence_at": "Przedział w dniu {days}",
     "upcoming_14_hint": "Pierwsze dwa tygodnie prognozy, dzień po dniu",
     "planned_in_period_hint": "Są już uwzględnione w prognozie powyżej",
-    "planned_none": "Brak zaplanowanych pozycji w tym okresie."
+    "planned_none": "Brak zaplanowanych pozycji w tym okresie.",
+    "unavailable": "Model prognozy nie dał odpowiedzi. Spróbuj później.",
+    "scenarios_full": "Możesz mieć najwyżej {count} scenariuszy. Najpierw usuń jeden.",
+    "chart_label": "Wykres salda: rzeczywiste i prognozowane",
+    "money": "{amount} zł"
   },
   "payment_calendar": {
     "title": "Kalendarz płatności",
@@ -1746,6 +1784,10 @@
     "posted": "Zaksięgowano \"{name}\".",
     "posted_all": "Zaksięgowano {count} zaległych wystąpień.",
     "posted_none": "Brak zaległych planowanych wystąpień do zaksięgowania.",
+    "post_day": "Zaksięguj ten dzień",
+    "renews_monthly": "odnawia się co miesiąc",
+    "renews_yearly": "odnawia się co rok",
+    "renews_every_days": "odnawia się co {count} dni",
     "month_in": "Wpływy w tym miesiącu",
     "month_out": "Wypływy w tym miesiącu",
     "month_net": "Saldo",
@@ -1816,6 +1858,7 @@
     "every": "co",
     "start_date": "Data początkowa",
     "end_date": "Data końcowa (opcjonalnie)",
+    "end_date_column": "Data końca",
     "active": "Aktywna",
     "toggle_active": "Włącz lub wyłącz",
     "recurrence": "Cykl",
@@ -1836,7 +1879,6 @@
     "name_required": "Nazwa jest wymagana.",
     "account_required": "Konto jest wymagane.",
     "amount_required": "Kwota musi być większa od 0.",
-    "start_required": "Data początkowa jest wymagana.",
     "post": "Zaksięguj zaległe",
     "posted": "Zaksięgowano {count} zaległych wystąpień dla \"{name}\".",
     "posted_none": "Brak zaległych wystąpień do zaksięgowania dla \"{name}\".",

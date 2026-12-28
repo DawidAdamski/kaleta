@@ -35,12 +35,12 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 
 | Path | Details | Size | Gaps | Rules | Artboard | Verdict | State |
 |---|---|---|---|---|---|---|---|
-| `/budgets` | [planning](screens/planning.md#page-budgets) | XL | 6 | 12 | 2b | port | nicegui |
-| `/budget-plan` | [planning](screens/planning.md#page-budget-plan) | L | 4 | 10 | 2c | merge | nicegui |
-| `/wizard/budget-builder` | [planning](screens/planning.md#page-wizard-budget-builder) | M | 5 | 7 | — | port | nicegui |
-| `/payment-calendar` | [planning](screens/planning.md#page-payment-calendar) | L | 10 | 9 | 3c | port | nicegui |
-| `/planned` | [planning](screens/planning.md#page-planned) | M | 5 | 6 | — | port | nicegui |
-| `/forecast` | [planning](screens/planning.md#page-forecast) | L | 5 | 6 | 3a | port | nicegui |
+| `/budgets` | [planning](screens/planning.md#page-budgets) | XL | 6 | 12 | 2b | port | ported |
+| `/budget-plan` | [planning](screens/planning.md#page-budget-plan) | L | 4 | 10 | 2c | merge | gone |
+| `/wizard/budget-builder` | [planning](screens/planning.md#page-wizard-budget-builder) | M | 5 | 7 | — | port | ported |
+| `/payment-calendar` | [planning](screens/planning.md#page-payment-calendar) | L | 10 | 9 | 3c | port | ported |
+| `/planned` | [planning](screens/planning.md#page-planned) | M | 5 | 6 | — | port | ported |
+| `/forecast` | [planning](screens/planning.md#page-forecast) | L | 5 | 6 | 3a | port | ported |
 | `/wizard/subscriptions` | [planning](screens/planning.md#page-wizard-subscriptions) | L | 13 | 10 | — | port | nicegui |
 | `/wizard/safety-funds/{fund_id}` | [planning](screens/planning.md#page-wizard-safety-funds-fund-id) | L | 7 | 10 | — | port | nicegui |
 | `/wizard/safety-funds` | [planning](screens/planning.md#page-wizard-safety-funds) | L | 5 | 10 | — | port | nicegui |
@@ -97,14 +97,15 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 | `/unlock` | [identity](screens/identity.md#page-unlock) | M | 9 | 7 | — | port | nicegui |
 | `/admin` | [identity](screens/identity.md#page-admin) | M | 11 | 5 | — | port | nicegui |
 
-## Merges to decide
+## Merges decided
 
-- `/budget-plan` into `/budgets`: the address is already only a redirect to the
-  Plan tab.
-- `/reports/cash-flow` into `/reports/income-statement`: the same figures under
-  other names, with a different chart.
-- `/reports/net-worth-statement` into `/net-worth`: the same data. The CSV export
-  has to move.
-- `/reports/budget-variance` into the Realization tab of `/budgets`: the two treat
-  uncategorised and unbudgeted spending differently, so one rule has to be chosen
-  first. The CSV export and the chart have to move.
+The owner decided on 2026-12-23:
+
+- `/budget-plan` into `/budgets`: merged. The address stays a redirect to the
+  Plan tab for one release.
+- `/reports/cash-flow` into `/reports/income-statement`: merged.
+- `/reports/net-worth-statement` into `/net-worth`: merged; the CSV export moves
+  to `/net-worth`.
+- `/reports/budget-variance` into the Realization tab of `/budgets`: kept
+  separate for now. The rule for uncategorised and unbudgeted spending is a
+  later decision.

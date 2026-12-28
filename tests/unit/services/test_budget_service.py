@@ -33,13 +33,15 @@ from kaleta.services.budget_service import (
     RealizationStatus,
     RealizationTotals,
     ScheduledExpense,
+    YearPlanSlice,
+    budget_period_for_date,
     build_category_plan_row,
     category_yearly_total,
     date_range_for_key,
     format_date_range_label,
-    per_month_from_yearly_total,
     realization_note,
     split_plan_years,
+    split_yearly_total,
     uniform_monthly_amount,
 )
 
@@ -616,8 +618,17 @@ class TestCategoryYearlyTotal:
 
 class TestPerMonthFromYearlyTotal:
     def test_divides_and_rounds(self) -> None:
-        assert per_month_from_yearly_total(Decimal("1200.00")) == Decimal("100.00")
-        assert per_month_from_yearly_total(Decimal("1000.00")) == Decimal("83.33")
+        assert split_yearly_total(Decimal("1200.00")) == (Decimal("100.00"),) * 12
+        assert split_yearly_total(Decimal("1000.00"))[0] == Decimal("83.33")
+
+    def test_no_month_falls_below_zero(self) -> None:
+        """Covers: KAL-BUD-023 — every total from 0.01 to 30.00 adds up, none below 0."""
+        for cents in range(1, 3001):
+            total = Decimal(cents) / 100
+            months = split_yearly_total(total)
+            assert sum(months) == total
+            assert min(months) >= 0
+            assert cents < 12 or min(months) > 0
 
 
 class TestBuildCategoryPlanRow:
@@ -641,6 +652,26 @@ class TestBuildCategoryPlanRow:
         assert row.months[6].is_over_budget is True
         assert row.total_planned == Decimal("1250.00")
         assert row.total_actual == Decimal("160.00")
+
+
+class TestYearPlanSliceMonthOverTotals:
+    def test_a_month_is_over_only_above_a_plan(self) -> None:
+        zero = Decimal("0")
+        planned = (Decimal("500"), Decimal("500"), zero) + (zero,) * 9
+        actual = (Decimal("600"), Decimal("500"), Decimal("80")) + (zero,) * 9
+        slice_ = YearPlanSlice(
+            year=2026,
+            budget_map={},
+            rows=(),
+            month_planned_totals=planned,
+            month_actual_totals=actual,
+            grand_planned=Decimal("1000"),
+            grand_actual=Decimal("1180"),
+        )
+
+        # Above the plan; level with it; spending with nothing planned.
+        assert slice_.month_over_totals[:3] == (True, False, False)
+        assert len(slice_.month_over_totals) == 12
 
 
 class TestBuildAnnualPlanGrid:
@@ -1297,3 +1328,26 @@ class TestCopyForwardIsOneBulkUpsert:
             )
         assert exc.value.code == "unknown_category"
         assert await svc.list_for_month(2026, 6) == []
+
+
+# The budget month of a day (moved here from views/settings/user_prefs.py).
+
+
+def test_budget_period_calendar_month_when_start_day_is_one() -> None:
+    d = datetime.date(2026, 3, 15)
+    assert budget_period_for_date(d, start_day=1) == (2026, 3)
+
+
+def test_budget_period_rolls_back_before_start_day() -> None:
+    d = datetime.date(2026, 3, 10)
+    assert budget_period_for_date(d, start_day=15) == (2026, 2)
+
+
+def test_budget_period_january_rolls_to_previous_year() -> None:
+    d = datetime.date(2026, 1, 5)
+    assert budget_period_for_date(d, start_day=10) == (2025, 12)
+
+
+def test_budget_period_on_start_day_uses_current_month() -> None:
+    d = datetime.date(2026, 4, 15)
+    assert budget_period_for_date(d, start_day=15) == (2026, 4)

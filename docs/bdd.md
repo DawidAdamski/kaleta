@@ -2368,7 +2368,7 @@ Feature: Annual Budget Planning
     Then all 12 month columns for "Transport" show "300"
     And the annual total for "Transport" shows "3600"
 
-  KAL-BUD-003 @manual
+  KAL-BUD-003 @automated
   Scenario: Set different amounts for each month manually
     Given there is an expense category "Holidays"
     And I am on the Budget Plan page
@@ -2376,7 +2376,7 @@ Feature: Annual Budget Planning
     And I leave all other months as 0
     Then the annual total for "Holidays" shows "6000"
 
-  KAL-BUD-004 @manual
+  KAL-BUD-004 @automated
   Scenario: Copy previous month budget to current month
     Given there is an expense category "Food" with a budget set in January
     And I am on the Budget Plan page showing February
@@ -2409,17 +2409,17 @@ Feature: Annual Budget Planning
 
   # --- Navigating years and months ---
 
-  KAL-BUD-008 @manual
+  KAL-BUD-008 @automated
   Scenario: Navigate to a previous year
     Given I am on the Budget Plan page showing the current year
-    When I click the previous year button
+    When I pick the previous year in the page's year selector
     Then the page shows the budget grid for the previous year
     And the year label updates accordingly
 
-  KAL-BUD-009 @manual
+  KAL-BUD-009 @automated
   Scenario: Navigate to a future year to plan ahead
     Given I am on the Budget Plan page
-    When I click the next year button
+    When I pick a later year in the page's year selector
     Then the page shows an empty or pre-filled grid for next year
     And I can enter budgets for each month
 
@@ -2433,12 +2433,13 @@ Feature: Annual Budget Planning
 
   # --- Validation ---
 
-  KAL-BUD-011 @manual
-  Scenario: Cannot enter a negative budget amount
+  KAL-BUD-011 @automated
+  Scenario: A negative budget amount is taken as 0
     Given I am on the Budget Plan page
-    When I enter "-100" in a budget cell
-    Then I see a validation error
-    And the cell reverts to its previous value
+    And a budget cell holds an amount
+    When I enter "-100" in that cell and save
+    Then the amount is taken as 0
+    And 0 removes the month's budget, so the cell is empty
 
   # --- Realization pace ---
 
@@ -2482,10 +2483,11 @@ Feature: Annual Budget Planning
 
   KAL-BUD-017 @automated
   Scenario: The month is added up before the table, not only after it
-    Given a category is budgeted for this month and some of it is spent
+    Given a category is budgeted 600 for a month nothing else is budgeted in, and 150 of it is spent
     When I open the Realization tab
     Then four cards above the table say planned, actual, remaining and used
-      And the Total row at the foot of the table says the same four figures
+      And the Total row at the foot of the table says the same planned, actual and remaining
+      And the used share is 25.0% on its card and 25% in the Total row
 
   KAL-BUD-018 @automated
   Scenario: Planning lives on the Budgets page, and the old route redirects there
@@ -2527,6 +2529,26 @@ Feature: Annual Budget Planning
     Given I am on the Budgets page
     When I press Alt+3, Alt+1 and Alt+2
     Then Plan, Overview and Realization open in turn
+
+  KAL-BUD-023 @automated
+  Scenario: A small yearly total never splits into a month below zero
+    Given an expense category "Drobne"
+    When I split a yearly total of 0.18 over its months
+    Then January to June are 0.01 and July to December 0.02
+    When I split a yearly total of 0.06
+    Then it is refused: the total must be at least 0.12
+    And a Budget Builder line of 0.06 a year applies as 0.01 from July to December
+
+  KAL-BUD-024 @automated
+  Scenario: Clearing a plan row asks first
+    Given the category "Zywnosc" is planned at 500 for this month
+    And I am on the Plan tab for the current year
+    When I choose "Clear all months" on its row
+    Then I am asked "Clear every month of Zywnosc for this year?"
+    When I cancel
+    Then the row still shows 500
+    When I choose "Clear all months" again and confirm
+    Then the row no longer shows 500
 ```
 
 ## Feature: Budget Builder
@@ -2557,6 +2579,53 @@ Feature: Budget Builder
     When the plan is applied twice concurrently
     Then neither apply fails with a duplicate-row error
     And the category has exactly one budget row per month, each of 100.00
+
+  KAL-BBD-003 @automated
+  Scenario: A pulled subscription shows its month and its year
+    Given a subscription "Domena BBD" of 120.00 every 365 days
+    When I open the Budget Builder
+    Then Fixed expenses shows it as a Subscription, read-only
+    And it reads "10.00 / yearly" and 120.00 for the year
+
+  KAL-BBD-004 @automated
+  Scenario: Apply says when there is nothing to apply
+    Given a plan with only an income line
+    When I apply it
+    Then I am told there is nothing to apply, and no diff opens
+    Given a plan whose variable line of 1200.00 matches the budgets, 100.00 a month
+    When I apply it
+    Then I am told the budgets already match the plan, and no diff opens
+
+  KAL-BBD-005 @automated
+  Scenario: A line typed on the page reaches the monthly budgets
+    Given an empty plan and an expense category "Paliwo BBD"
+    When I add a variable line "Paliwo" of 1200 for "Paliwo BBD" and apply it
+    Then the diff shows "12 new · 0 updated · 0 unchanged"
+    And after I confirm, January's budget for "Paliwo BBD" is 100.00
+    And the plan keeps the line
+
+  KAL-BBD-006 @automated
+  Scenario: A section's total follows the amounts as I type them
+    Given income lines "Pensja" of 60000 and "Premia" of 5000
+    And a fixed line "Czynsz" of 1200.50
+    When the totals are asked for before anything is applied
+    Then Income totals 65000.00 and Fixed expenses 1200.50
+    And nothing is stored
+
+  KAL-BBD-007 @automated
+  Scenario: Applying keeps the plan's reserve lines
+    Given a plan with a reserve line "Wakacje" of 3000.00
+    When I add an income line on the Budget Builder and apply the plan
+    Then the reserve line "Wakacje" of 3000.00 is still in the plan
+
+  KAL-BBD-008 @automated
+  Scenario: A wrong plan is refused at its line, and nothing is written
+    Given a variable line whose category is gone, or is an income category
+    Or a line with a blank name, or an amount below 0
+    When I apply the plan
+    Then I am told why at that line
+    And neither the plan nor any budget row changes
+    And a failure half-way through Apply leaves both as they were
 ```
 
 ## Feature: Budget Planning Comparisons
@@ -2645,8 +2714,8 @@ Feature: Planned and Recurring Transactions
     And I click "Save"
     Then I see "Car insurance" recurring yearly in the planned transactions list
 
-  KAL-PLN-004 @manual
-  Scenario: Create a monthly income with fixed number of occurrences
+  KAL-PLN-004 @automated
+  Scenario: Create a monthly income that ends on a date
     Given there is an account "PKO Main"
     And there is an income category "Salary"
     And I am on the Planned Transactions page
@@ -2655,11 +2724,12 @@ Feature: Planned and Recurring Transactions
     And I fill in "Name" with "Freelance contract"
     And I fill in "Amount" with "3000"
     And I select account "PKO Main"
+    And I select category "Salary"
     And I select frequency "Monthly"
-    And I set "Occurrences" to "6"
+    And I set the start date to "2099-01-10" and the end date to "2099-06-10"
     And I click "Save"
     Then I see "Freelance contract" in the planned transactions list
-    And it shows "6 remaining occurrences"
+    And it shows amount "+3,000.00", next occurrence "2099-01-10" and end date "2099-06-10"
 
   KAL-PLN-005 @automated
   Scenario: Create a recurring transaction with an end date
@@ -2675,7 +2745,7 @@ Feature: Planned and Recurring Transactions
     Then I see "Gym membership" in the planned transactions list
     And it shows end date "2025-12-31"
 
-  KAL-PLN-006 @manual
+  KAL-PLN-006 @automated
   Scenario: Create a recurring transfer between accounts
     Given there is an account "PKO Main"
     And there is an account "mBank Savings"
@@ -2976,6 +3046,21 @@ Feature: Planned and Recurring Transactions
     Then "PGNIG GAZ" is offered
     When I link it
     Then the strip no longer lists "Gaz Powiazanie E2E"
+
+  KAL-PLN-039 @automated
+  Scenario: The day sheet says how often a plan repeats and where a charge is paid from
+    Given a monthly planned expense "Rata" on a day
+      And a monthly subscription whose newest charge left from "Karta Wirtualna" on the same day
+    When I open that day's sheet
+    Then "Rata" reads its account, its category and "monthly" under its name
+      And the subscription reads "Karta Wirtualna · renews monthly" under its name
+
+  KAL-PLN-040 @automated
+  Scenario: Post a whole day from its sheet
+    Given today carries two due planned expenses
+    When I press "Post this day" in today's sheet
+    Then both are posted, and only they
+      And a day with nothing due offers "Post this day" switched off
 ```
 
 ## Feature: Recurring Payment Detection
@@ -3648,7 +3733,8 @@ Feature: Account Balance Forecast
     Given there is an account with sufficient history
     When I open the Forecast page
     Then a chart and its four figures appear without my clicking anything
-    And the Run button reads "Re-run", for after I change something
+    And there is no Run button, because every change runs the forecast again
+    # With the slow Prophet model a change waits for "Re-run" instead (KAL-FCT-012).
 
   KAL-FCT-011 @automated
   Scenario: The figures include the scenario shifts the chart draws
@@ -3682,6 +3768,24 @@ Feature: Account Balance Forecast
     When I add a what-if scenario
     Then the figures move without my pressing anything
     And the loading skeleton never appears, because no forecast was run
+
+  KAL-FCT-014 @automated
+  Scenario: The balance's history ends today; a transaction dated ahead moves the forecast
+    Given an account with 20 days of transactions
+    And an expense of 500.00 dated 3 days from today
+    When the forecast is drawn
+    Then the actual line ends today, at today's balance, which the expense does not change
+    And every predicted day from the expense's date on is 500.00 lower, and no day before it
+    And the dashboard, the wizard and GET /forecast/balance forecast the same way
+
+  KAL-FCT-015 @automated
+  Scenario: A model that gives no answer is not called a short history
+    Given an account with 20 days of transactions
+    And the forecast model gives no answer
+    When I open the Forecast page
+    Then I see "The forecast model gave no answer. Try again later." in place of the chart
+    And no figures are shown, and no toast
+    And the API answers 503 forecast_unavailable
 ```
 
 ## Feature: What-if Scenarios

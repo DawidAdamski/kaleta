@@ -23,6 +23,7 @@ from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.accounts_page import AccountsPage
+from tests.e2e.planned_page import PlannedPage
 from tests.e2e.seed_helpers import (
     delete_account,
     delete_category,
@@ -69,35 +70,41 @@ PAGES: list[tuple[str, int, str]] = [
     ("/net-worth", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/accounts", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/categories", DESKTOP, f'main >> text="{CATEGORY}"'),
+    ("/forecast", DESKTOP, "main [data-page-eyebrow]:not(:empty)"),
     ("/housekeeping", DESKTOP, f'main >> text="{PAYEE} 12"'),
     ("/institutions", DESKTOP, f'main >> text="{INSTITUTION}"'),
     ("/payees", DESKTOP, f'main td:text-is("{PAYEE}")'),
+    ("/planned", DESKTOP, f'main td:text-is("{PLAN}")'),
     ("/rules", DESKTOP, f'main td:text-is("{RULE}")'),
     ("/tags", DESKTOP, f'main >> text="{TAG}"'),
     ("/settings", DESKTOP, "main .q-tab-panel"),
     ("/import", DESKTOP, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),
+    ("/wizard/budget-builder", DESKTOP, f'main >> text="{PLAN}"'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
+    ("/budgets", PHONE, f'main >> text="{CATEGORY}"'),
     ("/transactions", PHONE, f'main >> text="{PURCHASE}"'),
     ("/categories", PHONE, f'main >> text="{CATEGORY}"'),
+    ("/forecast", PHONE, "main [data-page-eyebrow]:not(:empty)"),
     ("/housekeeping", PHONE, f'main >> text="{PAYEE} 12"'),
     ("/institutions", PHONE, f'main >> text="{INSTITUTION}"'),
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
+    ("/payment-calendar", PHONE, f'main >> text="{PLAN}"'),
+    ("/planned", PHONE, f'main td:text-is("{PLAN}")'),
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
+    ("/wizard/budget-builder", PHONE, f'main >> text="{PLAN}"'),
 ]
 
 RULE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
 FAILING_IMPACTS = {"serious", "critical"}
 
-_CHORE_TABS = "docs/plans/chores.md: inactive tabs are too pale"
 _CHORE_ACCENT = "docs/plans/chores.md: accent text on the page ground"
 _CHORE_SPLIT = "docs/plans/chores.md: split bar segments have a label and no role"
 
 #: (path, width, axe rule id) -> the plan or chore that fixes it.
 KNOWN: dict[tuple[str, int, str], str] = {
-    ("/budgets", DESKTOP, "color-contrast"): _CHORE_TABS,
     ("/reports", DESKTOP, "color-contrast"): _CHORE_ACCENT,
     ("/", PHONE, "aria-prohibited-attr"): _CHORE_SPLIT,
     ("/net-worth", DESKTOP, "aria-prohibited-attr"): _CHORE_SPLIT,
@@ -223,6 +230,21 @@ def test_the_tag_dialogs_have_no_accessibility_problem(
 
 
 @pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_calendar_quick_add_has_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the quick add with an error in it."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/payment-calendar")
+    _wait_until_finished(page, page.locator(f'main >> text="{PLAN}"'))
+
+    page.locator(".k-day-panel").get_by_role("button", name="Add for").click()
+    page.get_by_role("dialog").get_by_role("button", name="Save").click()
+    expect(page.get_by_text("Give the plan a name.")).to_be_visible()
+    _check(page, "/payment-calendar", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
 def test_the_account_dialogs_have_no_accessibility_problem(
     page: Page, base_url: str, small_ledger: None, width: int
 ) -> None:
@@ -302,6 +324,25 @@ def test_the_payee_dialogs_have_no_accessibility_problem(
     suggestion.get_by_role("button", name="Merge").click()
     expect(page.get_by_role("dialog")).to_be_visible()
     _check(page, "/payees", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_planned_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the form with errors in it, and the question before a delete."""
+    page.set_viewport_size({"width": width, "height": 900})
+    planned = PlannedPage(page, base_url)
+    planned.open_add()
+    planned.save()
+    expect(page.get_by_text("Give the plan a name.")).to_be_visible()
+    _check(page, "/planned", width, within=".q-dialog")
+    page.keyboard.press("Escape")
+    expect(planned.dialog).to_have_count(0)
+
+    planned.press(PLAN, "Delete")
+    expect(planned.dialog).to_be_visible()
+    _check(page, "/planned", width, within=".q-dialog")
 
 
 @pytest.mark.parametrize("width", [DESKTOP, PHONE])
@@ -462,3 +503,20 @@ def test_the_more_count_on_the_actions_banner_has_enough_contrast(
     finally:
         for loan_id in loan_ids:
             delete_personal_loan(loan_id)
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_budget_builder_diff_has_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the diff before Apply. It writes nothing."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/wizard/budget-builder")
+    _wait_until_finished(page, page.locator(f'main >> text="{PLAN}"'))
+
+    section = page.locator(".q-card").filter(has=page.get_by_text("Variable expenses", exact=True))
+    section.get_by_role("button", name="Add line").click()
+    section.get_by_label("Yearly amount").last.fill("1234.56")
+    page.get_by_role("button", name="Apply plan").click()
+    expect(page.get_by_role("dialog")).to_contain_text("Review changes")
+    _check(page, "/wizard/budget-builder", width, within=".q-dialog")

@@ -927,11 +927,175 @@ export interface paths {
         };
         /**
          * Budget against actual over a date range
-         * @description Per expense category, by name: the budget and the spending between `start` and `end`, both inclusive. Budgets count whole months for every month the range touches; spending counts only the dates inside it.
+         * @description Per expense category, by name: the budget and the spending between `start` and `end`, both inclusive. Budgets count whole months for every month the range touches; spending counts only the dates inside it. Instead of the two dates, `range` names one of the Overview tab's ranges, resolved against today.
          */
         get: operations["budget_summary_api_v1_budgets_summary_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The budget month of today
+         * @description The month the Budgets page opens on: today's, or the month before while today is before the start day of a budget month that Settings keeps for this browser. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["budget_period_api_v1_budgets_period_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One month's budgets, to edit
+         * @description The month's budget rows by category name (with spending that has no budget at 0), and the expense categories that have neither, which can be given one.
+         */
+        get: operations["month_budgets_api_v1_budgets_month_get"];
+        put?: never;
+        /**
+         * Give a category a budget for one month
+         * @description Writes the month's budget of an expense category; one it had is replaced. The amount is rounded to cents and must be above 0. A category that does not exist answers 404.
+         */
+        post: operations["add_month_budget_api_v1_budgets_month_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The annual plan grid
+         * @description Per expense category, parents each followed by their children: the planned and the actual amount of every month of the latest of `years`, last December's spending, and the spending of the earlier `years` as reference rows. `month` is the month the page shows, which decides where copy-forward aims by default.
+         */
+        get: operations["plan_grid_api_v1_budgets_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/plan/cell": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set or clear one month of a category
+         * @description An amount above 0 is the month's budget. 0 removes it; an amount below 0 is taken as 0. A category that does not exist answers 404.
+         */
+        put: operations["set_plan_cell_api_v1_budgets_plan_cell_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/plan/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * One amount for every month of a category's year
+         * @description Writes the twelve months at once, all or none. The amount must be above 0.
+         */
+        put: operations["set_plan_months_api_v1_budgets_plan_months_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/plan/yearly-total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Split a yearly total over a category's twelve months
+         * @description Each month gets a twelfth, rounded to the cent; the cents left over go to December, November and October, so the months add up to the total. All or none.
+         */
+        put: operations["set_plan_yearly_total_api_v1_budgets_plan_yearly_total_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/plan/{category_id}/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Clear every month of a category's year
+         * @description Removes the twelve months at once. A category that does not exist answers 404.
+         */
+        delete: operations["clear_plan_year_api_v1_budgets_plan__category_id___year__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/copy-previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy the month before into a month
+         * @description Copies every budget of the month before `year`/`month` into it; January takes December of the year before. Amounts the month already has are kept unless `overwrite` is true. `written` counts the rows created or updated.
+         */
+        post: operations["copy_previous_month_api_v1_budgets_copy_previous_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -995,6 +1159,86 @@ export interface paths {
         post?: never;
         /** Delete a budget entry */
         delete: operations["delete_budget_api_v1_budgets__budget_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/yearly-plans/builder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a year's plan for the Budget Builder
+         * @description The plan, the read-only rows pulled from planned transactions, subscriptions, loans and reserve funds with their monthly and yearly figures, each section's total, and the category a new variable line starts with. `year` defaults to the current one. Cadences and labels are in the language of this browser session, and in English for a bearer token.
+         */
+        get: operations["read_builder_api_v1_yearly_plans_builder_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/yearly-plans/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Total a plan being edited
+         * @description Each section's yearly total, typed lines and pulled rows. Only the amounts are read, so the body of `diff` and `apply` does as well. Writes nothing.
+         */
+        post: operations["plan_totals_api_v1_yearly_plans_totals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/yearly-plans/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview what applying a plan changes
+         * @description The monthly budget rows applying the plan would add or update, and `outcome`: `changes`, `nothing_to_change` or `empty_plan`. Writes nothing. A category that does not exist is a 404, and one that is not for expenses a 422, both at the line's field, such as `variable_lines.0.category_id`.
+         */
+        post: operations["plan_diff_api_v1_yearly_plans_diff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/yearly-plans/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply a plan
+         * @description Stores the year's plan and writes its monthly budget rows, all or nothing. A yearly amount is split into 12 months that add up to it exactly. Applying the same plan again changes nothing. A category that does not exist is a 404, and one that is not for expenses a 422, both at the line's field, such as `variable_lines.0.category_id`.
+         */
+        post: operations["apply_plan_api_v1_yearly_plans_apply_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1446,7 +1690,7 @@ export interface paths {
         };
         /**
          * List planned transactions
-         * @description Every plan by start date, then name; `active` keeps only active or paused ones.
+         * @description Every plan by start date, then name, with the names of its accounts, category and payee, and its next date; `active` keeps only active or paused ones.
          */
         get: operations["list_planned_api_v1_planned_transactions__get"];
         put?: never;
@@ -1455,6 +1699,26 @@ export interface paths {
          * @description Creates a plan. `target_account_id` makes it a transfer between two of your own accounts: the money leaves `account_id` and arrives on the target.
          */
         post: operations["create_planned_api_v1_planned_transactions__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-transactions/price-drifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plans whose price changed
+         * @description Active expense plans whose latest new payment came in more than 5% away from the planned amount, by name. Accept one with `POST /{pt_id}/accept-price`.
+         */
+        get: operations["list_price_drifts_api_v1_planned_transactions_price_drifts_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1506,6 +1770,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/planned-transactions/{pt_id}/post-due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post a plan's due occurrences
+         * @description Every occurrence of an active plan from `lookback_days` ago up to today that is not posted, skipped or settled yet becomes a transaction, all of them or none. A paused plan posts nothing. Posting again posts nothing new.
+         */
+        post: operations["post_planned_due_api_v1_planned_transactions__pt_id__post_due_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-transactions/{pt_id}/accept-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan at the price last paid
+         * @description Sets the plan's amount to the one its latest payment showed (`/price-drifts`).
+         */
+        post: operations["accept_planned_price_api_v1_planned_transactions__pt_id__accept_price_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/planned-transactions/{pt_id}/occurrences": {
         parameters: {
             query?: never;
@@ -1545,6 +1849,106 @@ export interface paths {
          * @description The occurrence is due again: it is back in the calendar and, if past, overdue.
          */
         delete: operations["unskip_planned_occurrence_api_v1_planned_transactions__pt_id__occurrences__occurrence_date__skip_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-calendar/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A month of the payment calendar
+         * @description Every day of the month with its unposted planned occurrences, projected subscription charges and skipped occurrences, and what each day comes to; the month's planned totals; and the occurrences already late. Without `year` and `month`, the month of the server's today. `overdue_days` is how far before the first of the month the overdue list looks; only dates before today are late.
+         */
+        get: operations["calendar_month_api_v1_payment_calendar_month_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-calendar/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post these occurrences
+         * @description Posts exactly the occurrences named, as ledger rows, and nothing else: all of them or, when one is refused, none. Each must be an occurrence of its plan dated today or earlier. One already posted counts and is not written twice.
+         */
+        post: operations["post_occurrences_api_v1_payment_calendar_post_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-calendar/post-due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post everything due
+         * @description Posts every unposted occurrence of an active plan from `lookback_days` before today up to today, all of them or none.
+         */
+        post: operations["post_due_api_v1_payment_calendar_post_due_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-calendar/occurrences/{planned_id}/{occurrence_date}/link-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Transactions that could have paid an occurrence
+         * @description Rows of the plan's account and type within three days of the occurrence that no plan claims yet, the closest amount first.
+         */
+        get: operations["link_candidates_api_v1_payment_calendar_occurrences__planned_id___occurrence_date__link_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-calendar/occurrences/{planned_id}/{occurrence_date}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle an occurrence with a transaction already in the ledger
+         * @description Records that the transaction paid the occurrence, so that it is no longer due and posting it would not write it twice.
+         */
+        post: operations["link_occurrence_api_v1_payment_calendar_occurrences__planned_id___occurrence_date__link_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2402,6 +2806,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forecast/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forecast for the Forecast page, with a preset and what-ifs
+         * @description Computes, stores nothing. The forecast of `GET /forecast/balance` with the preset applied first, then every what-if from its date on; the figures, the first 14 forecast days and the reference line (`baseline`, only with a preset other than `baseline`) are read off that result. A what-if moves the line only when its date is a forecast day (`pin_value` is null otherwise). `planned` lists the planned transactions inside the prediction. With fewer than 14 days of history `insufficient_data` is true. When the model fails on a history long enough to forecast, the answer is 503 `forecast_unavailable`.
+         */
+        post: operations["forecast_view_api_v1_forecast_view_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecast/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Forecast page's choices and what this browser chose
+         * @description The accounts and horizons on offer, the model a forecast runs with, and the account, horizon, preset and what-ifs this browser chose last. A stored value that is no longer on offer reads as the default; a stored what-if that cannot be read is left out. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["forecast_settings_api_v1_forecast_settings_get"];
+        /**
+         * Remember what the Forecast page shows in this browser
+         * @description The account (null for all), horizon, preset and what-ifs, kept with this browser's session. An account the family does not have answers 404. For cookie sessions only: a bearer token is refused with 401.
+         */
+        put: operations["save_forecast_settings_api_v1_forecast_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecast/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a what-if to the Forecast page of this browser
+         * @description Appends one what-if to those this browser keeps and answers with all its settings. At most 50 what-ifs: one more answers 422. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["add_forecast_scenario_api_v1_forecast_scenarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2581,6 +3049,11 @@ export interface components {
              */
             housekeeping_duplicate_days: number;
             /**
+             * Payment Calendar Overdue Days
+             * @description How many days back due planned payments are looked for, 1 to 180; for `overdue_days` of `GET /payment-calendar/month` and `lookback_days` of `POST /planned-transactions/{pt_id}/post-due`
+             */
+            payment_calendar_overdue_days: number;
+            /**
              * Transactions Page Size
              * @description How many rows a page of the ledger opens with
              * @enum {integer}
@@ -2616,10 +3089,25 @@ export interface components {
              */
             csrf_token: string;
         };
+        /** BudgetBuilderResponse */
+        BudgetBuilderResponse: {
+            plan: components["schemas"]["YearlyPlanPayload"];
+            pulled: components["schemas"]["PulledLines"];
+            totals: components["schemas"]["PlanTotals"];
+            /** Default Category Id */
+            default_category_id: number | null;
+        };
         /** BudgetBulkUpsertRequest */
         BudgetBulkUpsertRequest: {
             /** Entries */
             entries: components["schemas"]["BudgetCreate"][];
+        };
+        /** BudgetCategoryOption */
+        BudgetCategoryOption: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
         };
         /** BudgetCopyForwardRequest */
         BudgetCopyForwardRequest: {
@@ -2637,6 +3125,21 @@ export interface components {
              */
             overwrite: boolean;
         };
+        /**
+         * BudgetCopyPreviousRequest
+         * @description Copy the month before ``year``/``month`` into it; January copies last December.
+         */
+        BudgetCopyPreviousRequest: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Overwrite
+             * @default false
+             */
+            overwrite: boolean;
+        };
         /** BudgetCreate */
         BudgetCreate: {
             /** Category Id */
@@ -2648,6 +3151,251 @@ export interface components {
             /** Year */
             year: number;
         };
+        /**
+         * BudgetDiffEntry
+         * @description One cell of the diff preview shown before Apply overwrites Budget rows.
+         */
+        BudgetDiffEntry: {
+            /** Category Id */
+            category_id: number;
+            /** Category Name */
+            category_name: string;
+            /** Month */
+            month: number;
+            /** Current */
+            current: string | null;
+            /** Proposed */
+            proposed: string;
+        };
+        /**
+         * BudgetDiffResponse
+         * @description The diff, and whether there is anything to apply.
+         *
+         *     ``nothing_to_change``: the plan's budget rows are there already.
+         *     ``empty_plan``: no line of the plan gives a budget row.
+         */
+        BudgetDiffResponse: {
+            /**
+             * Added
+             * @default []
+             */
+            added: components["schemas"]["BudgetDiffEntry"][];
+            /**
+             * Updated
+             * @default []
+             */
+            updated: components["schemas"]["BudgetDiffEntry"][];
+            /**
+             * Unchanged Count
+             * @default 0
+             */
+            unchanged_count: number;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "changes" | "nothing_to_change" | "empty_plan";
+        };
+        /**
+         * BudgetMonthCreate
+         * @description One category's budget for one month, added from the month's dialog.
+         */
+        BudgetMonthCreate: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * BudgetMonthResponse
+         * @description What the month's dialog edits: its budgets, and the categories that have none.
+         */
+        BudgetMonthResponse: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Budgets */
+            budgets: components["schemas"]["BudgetMonthRow"][];
+            /** Available */
+            available: components["schemas"]["BudgetCategoryOption"][];
+        };
+        /** BudgetMonthRow */
+        BudgetMonthRow: {
+            /** Category Id */
+            category_id: number;
+            /** Category Name */
+            category_name: string;
+            /** Budget Amount */
+            budget_amount: string;
+        };
+        /**
+         * BudgetPeriodResponse
+         * @description The budget month a day falls in, by the start day of Settings.
+         */
+        BudgetPeriodResponse: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Start Day
+             * @description The day a budget month starts on, 1 to 28
+             */
+            start_day: number;
+            /** Years */
+            years: number[];
+        };
+        /** BudgetPlanCellResponse */
+        BudgetPlanCellResponse: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Amount */
+            amount: string | null;
+        };
+        /**
+         * BudgetPlanCellUpdate
+         * @description One month of one category on the Plan tab. 0 removes it; below 0 is taken as 0.
+         */
+        BudgetPlanCellUpdate: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Amount */
+            amount: number | string;
+        };
+        /** BudgetPlanMonthCell */
+        BudgetPlanMonthCell: {
+            /** Month */
+            month: number;
+            /** Planned */
+            planned: string | null;
+            /** Actual */
+            actual: string | null;
+            /** Is Override */
+            is_override: boolean;
+            /** Is Over Budget */
+            is_over_budget: boolean;
+        };
+        /**
+         * BudgetPlanMonthsUpdate
+         * @description The same amount for every month of a category's year.
+         */
+        BudgetPlanMonthsUpdate: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * BudgetPlanReferenceRow
+         * @description A past year's actual spending of a category, read-only.
+         */
+        BudgetPlanReferenceRow: {
+            /** Year */
+            year: number;
+            /** Actuals */
+            actuals: (string | null)[];
+            /** Total */
+            total: string;
+        };
+        /**
+         * BudgetPlanResponse
+         * @description The Plan tab: the latest asked year planned, the earlier ones as reference rows.
+         */
+        BudgetPlanResponse: {
+            /** Edit Year */
+            edit_year: number;
+            /** Reference Years */
+            reference_years: number[];
+            /** Chip Years */
+            chip_years: number[];
+            /** Current Month */
+            current_month: number | null;
+            /** Copy Target Month */
+            copy_target_month: number;
+            /** Rows */
+            rows: components["schemas"]["BudgetPlanRow"][];
+            /** Month Planned Totals */
+            month_planned_totals: string[];
+            /** Month Actual Totals */
+            month_actual_totals: string[];
+            /** Month Over Totals */
+            month_over_totals: boolean[];
+            /** Grand Planned */
+            grand_planned: string;
+            /** Grand Actual */
+            grand_actual: string;
+            /** Prev December Actual Total */
+            prev_december_actual_total: string;
+        };
+        /** BudgetPlanRow */
+        BudgetPlanRow: {
+            /** Category Id */
+            category_id: number;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id: number | null;
+            /** Is Child */
+            is_child: boolean;
+            /** Uniform Monthly */
+            uniform_monthly: string | null;
+            /** Has Any Plan */
+            has_any_plan: boolean;
+            /** Months */
+            months: components["schemas"]["BudgetPlanMonthCell"][];
+            /** Total Planned */
+            total_planned: string;
+            /** Total Actual */
+            total_actual: string;
+            /** Prev December Actual */
+            prev_december_actual: string | null;
+            /** Show Actual Row */
+            show_actual_row: boolean;
+            /** References */
+            references: components["schemas"]["BudgetPlanReferenceRow"][];
+        };
+        /** BudgetPlanYearResponse */
+        BudgetPlanYearResponse: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Months */
+            months: string[];
+        };
+        /**
+         * BudgetPlanYearlyUpdate
+         * @description A yearly total, split over the twelve months of a category's year.
+         */
+        BudgetPlanYearlyUpdate: {
+            /** Category Id */
+            category_id: number;
+            /** Year */
+            year: number;
+            /** Yearly Total */
+            yearly_total: number | string;
+        };
+        /**
+         * BudgetRange
+         * @description The ranges the Overview tab offers, resolved against today on the server.
+         * @enum {string}
+         */
+        BudgetRange: "this_month" | "last_month" | "this_quarter" | "last_quarter" | "this_year" | "last_year" | "last_30_days" | "last_60_days" | "last_90_days" | "last_5_years";
         /** BudgetRealizationResponse */
         BudgetRealizationResponse: {
             /** Year */
@@ -2810,6 +3558,202 @@ export interface components {
         BudgetWriteCountResponse: {
             /** Written */
             written: number;
+        };
+        /**
+         * CalendarCharge
+         * @description A subscription charge the calendar projects onto a day; it cannot be posted.
+         */
+        CalendarCharge: {
+            /** Subscription Id */
+            subscription_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Amount
+             * @description Money leaving, so below zero
+             */
+            amount: string;
+            /**
+             * Account Name
+             * @description The account the subscription's newest charge left from: the newest expense to its payee; null without a payee or such an expense
+             */
+            account_name: string | null;
+            /**
+             * Cadence Unit
+             * @description What the subscription renews by
+             * @enum {string}
+             */
+            cadence_unit: "day" | "month" | "year";
+            /**
+             * Cadence Count
+             * @description Renews every this many of `cadence_unit`
+             */
+            cadence_count: number;
+        };
+        /** CalendarDayResponse */
+        CalendarDayResponse: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Weekday
+             * @description 0 for Monday to 6 for Sunday
+             */
+            weekday: number;
+            /** Is Today */
+            is_today: boolean;
+            /** Is Weekend */
+            is_weekend: boolean;
+            /**
+             * Incoming
+             * @description What arrives; zero or above
+             */
+            incoming: string;
+            /**
+             * Outgoing
+             * @description What leaves, subscription charges included; zero or below
+             */
+            outgoing: string;
+            /**
+             * Net
+             * @description What the day comes to: incoming plus outgoing
+             */
+            net: string;
+            /**
+             * Net Direction
+             * @description Which way the day goes; null when it comes to nothing
+             */
+            net_direction: ("in" | "out") | null;
+            /**
+             * Dots
+             * @description One per item, planned first, then charges; at most eight
+             */
+            dots: ("in" | "out" | "flat")[];
+            /**
+             * More
+             * @description Items beyond the dots
+             */
+            more: number;
+            /** Occurrences */
+            occurrences: components["schemas"]["CalendarOccurrence"][];
+            /** Charges */
+            charges: components["schemas"]["CalendarCharge"][];
+            /** Skipped */
+            skipped: components["schemas"]["CalendarSkip"][];
+        };
+        /** CalendarMonthRef */
+        CalendarMonthRef: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+        };
+        /**
+         * CalendarMonthResponse
+         * @description A month of the Payment Calendar, as of the server's today.
+         */
+        CalendarMonthResponse: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            previous: components["schemas"]["CalendarMonthRef"];
+            next: components["schemas"]["CalendarMonthRef"];
+            /**
+             * Leading Blanks
+             * @description Empty cells before the 1st, weeks start on Monday
+             */
+            leading_blanks: number;
+            /**
+             * Trailing Blanks
+             * @description Empty cells after the last day
+             */
+            trailing_blanks: number;
+            /**
+             * Total In
+             * @description Planned income of the month, charges left out
+             */
+            total_in: string;
+            /**
+             * Total Out
+             * @description Planned expenses of the month, as a positive amount
+             */
+            total_out: string;
+            /** Total Net */
+            total_net: string;
+            /**
+             * Overdue
+             * @description Unposted occurrences before today in the overdue window, oldest first
+             */
+            overdue: components["schemas"]["CalendarOccurrence"][];
+            /** Days */
+            days: components["schemas"]["CalendarDayResponse"][];
+        };
+        /**
+         * CalendarOccurrence
+         * @description One unposted date of a plan.
+         */
+        CalendarOccurrence: {
+            /** Planned Id */
+            planned_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Name */
+            name: string;
+            /**
+             * Amount
+             * @description Signed by its kind: income plus, expense minus, a transfer unsigned
+             */
+            amount: string;
+            type: components["schemas"]["TransactionType"];
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out" | "flat";
+            /** Account Id */
+            account_id: number;
+            /** Account Name */
+            account_name: string;
+            /** Category Name */
+            category_name: string | null;
+            /**
+             * Can Post
+             * @description Dated today or earlier: it may be posted, linked or skipped now
+             */
+            can_post: boolean;
+            /** @description How often the plan repeats */
+            frequency: components["schemas"]["RecurrenceFrequency"];
+            /**
+             * Interval
+             * @description Every this many of `frequency`; 1 for each one
+             */
+            interval: number;
+        };
+        /**
+         * CalendarSkip
+         * @description An occurrence that was skipped, so that the skip can be undone.
+         */
+        CalendarSkip: {
+            /** Planned Id */
+            planned_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Name */
+            name: string;
         };
         /** CashflowMonthResponse */
         CashflowMonthResponse: {
@@ -3214,6 +4158,34 @@ export interface components {
             /** Groups */
             groups: components["schemas"]["DuplicateTransactionGroup"][];
         };
+        /**
+         * FixedLine
+         * @description A fixed cost line: name + yearly total + optional category.
+         */
+        FixedLine: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Category Id */
+            category_id?: number | null;
+        };
+        /** FixedLineIn */
+        FixedLineIn: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
+            /** Category Id */
+            category_id?: number | null;
+        };
+        /** ForecastAccountOption */
+        ForecastAccountOption: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
         /** ForecastKpisResponse */
         ForecastKpisResponse: {
             /** Balance Today */
@@ -3228,6 +4200,24 @@ export interface components {
             confidence: string | null;
             /** Horizon Date */
             horizon_date: string | null;
+        };
+        /**
+         * ForecastPlannedResponse
+         * @description A planned transaction that falls inside the forecast period.
+         */
+        ForecastPlannedResponse: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Name */
+            name: string;
+            /** Category Name */
+            category_name: string | null;
+            type: components["schemas"]["TransactionType"];
+            /** Signed Amount */
+            signed_amount: string;
         };
         /** ForecastPointResponse */
         ForecastPointResponse: {
@@ -3244,6 +4234,8 @@ export interface components {
             upper: string;
             /** Is Forecast */
             is_forecast: boolean;
+            /** Spread */
+            spread: string;
         };
         /**
          * ForecastPreset
@@ -3268,6 +4260,210 @@ export interface components {
             /** Points */
             points: components["schemas"]["ForecastPointResponse"][];
             kpis: components["schemas"]["ForecastKpisResponse"] | null;
+        };
+        /**
+         * ForecastScenarioInput
+         * @description A one-off amount laid over the forecast from its date on ("what-if").
+         *
+         *     It moves the line only when its date is a forecast point; any other date is
+         *     accepted and moves nothing, as the page always did.
+         */
+        "ForecastScenarioInput-Input": {
+            /**
+             * Label
+             * @description What the amount is, e.g. `Bonus`
+             */
+            label: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Amount
+             * @description Below zero for money going out
+             */
+            amount: number | string;
+        };
+        /**
+         * ForecastScenarioInput
+         * @description A one-off amount laid over the forecast from its date on ("what-if").
+         *
+         *     It moves the line only when its date is a forecast point; any other date is
+         *     accepted and moves nothing, as the page always did.
+         */
+        "ForecastScenarioInput-Output": {
+            /**
+             * Label
+             * @description What the amount is, e.g. `Bonus`
+             */
+            label: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Amount
+             * @description Below zero for money going out
+             */
+            amount: string;
+        };
+        /** ForecastScenarioResponse */
+        ForecastScenarioResponse: {
+            /** Label */
+            label: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** Pin Value */
+            pin_value: string | null;
+        };
+        /**
+         * ForecastSettings
+         * @description What the Forecast page shows: the account (null for all), horizon, preset, what-ifs.
+         */
+        "ForecastSettings-Input": {
+            /** Account Id */
+            account_id?: number | null;
+            /**
+             * Horizon Days
+             * @default 60
+             * @enum {integer}
+             */
+            horizon_days: 30 | 60 | 90;
+            /**
+             * Preset
+             * @default baseline
+             * @enum {string}
+             */
+            preset: "conservative" | "baseline" | "optimistic";
+            /** Scenarios */
+            scenarios?: components["schemas"]["ForecastScenarioInput-Input"][];
+        };
+        /**
+         * ForecastSettings
+         * @description What the Forecast page shows: the account (null for all), horizon, preset, what-ifs.
+         */
+        "ForecastSettings-Output": {
+            /** Account Id */
+            account_id: number | null;
+            /**
+             * Horizon Days
+             * @default 60
+             * @enum {integer}
+             */
+            horizon_days: 30 | 60 | 90;
+            /**
+             * Preset
+             * @default baseline
+             * @enum {string}
+             */
+            preset: "conservative" | "baseline" | "optimistic";
+            /** Scenarios */
+            scenarios: components["schemas"]["ForecastScenarioInput-Output"][];
+        };
+        /**
+         * ForecastSettingsResponse
+         * @description The page's choices, and what this browser chose last.
+         */
+        ForecastSettingsResponse: {
+            /**
+             * Accounts
+             * @description The family's accounts, by name
+             */
+            accounts: components["schemas"]["ForecastAccountOption"][];
+            /**
+             * Horizons
+             * @description The horizons on offer, in days
+             */
+            horizons: number[];
+            /** Forecaster Model */
+            forecaster_model: string;
+            settings: components["schemas"]["ForecastSettings-Output"];
+        };
+        /**
+         * ForecastViewRequest
+         * @description The forecast to compute; the page's settings, and how much history to draw.
+         */
+        ForecastViewRequest: {
+            /** Account Id */
+            account_id?: number | null;
+            /**
+             * Horizon Days
+             * @default 60
+             * @enum {integer}
+             */
+            horizon_days: 30 | 60 | 90;
+            /**
+             * Preset
+             * @default baseline
+             * @enum {string}
+             */
+            preset: "conservative" | "baseline" | "optimistic";
+            /** Scenarios */
+            scenarios?: components["schemas"]["ForecastScenarioInput-Input"][];
+            /**
+             * Shown History Days
+             * @description Return only the history of the last this many days before today, for the chart; the model still learns from all of it. Null: all of it
+             */
+            shown_history_days?: number | null;
+        };
+        /**
+         * ForecastViewResponse
+         * @description The Forecast page's answer: the line, its figures and its tables, composed.
+         */
+        ForecastViewResponse: {
+            /** Account Id */
+            account_id: number | null;
+            /** Account Name */
+            account_name: string;
+            /** Horizon Days */
+            horizon_days: number;
+            /** Preset */
+            preset: string;
+            /** Forecaster Model */
+            forecaster_model: string;
+            /** Insufficient Data */
+            insufficient_data: boolean;
+            /** History Days */
+            history_days: number;
+            /**
+             * Points
+             * @description History, then the forecast with the preset and the what-ifs applied
+             */
+            points: components["schemas"]["ForecastPointResponse"][];
+            /**
+             * Baseline
+             * @description The forecast without the preset but with the what-ifs; empty with the baseline preset
+             */
+            baseline: components["schemas"]["ForecastPointResponse"][];
+            /**
+             * Upcoming
+             * @description The first 14 forecast days
+             */
+            upcoming: components["schemas"]["ForecastPointResponse"][];
+            kpis: components["schemas"]["ForecastKpisResponse"] | null;
+            /** Planned */
+            planned: components["schemas"]["ForecastPlannedResponse"][];
+            /** Scenarios */
+            scenarios: components["schemas"]["ForecastScenarioResponse"][];
+            /**
+             * Default Scenario Date
+             * Format: date
+             * @description The date a new what-if is offered: the first forecast day from today on
+             */
+            default_scenario_date: string;
+            /**
+             * Today
+             * Format: date
+             * @description The server's today, where the chart marks it
+             */
+            today: string;
         };
         /**
          * GoalClose
@@ -3594,6 +4790,23 @@ export interface components {
             row_index: number;
             /** Reason */
             reason: string;
+        };
+        /**
+         * IncomeLine
+         * @description One income source line: name + yearly total.
+         */
+        IncomeLine: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+        };
+        /** IncomeLineIn */
+        IncomeLineIn: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
         };
         /** IncomeStatementResponse */
         IncomeStatementResponse: {
@@ -4050,6 +5263,31 @@ export interface components {
             icon: string;
         };
         /**
+         * LinkCandidate
+         * @description A ledger row that could be the occurrence's payment.
+         */
+        LinkCandidate: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Description */
+            description: string;
+            /**
+             * Amount
+             * @description Unsigned
+             */
+            amount: string;
+        };
+        /** LinkRequest */
+        LinkRequest: {
+            /** Transaction Id */
+            transaction_id: number;
+        };
+        /**
          * LoanDirection
          * @description Who owes whom.
          *
@@ -4267,6 +5505,16 @@ export interface components {
          * @enum {string}
          */
         NotificationSource: "personal_loan" | "subscription" | "system";
+        /** OccurrenceRef */
+        OccurrenceRef: {
+            /** Planned Id */
+            planned_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+        };
         /** PagedResponse[TransactionResponse] */
         PagedResponse_TransactionResponse_: {
             /** Items */
@@ -4644,6 +5892,28 @@ export interface components {
             /** Remaining */
             remaining: string;
         };
+        /** PlanTotals */
+        PlanTotals: {
+            income: components["schemas"]["SectionTotal"];
+            fixed: components["schemas"]["SectionTotal"];
+            variable: components["schemas"]["SectionTotal"];
+            reserves: components["schemas"]["SectionTotal"];
+        };
+        /**
+         * PlanTotalsRequest
+         * @description The amounts of a plan being edited: all its totals need. Names and categories,
+         *     if sent, are not looked at, so a name not typed yet does not hold the totals up.
+         */
+        PlanTotalsRequest: {
+            /** Year */
+            year: number;
+            /** Income Lines */
+            income_lines?: components["schemas"]["_AmountOnly"][];
+            /** Fixed Lines */
+            fixed_lines?: components["schemas"]["_AmountOnly"][];
+            /** Variable Lines */
+            variable_lines?: components["schemas"]["_AmountOnly"][];
+        };
         /**
          * PlannedOccurrenceResponse
          * @description One date a plan falls on, with what it moves that day.
@@ -4680,6 +5950,48 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * PlannedPostDueResponse
+         * @description What one press of "Post due" wrote.
+         */
+        PlannedPostDueResponse: {
+            /**
+             * Posted
+             * @description How many due occurrences became transactions
+             */
+            posted: number;
+        };
+        /**
+         * PlannedPriceAccept
+         * @description The new price of a plan, as its latest payment showed it.
+         */
+        PlannedPriceAccept: {
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * PlannedPriceDrift
+         * @description A plan whose latest matching payment no longer costs what it planned.
+         *
+         *     ``change_pct`` is signed: positive when the price went up.
+         */
+        PlannedPriceDrift: {
+            /** Planned Id */
+            planned_id: number;
+            /** Name */
+            name: string;
+            /** Planned Amount */
+            planned_amount: string;
+            /** Payment Amount */
+            payment_amount: string;
+            /**
+             * Payment Date
+             * Format: date
+             */
+            payment_date: string;
+            /** Change Pct */
+            change_pct: string;
+        };
         /** PlannedTransactionCreate */
         PlannedTransactionCreate: {
             /** Name */
@@ -4697,6 +6009,8 @@ export interface components {
             description?: string | null;
             /** Payee Id */
             payee_id?: number | null;
+            /** Payee Name */
+            payee_name?: string | null;
             frequency: components["schemas"]["RecurrenceFrequency"];
             /**
              * Interval
@@ -4715,6 +6029,81 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+        };
+        /**
+         * PlannedTransactionListItem
+         * @description A plan as the list of plans shows it: with the names it points to and its next date.
+         */
+        PlannedTransactionListItem: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            type: components["schemas"]["TransactionType"];
+            /** Account Id */
+            account_id: number;
+            /** Target Account Id */
+            target_account_id?: number | null;
+            /** Category Id */
+            category_id: number | null;
+            /** Description */
+            description: string | null;
+            /** Payee Id */
+            payee_id?: number | null;
+            frequency: components["schemas"]["RecurrenceFrequency"];
+            /** Interval */
+            interval: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Account Name
+             * @description The account the money leaves, or arrives on
+             */
+            account_name: string;
+            /**
+             * Target Account Name
+             * @description For a transfer to an own account: the account it arrives on
+             */
+            target_account_name?: string | null;
+            /**
+             * Category Name
+             * @description The category's own name
+             */
+            category_name?: string | null;
+            /**
+             * Payee Name
+             * @description The payee's name
+             */
+            payee_name?: string | null;
+            /**
+             * Signed Amount
+             * @description The amount as the list writes it: above zero for income, below for the rest
+             */
+            signed_amount: string;
+            /**
+             * Next Occurrence
+             * @description The first date after today the plan falls on; null once it has ended
+             */
+            next_occurrence: string | null;
         };
         /** PlannedTransactionResponse */
         PlannedTransactionResponse: {
@@ -4773,6 +6162,8 @@ export interface components {
             category_id?: number | null;
             /** Payee Id */
             payee_id?: number | null;
+            /** Payee Name */
+            payee_name?: string | null;
             /** Description */
             description?: string | null;
             frequency?: components["schemas"]["RecurrenceFrequency"] | null;
@@ -4784,6 +6175,62 @@ export interface components {
             end_date?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** PostDueRequest */
+        PostDueRequest: {
+            /**
+             * Lookback Days
+             * @description How many days back from today to post
+             * @default 30
+             */
+            lookback_days: number;
+        };
+        /** PostOccurrencesRequest */
+        PostOccurrencesRequest: {
+            /** Occurrences */
+            occurrences: components["schemas"]["OccurrenceRef"][];
+        };
+        /** PostedResponse */
+        PostedResponse: {
+            /**
+             * Posted
+             * @description How many occurrences are posted now
+             */
+            posted: number;
+        };
+        /**
+         * PulledLine
+         * @description A row from another page, read-only here, with its figures for a month and the year.
+         */
+        PulledLine: {
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "subscription" | "planned" | "reserve" | "loan";
+            /** Source Id */
+            source_id: number;
+            /** Label */
+            label: string;
+            /** Monthly Amount */
+            monthly_amount: string;
+            /** Yearly Amount */
+            yearly_amount: string;
+            /** Cadence */
+            cadence: string;
+            /** Href */
+            href?: string | null;
+        };
+        /** PulledLines */
+        PulledLines: {
+            /** Income */
+            income?: components["schemas"]["PulledLine"][];
+            /** Fixed */
+            fixed?: components["schemas"]["PulledLine"][];
+            /** Variable */
+            variable?: components["schemas"]["PulledLine"][];
+            /** Reserves */
+            reserves?: components["schemas"]["PulledLine"][];
         };
         /** PurchaseCreate */
         PurchaseCreate: {
@@ -5080,6 +6527,26 @@ export interface components {
             monthly_pace?: string | null;
         };
         /**
+         * ReserveLine
+         * @description A reserve fund contribution line (reserved for Safety Funds work).
+         */
+        "ReserveLine-Input": {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * ReserveLine
+         * @description A reserve fund contribution line (reserved for Safety Funds work).
+         */
+        "ReserveLine-Output": {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+        };
+        /**
          * RuleMatchMode
          * @enum {string}
          */
@@ -5107,6 +6574,13 @@ export interface components {
             trailing_avg_per_day: string;
             /** Spendable */
             spendable: boolean;
+        };
+        /** SectionTotal */
+        SectionTotal: {
+            /** Pulled */
+            pulled: string | null;
+            /** Total */
+            total: string;
         };
         /** SpendingByCategoryResponse */
         SpendingByCategoryResponse: {
@@ -5817,6 +7291,27 @@ export interface components {
             unit_price: number | string;
         };
         /**
+         * VariableLine
+         * @description A variable envelope: name + yearly target + required category.
+         */
+        VariableLine: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Category Id */
+            category_id: number;
+        };
+        /** VariableLineIn */
+        VariableLineIn: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
+            /** Category Id */
+            category_id: number | null;
+        };
+        /**
          * WeekStartMode
          * @description Where a week begins.
          * @enum {string}
@@ -5836,6 +7331,59 @@ export interface components {
             savings_rate_pct: string | null;
             /** Top Expense Categories */
             top_expense_categories: components["schemas"]["CategoryAmountResponse"][];
+        };
+        /** YearlyPlanApplied */
+        YearlyPlanApplied: {
+            plan: components["schemas"]["YearlyPlanPayload"];
+            /** Written */
+            written: number;
+        };
+        /**
+         * YearlyPlanPayload
+         * @description Editable shape of a yearly plan — what the view sends in and reads back.
+         */
+        YearlyPlanPayload: {
+            /** Year */
+            year: number;
+            /**
+             * Income Lines
+             * @default []
+             */
+            income_lines: components["schemas"]["IncomeLine"][];
+            /**
+             * Fixed Lines
+             * @default []
+             */
+            fixed_lines: components["schemas"]["FixedLine"][];
+            /**
+             * Variable Lines
+             * @default []
+             */
+            variable_lines: components["schemas"]["VariableLine"][];
+            /**
+             * Reserves Lines
+             * @default []
+             */
+            reserves_lines: components["schemas"]["ReserveLine-Output"][];
+        };
+        /**
+         * YearlyPlanRequest
+         * @description A plan as the Budget Builder sends it.
+         *
+         *     The reserve lines are not edited there and go back as they were read, so their
+         *     rules are those of what is stored.
+         */
+        YearlyPlanRequest: {
+            /** Year */
+            year: number;
+            /** Income Lines */
+            income_lines?: components["schemas"]["IncomeLineIn"][];
+            /** Fixed Lines */
+            fixed_lines?: components["schemas"]["FixedLineIn"][];
+            /** Variable Lines */
+            variable_lines?: components["schemas"]["VariableLineIn"][];
+            /** Reserves Lines */
+            reserves_lines?: components["schemas"]["ReserveLine-Input"][];
         };
         /** YoYComparisonResponse */
         YoYComparisonResponse: {
@@ -5863,6 +7411,11 @@ export interface components {
             delta: string;
             /** Delta Pct */
             delta_pct: string | null;
+        };
+        /** _AmountOnly */
+        _AmountOnly: {
+            /** Amount */
+            amount: number | string;
         };
     };
     responses: never;
@@ -8319,11 +9872,13 @@ export interface operations {
     };
     budget_summary_api_v1_budgets_summary_get: {
         parameters: {
-            query: {
+            query?: {
                 /** @description Range start (inclusive) */
-                start: string;
+                start?: string | null;
                 /** @description Range end (inclusive) */
-                end: string;
+                end?: string | null;
+                /** @description A named range instead of `start` and `end` */
+                range?: components["schemas"]["BudgetRange"] | null;
             };
             header?: never;
             path?: never;
@@ -8340,12 +9895,292 @@ export interface operations {
                     "application/json": components["schemas"]["BudgetSummaryResponse"];
                 };
             };
-            /** @description `end` before `start` */
+            /** @description `end` before `start`, or neither dates nor `range` */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    budget_period_api_v1_budgets_period_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPeriodResponse"];
+                };
+            };
+        };
+    };
+    month_budgets_api_v1_budgets_month_get: {
+        parameters: {
+            query: {
+                year: number;
+                month: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetMonthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_month_budget_api_v1_budgets_month_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetMonthCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanCellResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_grid_api_v1_budgets_plan_get: {
+        parameters: {
+            query: {
+                years: number[];
+                /** @description The page's month; today's if left out */
+                month?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_plan_cell_api_v1_budgets_plan_cell_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanCellUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanCellResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_plan_months_api_v1_budgets_plan_months_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanMonthsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanYearResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_plan_yearly_total_api_v1_budgets_plan_yearly_total_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanYearlyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanYearResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_plan_year_api_v1_budgets_plan__category_id___year__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_previous_month_api_v1_budgets_copy_previous_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetCopyPreviousRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetWriteCountResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -8517,6 +10352,137 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_builder_api_v1_yearly_plans_builder_get: {
+        parameters: {
+            query?: {
+                /** @description Default: this year */
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetBuilderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_totals_api_v1_yearly_plans_totals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanTotalsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTotals"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_diff_api_v1_yearly_plans_diff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YearlyPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDiffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_plan_api_v1_yearly_plans_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YearlyPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearlyPlanApplied"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -9617,7 +11583,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlannedTransactionResponse"][];
+                    "application/json": components["schemas"]["PlannedTransactionListItem"][];
                 };
             };
             /** @description Validation Error */
@@ -9659,6 +11625,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_price_drifts_api_v1_planned_transactions_price_drifts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedPriceDrift"][];
+                };
             };
         };
     };
@@ -9814,6 +11800,87 @@ export interface operations {
             };
         };
     };
+    post_planned_due_api_v1_planned_transactions__pt_id__post_due_post: {
+        parameters: {
+            query?: {
+                /** @description How many days back to look; `payment_calendar_overdue_days` of the session */
+                lookback_days?: number;
+            };
+            header?: never;
+            path: {
+                pt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedPostDueResponse"];
+                };
+            };
+            /** @description Planned transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_planned_price_api_v1_planned_transactions__pt_id__accept_price_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlannedPriceAccept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedTransactionResponse"];
+                };
+            };
+            /** @description Planned transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, an account, category or payee that does not exist, or a required field set to null */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_planned_occurrences_api_v1_planned_transactions__pt_id__occurrences_get: {
         parameters: {
             query: {
@@ -9924,6 +11991,193 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    calendar_month_api_v1_payment_calendar_month_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+                month?: number | null;
+                overdue_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarMonthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_occurrences_api_v1_payment_calendar_post_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostOccurrencesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostedResponse"];
+                };
+            };
+            /** @description A plan does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A date is not an occurrence of its plan, or not due yet */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    post_due_api_v1_payment_calendar_post_due_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostDueRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_candidates_api_v1_payment_calendar_occurrences__planned_id___occurrence_date__link_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                occurrence_date: string;
+                planned_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkCandidate"][];
+                };
+            };
+            /** @description The plan, or the transaction, does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The date is not one of the plan's occurrences */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    link_occurrence_api_v1_payment_calendar_occurrences__planned_id___occurrence_date__link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                occurrence_date: string;
+                planned_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The plan, or the transaction, does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The occurrence is settled already, the transaction settles another one, or it falls on another occurrence of the plan */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The date is not one of the plan's occurrences */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -12103,6 +14357,144 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forecast_view_api_v1_forecast_view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastViewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastViewResponse"];
+                };
+            };
+            /** @description The account does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The forecast model gave no answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    forecast_settings_api_v1_forecast_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastSettingsResponse"];
+                };
+            };
+        };
+    };
+    save_forecast_settings_api_v1_forecast_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastSettings-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_forecast_scenario_api_v1_forecast_scenarios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastScenarioInput-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastSettings-Output"];
+                };
             };
             /** @description Validation Error */
             422: {

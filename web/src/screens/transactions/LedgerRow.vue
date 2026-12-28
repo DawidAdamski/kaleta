@@ -57,7 +57,7 @@ function open(event: MouseEvent): void {
       </div>
       <q-tooltip>{{ row.date }}</q-tooltip>
     </q-td>
-    <q-td class="ledger-clip">
+    <q-td class="ledger-clip ledger-account">
       <span class="k-ink-2">{{ row.account_name }}</span>
       <q-tooltip>{{ row.account_name }}</q-tooltip>
     </q-td>

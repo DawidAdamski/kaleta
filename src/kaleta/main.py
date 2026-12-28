@@ -130,15 +130,11 @@ def _register_views() -> None:
     from kaleta.views import (
         admin,
         annual_review,
-        budget_builder,
-        budget_plan,
-        budgets,
         change_password,
         create_account,
         credit,
         credit_calculator,
         dashboard,
-        forecast,
         gifts,
         import_view,
         investments,
@@ -149,9 +145,7 @@ def _register_views() -> None:
         magic_link,
         monthly_readiness,
         net_worth,
-        payment_calendar,
         personal_loans,
-        planned_transactions,
         reports,
         reports_canned,
         reset_password,
@@ -176,13 +170,7 @@ def _register_views() -> None:
     admin.register()
     dashboard.register()
     investments.register()
-    budgets.register()
-    budget_plan.register()
-    budget_builder.register()
     import_view.register()
-    forecast.register()
-    planned_transactions.register()
-    payment_calendar.register()
     reports.register()
     reports_canned.register()
     safety_funds.register()

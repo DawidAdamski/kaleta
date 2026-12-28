@@ -18,9 +18,17 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'nav.accounts',
     load: () => import('./screens/accounts/AccountsScreen.vue'),
   },
+  '/budgets': {
+    titleKey: 'nav.budgets',
+    load: () => import('./screens/budgets/BudgetsScreen.vue'),
+  },
   '/categories': {
     titleKey: 'nav.categories',
     load: () => import('./screens/categories/CategoriesScreen.vue'),
+  },
+  '/forecast': {
+    titleKey: 'nav.forecast',
+    load: () => import('./screens/forecast/ForecastScreen.vue'),
   },
   '/housekeeping': {
     titleKey: 'nav.housekeeping',
@@ -34,6 +42,14 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'nav.payees',
     load: () => import('./screens/payees/PayeesScreen.vue'),
   },
+  '/payment-calendar': {
+    titleKey: 'nav.payment_calendar',
+    load: () => import('./screens/payment-calendar/PaymentCalendarScreen.vue'),
+  },
+  '/planned': {
+    titleKey: 'planned.title',
+    load: () => import('./screens/planned/PlannedScreen.vue'),
+  },
   '/rules': {
     titleKey: 'nav.rules',
     load: () => import('./screens/rules/RulesScreen.vue'),
@@ -45,5 +61,9 @@ export const screens: Readonly<Record<string, Screen>> = {
   '/transactions': {
     titleKey: 'nav.transactions',
     load: () => import('./screens/transactions/TransactionsScreen.vue'),
+  },
+  '/wizard/budget-builder': {
+    titleKey: 'budget_builder.title',
+    load: () => import('./screens/wizard/budget-builder/BudgetBuilderScreen.vue'),
   },
 };

@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The forecast line chart, shared by the Forecast page and the simulator.
+"""The forecast line chart of the what-if wizard (``views/wizard_scenarios.py``).
 
-Extracted from ``views/forecast.py`` so the what-if panel draws the *same*
-picture rather than a lookalike: the band, the today marker and the scenario
-pins all behave identically because they are the same code. Any divergence
-between the two screens would be a bug in one of them.
+The Forecast page drew it too until it moved to the SPA, whose
+``web/src/screens/forecast/forecastChart.ts`` draws the same picture with the
+same library: the band, the today marker and the scenario pins. Any divergence
+between the two is a bug in one of them; this file goes with the wizard's port.
 """
 
 from __future__ import annotations

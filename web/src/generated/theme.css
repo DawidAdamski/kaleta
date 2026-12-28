@@ -39,6 +39,9 @@
      bar #EFE3D6, while `2d`'s unparseable-rows note and `3c`'s Overdue card
      and strip are a step lighter. */
   --k-surface-notice:#F4E9DC;
+  /* A calendar cell of the month either side (`3c`): a step between the
+     ground and a card, so the blanks read as paper rather than as holes. */
+  --k-cal-blank:#F8F4EB;
   --k-ink:#1C1A15;
   --k-ink-2:#4A443A;
   --k-muted:#6B6353;
@@ -93,6 +96,10 @@
      figures, and this is a sentence about the page. */
   --k-error-soft:#F6E2DC;
   --k-error-ink:#8A3826;
+  /* Its green twin, for a pill of money coming in (artboard `3a`'s what-if
+     chips); the red one is the pair above. */
+  --k-income-soft:#E4EEE7;
+  --k-income-ink:#2A5540;
   /* On the ink panel: a rule that reads on ink, and the caption colour under
      a figure there. The paper tokens are all defined against paper. */
   --k-ink-rule:#3A362C;
@@ -108,6 +115,7 @@
   --k-surface-warm:#262420;
   --k-surface-warm-strong:var(--k-surface-sunken);
   --k-surface-notice:#332B22;
+  --k-cal-blank:#1C1B17;
   --k-ink:#F0EBDF;
   --k-ink-2:#CFC7B6;
   --k-muted:#A8A08D;
@@ -147,6 +155,8 @@
   --k-banner-btn-ink:#F0EBDF;
   --k-error-soft:#3A2622;
   --k-error-ink:#DE8672;
+  --k-income-soft:#22302A;
+  --k-income-ink:#6FAF87;
   --k-ink-rule:#3A362C;
   --k-on-ink-muted:#B0A692
 }
@@ -331,7 +341,10 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-table .q-table tbody tr:last-child td{border-bottom:none}
 .k-table .q-table tbody tr:hover{background:var(--k-row-hover)}
 /* ── Budget realization (artboard 2b) ─────────────────────────────── */
+/* Line-height normal, as the artboard's rows are set: Quasar's 1.5 made each
+   row 2px taller than drawn, and forty rows drift a page. */
 .k-realization{
+  line-height:normal;
   background:var(--k-surface);
   box-shadow:var(--k-card-shadow);
   border-radius:12px;
@@ -357,13 +370,14 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   border-bottom:1px solid var(--k-border)
 }
 /* The Total sits under the stronger rule, so it reads as a summary and not
-   as one more category. */
+   as one more category. The rule is the last row's own bottom border, drawn
+   a step darker: a top border on the Total as well would stack into two. */
 .k-realization-total{
   padding:14px 22px;
   font-weight:600;
-  border-bottom:none;
-  border-top:1px solid var(--k-border)
+  border-bottom:none
 }
+.k-realization-row:has(+ .k-realization-total){border-bottom-color:var(--k-border)}
 .k-realization-group{padding:14px 22px 4px}
 .k-realization-note{font-size:10.5px;color:var(--k-muted)}
 /* One figure under an eyebrow (artboards `2b`, `3a`, `3c`). No icon, no
@@ -389,11 +403,38 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   margin-top:6px
 }
 .k-stat-figure--sm{font-size:24px;margin-top:5px}
+/* The Budgets cards (artboard `2b`) set label and figure at line-height normal,
+   as the artboard's font shorthand does: 95px a card. Scoped, because the
+   forecast and calendar cards were matched to their own artboards at 1.15. */
+.k-budget-stats .k-eyebrow,.k-budget-stats .k-stat-figure{line-height:normal}
+/* Two cards a row on a phone: a smaller figure on one line, never '5' over '300.00'. */
+@media (max-width:767.98px){.k-budget-stats .k-stat-figure{font-size:22px;white-space:nowrap}}
+.k-forecast-kpis .k-eyebrow,.k-forecast-kpis .k-stat-figure{line-height:normal}
+.k-forecast-card-head .k-card-title,.k-forecast-card-head .k-chart-footnote{line-height:normal}
+/* The Budgets title block: the eyebrow's line box is the artboard's 12px, not
+   Quasar's 15, so the title and the Plan tab's chips sit where `2b`/`2c` draw
+   them (as `.k-cal-head` does for the calendar). */
+.k-budgets-head .k-page-eyebrow{line-height:normal}
+/* `2b` draws the edit icon 10px from its label; Quasar's dense on-left gives 6. */
+.k-budgets-head .q-btn.k-title-action--ink .q-icon.on-left{margin-right:10px}
+/* `2b`'s ink pill has no border and 9px of padding: 35px tall, not the outlined pills' 36. */
+.k-budgets-head .q-btn.k-title-action--ink{border:0;min-height:35px}
+/* The copy-forward month reads in ink, as `2c` writes it, not the pill's ink-2. */
+.k-plan-copy .k-select-pill .q-field__native{color:var(--k-ink)}
+/* The forecast's title block and table heads on the artboard's normal line (`3a`). */
+.k-forecast-title .k-page-eyebrow{line-height:normal}
+/* A figure's tone outranks the stat figure's ink: a remaining amount below zero reads red. */
+.k-stat-figure.k-amount--in{color:var(--k-income)}
+.k-stat-figure.k-amount--out{color:var(--k-expense)}
+.k-stat-figure.k-amount--neutral{color:var(--k-muted)}
 /* A page's tabs: a rule across the row, the tab you are on underlined in ink
    rather than sitting in a grey box. Quasar's indicator is turned off in the
    props; this draws the artboard's 2px one on the tab itself. */
 .k-tab-row{border-bottom:1px solid var(--k-rule)}
-.k-tabs{min-height:0}
+/* One pixel down over the row's rule, so the active tab's 2px underline
+   covers it (artboard `2b`: margin-bottom:-1px) without leaving the tabs'
+   box, which Quasar clips. */
+.k-tabs{min-height:0;margin-bottom:-1px}
 .k-tabs .q-tab{
   min-height:0;
   padding:0 2px 12px;
@@ -403,13 +444,15 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   color:var(--k-muted)
 }
 .k-tabs .q-tab__content{min-width:0;padding:0;gap:8px;flex-direction:row}
-.k-tabs .q-tab__icon{font-size:18px;margin:0}
-.k-tabs .q-tab__label{font-size:13.5px;line-height:1}
+.k-tabs .q-tab__icon{font-size:18px;width:18px;height:18px;margin:0}
+/* Quasar fades an inactive tab to .85; the artboard sets it in muted at full strength. */
+.k-tabs .q-tab--inactive{opacity:1}
+.k-tabs .q-tab__label{font-size:13.5px;line-height:1;font-weight:inherit}
 .k-tabs .q-tab--active{color:var(--k-ink);font-weight:600}
 .k-tabs .q-tab--active:after{
   content:"";
   position:absolute;
-  left:0;right:0;bottom:-1px;
+  left:0;right:0;bottom:0;
   height:2px;
   background:var(--k-ink)
 }
@@ -446,7 +489,7 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .nicegui-content:has(> .k-page){padding:0;gap:0}
 /* 6px under the eyebrow, which is the artboards' own measure between it and
    the title it labels. */
-.k-page-eyebrow{margin-bottom:6px}
+.k-page-eyebrow{margin-bottom:6px;line-height:normal}
 .k-dash-page{padding:36px 40px 44px;gap:28px}
 /* 767.98px, not 768px: the tab bar and the server-side layout choice both
    put a 768px-wide window (an iPad in portrait) on the desktop side, and a
@@ -482,11 +525,19 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-accent-rule{border-left:3px solid var(--k-accent)}
 /* Budget plan grid: no card, no shadow — hairlines, and the paper is the
    table. The header and the totals band are the only strong rules. */
-.k-plan-grid{background:transparent}
+.k-plan-grid{background:transparent;line-height:normal}
 .k-plan-head{
   border-bottom:1px solid var(--k-border-strong);
+  font-size:9.5px;
+  font-weight:600;
+  letter-spacing:.1em;
+  text-transform:uppercase;
   color:var(--k-muted-strong)
 }
+/* A plan line's type (artboard `2c`), a half step over the scale's small. */
+.k-plan-text{font-size:12.5px}
+/* "Years" before the chips: quieter than the copy row's sentence. */
+.k-plan-years-label{font-size:11.5px;color:var(--k-muted-strong)}
 .k-plan-row{border-bottom:1px solid var(--k-hairline)}
 .k-plan-row:hover{background:var(--k-row-hover)}
 .k-plan-rule{border-bottom:1px solid var(--k-hairline)}
@@ -657,24 +708,44 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 /* The padding is here, not in Tailwind classes: a day is a `.k-plain-button`,
    whose `padding:0` outranks the utilities. */
 .k-cal-day{
+  line-height:normal;
   padding:8px 9px;
   border:1px solid var(--k-hairline);
-  border-radius:10px;
+  border-radius:8px;
   background:var(--k-surface);
   cursor:pointer;
   transition:background-color .12s ease,border-color .12s ease
 }
 .k-cal-day:hover{background:var(--k-row-hover)}
-.k-cal-day--today{border:2px solid var(--k-ink)}
+.k-cal-day--today{border:2px solid var(--k-ink);padding:7px 8px}
 .k-cal-day--selected{background:var(--k-surface-warm)}
 .k-cal-day--selected:hover{background:var(--k-surface-warm-strong)}
+/* Artboard `3c`: the picked day also gets a stronger edge and a bolder number
+   and net, so it is not told from its neighbours by the tint alone. */
+.k-cal-day--selected:not(.k-cal-day--today){border:1.5px solid var(--k-border-strong)}
+.k-cal-day--selected .k-mono{font-weight:600}
 .k-cal-day--blank{
-  border:1px dashed var(--k-hairline);
-  border-radius:10px;
-  background:transparent
+  border:1px dashed var(--k-border);
+  border-radius:8px;
+  background:var(--k-cal-blank)
 }
-.k-cal-num{color:var(--k-muted-strong)}
-.k-cal-dot{width:6px;height:6px;border-radius:999px;flex:none}
+.k-cal-num{color:var(--k-ink-2)}
+.k-cal-dot{width:5px;height:5px;border-radius:999px;flex:none}
+.k-cal-head .k-page-eyebrow{line-height:normal}
+.k-cal-head .q-btn.k-title-action{min-height:33px}
+.k-cal-head .q-btn.k-title-action .q-icon{font-size:16px;color:inherit}
+.k-cal-weekday{
+  font-size:9.5px;font-weight:600;letter-spacing:.14em;line-height:normal;
+  text-transform:uppercase;color:var(--k-muted-strong)
+}
+.k-day-item-name{font-size:13.5px;font-weight:500;line-height:normal;color:var(--k-ink)}
+.k-day-item-sub{font-size:11.5px;line-height:normal;color:var(--k-muted);margin-top:2px}
+.k-day-panel .k-rail-eyebrow{line-height:normal}
+.k-cal-strong{font-weight:600}
+/* The scale's classes set their own weight in shell.css, which loads after this. */
+.spa-text-body.k-cal-strong,.spa-text-cell.k-cal-strong{font-weight:600}
+/* The day sheet's In / Out / Net on a normal line, as `3c` sets them. */
+.k-day-panel-totals .spa-text-small{line-height:normal}
 .k-cal-dot--in{background:var(--k-income)}
 .k-cal-dot--out{background:var(--k-expense)}
 .k-cal-dot--flat{background:var(--k-border-strong)}
@@ -697,16 +768,21 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-chart-key--dash::before{height:0;border-top:2px dashed var(--k-accent)}
 .k-chart-key--band::before{width:12px;height:9px;background:var(--k-band)}
 .k-chart-key--dot::before{height:0;border-top:1.5px dotted var(--k-muted)}
+/* Artboard `3a`: the footnote under the chart's title at 11.5px, and the
+   table cards' titles on a normal line, so their hints sit where drawn. */
+.k-chart-footnote{font-size:11.5px}
+.k-forecast-card-title{line-height:normal}
 .k-forecast-head{
   display:grid;align-items:center;
   font-size:10px;font-weight:600;letter-spacing:.14em;
   text-transform:uppercase;color:var(--k-muted-strong);
+  line-height:normal;
   padding-bottom:9px;
   border-bottom:1px solid var(--k-border)
 }
 .k-forecast-row{
   display:grid;align-items:center;
-  font-size:12.5px;
+  font-size:12.5px;line-height:1.3;
   padding:9px 0;
   border-bottom:1px solid var(--k-hairline)
 }
@@ -718,9 +794,15 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-cols-upcoming{
   grid-template-columns:88px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px
 }
+/* No gap: artboard `3a` starts the name at 80px, so the space between the
+   columns is each cell's own, on its right. */
 .k-cols-planned{
-  grid-template-columns:80px minmax(0,1fr) minmax(0,1fr) 118px;gap:10px
+  grid-template-columns:80px minmax(0,1fr) minmax(0,1fr) 118px;gap:0
 }
+.k-cols-planned > :not(:last-child){padding-right:10px}
+/* The planned rows: body text at 13px on a 10px padding, a little roomier
+   than the rows of figures beside them. */
+.k-forecast-row--roomy{font-size:13px;padding:10px 0}
 .k-overdue-text{font-size:12.5px;font-weight:500;color:var(--k-warm-ink)}
 .k-overdue-amount{
   font-family:'IBM Plex Mono',ui-monospace,monospace;
@@ -728,14 +810,23 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   font-size:12.5px;font-weight:500;color:var(--k-expense)
 }
 .k-overdue-rule{width:1px;height:16px;background:var(--k-warm-rule);flex:none}
-.k-day-panel{width:400px;flex:none}
+/* 400px of content and 24px of padding either side, as `3c` draws it. */
+.k-day-panel{width:448px;flex:none}
 .k-day-item{
   display:flex;align-items:center;gap:12px;
   border:1px solid var(--k-border);
   border-radius:9px;
   padding:12px 14px
 }
-.k-day-panel-foot{margin-top:22px;padding-top:18px;border-top:1px solid var(--k-hairline)}
+/* Its two buttons share the row equally and stand as tall as `3c`'s 10px of
+   padding around a 12.5px label. */
+.k-day-panel-foot{
+  display:flex;gap:9px;
+  margin-top:22px;padding-top:18px;border-top:1px solid var(--k-hairline)
+}
+.k-day-panel .k-day-panel-foot > .q-btn{
+  flex:1 1 0;min-width:0;min-height:35px;padding:0 14px;font-size:12.5px
+}
 .q-btn.k-btn-sunken{
   background:var(--k-surface-sunken);
   border-radius:8px;
@@ -1129,12 +1220,13 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   border:1px solid var(--k-chip-dash);
   border-radius:999px;
   color:var(--k-muted);
-  min-height:28px;
+  min-height:30px;
   padding:0 13px
 }
+/* The chip that is on has no outline in `2c`: ink fill, two pixels narrower. */
 .q-btn.k-year-chip--on{
   background:var(--k-ink);
-  border-color:var(--k-ink);
+  border:0;
   color:var(--k-ground);
   font-weight:500
 }
@@ -1169,6 +1261,17 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
    year pickers on an 8px radius, where `3a`'s account picker is fully round.
    A picker beside a table is squarer than one beside a chart. */
 .k-select-pill--square .q-field__control{border-radius:8px}
+/* As wide as the option it shows and 29px tall, with the chevron 6px off
+   the text: the month and year pickers of artboards `2b` and `2c`, which
+   hug their words rather than standing in a fixed slot. */
+.k-select-pill--fit .q-field__control,
+.k-select-pill--fit .q-field__native,
+.k-select-pill--fit .q-field__marginal{min-height:29px;height:29px}
+.k-select-pill--fit .q-field__append{padding-left:6px}
+/* The year pill in mono: `2b`'s 30px box, the mono face's line being taller. */
+.k-select-pill--fit.k-mono .q-field__control,
+.k-select-pill--fit.k-mono .q-field__native,
+.k-select-pill--fit.k-mono .q-field__marginal{min-height:30px;height:30px}
 
 /* Phone dashboard (artboard 1f) — the bar is the navigation below `md`, and
    the drawer is what "More" opens. Its own breakpoint, for the same reason
@@ -1342,7 +1445,8 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 }
 .k-sample-table .q-table td{font-size:11.5px;padding:8px 12px}
 .k-sample-table .q-table thead tr,.k-sample-table .q-table tbody td{height:auto}
-.k-plan-total{border-top:1px solid var(--k-border-strong)}
+.k-plan-total{border-top:1px solid var(--k-border-strong);font-size:12.5px;font-weight:600}
+.k-plan-actual-total{font-size:12px;color:var(--k-ink-2)}
 /* Artboard `2c` rounds the month being edited rather than tinting a
    square column of cells edge to edge. */
 .k-plan-month-now{background:var(--k-plan-now);border-radius:4px}
@@ -1497,6 +1601,9 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   background:var(--k-ink);
   opacity:.35
 }
+/* The month's tick on a realization row is solid ink, as tall as artboard
+   `2b` draws it: half of what the bar says is where the month stands. */
+.k-realization .k-pace__tick{height:13px;opacity:1}
 .k-filter-chip{
   display:inline-flex;align-items:center;gap:.4rem;
   padding:6px 12px;border-radius:999px;

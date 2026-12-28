@@ -283,6 +283,13 @@ def test_pace_tick_is_an_ink_marker() -> None:
     assert "opacity:.35" in block
 
 
+def test_a_realization_rows_tick_is_solid_ink() -> None:
+    # Artboard `2b`: 2px x 13px of full ink — the tick is half of the bar's meaning.
+    block = _block(theme.BASE_CSS, ".k-realization .k-pace__tick")
+    assert "height:13px" in block
+    assert "opacity:1" in block
+
+
 def test_the_two_pace_weights_are_shipped() -> None:
     # 8px on the month card's savings pace, 6px under a budget-variance row.
     assert "height:8px" in _block(theme.BASE_CSS, ".k-pace--month")

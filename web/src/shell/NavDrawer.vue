@@ -25,7 +25,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <!-- Geometry of artboards 1c (236px) and 2a (64px), as in views/layout.py. -->
+  <!-- Geometry of artboards 1c (236px) and 2a (64px), as in views/layout.py. The rail is
+       65: the artboard draws 64px of rail and its 1px rule outside it (no border-box), and
+       Quasar counts the rule in. -->
   <q-drawer
     v-model="drawerOpen"
     class="k-drawer spa-drawer"
@@ -33,7 +35,7 @@ onMounted(async () => {
     :width="236"
     :breakpoint="767"
     :mini="drawerMini"
-    :mini-width="64"
+    :mini-width="65"
   >
     <nav class="spa-nav" :aria-label="t('nav.navigation')">
       <nav-entry v-for="entry in navPinned" :key="entry.path" :entry="entry" pinned />
@@ -65,7 +67,7 @@ onMounted(async () => {
 <style scoped>
 .spa-nav .nav-rule {
   width: 28px;
-  margin: 6px auto;
+  margin: 7px auto;
   background: var(--k-rule);
 }
 </style>

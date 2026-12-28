@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Awaitable, Callable
 from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, Response
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from nicegui import app as nicegui_app
 from starlette.routing import compile_path
 from starlette.staticfiles import StaticFiles
@@ -33,14 +34,25 @@ log = logging.getLogger(__name__)
 #: path without a screen.
 PORTED_PATHS: tuple[str, ...] = (
     "/accounts",
+    "/budgets",
     "/categories",
+    "/forecast",
     "/housekeeping",
     "/institutions",
     "/payees",
+    "/payment-calendar",
+    "/planned",
     "/rules",
     "/tags",
     "/transactions",
+    "/wizard/budget-builder",
 )
+
+#: Old addresses of ported pages, answered with a 302 for one release.
+MOVED_PATHS: dict[str, str] = {
+    # The owner merged the Budget Plan into Budgets (2026-12-23).
+    "/budget-plan": "/budgets?tab=plan",
+}
 
 #: Where ``npm run build`` puts the frontend (``build.outDir`` in
 #: ``web/vite.config.ts``). Ignored by git; the container build copies it in.
@@ -112,6 +124,15 @@ async def _shell() -> Response:
     return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
 
+def _moved_to(path: str) -> Callable[[], Awaitable[RedirectResponse]]:
+    """A 302, so that nothing keeps the move as permanent."""
+
+    async def moved() -> RedirectResponse:
+        return RedirectResponse(path, status_code=302)
+
+    return moved
+
+
 def register_spa(app: FastAPI | None = None) -> None:
     """Serve the ported paths and the frontend's files.
 
@@ -128,5 +149,7 @@ def register_spa(app: FastAPI | None = None) -> None:
         )
     for path in PORTED_PATHS:
         target.get(path, include_in_schema=False)(_shell)
+    for old, new in MOVED_PATHS.items():
+        target.get(old, include_in_schema=False)(_moved_to(new))
     # Not checked now: a build made while the app runs is picked up.
     target.mount(ASSETS_URL, _AssetFiles(directory=BUILD_DIR / "assets", check_dir=False))

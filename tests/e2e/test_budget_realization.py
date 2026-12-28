@@ -16,6 +16,7 @@ import re
 
 from playwright.sync_api import Locator, Page, expect
 
+from tests.e2e.budgets_page import BudgetsPage
 from tests.e2e.seed_helpers import (
     seed_account,
     seed_budget,
@@ -101,14 +102,24 @@ def test_the_month_is_added_up_above_the_table_too(page: Page, base_url: str) ->
     reduction, so what this pins is that they agree.
     """
     today = datetime.date.today()
+    # The last year the selector offers: other tests on this worker budget this
+    # month, and the scenario's figures are of a month with this category alone.
+    year = today.year + 2
     category = "Zywnosc Stats E2E"
     account = "PKO Stats E2E"
     cat_id = seed_category(category)
     acc_id = seed_account(account)
-    seed_budget(cat_id, 600.0, today.month, today.year)
-    seed_transaction(acc_id, cat_id, 150.0, description="Lidl Stats E2E")
+    seed_budget(cat_id, 600.0, today.month, year)
+    seed_transaction(
+        acc_id,
+        cat_id,
+        150.0,
+        date=datetime.date(year, today.month, 1),
+        description="Lidl Stats E2E",
+    )
 
     _open_realization(page, base_url)
+    BudgetsPage(page, base_url).pick_year(year)
 
     cards = page.locator(".k-stat-card")
     expect(cards.first).to_be_visible(timeout=10000)
@@ -122,11 +133,31 @@ def test_the_month_is_added_up_above_the_table_too(page: Page, base_url: str) ->
 
     # The same four figures at the foot: the cards and the Total row are one
     # reduction, and a screen that summed twice could have said two things.
+    # The scenario's literals, awaited: the cards draw the chosen year a moment after
+    # the year picker closes, and reading them at once read the month before.
     total = page.locator(".k-realization-total")
-    expect(total).to_be_visible()
-    figures = [cards.nth(i).locator(".k-stat-figure").inner_text().strip() for i in range(4)]
-    for figure in figures:
+    for index, figure in enumerate(("600.00", "150.00", "450.00")):
+        expect(cards.nth(index).locator(".k-stat-figure")).to_have_text(figure)
         expect(total).to_contain_text(figure)
+    # A figure's tone colours it: the remaining 450.00 is the income green, not the
+    # stat figure's ink (theme fix 46b0efd3, artboard 2b).
+    tones = (
+        cards.nth(2)
+        .locator(".k-stat-figure")
+        .evaluate(
+            "el => [getComputedStyle(el).color,"
+            " getComputedStyle(document.body).getPropertyValue('--k-income').trim()]"
+        )
+    )
+    probe = page.evaluate(
+        "c => { const s = document.createElement('span'); s.style.color = c;"
+        " document.body.append(s); const v = getComputedStyle(s).color; s.remove(); return v }",
+        tones[1],
+    )
+    assert tones[0] == probe
+    # The card gives the share one decimal (artboard 2b), the Total row the whole.
+    expect(cards.nth(3).locator(".k-stat-figure")).to_have_text("25.0%")
+    expect(total).to_contain_text("25%")
 
 
 def test_a_row_paid_in_full_early_says_so(page: Page, base_url: str) -> None:
