@@ -527,6 +527,8 @@ class CategoryService:
         language is left as it is — adding a second locale's set would show every
         group twice. Returns the root.
         """
+        # Two pages that set the tree up at once would each add the children.
+        await lock_category_tree(self.session)
         root = await self.get_subscriptions_root()
         if root is None:
             root = Category(
@@ -535,8 +537,7 @@ class CategoryService:
                 is_subscriptions_root=True,
             )
             self.session.add(root)
-            await self.session.commit()
-            await self.session.refresh(root)
+            await self.session.flush()
         defaults = child_names if child_names is not None else list(SUBSCRIPTION_PURPOSE_CHILDREN)
         existing = await self.list_subscription_children()
         # Match by blind index, not the raw name: it is encryption- and
@@ -548,9 +549,28 @@ class CategoryService:
                     self.session.add(
                         Category(name=name, type=CategoryType.EXPENSE, parent_id=root.id)
                     )
-            await self.session.commit()
         await self._prune_empty_cadence_children(root.id)
+        # One commit for the root, its children and the pruning: all of it or none.
+        await self.session.commit()
         return await self.get(root.id)  # type: ignore[return-value]
+
+    async def subscriptions_tree_ready(self) -> bool:
+        """Whether ``ensure_subscriptions_root_and_children`` would change nothing.
+
+        It would add the root or the purpose children when they are missing, and
+        remove a billing-period child nothing refers to. Reads only.
+        """
+        root = await self.get_subscriptions_root()
+        if root is None:
+            return False
+        children = await self.list_subscription_children()
+        if not {c.name_bidx for c in children} & self._distinct_purpose_bidx():
+            return False
+        cadence = {exact_index(name) for name in SUBSCRIPTION_CADENCE_CHILDREN}
+        for child in children:
+            if child.name_bidx in cadence and not await self._category_is_referenced(child.id):
+                return False
+        return True
 
     async def _prune_empty_cadence_children(self, root_id: int) -> None:
         """Remove a shipped cadence child nobody renamed, filed a charge under, or nested.
@@ -562,13 +582,10 @@ class CategoryService:
         """
         cadence = {exact_index(name) for name in SUBSCRIPTION_CADENCE_CHILDREN}
         children = await self.session.execute(select(Category).where(Category.parent_id == root_id))
-        removed = False
-        for child in children.scalars():
+        for child in children.scalars().all():
             if child.name_bidx in cadence and not await self._category_is_referenced(child.id):
                 await self.session.delete(child)
-                removed = True
-        if removed:
-            await self.session.commit()
+        await self.session.flush()
 
     async def _category_is_referenced(self, category_id: int) -> bool:
         """Whether any row anywhere points at this category (so it must not be removed)."""

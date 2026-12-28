@@ -3232,6 +3232,13 @@ Feature: Subscriptions Panel
     Then no warning is shown
     And the subscription is listed as yearly
     And the monthly total shows 49.99
+
+  KAL-SUB-012 @automated
+  Scenario: A mute lasts one cycle
+    Given subscription "Siłownia 99.00 every 30 days" is tracked
+    When I mute it for one cycle
+    Then it is muted until 30 days from today
+    And from that day it is active again without my reactivating it
 ```
 
 ---

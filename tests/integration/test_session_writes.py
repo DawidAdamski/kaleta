@@ -434,6 +434,7 @@ async def test_the_session_says_who_it_is_and_how_to_look(laptop: Browser, famil
         "payee_dedupe_max_distance": 2,
         "housekeeping_duplicate_days": 365,
         "payment_calendar_overdue_days": 30,
+        "subscriptions_detector_days": 730,
         "transactions_page_size": 50,
         "transactions_grouping": "none",
         "transactions_upcoming_days": 7,
