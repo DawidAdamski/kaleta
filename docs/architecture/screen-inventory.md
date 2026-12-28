@@ -59,10 +59,10 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 |---|---|---|---|---|---|---|---|
 | `/` | [insight](screens/insight.md#page-dashboard) | XL | 16 | 17 | 1c, 1d, 1f | port | nicegui |
 | `/reports` | [insight](screens/insight.md#page-reports) | S | 0 | 0 | — | port | ported |
-| `/reports/budget-variance` | [insight](screens/insight.md#page-reports-budget-variance) | S | 1 | 1 | — | merge | nicegui |
+| `/reports/budget-variance` | [insight](screens/insight.md#page-reports-budget-variance) | S | 1 | 1 | — | merge | ported |
 | `/reports/cash-flow` | [insight](screens/insight.md#page-reports-cash-flow) | S | 1 | 1 | — | merge | gone |
 | `/reports/income-statement` | [insight](screens/insight.md#page-reports-income-statement) | S | 1 | 1 | — | port | ported |
-| `/reports/largest-transactions` | [insight](screens/insight.md#page-reports-largest-transactions) | S | 1 | 0 | — | port | nicegui |
+| `/reports/largest-transactions` | [insight](screens/insight.md#page-reports-largest-transactions) | S | 1 | 0 | — | port | ported |
 | `/reports/money-flow` | [insight](screens/insight.md#page-reports-money-flow) | M | 1 | 3 | — | port | nicegui |
 | `/reports/net-worth-statement` | [insight](screens/insight.md#page-reports-net-worth-statement) | S | 2 | 1 | — | merge | nicegui |
 | `/reports/savings-rate` | [insight](screens/insight.md#page-reports-savings-rate) | S | 2 | 2 | — | port | nicegui |

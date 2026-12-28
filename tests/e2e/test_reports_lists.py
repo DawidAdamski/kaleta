@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import calendar
 import datetime
+import re
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
@@ -53,8 +55,20 @@ class ListReportsPage:
         return self.page.get_by_role("row").filter(has_text=name)
 
     def figure(self, label: str) -> Locator:
-        """The card of one headline figure, by its label."""
-        return self.page.locator(".q-card").filter(has_text=label).first
+        """The amount of one headline figure, by its label."""
+        card = self.page.locator(".q-card").filter(has_text=label).first
+        return card.locator("[data-report-figure]")
+
+    @property
+    def export(self) -> Locator:
+        return self.page.get_by_role("link", name="Export CSV")
+
+    def download(self) -> tuple[str, list[str]]:
+        """Export the report; its file name and lines."""
+        with self.page.expect_download() as download:
+            self.export.click()
+        lines = Path(download.value.path()).read_text(encoding="utf-8-sig").splitlines()
+        return download.value.suggested_filename, lines
 
 
 @pytest.fixture
@@ -130,9 +144,28 @@ def test_the_largest_expenses_of_a_window(page: Page, base_url: str, large_expen
     expect(report.row("Łódź RPT301")).to_contain_text("880,000.00")
     expect(report.row("Samochód RPT301")).to_contain_text("845,000.00")
 
+    ours = page.locator("main tbody tr").filter(has_text="RPT301")
+    expect(ours).to_have_count(3)
+    expect(page.locator("main tbody tr").nth(0)).to_contain_text("Dach RPT301")
+    expect(page.locator("main tbody tr").nth(1)).to_contain_text("Łódź RPT301")
+    expect(page.locator("main tbody tr").nth(2)).to_contain_text("Samochód RPT301")
+    # Spending that has happened: not the sale, not next week's expense.
+    expect(report.row("Sprzedaż RPT301")).to_have_count(0)
+    expect(report.row("Przyszły RPT301")).to_have_count(0)
+
     report.pick("Window (days)", "30")
     expect(report.row("Łódź RPT301")).to_have_count(0, timeout=10000)
     expect(report.row("Dach RPT301")).to_contain_text("912,345.67")
+
+    roof_day = (TODAY - datetime.timedelta(days=3)).isoformat()
+    name, lines = report.download()
+    assert name == "largest_transactions.csv"
+    assert lines[0] == "Date,Account,Category,Description,Amount"
+    assert f"{roof_day},Konto RPT301 E2E,Wydatki RPT301,Dach RPT301,912345.67" in lines
+
+    report.row("Dach RPT301").get_by_role("link", name=f"Open {roof_day} in Transactions").click()
+    expect(page).to_have_url(re.compile(rf"/transactions\?.*date_from={roof_day}"), timeout=10000)
+    expect(page.get_by_text("Dach RPT301").first).to_be_visible(timeout=20000)
 
 
 def test_budget_against_spending_for_a_month(page: Page, base_url: str, may_budgets: None) -> None:
@@ -144,7 +177,7 @@ def test_budget_against_spending_for_a_month(page: Page, base_url: str, may_budg
 
     expect(report.figure("Total Planned")).to_contain_text("1,300.00", timeout=10000)
     expect(report.figure("Total Actual")).to_contain_text("1,490.00")
-    expect(report.figure("Over Budget")).to_contain_text("1")
+    expect(report.figure("Over Budget")).to_have_text("1")
     expect(report.row("Dom RPT302")).to_contain_text("1,000.00")
     expect(report.row("Dom RPT302")).to_contain_text("1,250.00")
     expect(report.row("Dom RPT302")).to_contain_text("-250.00")
@@ -153,3 +186,13 @@ def test_budget_against_spending_for_a_month(page: Page, base_url: str, may_budg
     expect(report.row("Prezenty RPT302")).to_contain_text("-80.00")
     uncategorised = report.row("40.00").filter(has=page.get_by_role("cell", name="—", exact=True))
     expect(uncategorised).to_have_count(1)
+    expect(page.get_by_text("Counts the calendar month", exact=False)).to_contain_text(
+        "Realization tab of Budgets"
+    )
+
+    name, lines = report.download()
+    assert name == f"budget_variance_{YEAR}_{MONTH:02d}.csv"
+    assert lines[0] == "Category,Planned,Actual,Variance,variance_pct"
+    assert "Dom RPT302,1000.00,1250.00,-250.00,-25.0%" in lines
+    assert "Kino RPT302,300.00,120.00,180.00,60.0%" in lines
+    assert "Prezenty RPT302,0,80.00,-80.00,—" in lines

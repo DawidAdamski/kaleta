@@ -4320,7 +4320,7 @@ Feature: Ready-made reports
     Then the Income Statement opens instead
       And the library has no card for the Cash Flow Statement
 
-  KAL-RPT-301 @manual
+  KAL-RPT-301 @automated
   Scenario: The largest expenses of a window, each one a way to the ledger
     Given 3 days ago I spent 912,345.67 on a roof, 10 days ago 845,000.00 on a car
       And 60 days ago 880,000.00 on a boat
@@ -4338,7 +4338,7 @@ Feature: Ready-made reports
     When I open the roof's row
     Then the ledger opens on its day and account, with the roof in it
 
-  KAL-RPT-302 @manual
+  KAL-RPT-302 @automated
   Scenario: Budget against spending for one calendar month
     Given for May I budgeted 1,000.00 for "Dom" and 300.00 for "Kino"
       And in May I spent 1,250.00 on "Dom", 120.00 on "Kino",
