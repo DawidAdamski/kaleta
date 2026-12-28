@@ -4319,6 +4319,42 @@ Feature: Ready-made reports
     When I open it
     Then the Income Statement opens instead
       And the library has no card for the Cash Flow Statement
+
+  KAL-RPT-301 @manual
+  Scenario: The largest expenses of a window, each one a way to the ledger
+    Given 3 days ago I spent 912,345.67 on a roof, 10 days ago 845,000.00 on a car
+      And 60 days ago 880,000.00 on a boat
+      And 5 days ago I earned 990,000.00 from a sale
+      And an expense of 999,999.00 is dated next week
+    When I open Largest Transactions with a window of 90 days
+    Then the roof comes first at 912,345.67, then the boat, then the car
+      And neither the sale nor next week's expense is listed, because the report
+      lists expenses that have happened
+    When I choose a window of 30 days
+    Then the boat is no longer listed
+    When I export it to CSV
+    Then the file has the roof's line with its date, account, category,
+      description and amount
+    When I open the roof's row
+    Then the ledger opens on its day and account, with the roof in it
+
+  KAL-RPT-302 @manual
+  Scenario: Budget against spending for one calendar month
+    Given for May I budgeted 1,000.00 for "Dom" and 300.00 for "Kino"
+      And in May I spent 1,250.00 on "Dom", 120.00 on "Kino",
+      80.00 on "Prezenty", which has no budget, and 40.00 on no category
+    When I open Budget vs Actual for May
+    Then the total planned reads 1,300.00, the total actual 1,490.00
+      and one category is over budget
+      And "Dom" reads planned 1,000.00, actual 1,250.00 and variance -250.00
+      And "Prezenty" reads planned 0.00 and variance -80.00, without a percentage
+      And the spending without a category has a row of its own
+      And the page says that it counts the calendar month, and how it differs
+      from the Realization tab of Budgets
+    When I export it to CSV
+    Then the file has one line per category with planned, actual, variance
+      and percentage
+    And two categories that share a name keep a row and a plan each
 ```
 
 ## Feature: Money Flow
