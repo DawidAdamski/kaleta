@@ -433,11 +433,15 @@
       "pattern_too_long": "Import rule filename pattern is too long."
     },
     "annual_review": {
-      "subscription_not_found": "Subscription {commitment_id} not found."
+      "subscription_not_found": "Subscription {commitment_id} not found.",
+      "commitment_not_found": "This commitment is no longer on the list.",
+      "year_outside": "Choose a year from {oldest} to {newest}.",
+      "pct_range": "Enter a change from {min} to {max} %."
     },
     "unplanned_radar": {
       "name_required": "A planned transaction needs a name",
-      "amount_not_positive": "A planned transaction needs a positive amount"
+      "amount_not_positive": "A planned transaction needs a positive amount",
+      "candidate_gone": "This cost is no longer on the radar."
     },
     "planned_transaction": {
       "posted_rows_missing": "Posted rows went missing after commit: {missing}",

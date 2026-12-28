@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 
 from kaleta.api.deps import require_api_auth
 from kaleta.api.v1.accounts import router as accounts_router
+from kaleta.api.v1.annual_review import router as annual_review_router
 from kaleta.api.v1.auth import router as auth_router
 from kaleta.api.v1.budgets import router as budgets_router
 from kaleta.api.v1.categories import router as categories_router
@@ -29,6 +30,7 @@ from kaleta.api.v1.subscriptions import router as subscriptions_router
 from kaleta.api.v1.tags import router as tags_router
 from kaleta.api.v1.transactions import router as transactions_router
 from kaleta.api.v1.transfer_pairs import router as transfer_pairs_router
+from kaleta.api.v1.unplanned_radar import router as unplanned_radar_router
 from kaleta.api.v1.wizard_hub import router as wizard_hub_router
 from kaleta.api.v1.yearly_plans import router as yearly_plans_router
 
@@ -62,3 +64,5 @@ v1_router.include_router(forecast_router)
 v1_router.include_router(monthly_readiness_router)
 v1_router.include_router(salary_router)
 v1_router.include_router(wizard_hub_router)
+v1_router.include_router(unplanned_radar_router)
+v1_router.include_router(annual_review_router)

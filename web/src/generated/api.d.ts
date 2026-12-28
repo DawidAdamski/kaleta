@@ -3214,6 +3214,190 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/unplanned-radar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything the unplanned expenses radar shows
+         * @description The irregular costs detected over the last three years, biggest yearly cost first, with their totals and the monthly saving the irregular fund would need; and the plans that carry charges dated before them, whoever linked them. A candidate's `account_id` and `category_id` are what a plan made from it starts with: null when that account is gone or the category is not for expenses.
+         */
+        get: operations["radar_panel_api_v1_unplanned_radar__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/unplanned-radar/candidates/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan a detected irregular cost
+         * @description Detects again the candidate `key` names, creates a planned expense from it and links the charges that produced it as its history, in one write. A field left out takes the candidate's value; `category_id: null` plans without a category. A category that is not for expenses, or an account or category that does not exist, is refused at its field.
+         */
+        post: operations["plan_candidate_api_v1_unplanned_radar_candidates_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/unplanned-radar/candidates/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a detected irregular cost
+         * @description Not a repeating cost: the candidate's payee or merchant is not offered again.
+         */
+        post: operations["dismiss_candidate_api_v1_unplanned_radar_candidates_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The year in numbers
+         * @description Plan against spending per expense category over `year`, with the totals and their differences (planned minus actual), and the years a review is offered for, newest first. A year that is not offered, or none, is the current year.
+         */
+        get: operations["annual_summary_api_v1_annual_review_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/carry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Next year's budgets, carried from this year's
+         * @description Per category, this year's plan, its change in per cent and what it gives next year. Writes nothing. `year` is one of the last six years (`years` of the summary); another is refused at the field.
+         */
+        post: operations["carry_api_v1_annual_review_carry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/carry/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview what carrying changes
+         * @description The monthly budget rows of the next year that carrying would add or update, and `outcome`. Budget rows the carried plan does not cover are left as they are and not listed. Writes nothing. `year` is one of the last six years (`years` of the summary); another is refused at the field.
+         */
+        post: operations["carry_diff_api_v1_annual_review_carry_diff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/carry/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Carry the budgets into the next year
+         * @description Builds the next year's plan again from the budgets as they are now and applies it: the yearly plan, replacing one that is there, and its monthly budget rows, all or nothing. `year` is one of the last six years (`years` of the summary); another is refused at the field.
+         */
+        post: operations["carry_apply_api_v1_annual_review_carry_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/commitments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The commitments to review
+         * @description Every active subscription not on its way out, then every item of every live irregular fund that does not reserve for one of them, with its yearly cost.
+         */
+        get: operations["commitments_api_v1_annual_review_commitments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/annual-review/commitments/{kind}/{commitment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Adjust a commitment
+         * @description A subscription's new charge, which the irregular-fund item reserving for it follows, or an item's new yearly amount. One write.
+         */
+        put: operations["adjust_commitment_api_v1_annual_review_commitments__kind___commitment_id__put"];
+        post?: never;
+        /**
+         * Drop a commitment
+         * @description Cancels the subscription as of today, or deletes the irregular-fund item.
+         */
+        delete: operations["drop_commitment_api_v1_annual_review_commitments__kind___commitment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3354,6 +3538,46 @@ export interface components {
          * @enum {string}
          */
         ActionSeverity: "info" | "warning" | "danger";
+        /**
+         * AnnualCategoryYear
+         * @description One expense category over one year: what was planned, what was spent.
+         */
+        AnnualCategoryYear: {
+            /** Category Id */
+            category_id: number;
+            /** Name */
+            name: string;
+            /** Planned */
+            planned: string;
+            /** Actual */
+            actual: string;
+            /**
+             * Difference
+             * @description Planned minus actual: positive is money the plan left unspent.
+             */
+            readonly difference: string;
+        };
+        /**
+         * AnnualSummaryResponse
+         * @description Step 1, and the years the review can be opened for, newest first.
+         */
+        AnnualSummaryResponse: {
+            /** Year */
+            year: number;
+            /** Rows */
+            rows: components["schemas"]["AnnualCategoryYear"][];
+            /** Planned Total */
+            planned_total: string;
+            /** Actual Total */
+            actual_total: string;
+            /** Years */
+            years: number[];
+            /**
+             * Difference Total
+             * @description Planned minus actual over every row.
+             */
+            readonly difference_total: string;
+        };
         /**
          * AttentionEntry
          * @description One item of a row that stands for several of one kind.
@@ -4192,6 +4416,64 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CarryApplied */
+        CarryApplied: {
+            /** Next Year */
+            next_year: number;
+            /** Written */
+            written: number;
+        };
+        /**
+         * CarryCategory
+         * @description Step 2, one row: a category's plan this year, its adjustment, and next year's.
+         */
+        CarryCategory: {
+            /** Category Id */
+            category_id: number;
+            /** Name */
+            name: string;
+            /** Planned */
+            planned: string;
+            /**
+             * Pct
+             * @default 0
+             */
+            pct: string;
+            /** Next Amount */
+            next_amount: string;
+        };
+        /**
+         * CarryPreview
+         * @description Step 2: per category, this year's plan, its change and next year's.
+         */
+        CarryPreview: {
+            /** Year */
+            year: number;
+            /** Next Year */
+            next_year: number;
+            /** Rows */
+            rows: components["schemas"]["CarryCategory"][];
+            /** Replaces Plan */
+            replaces_plan: boolean;
+        };
+        /**
+         * CarryRequest
+         * @description A year to carry into the next, and the change of each category, in per cent.
+         *
+         *     A category left out carries as it is. The server builds the next year's plan
+         *     from this each time: the page holds no plan between the preview and the apply.
+         */
+        CarryRequest: {
+            /** Year */
+            year: number;
+            /**
+             * Adjustments
+             * @description Category id to per cent
+             */
+            adjustments?: {
+                [key: string]: number | string;
+            };
+        };
         /** CashflowMonthResponse */
         CashflowMonthResponse: {
             /** Year */
@@ -4378,6 +4660,34 @@ export interface components {
             /** Parent Id */
             parent_id?: number | null;
         };
+        /**
+         * Commitment
+         * @description Step 3, one row: a subscription or an irregular-fund item, to keep, adjust or drop.
+         */
+        Commitment: {
+            kind: components["schemas"]["CommitmentKind"];
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Yearly */
+            yearly: string;
+        };
+        /**
+         * CommitmentAdjust
+         * @description A subscription's new charge, or an irregular item's new yearly amount.
+         */
+        CommitmentAdjust: {
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * CommitmentKind
+         * @enum {string}
+         */
+        CommitmentKind: "subscription" | "irregular_item";
         /**
          * ContributionCandidate
          * @description A ledger row that can pay for a purchase — one choice of the link picker.
@@ -6780,6 +7090,146 @@ export interface components {
              * @description The date the transaction was saved with
              */
             date: string;
+        };
+        /**
+         * RadarCandidateAction
+         * @description A candidate, named by its key, detected again on the server.
+         */
+        RadarCandidateAction: {
+            /** Key */
+            key: string;
+        };
+        /**
+         * RadarCandidatePlan
+         * @description The plan made from a candidate. A field left out takes the candidate's value.
+         *
+         *     ``category_id: null`` is a plan without a category; ``account_id`` cannot be null.
+         */
+        RadarCandidatePlan: {
+            /** Key */
+            key: string;
+            /** Name */
+            name?: string | null;
+            /** Amount */
+            amount?: number | string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** Account Id */
+            account_id?: number | null;
+            /** Category Id */
+            category_id?: number | null;
+        };
+        /**
+         * RadarCandidateResponse
+         * @description A candidate as the page shows it, named by a key instead of its charges.
+         */
+        RadarCandidateResponse: {
+            /**
+             * Key
+             * @description Names the candidate in plan and dismiss
+             */
+            key: string;
+            /** Payee Id */
+            payee_id: number | null;
+            /**
+             * Name
+             * @description The payee's name, or the merchant of the descriptions
+             */
+            name: string;
+            /** Typical Amount */
+            typical_amount: string;
+            /** Occurrences */
+            occurrences: number;
+            /**
+             * Last Seen At
+             * Format: date
+             */
+            last_seen_at: string;
+            /** Occurrence Dates */
+            occurrence_dates: string[];
+            /**
+             * Next Expected At
+             * Format: date
+             */
+            next_expected_at: string;
+            frequency: components["schemas"]["RecurrenceFrequency"];
+            /** Interval */
+            interval: number;
+            /** Yearly Estimate */
+            yearly_estimate: string;
+            /**
+             * Account Id
+             * @description The account of the last charge
+             */
+            account_id: number | null;
+            /**
+             * Category Id
+             * @description The category most charges were filed under, if it is an expense one
+             */
+            category_id: number | null;
+        };
+        /**
+         * RadarPanel
+         * @description Everything the radar page shows.
+         */
+        RadarPanel: {
+            summary: components["schemas"]["RadarSummary"];
+            /** Candidates */
+            candidates: components["schemas"]["RadarCandidateResponse"][];
+            /**
+             * Planned
+             * @description Plans carrying charges dated before them, linked by the radar or otherwise
+             */
+            planned: components["schemas"]["RadarPlannedRow"][];
+        };
+        /**
+         * RadarPlanned
+         * @description The planned transaction made from a candidate.
+         */
+        RadarPlanned: {
+            /** Planned Transaction Id */
+            planned_transaction_id: number;
+            /** Name */
+            name: string;
+        };
+        /**
+         * RadarPlannedRow
+         * @description A planned transaction that carries charges predating its start date.
+         *
+         *     Conversion from the radar is what normally produces those links, but
+         *     nothing records who made them — a charge linked by hand appears here too.
+         */
+        RadarPlannedRow: {
+            /** Planned Id */
+            planned_id: number;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            frequency: components["schemas"]["RecurrenceFrequency"];
+            /** Interval */
+            interval: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Linked Count */
+            linked_count: number;
+            /** Linked Dates */
+            linked_dates: string[];
+        };
+        /**
+         * RadarSummary
+         * @description Roll-up of every candidate — the irregular-fund suggestion line.
+         */
+        RadarSummary: {
+            /** Candidate Count */
+            candidate_count: number;
+            /** Yearly Total */
+            yearly_total: string;
+            /** Monthly Equivalent */
+            monthly_equivalent: string;
         };
         /** ReadinessAllocateStage */
         ReadinessAllocateStage: {
@@ -16150,6 +16600,325 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    radar_panel_api_v1_unplanned_radar__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadarPanel"];
+                };
+            };
+        };
+    };
+    plan_candidate_api_v1_unplanned_radar_candidates_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadarCandidatePlan"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadarPlanned"];
+                };
+            };
+            /** @description The candidate is no longer detected */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or a refused account or category */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dismiss_candidate_api_v1_unplanned_radar_candidates_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadarCandidateAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The candidate is no longer detected */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annual_summary_api_v1_annual_review_summary_get: {
+        parameters: {
+            query?: {
+                /** @description Default: this year */
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnualSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    carry_api_v1_annual_review_carry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarryPreview"];
+                };
+            };
+            /** @description Invalid body, or a year the review is not offered for */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    carry_diff_api_v1_annual_review_carry_diff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDiffResponse"];
+                };
+            };
+            /** @description Invalid body, or a year the review is not offered for */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    carry_apply_api_v1_annual_review_carry_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarryApplied"];
+                };
+            };
+            /** @description Invalid body, or a year the review is not offered for */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    commitments_api_v1_annual_review_commitments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Commitment"][];
+                };
+            };
+        };
+    };
+    adjust_commitment_api_v1_annual_review_commitments__kind___commitment_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["CommitmentKind"];
+                commitment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitmentAdjust"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such commitment among those step 3 lists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_commitment_api_v1_annual_review_commitments__kind___commitment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["CommitmentKind"];
+                commitment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such commitment among those step 3 lists */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

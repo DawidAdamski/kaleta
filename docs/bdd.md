@@ -3247,6 +3247,15 @@ Feature: Annual Review
     Given tracked subscriptions and irregular fund items exist
     When I reach the review's commitments step
     Then each subscription and irregular item asks for keep / adjust / drop
+
+  KAL-ANR-004 @automated
+  Scenario: Dropping a commitment asks first; keeping one saves nothing
+    Given a tracked subscription "Gazeta" in the review's commitments step
+    When I choose "Drop" for it and then cancel the question
+    Then "Gazeta" is still listed and still active
+    When I choose "Drop" again and confirm
+    Then "Gazeta" is cancelled as of today and leaves the list
+    And choosing "Keep" only marks a commitment as kept on the page, which says so
 ```
 
 ## Feature: Pay Yourself a Salary

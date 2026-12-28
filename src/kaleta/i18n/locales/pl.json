@@ -433,11 +433,15 @@
       "pattern_too_long": "Wzorzec nazwy pliku reguły importu jest za długi."
     },
     "annual_review": {
-      "subscription_not_found": "Nie znaleziono subskrypcji {commitment_id}."
+      "subscription_not_found": "Nie znaleziono subskrypcji {commitment_id}.",
+      "commitment_not_found": "Tego zobowiązania nie ma już na liście.",
+      "year_outside": "Wybierz rok od {oldest} do {newest}.",
+      "pct_range": "Wpisz zmianę od {min} do {max} %."
     },
     "unplanned_radar": {
       "name_required": "Transakcja planowana wymaga nazwy.",
-      "amount_not_positive": "Transakcja planowana wymaga dodatniej kwoty."
+      "amount_not_positive": "Transakcja planowana wymaga dodatniej kwoty.",
+      "candidate_gone": "Tego kosztu nie ma już na radarze."
     },
     "planned_transaction": {
       "posted_rows_missing": "Zaksięgowane pozycje zniknęły po zatwierdzeniu: {missing}",
