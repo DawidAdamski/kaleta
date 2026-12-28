@@ -23,6 +23,7 @@ from kaleta.schemas.wizard_hub import (
     AttentionEntry,
     AttentionRow,
     AttentionSection,
+    MentorKey,
     MentorSuggestionResponse,
     SetupStatus,
     SetupStepStatus,
@@ -142,6 +143,7 @@ def _row(item: ActionItem) -> AttentionRow:
         body_key=item.body_key,
         href=item.href,
         params=_params(item),
+        entries=[],
     )
 
 
@@ -164,7 +166,7 @@ def _group(items: builtins.list[ActionItem]) -> AttentionRow:
 
 def _suggestion(suggestion: MentorSuggestion) -> MentorSuggestionResponse:
     return MentorSuggestionResponse(
-        key=suggestion.key,
+        key=MentorKey(suggestion.key),
         icon=suggestion.icon,
         title_key=suggestion.title_key,
         body_key=suggestion.body_key,

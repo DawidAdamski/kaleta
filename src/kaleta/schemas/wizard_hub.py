@@ -56,20 +56,20 @@ class SetupStatus(BaseModel):
 
 
 class MentorSuggestionResponse(BaseModel):
-    key: str
+    key: MentorKey
     icon: str
     title_key: str
     body_key: str
     cta_key: str
     cta_url: str
-    params: dict[str, str | int] = Field(default_factory=dict)
+    params: dict[str, str | int]
 
 
 class AttentionEntry(BaseModel):
     """One item of a row that stands for several of one kind."""
 
     title_key: str
-    params: dict[str, str | int] = Field(default_factory=dict)
+    params: dict[str, str | int]
     href: str
 
 
@@ -85,8 +85,8 @@ class AttentionRow(BaseModel):
     title_key: str
     body_key: str
     href: str
-    params: dict[str, str | int] = Field(default_factory=dict)
-    entries: list[AttentionEntry] = Field(default_factory=list)
+    params: dict[str, str | int]
+    entries: list[AttentionEntry]
 
 
 class AttentionSection(BaseModel):

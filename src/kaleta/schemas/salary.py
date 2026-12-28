@@ -121,9 +121,23 @@ class SalaryAccountOption(BaseModel):
     currency: str
 
 
-class SalaryProposalResponse(SalaryProposal):
-    """The proposal as the panel shows it, with what creating the transfer needs."""
+class SalaryProposalResponse(BaseModel):
+    """The proposal as the panel shows it, with what creating the transfer needs.
 
+    ``SalaryProposal``'s fields, each required, and its two properties as fields.
+    """
+
+    window_months: int
+    months: list[MonthlyIncome]
+    worst: Decimal
+    best: Decimal
+    median: Decimal
+    p25: Decimal
+    basis: SalaryBasis
+    salary: Decimal
+    projection: list[BufferPoint]
+    has_enough_history: bool
+    currencies: list[str]
     final_buffer: Decimal
     is_multi_currency: bool
     required_months: int = Field(description="Complete months needed before a proposal.")
