@@ -58,8 +58,7 @@ class ReadinessPage:
         return self.page.get_by_text(re.compile(r"^\d / 4 stages done$"))
 
     def bill(self, name: str) -> Locator:
-        row = self.page.locator(".row").filter(has=self.page.get_by_text(name, exact=True))
-        return row.get_by_role("checkbox")
+        return self.page.get_by_role("checkbox", name=name, exact=True)
 
     def undo_all(self) -> None:
         """Put back what the test marked: the month is shared by the whole worker."""

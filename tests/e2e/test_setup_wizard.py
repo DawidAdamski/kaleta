@@ -139,23 +139,27 @@ def test_wizard_account_step_marked_done(page: Page, base_url: str) -> None:
 
 
 def test_wizard_institution_go_button_navigates(page: Page, base_url: str) -> None:
-    """Clicking Go/Edit on the institution step navigates to /institutions."""
+    """Covers: KAL-SET-003
+
+    Clicking Go/Edit on the institution step navigates to /institutions."""
     page.goto(f"{base_url}/wizard")
     _ensure_onboarding_expanded(page)
 
     # Each Setup step is a done-card carrying its own data-setup-step hook, so
     # the test names the card rather than reconstructing it from DOM shape.
-    _setup_card(page, "institution").get_by_role("button").click()
+    _setup_card(page, "institution").get_by_role("link").click()
 
     expect(page).to_have_url(f"{base_url}/institutions", timeout=5000)
 
 
 def test_wizard_account_go_button_navigates(page: Page, base_url: str) -> None:
-    """Clicking Go/Edit on the accounts step navigates to /accounts."""
+    """Covers: KAL-SET-004
+
+    Clicking Go/Edit on the accounts step navigates to /accounts."""
     page.goto(f"{base_url}/wizard")
     _ensure_onboarding_expanded(page)
 
-    _setup_card(page, "account").get_by_role("button").click()
+    _setup_card(page, "account").get_by_role("link").click()
 
     expect(page).to_have_url(f"{base_url}/accounts", timeout=5000)
 
@@ -165,7 +169,7 @@ def test_wizard_categories_go_button_navigates(page: Page, base_url: str) -> Non
     page.goto(f"{base_url}/wizard")
     _ensure_onboarding_expanded(page)
 
-    _setup_card(page, "categories").get_by_role("button").click()
+    _setup_card(page, "categories").get_by_role("link").click()
 
     expect(page).to_have_url(f"{base_url}/categories", timeout=5000)
 
@@ -175,7 +179,7 @@ def test_wizard_import_go_button_navigates(page: Page, base_url: str) -> None:
     page.goto(f"{base_url}/wizard")
     _ensure_onboarding_expanded(page)
 
-    _setup_card(page, "import").get_by_role("button").click()
+    _setup_card(page, "import").get_by_role("link").click()
 
     expect(page).to_have_url(f"{base_url}/import", timeout=5000)
 
@@ -186,7 +190,7 @@ def test_wizard_import_go_button_navigates(page: Page, base_url: str) -> None:
 
 
 def test_wizard_all_done_badge_when_setup_complete(page: Page, base_url: str) -> None:
-    """Covers: KAL-ONB-002
+    """Covers: KAL-ONB-002, KAL-SET-006
 
     The live app says "All four done" beside the Setup rule on /wizard once
     all onboarding steps are satisfied (institution, account, categories,
@@ -200,3 +204,7 @@ def test_wizard_all_done_badge_when_setup_complete(page: Page, base_url: str) ->
 
     page.goto(f"{base_url}/wizard")
     expect(_setup_header(page)).to_contain_text("All four done", timeout=5000)
+    _ensure_onboarding_expanded(page)
+    imported = _setup_card(page, "import")
+    expect(imported).to_contain_text(re.compile(r"[\d ]+ transactions?"))
+    expect(imported.get_by_role("link", name="Import more")).to_be_visible()

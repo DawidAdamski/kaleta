@@ -81,6 +81,8 @@ PAGES: list[tuple[str, int, str]] = [
     ("/import", DESKTOP, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),
     ("/wizard/budget-builder", DESKTOP, f'main >> text="{PLAN}"'),
+    ("/wizard/monthly-readiness", DESKTOP, 'main >> text="Close last month"'),
+    ("/wizard/pay-yourself", DESKTOP, 'main >> text="Look-back window"'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
     ("/budgets", PHONE, f'main >> text="{CATEGORY}"'),
@@ -94,7 +96,10 @@ PAGES: list[tuple[str, int, str]] = [
     ("/planned", PHONE, f'main td:text-is("{PLAN}")'),
     ("/rules", PHONE, f'main td:text-is("{RULE}")'),
     ("/tags", PHONE, f'main >> text="{TAG}"'),
+    ("/wizard", PHONE, '[data-section="setup"]'),
     ("/wizard/budget-builder", PHONE, f'main >> text="{PLAN}"'),
+    ("/wizard/monthly-readiness", PHONE, 'main >> text="Close last month"'),
+    ("/wizard/pay-yourself", PHONE, 'main >> text="Look-back window"'),
 ]
 
 RULE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]

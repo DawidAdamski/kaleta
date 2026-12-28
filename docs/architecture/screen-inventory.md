@@ -44,9 +44,9 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 | `/wizard/subscriptions` | [planning](screens/planning.md#page-wizard-subscriptions) | L | 13 | 10 | — | port | nicegui |
 | `/wizard/safety-funds/{fund_id}` | [planning](screens/planning.md#page-wizard-safety-funds-fund-id) | L | 7 | 10 | — | port | nicegui |
 | `/wizard/safety-funds` | [planning](screens/planning.md#page-wizard-safety-funds) | L | 5 | 10 | — | port | nicegui |
-| `/wizard` | [planning](screens/planning.md#page-wizard) | M | 5 | 5 | 3d | port | nicegui |
-| `/wizard/monthly-readiness` | [planning](screens/planning.md#page-wizard-monthly-readiness) | S | 6 | 4 | — | port | nicegui |
-| `/wizard/pay-yourself` | [planning](screens/planning.md#page-wizard-pay-yourself) | M | 3 | 6 | — | port | nicegui |
+| `/wizard` | [planning](screens/planning.md#page-wizard) | M | 5 | 5 | 3d | port | ported |
+| `/wizard/monthly-readiness` | [planning](screens/planning.md#page-wizard-monthly-readiness) | S | 6 | 4 | — | port | ported |
+| `/wizard/pay-yourself` | [planning](screens/planning.md#page-wizard-pay-yourself) | M | 3 | 6 | — | port | ported |
 | `/wizard/scenarios` | [planning](screens/planning.md#page-wizard-scenarios) | M | 3 | 8 | — | port | nicegui |
 | `/wizard/unplanned-radar` | [planning](screens/planning.md#page-wizard-unplanned-radar) | M | 5 | 5 | — | port | nicegui |
 | `/wizard/annual-review` | [planning](screens/planning.md#page-wizard-annual-review) | M | 7 | 5 | — | port | nicegui |
