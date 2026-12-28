@@ -14,10 +14,12 @@ defineEmits<{
   delete: [category: Category];
 }>();
 
+// The count badge takes the darker shade of its colour: white on Quasar's own red
+// (3.7:1) or green (2.8:1) is below the 4.5:1 a number of two digits needs.
 const look = computed(() =>
   props.type === 'income'
-    ? { name: t('categories.income_type'), icon: 'trending_up', color: 'green' }
-    : { name: t('categories.expense'), icon: 'trending_down', color: 'red' },
+    ? { name: t('categories.income_type'), icon: 'trending_up', color: 'green', badge: 'green-9' }
+    : { name: t('categories.expense'), icon: 'trending_down', color: 'red', badge: 'red-9' },
 );
 const rows = computed(() => props.roots.flatMap((root) => places(root)));
 </script>
@@ -27,7 +29,7 @@ const rows = computed(() => props.roots.flatMap((root) => places(root)));
     <div class="category-group-head">
       <q-icon :name="look.icon" :color="look.color" size="20px" />
       <h3 class="k-heading spa-text-heading">{{ look.name }}</h3>
-      <q-badge :color="look.color" :label="rows.length" />
+      <q-badge :color="look.badge" :label="rows.length" />
       <icon-button
         icon="add"
         :name="t('categories.add_type_category', { type: look.name })"
