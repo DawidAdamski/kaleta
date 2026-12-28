@@ -75,7 +75,7 @@ async function dismiss(key: MentorKey): Promise<void> {
     <div class="hub-hero">
       <div class="k-eyebrow k-page-eyebrow" data-page-eyebrow>{{ eyebrow }}</div>
       <h2 class="k-page-title spa-text-title">{{ t('wizard.title') }}</h2>
-      <p class="k-ink-2 spa-text-body hub-subtitle">{{ t('wizard.subtitle') }}</p>
+      <p class="k-ink-2 k-hub-intro hub-subtitle">{{ t('wizard.subtitle') }}</p>
       <p
         v-if="hub.value.value.in_household"
         class="k-ink-2 spa-text-body hub-household"
@@ -121,7 +121,7 @@ async function dismiss(key: MentorKey): Promise<void> {
         >
           <q-icon :name="routine.icon" size="20px" class="k-ink-2 routine-icon" />
           <div class="routine-text">
-            <div class="k-ink spa-text-body spa-strong">
+            <div class="k-ink spa-text-body spa-strong k-routine-title">
               {{ t(routineTitle(routine.key)) }}
             </div>
             <div class="k-routine-desc">{{ t(routineShort(routine.key)) }}</div>
@@ -164,6 +164,9 @@ async function dismiss(key: MentorKey): Promise<void> {
   .routine-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.routines .k-section-rule {
+  margin-bottom: 4px;
 }
 .routine-icon {
   flex: none;

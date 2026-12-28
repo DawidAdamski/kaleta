@@ -25,10 +25,10 @@ const linkTo = useLinkTo();
         <div class="k-ink spa-text-heading mentor-title">
           {{ translated(suggestion.title_key, suggestion.params) }}
         </div>
-        <div class="k-ink-2 spa-text-body mentor-text">
+        <div class="k-ink-2 k-mentor-text mentor-text">
           {{ translated(suggestion.body_key, suggestion.params) }}
         </div>
-        <div class="mentor-actions">
+        <div class="k-mentor-actions mentor-actions">
           <q-btn
             flat
             dense

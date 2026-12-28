@@ -53,7 +53,7 @@ function done(key: string): boolean {
           </span>
           <span class="k-ink spa-text-cell spa-strong setup-card-title">{{ t(card.title) }}</span>
         </div>
-        <div class="k-muted spa-text-small setup-card-status">
+        <div class="k-muted spa-text-small k-setup-count setup-card-status">
           {{ done(card.key) ? card.counted(setup) : t(card.hint) }}
         </div>
         <q-btn
