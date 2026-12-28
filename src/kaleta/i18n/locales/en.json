@@ -1272,6 +1272,8 @@
     "repayment_recorded": "Repayment recorded.",
     "repayment_delete": "Remove repayment",
     "repayment_deleted": "Repayment removed.",
+    "repayment_delete_title": "Remove repayment?",
+    "repayment_delete_confirm": "Removes the repayment of {amount} {currency} from {date}. A linked transaction stays in the ledger.",
     "repayment_linked": "Linked to transaction #{id}",
     "field_transaction": "Linked transaction",
     "field_transaction_hint": "Optional — the transfer that moved the money. Linked money is kept out of income and spending.",

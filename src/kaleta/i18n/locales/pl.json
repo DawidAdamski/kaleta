@@ -1272,6 +1272,8 @@
     "repayment_recorded": "Spłata zarejestrowana.",
     "repayment_delete": "Usuń spłatę",
     "repayment_deleted": "Spłata usunięta.",
+    "repayment_delete_title": "Usunąć spłatę?",
+    "repayment_delete_confirm": "Usuwa spłatę {amount} {currency} z dnia {date}. Powiązana transakcja zostaje w ewidencji.",
     "repayment_linked": "Powiązana z transakcją #{id}",
     "field_transaction": "Powiązana transakcja",
     "field_transaction_hint": "Opcjonalnie — przelew, którym przekazano pieniądze. Powiązane kwoty nie liczą się do przychodów ani wydatków.",
