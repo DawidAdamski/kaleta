@@ -11,26 +11,34 @@ irregular-fund items — each kept, adjusted or dropped.
 from __future__ import annotations
 
 import builtins
+import datetime
 from collections import defaultdict
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.exceptions import NotFoundError, ValidationError
+from kaleta.models.irregular_item import IrregularItem
 from kaleta.models.reserve_fund import ReserveFundKind
-from kaleta.models.subscription import SubscriptionStatus
+from kaleta.models.subscription import Subscription, SubscriptionStatus
 from kaleta.schemas.annual_review import (
     AnnualCarry,
     AnnualCategoryYear,
     AnnualSummary,
+    AnnualSummaryResponse,
+    CarryApplied,
     CarryCategory,
+    CarryPreview,
     Commitment,
     CommitmentKind,
 )
 from kaleta.schemas.category import CategoryType
-from kaleta.schemas.irregular_item import IrregularItemUpdate
-from kaleta.schemas.subscription import SubscriptionUpdate
-from kaleta.schemas.yearly_plan import FixedLine, VariableLine, YearlyPlanPayload
+from kaleta.schemas.yearly_plan import (
+    BudgetDiffResponse,
+    FixedLine,
+    VariableLine,
+    YearlyPlanPayload,
+)
 from kaleta.services.budget_service import BudgetService
 from kaleta.services.category_service import CategoryService
 from kaleta.services.irregular_item_service import IrregularItemService
@@ -41,6 +49,8 @@ from kaleta.services.yearly_plan_service import YearlyPlanService
 
 _CENTS = Decimal("0.01")
 _DAYS_IN_YEAR = Decimal(365)
+#: Years the review is offered for before the current one.
+YEARS_BACK = 5
 
 
 def _cents(value: Decimal) -> Decimal:
@@ -65,6 +75,39 @@ class AnnualReviewService:
         for budget in await BudgetService(self.session).list_for_year(year):
             totals[budget.category_id] += budget.amount
         return dict(totals)
+
+    # ── The year under review ─────────────────────────────────────────────
+
+    @staticmethod
+    def years(today: datetime.date | None = None) -> builtins.list[int]:
+        """The years a review is offered for, newest first."""
+        this_year = (today or datetime.date.today()).year
+        return list(range(this_year, this_year - YEARS_BACK - 1, -1))
+
+    @classmethod
+    def chosen_year(cls, year: int | None, today: datetime.date | None = None) -> int:
+        """``year`` when a review is offered for it, otherwise the current year."""
+        offered = cls.years(today)
+        return year if year in offered else offered[0]
+
+    @classmethod
+    def check_year(cls, year: int, today: datetime.date | None = None) -> None:
+        offered = cls.years(today)
+        if year not in offered:
+            raise ValidationError(
+                f"Year {year} is outside the review's range.",
+                message_key="errors.annual_review.year_outside",
+                params={"oldest": offered[-1], "newest": offered[0]},
+                field="year",
+            )
+
+    async def summary_page(
+        self, year: int | None, today: datetime.date | None = None
+    ) -> AnnualSummaryResponse:
+        """Step 1 of the year asked for, or of the current year when none is offered for it."""
+        chosen = self.chosen_year(year, today)
+        summary = await self.summary(chosen)
+        return AnnualSummaryResponse(**summary.model_dump(), years=self.years(today))
 
     # ── Step 1 (``KAL-ANR-001``) ──────────────────────────────────────────
 
@@ -174,6 +217,47 @@ class AnnualReviewService:
             replaces_plan=await plans.get(year + 1) is not None,
         )
 
+    async def carry_preview(
+        self,
+        year: int,
+        adjustments: dict[int, Decimal],
+        today: datetime.date | None = None,
+    ) -> CarryPreview:
+        self.check_year(year, today)
+        carry = await self.carry(year, adjustments)
+        return CarryPreview(
+            year=year, next_year=year + 1, rows=carry.rows, replaces_plan=carry.replaces_plan
+        )
+
+    async def carry_diff(
+        self,
+        year: int,
+        adjustments: dict[int, Decimal],
+        today: datetime.date | None = None,
+    ) -> BudgetDiffResponse:
+        """What applying the carry would write. Writes nothing."""
+        self.check_year(year, today)
+        payload = (await self.carry(year, adjustments)).payload
+        plans = YearlyPlanService(self.session)
+        await plans.check_categories(payload)
+        diff = await plans.diff(payload)
+        return BudgetDiffResponse(**diff.model_dump(), outcome=plans.outcome(diff))
+
+    async def carry_apply(
+        self,
+        year: int,
+        adjustments: dict[int, Decimal],
+        today: datetime.date | None = None,
+    ) -> CarryApplied:
+        """Build the next year's plan again from the budgets as they are now, and apply it.
+
+        One write: the plan and its budget rows, or nothing.
+        """
+        self.check_year(year, today)
+        payload = (await self.carry(year, adjustments)).payload
+        written = await YearlyPlanService(self.session).apply(payload)
+        return CarryApplied(next_year=payload.year, written=written)
+
     # ── Step 3 (``KAL-ANR-003``) ──────────────────────────────────────────
 
     async def commitments(self) -> builtins.list[Commitment]:
@@ -213,28 +297,41 @@ class AnnualReviewService:
             )
         return rows
 
-    async def adjust(self, kind: CommitmentKind, commitment_id: int, amount: Decimal) -> None:
-        """A subscription's new charge, or an item's new yearly amount."""
-        if kind is CommitmentKind.SUBSCRIPTION:
-            updated = await SubscriptionService(self.session).update(
-                commitment_id, SubscriptionUpdate(amount=amount)
+    async def _listed(self, kind: CommitmentKind, commitment_id: int) -> None:
+        """Only what step 3 lists can be adjusted or dropped there."""
+        if not any(c.kind is kind and c.id == commitment_id for c in await self.commitments()):
+            raise NotFoundError(
+                f"{kind.value} {commitment_id} is not a commitment under review.",
+                message_key="errors.annual_review.commitment_not_found",
             )
-            if updated is None:
+
+    async def adjust(self, kind: CommitmentKind, commitment_id: int, amount: Decimal) -> None:
+        """A subscription's new charge, or an item's new yearly amount. One write."""
+        await self._listed(kind, commitment_id)
+        if kind is CommitmentKind.SUBSCRIPTION:
+            sub = await self.session.get(Subscription, commitment_id)
+            if sub is None:  # gone since the list was read
                 raise NotFoundError(
                     f"Subscription {commitment_id} not found.",
                     message_key="errors.annual_review.subscription_not_found",
                     params={"commitment_id": commitment_id},
                 )
+            sub.amount = amount
             # The fund item that reserves for it follows the new charge.
-            await IrregularItemService(self.session).sync_from_subscription(updated)
-            await self.session.commit()
+            await IrregularItemService(self.session).sync_from_subscription(sub)
         else:
-            await IrregularItemService(self.session).update(
-                commitment_id, IrregularItemUpdate(yearly_amount=amount)
-            )
+            item = await self.session.get(IrregularItem, commitment_id)
+            if item is None:
+                raise NotFoundError(
+                    f"Item {commitment_id} not found.",
+                    message_key="errors.annual_review.commitment_not_found",
+                )
+            item.yearly_amount = amount
+        await self.session.commit()
 
     async def drop(self, kind: CommitmentKind, commitment_id: int) -> None:
         """Cancel the subscription today, or delete the item."""
+        await self._listed(kind, commitment_id)
         if kind is CommitmentKind.SUBSCRIPTION:
             if await SubscriptionService(self.session).cancel(commitment_id) is None:
                 raise NotFoundError(

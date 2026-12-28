@@ -66,6 +66,10 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'nav.wizard',
     load: () => import('./screens/wizard/hub/WizardScreen.vue'),
   },
+  '/wizard/annual-review': {
+    titleKey: 'annual_review.title',
+    load: () => import('./screens/wizard/annual-review/AnnualReviewScreen.vue'),
+  },
   '/wizard/budget-builder': {
     titleKey: 'budget_builder.title',
     load: () => import('./screens/wizard/budget-builder/BudgetBuilderScreen.vue'),
@@ -101,5 +105,9 @@ export const screens: Readonly<Record<string, Screen>> = {
   '/wizard/subscriptions': {
     titleKey: 'subscriptions.title',
     load: () => import('./screens/wizard/subscriptions/SubscriptionsScreen.vue'),
+  },
+  '/wizard/unplanned-radar': {
+    titleKey: 'unplanned_radar.title',
+    load: () => import('./screens/wizard/unplanned-radar/UnplannedRadarScreen.vue'),
   },
 };
