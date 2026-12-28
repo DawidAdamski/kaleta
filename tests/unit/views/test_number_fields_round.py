@@ -79,10 +79,11 @@ def test_the_scan_finds_the_views_number_fields() -> None:
     """A scan that matched nothing would pass every check below.
 
     There were 41; 37 after /transactions moved, 28 after /budgets, /wizard/budget-builder
-    and /forecast, 25 after /wizard/pay-yourself and /wizard/subscriptions. Each page
+    and /forecast, 25 after /wizard/pay-yourself and /wizard/subscriptions, 23 after
+    /wizard/unplanned-radar and /wizard/annual-review. Each page
     that moves to the SPA takes its own along: lower the number with it, to the count that is left.
     """
-    assert len(_formatted_fields()) >= 25
+    assert len(_formatted_fields()) >= 23
 
 
 def test_every_formatted_number_field_has_the_matching_precision() -> None:
