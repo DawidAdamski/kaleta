@@ -2,7 +2,7 @@
 """E2E tests for Feature: What-if Scenarios.
 
 Covers: KAL-WIF-001, KAL-WIF-002, KAL-WIF-003, KAL-WIF-004, KAL-WIF-005,
-KAL-WIF-007
+KAL-WIF-006, KAL-WIF-007
 Page URL: /wizard/scenarios
 
 The e2e instance shares one database across the session, so every test seeds
@@ -272,6 +272,34 @@ def test_removing_a_change_restores_the_baseline_exactly(page: Page, base_url: s
 
     before, after = _pair(page, "balance")
     assert before == baseline_before
+    assert before == after
+
+
+# ---------------------------------------------------------------------------
+# KAL-WIF-006 — scenarios are not saved
+# ---------------------------------------------------------------------------
+
+
+def test_scenarios_are_not_saved(page: Page, base_url: str) -> None:
+    """Covers: KAL-WIF-006
+
+    The change list lives as long as the page: after a visit elsewhere the
+    list is empty and the verdict is the plain baseline again.
+    """
+    account = "Scenario Forget E2E"
+    _seed_flat_account(account, balance="15000")
+
+    _open(page, base_url, account)
+    _add_delta(page, "One-off amount", name="Bike WIF E2E", amount="-500")
+    _add_delta(page, "Recurring amount", name="Gym WIF E2E", amount="-100")
+
+    page.goto(f"{base_url}/forecast")
+    _open(page, base_url, account)
+
+    card = _deltas_card(page)
+    expect(card.get_by_text("No changes yet.", exact=False)).to_be_visible()
+    expect(card.get_by_text("Bike WIF E2E", exact=True)).to_have_count(0)
+    before, after = _pair(page, "balance")
     assert before == after
 
 

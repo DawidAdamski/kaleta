@@ -3842,7 +3842,7 @@ Feature: What-if Scenarios
     When I remove that change
     Then the projected balance is the baseline again
 
-  KAL-WIF-006 @manual
+  KAL-WIF-006 @automated
   Scenario: Scenarios are not saved
     # Session-only in v1 by design; a saved-scenarios table is a follow-up.
     Given I have built a scenario with several changes

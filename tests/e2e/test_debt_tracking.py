@@ -1,14 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """E2E tests for Feature: Debt Tracking.
 
+Covers: KAL-DBT-001, KAL-DBT-002, KAL-DBT-003, KAL-DBT-004
 Page URL: /wizard/personal-loans
+
+``LoansPage`` holds every selector. The suite shares one database, so the
+header totals add up every loan the session seeded: the tests read a loan's
+own row, and the totals only for a currency no other test uses.
 """
 
 from __future__ import annotations
 
 import datetime
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.ledger import pick_open_menu_option
 from tests.e2e.seed_helpers import (
@@ -18,11 +23,44 @@ from tests.e2e.seed_helpers import (
     seed_transaction,
 )
 
+URL = "/wizard/personal-loans"
 
-def _fill_number(scope: Page, label: str, value: str) -> None:
-    field = scope.get_by_role("spinbutton", name=label, exact=True)
-    field.click(click_count=3)
-    field.fill(value)
+
+class LoansPage:
+    """The Personal Loans page as a member uses it."""
+
+    def __init__(self, page: Page, base_url: str, query: str = "") -> None:
+        self.page = page
+        page.goto(f"{base_url}{URL}{query}")
+        expect(self.add_button).to_be_visible(timeout=20000)
+
+    @property
+    def add_button(self) -> Locator:
+        return self.page.get_by_role("button", name="New loan", exact=True)
+
+    @property
+    def dialog(self) -> Locator:
+        return self.page.get_by_role("dialog")
+
+    def loan(self, counterparty: str) -> Locator:
+        """The block of one loan, found by the name of the person."""
+        return self.page.locator(".rounded.border").filter(
+            has=self.page.get_by_text(counterparty, exact=True)
+        )
+
+    def remaining(self, counterparty: str, amount: str) -> Locator:
+        return self.loan(counterparty).get_by_text(f"Remaining: {amount} PLN", exact=True)
+
+    def fill_amount(self, value: str) -> None:
+        field = self.dialog.get_by_label("Amount", exact=True)
+        field.click(click_count=3)
+        field.fill(value)
+
+    def record_repayment(self, counterparty: str, amount: str) -> None:
+        self.loan(counterparty).get_by_role("button", name="Record repayment").click()
+        expect(self.dialog.get_by_text("Record repayment", exact=True)).to_be_visible(timeout=5000)
+        self.fill_amount(amount)
+        self.dialog.get_by_role("button", name="Save").click()
 
 
 def test_debts_panel_shows_balance_per_person(page: Page, base_url: str) -> None:
@@ -34,20 +72,15 @@ def test_debts_panel_shows_balance_per_person(page: Page, base_url: str) -> None
     seed_personal_loan("Marek DBT E2E", 400.0, direction="outgoing")
     seed_personal_loan("Ania DBT E2E", 150.0, direction="incoming")
 
-    page.goto(f"{base_url}/wizard/personal-loans")
+    loans = LoansPage(page, base_url)
     expect(page.get_by_role("main").get_by_text("Personal Loans", exact=True).first).to_be_visible(
         timeout=5000
     )
+    expect(page.get_by_text("They owe you", exact=True).first).to_be_visible(timeout=5000)
+    expect(page.get_by_text("You owe", exact=True).first).to_be_visible(timeout=5000)
 
-    expect(page.get_by_text("They owe you", exact=True)).to_be_visible(timeout=5000)
-    expect(page.get_by_text("You owe", exact=True)).to_be_visible(timeout=5000)
-    expect(page.get_by_text("400.00").first).to_be_visible(timeout=5000)
-    expect(page.get_by_text("150.00").first).to_be_visible(timeout=5000)
-
-    expect(page.get_by_text("Marek DBT E2E", exact=True)).to_be_visible(timeout=5000)
-    expect(page.get_by_text("Ania DBT E2E", exact=True)).to_be_visible(timeout=5000)
-    expect(page.get_by_text("Remaining: 400.00 PLN", exact=True).first).to_be_visible(timeout=5000)
-    expect(page.get_by_text("Remaining: 150.00 PLN", exact=True).first).to_be_visible(timeout=5000)
+    expect(loans.remaining("Marek DBT E2E", "400.00")).to_be_visible(timeout=5000)
+    expect(loans.remaining("Ania DBT E2E", "150.00")).to_be_visible(timeout=5000)
 
 
 def test_repayment_reduces_outstanding_balance(page: Page, base_url: str) -> None:
@@ -57,24 +90,12 @@ def test_repayment_reduces_outstanding_balance(page: Page, base_url: str) -> Non
     """
     seed_personal_loan("Marek Repay E2E", 400.0, direction="outgoing")
 
-    page.goto(f"{base_url}/wizard/personal-loans")
-    expect(page.get_by_text("Marek Repay E2E", exact=True)).to_be_visible(timeout=5000)
+    loans = LoansPage(page, base_url)
+    expect(loans.remaining("Marek Repay E2E", "400.00")).to_be_visible(timeout=5000)
 
-    loan_block = page.locator(".rounded.border").filter(has_text="Marek Repay E2E")
-    expect(loan_block.get_by_text("Remaining: 400.00 PLN", exact=True).first).to_be_visible(
-        timeout=5000
-    )
+    loans.record_repayment("Marek Repay E2E", "250")
 
-    loan_block.locator("button").nth(1).click()
-
-    dialog = page.get_by_role("dialog")
-    expect(dialog.get_by_text("Record repayment", exact=True)).to_be_visible(timeout=5000)
-    _fill_number(dialog, "Amount", "250")
-    dialog.get_by_role("button", name="Save").click()
-
-    expect(loan_block.get_by_text("Remaining: 150.00 PLN", exact=True).first).to_be_visible(
-        timeout=5000
-    )
+    expect(loans.remaining("Marek Repay E2E", "150.00")).to_be_visible(timeout=5000)
 
 
 def test_lending_linked_to_yesterdays_transfer(page: Page, base_url: str) -> None:
@@ -90,25 +111,21 @@ def test_lending_linked_to_yesterdays_transfer(page: Page, base_url: str) -> Non
         acc_id, cat_id, 400.0, date=yesterday, description="Przelew dla Marka DBT001"
     )
 
-    page.goto(f"{base_url}/wizard/personal-loans")
-    page.get_by_role("button", name="New loan").click()
-    dialog = page.get_by_role("dialog")
-    dialog.get_by_label("Counterparty").fill("Marek DBT001 E2E")
-    dialog.get_by_label("Linked transaction").click()
+    loans = LoansPage(page, base_url)
+    loans.add_button.click()
+    loans.dialog.get_by_label("Counterparty").fill("Marek DBT001 E2E")
+    loans.dialog.get_by_label("Linked transaction").click()
     pick_open_menu_option(
         page,
         f"{yesterday:%d.%m.%Y} · 400.00 · Przelew dla Marka DBT001 · Konto DBT001 E2E",
     )
-    expect(dialog.get_by_role("spinbutton", name="Amount", exact=True)).to_have_value(
-        "400.00", timeout=5000
-    )
-    dialog.get_by_role("button", name="Save").click()
+    expect(loans.dialog.get_by_label("Amount", exact=True)).to_have_value("400.00", timeout=5000)
+    loans.dialog.get_by_role("button", name="Save").click()
 
-    loan_block = page.locator(".rounded.border").filter(has_text="Marek DBT001 E2E")
-    expect(loan_block.get_by_text("Remaining: 400.00 PLN", exact=True).first).to_be_visible(
+    expect(loans.remaining("Marek DBT001 E2E", "400.00")).to_be_visible(timeout=5000)
+    expect(loans.loan("Marek DBT001 E2E").get_by_text(f"Transaction #{tx_id}")).to_be_visible(
         timeout=5000
     )
-    expect(loan_block.get_by_text(f"Transaction #{tx_id}")).to_be_visible(timeout=5000)
 
 
 def test_lent_money_is_not_an_expense(page: Page, base_url: str) -> None:
