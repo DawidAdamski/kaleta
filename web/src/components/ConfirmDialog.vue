@@ -3,6 +3,7 @@
 /**
  * Asks before something is deleted, or, with an `action` of its own, before
  * anything else that cannot be undone. It closes whatever the answer was.
+ * The default slot goes under the question.
  */
 import { t } from '../i18n';
 
@@ -34,6 +35,8 @@ function confirm(): void {
       <div :class="title ? 'spa-confirm-body spa-text-body k-muted' : 'spa-text-body'">
         {{ question }}
       </div>
+      <!-- What else the member should know before answering, such as an amount. -->
+      <slot />
       <div class="spa-dialog-actions">
         <q-btn v-close-popup flat color="primary" :label="t('common.cancel')" />
         <q-btn

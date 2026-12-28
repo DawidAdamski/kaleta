@@ -2981,6 +2981,9 @@
     "bought_done": "Gift marked as bought.",
     "bought_no_tx": "No recent expense to link. Add the purchase to the ledger first.",
     "not_bought_done": "Gift marked as not bought.",
+    "empty_confirm": "Delete the gift for {person}, {occasion}? Its note goes with it; an expense that paid for it stays in the ledger.",
+    "bought_more": "Only the newest {count} are listed. Type to find an older one.",
+    "bought_none_found": "No expense matches.",
     "default_occasions": {
       "birthday": "Birthday",
       "name_day": "Name day",
