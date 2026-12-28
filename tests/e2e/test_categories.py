@@ -318,7 +318,8 @@ def test_categories_page_renders_subscription_tree(page: Page, base_url: str) ->
     tree the one every family ends up with, whatever ran before this test.
     """
     page.goto(f"{base_url}/wizard/subscriptions")
-    expect(page.get_by_role("main")).to_be_visible(timeout=10000)
+    # The panel shows its list once the tree is set up.
+    expect(page.get_by_text("All subscriptions", exact=True)).to_be_visible(timeout=10000)
     categories = CategoriesPage(page, base_url)
 
     main = page.get_by_role("main")

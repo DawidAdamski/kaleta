@@ -4,7 +4,7 @@
 Page URL: /wizard/subscriptions
 
 Covers: KAL-SUB-001, KAL-SUB-003, KAL-SUB-004, KAL-SUB-005, KAL-SUB-007,
-KAL-SUB-008, KAL-SUB-011, KAL-REC-001, KAL-REC-002
+KAL-SUB-008, KAL-SUB-011, KAL-SUB-012, KAL-REC-001, KAL-REC-002, KAL-WAC-002
 
 ``SubscriptionsPage`` holds every selector. The e2e family is shared by the
 session, so each test names its own rows and never counts the whole page.
@@ -245,7 +245,9 @@ def test_cancel_as_of_future_date_keeps_row_active(page: Page, base_url: str) ->
 
 
 def test_mute_one_cycle_then_reactivate(page: Page, base_url: str) -> None:
-    """Muting a monthly subscription mutes it for its cadence; reactivating it
+    """Covers: KAL-SUB-012
+
+    Muting a monthly subscription mutes it for its cadence; reactivating it
     makes it active again.
     """
     seed_subscription("Siłownia Mute E2E", 99.00, cadence_days=30)
@@ -360,3 +362,44 @@ def test_edit_subscription_cadence(page: Page, base_url: str) -> None:
     assert saved["cadence_days"] == 365
     assert saved["amount"] == "599.90"
     assert panel.monthly_total() == before
+
+
+def test_a_focus_link_marks_its_subscription(page: Page, base_url: str) -> None:
+    """Covers: KAL-WAC-002
+
+    The "Needs attention" link opens the panel scrolled to the subscription,
+    and marks it.
+    """
+    sub_id = seed_subscription("Prasa Focus E2E", 29.00, cadence_days=30)
+
+    page.goto(f"{base_url}/wizard/subscriptions?focus={sub_id}")
+    row = page.locator(f"#subscription-{sub_id}")
+
+    expect(row).to_have_attribute("aria-current", "true", timeout=20000)
+    expect(row).to_contain_text("Prasa Focus E2E")
+    expect(row).to_be_in_viewport()
+    expect(page.locator('[aria-current="true"][id^="subscription-"]')).to_have_count(1)
+
+
+def test_a_refused_save_stands_at_its_field(page: Page, base_url: str) -> None:
+    """Covers: KAL-SUB-011
+
+    A blank name, then a cadence of 1.5, are refused at their fields; the
+    dialog stays open, and Escape closes it without saving.
+    """
+    panel = SubscriptionsPage(page, base_url)
+    panel.add_button.click()
+    panel.dialog.get_by_label("Name", exact=True).fill("   ")
+    panel.dialog.get_by_label("Amount", exact=True).fill("10.00")
+    panel.dialog.get_by_label("Cadence (days)", exact=True).fill("1.5")
+    panel.dialog.get_by_label("Cadence (days)", exact=True).press("Enter")
+
+    expect(panel.dialog.get_by_text("A subscription needs a name.")).to_be_visible(timeout=5000)
+    panel.dialog.get_by_label("Name", exact=True).fill("Rower Refused E2E")
+    panel.dialog.get_by_label("Name", exact=True).press("Enter")
+    expect(panel.dialog.get_by_text("Cadence must be a whole number of days.")).to_be_visible(
+        timeout=5000
+    )
+    expect(panel.dialog.get_by_text("A subscription needs a name.")).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(panel.dialog).to_be_hidden()

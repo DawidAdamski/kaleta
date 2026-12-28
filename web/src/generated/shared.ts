@@ -220,7 +220,8 @@ export const portedPaths = [
   "/rules",
   "/tags",
   "/transactions",
-  "/wizard/budget-builder"
+  "/wizard/budget-builder",
+  "/wizard/subscriptions"
 ] as const;
 
 export const accountCurrencies = {

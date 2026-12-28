@@ -151,7 +151,6 @@ def _register_views() -> None:
         reset_password,
         safety_funds,
         settings,
-        subscriptions,
         unlock,
         wizard,
         wizard_salary,
@@ -177,7 +176,6 @@ def _register_views() -> None:
     annual_review.register()
     irregular_fund.register()
     gifts.register()
-    subscriptions.register()
     personal_loans.register()
     monthly_readiness.register()
     net_worth.register()
