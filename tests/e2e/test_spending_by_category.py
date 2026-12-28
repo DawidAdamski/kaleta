@@ -34,8 +34,8 @@ LAST = datetime.date(YEAR, 10, 31)
 class SpendingPage:
     """The Spending by Category report, as a member uses it."""
 
-    FROM = "Date from"
-    TO = "Date to"
+    FROM = "From"
+    TO = "To"
 
     def __init__(self, page: Page, base_url: str) -> None:
         self.page = page
@@ -55,7 +55,7 @@ class SpendingPage:
 
     @property
     def export(self) -> Locator:
-        return self.page.get_by_role("button", name="Export CSV")
+        return self.page.get_by_role("link", name="Export CSV")
 
     def exported(self) -> tuple[str, list[str]]:
         with self.page.expect_download() as download:
@@ -96,6 +96,7 @@ def test_the_spending_of_a_range_by_category(page: Page, base_url: str, october:
     # The day after the range is not in it.
     expect(spending.row("Książki RPT101")).to_have_count(0)
 
-    _, lines = spending.exported()
+    name, lines = spending.exported()
+    assert name == f"spending_by_category_{FIRST}_{LAST}.csv"
     assert "Czynsz RPT101,300.00,75.0" in lines
     assert "Kino RPT101,100.00,25.0" in lines

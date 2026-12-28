@@ -58,6 +58,18 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'reports_lib.income_statement',
     load: () => import('./screens/reports/IncomeStatementScreen.vue'),
   },
+  '/reports/money-flow': {
+    titleKey: 'reports_lib.money_flow',
+    load: () => import('./screens/reports/MoneyFlowScreen.vue'),
+  },
+  '/reports/spending-by-category': {
+    titleKey: 'reports_lib.spending_by_category',
+    load: () => import('./screens/reports/SpendingByCategoryScreen.vue'),
+  },
+  '/reports/top-merchants': {
+    titleKey: 'reports_lib.top_merchants',
+    load: () => import('./screens/reports/TopMerchantsScreen.vue'),
+  },
   '/rules': {
     titleKey: 'nav.rules',
     load: () => import('./screens/rules/RulesScreen.vue'),

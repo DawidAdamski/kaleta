@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """E2E tests for Feature: Money Flow.
 
-Covers: KAL-FLW-001, KAL-FLW-002
+Covers: KAL-FLW-001, KAL-FLW-002, KAL-RPT-102
 
 Page URL: /reports/money-flow. ``MoneyFlowPage`` holds every selector. The
 ribbons themselves are drawn on a canvas; the CSV export lists them, so the
@@ -59,7 +59,10 @@ class MoneyFlowPage:
 
     @property
     def export(self) -> Locator:
-        return self.page.get_by_role("button", name="Export CSV")
+        return self.page.get_by_role("link", name="Export CSV")
+
+    def day(self, label: str) -> Locator:
+        return self.page.get_by_label(label, exact=True)
 
     def exported(self) -> tuple[str, list[str]]:
         """The name and the lines of the CSV file the page exports."""
@@ -96,7 +99,7 @@ def two_months(base_url: str) -> Iterator[None]:
 
 
 def test_the_money_flow_of_a_month(page: Page, base_url: str, two_months: None) -> None:
-    """Covers: KAL-FLW-001, KAL-FLW-002"""
+    """Covers: KAL-FLW-001, KAL-FLW-002, KAL-RPT-102"""
     flow = MoneyFlowPage(page, base_url)
     flow.show_month(YEAR, SURPLUS_MONTH)
 
@@ -105,6 +108,8 @@ def test_the_money_flow_of_a_month(page: Page, base_url: str, two_months: None) 
     expect(flow.figure("Total Expenses")).to_contain_text("2,500.00")
     # Net leaves the lent money out; the Surplus ribbon counts it (3,500 - 400).
     expect(flow.figure("Surplus")).to_contain_text("3,500.00")
+    # ... so the lent money stands beside it (KAL-RPT-102).
+    expect(flow.figure("Lent or repaid")).to_contain_text("400.00")
 
     name, lines = flow.exported()
     assert name == f"money_flow_{YEAR}-07.csv"
@@ -118,3 +123,25 @@ def test_the_money_flow_of_a_month(page: Page, base_url: str, two_months: None) 
     expect(flow.figure("Covered from savings")).to_contain_text("500.00", timeout=10000)
     name, lines = flow.exported()
     assert "Covered from savings,Budget,500.00" in lines
+
+
+def test_a_year_the_accounts_and_a_range_that_ends_first(
+    page: Page, base_url: str, two_months: None
+) -> None:
+    """Covers: KAL-FLW-001 — the other periods, the accounts view, and a refused range."""
+    flow = MoneyFlowPage(page, base_url)
+    flow.pick("Period", "Year")
+    flow.pick("Year", str(YEAR))
+    expect(page.get_by_text(f"Money flow — {YEAR}", exact=True)).to_be_visible(timeout=10000)
+
+    flow.pick("View", "Accounts")
+    expect(flow.figure("Transfers")).to_be_visible(timeout=10000)
+
+    # A range that ends before it starts is refused at its last day, not drawn empty.
+    flow.pick("Period", "Custom range")
+    flow.day("From").fill(f"{YEAR}-07-10")
+    flow.day("To").fill(f"{YEAR}-07-01")
+    expect(page.get_by_text("The end of the period is before its start.")).to_be_visible(
+        timeout=10000
+    )
+    expect(flow.figure("Total Income")).to_have_count(0)
