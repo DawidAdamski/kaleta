@@ -2538,6 +2538,17 @@ Feature: Annual Budget Planning
     When I split a yearly total of 0.06
     Then it is refused: the total must be at least 0.12
     And a Budget Builder line of 0.06 a year applies as 0.01 from July to December
+
+  KAL-BUD-024 @automated
+  Scenario: Clearing a plan row asks first
+    Given the category "Zywnosc" is planned at 500 for this month
+    And I am on the Plan tab for the current year
+    When I choose "Clear all months" on its row
+    Then I am asked "Clear every month of Zywnosc for this year?"
+    When I cancel
+    Then the row still shows 500
+    When I choose "Clear all months" again and confirm
+    Then the row no longer shows 500
 ```
 
 ## Feature: Budget Builder

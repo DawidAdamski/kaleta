@@ -235,3 +235,39 @@ def test_plan_tab_on_budgets_page_and_old_route_redirects(page: Page, base_url: 
     page.goto(f"{base_url}/budget-plan")
     expect(page).to_have_url(re.compile(r"/budgets\?tab=plan"))
     expect(page.get_by_text("Food Plan Tab E2E")).to_be_visible(timeout=5000)
+
+
+# ---------------------------------------------------------------------------
+# Scenario: Clearing a plan row asks first
+# ---------------------------------------------------------------------------
+
+
+def test_clearing_a_row_asks_first(page: Page, base_url: str) -> None:
+    """Covers: KAL-BUD-024
+
+    The NiceGUI page cleared a whole year at one click; the SPA asks first,
+    and Cancel must leave the plan as it was.
+    """
+    category = "Zywnosc Clear Asks E2E"
+    cat_id = seed_category(category)
+    seed_budget(cat_id, 500.0, CURRENT_MONTH, CURRENT_YEAR)
+
+    page.goto(f"{base_url}/budgets?tab=plan")
+    row = page.locator(".k-plan-row").filter(has_text=category).first
+    expect(row).to_contain_text("500", timeout=10000)
+
+    def choose_clear() -> None:
+        row.get_by_role("button", name=f"Row actions: {category}").click()
+        page.locator(".q-menu").last.get_by_text("Clear all months", exact=True).click()
+
+    choose_clear()
+    dialog = page.get_by_role("dialog")
+    expect(dialog).to_contain_text(f"Clear every month of {category} for this year?")
+    dialog.get_by_role("button", name="Cancel").click()
+    expect(dialog).to_have_count(0, timeout=5000)
+    expect(row).to_contain_text("500")
+
+    choose_clear()
+    dialog.get_by_role("button", name="Clear all months").click()
+    expect(dialog).to_have_count(0, timeout=5000)
+    expect(row).not_to_contain_text("500", timeout=5000)
