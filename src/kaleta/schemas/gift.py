@@ -99,6 +99,8 @@ class GiftRemoval(BaseModel):
     from_year: int
     #: The not-bought amounts of ``from_year`` and later that the removal deletes.
     total: Decimal
+    #: Whether that is more than nothing, so the question says what it takes off.
+    takes_off: bool
 
 
 class GiftCopied(BaseModel):

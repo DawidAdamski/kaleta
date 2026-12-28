@@ -4877,6 +4877,8 @@ export interface components {
             from_year: number;
             /** Total */
             total: string;
+            /** Takes Off */
+            takes_off: boolean;
         };
         /**
          * GiftStarted

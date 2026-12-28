@@ -288,7 +288,9 @@ async def test_removing_a_person_says_and_takes_what_it_takes_off(
     await _plan(api_client, THIS_YEAR, babcia, christmas, "350.00")
 
     preview = (await api_client.get(f"{BASE}/people/{babcia}/removal")).json()
-    assert preview == {"from_year": THIS_YEAR, "total": "450.00"}
+    assert preview == {"from_year": THIS_YEAR, "total": "450.00", "takes_off": True}
+    later = await api_client.get(f"{BASE}/people/{mama}/removal", params={"from_year": 2099})
+    assert later.json() == {"from_year": 2099, "total": "0", "takes_off": False}
     removed = await api_client.post(
         f"{BASE}/people/{babcia}/archive", json={"from_year": preview["from_year"]}
     )
@@ -339,9 +341,11 @@ async def test_lanes_are_renamed_and_moved(api_client: AsyncClient) -> None:
     assert [o["id"] for o in grid["occasions"]] == [easter, birthday]
 
     taken = await api_client.put(f"{BASE}/people/{tata}", json={"name": "mamusia"})
-    assert (taken.status_code, taken.json()["error"]["message_key"]) == (
+    error = taken.json()["error"]
+    assert (taken.status_code, error["message_key"], error["field"]) == (
         409,
         "errors.gift.name_taken",
+        "name",
     )
 
 

@@ -90,6 +90,7 @@ class GiftService:
                     f"{name!r} is already in the grid.",
                     message_key="errors.gift.name_taken",
                     params={"name": name},
+                    field="name",
                 )
 
     async def _add_lane(self, model: type[_Lane], payload: GiftName) -> _Lane:
@@ -210,7 +211,8 @@ class GiftService:
         else:
             await self._get_lane(GiftOccasion, lane_id)
         first = from_year if from_year is not None else datetime.date.today().year
-        return GiftRemoval(from_year=first, total=await self.removable_total(kind, lane_id, first))
+        total = await self.removable_total(kind, lane_id, first)
+        return GiftRemoval(from_year=first, total=total, takes_off=total != 0)
 
     async def _archive_lane(
         self, model: type[_Lane], lane_id: int, from_year: int | None = None
