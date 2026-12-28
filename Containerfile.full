@@ -11,7 +11,7 @@ COPY web/ ./
 COPY src/kaleta/i18n/locales/ /build/src/kaleta/i18n/locales/
 RUN npm run build
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 
