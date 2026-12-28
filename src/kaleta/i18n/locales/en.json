@@ -261,7 +261,12 @@
       "counterparty_name_taken": "A counterparty named \"{name}\" already exists",
       "unknown_counterparty": "Counterparty {counterparty_id} does not exist",
       "unknown_account": "Account {account_id} does not exist",
-      "unknown_category": "Category {category_id} does not exist"
+      "unknown_category": "Category {category_id} does not exist",
+      "currency": "A currency is three letters, for example PLN.",
+      "counterparty_ambiguous": "Name the person by id or by name, not both.",
+      "counterparty_missing": "Say who the loan is with.",
+      "category_income": "Money that comes back is income: pick an income category.",
+      "category_expense": "Money that goes back is an expense: pick an expense category."
     },
     "irregular_item": {
       "source_already_linked": "That payment schedule is linked to another item already.",
@@ -1212,6 +1217,7 @@
     "forecast_link": "Open the full forecast",
     "bad_amount": "Enter an amount, for example -1500 or 2000.",
     "bad_percent": "Income cannot fall by more than 100%.",
+    "bad_percent_rise": "Income cannot rise by more than 10000%.",
     "bad_change": "That change does not make sense — check the amount and the date.",
     "bad_date": "Enter a date as YYYY-MM-DD."
   },

@@ -21,7 +21,7 @@ from sqlalchemy.orm import selectinload
 from kaleta.db.types import exact_index
 from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.account import Account
-from kaleta.models.category import Category
+from kaleta.models.category import Category, CategoryType
 from kaleta.models.personal_loan import (
     Counterparty,
     LoanDirection,
@@ -33,6 +33,7 @@ from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.personal_loan import (
     CounterpartyCreate,
     CounterpartyUpdate,
+    LoanCurrencyTotals,
     LoanLinkCandidate,
     LoanTotals,
     PersonalLoanCreate,
@@ -80,6 +81,19 @@ class PersonalLoanService:
         await self.session.refresh(cp)
         return cp
 
+    async def _counterparty_named(self, name: str) -> Counterparty:
+        """The counterparty of that name, or a new one, flushed but not committed.
+
+        Part of a loan's save: when the loan is refused, the new person goes with it.
+        """
+        existing = await self.get_counterparty_by_name(name)
+        if existing is not None:
+            return existing
+        cp = Counterparty(name=name)
+        self.session.add(cp)
+        await self.session.flush()
+        return cp
+
     async def _check_name_free(self, name: str) -> None:
         """Refuse a counterparty name another one has (409 instead of a unique-key 500)."""
         if await self.get_counterparty_by_name(name) is not None:
@@ -97,6 +111,7 @@ class PersonalLoanService:
                 code="unknown_counterparty",
                 message_key="errors.personal_loan.unknown_counterparty",
                 params={"counterparty_id": cp_id},
+                field="counterparty_id",
             )
 
     async def create_counterparty(self, payload: CounterpartyCreate) -> Counterparty:
@@ -153,11 +168,18 @@ class PersonalLoanService:
         return list(result.scalars().all())
 
     async def create_loan(self, payload: PersonalLoanCreate) -> PersonalLoan:
+        """Save a new loan, and with ``counterparty_name`` its person, in one transaction."""
+        if payload.counterparty_name is not None:
+            counterparty_id = (await self._counterparty_named(payload.counterparty_name)).id
+        elif payload.counterparty_id is not None:
+            counterparty_id = payload.counterparty_id
+            await self._check_counterparty(counterparty_id)
+        else:  # the schema requires one of them
+            raise ValidationError("A loan needs a counterparty.", code="null_field")
         if payload.transaction_id is not None:
-            await self._check_linkable(payload.transaction_id)
-        await self._check_counterparty(payload.counterparty_id)
+            await self._check_linkable(payload.transaction_id, field="transaction_id")
         loan = PersonalLoan(
-            counterparty_id=payload.counterparty_id,
+            counterparty_id=counterparty_id,
             direction=payload.direction,
             principal=payload.principal,
             currency=payload.currency,
@@ -176,17 +198,20 @@ class PersonalLoanService:
         if loan is None:
             return None
         changes = payload.model_dump(exclude_unset=True)
+        name = changes.pop("counterparty_name", None)
         cleared = sorted(k for k in _LOAN_NOT_NULL if k in changes and changes[k] is None)
         if cleared:
             raise ValidationError(
                 f"These fields cannot be null: {', '.join(cleared)}.", code="null_field"
             )
+        if name is not None:
+            changes["counterparty_id"] = (await self._counterparty_named(name)).id
         new_cp = changes.get("counterparty_id")
-        if new_cp is not None and new_cp != loan.counterparty_id:
+        if new_cp is not None and new_cp != loan.counterparty_id and name is None:
             await self._check_counterparty(new_cp)
         tx_id = changes.get("transaction_id")
         if tx_id is not None and tx_id != loan.transaction_id:
-            await self._check_linkable(tx_id)
+            await self._check_linkable(tx_id, field="transaction_id")
         new_status = changes.get("status")
         if new_status is not None and new_status != loan.status:
             # A loan settled by hand gets its settle date; a reopened one loses it.
@@ -196,6 +221,9 @@ class PersonalLoanService:
         for key, value in changes.items():
             setattr(loan, key, value)
         await self._commit_link(tx_id)
+        if "counterparty_id" in changes:
+            # The column moved; the loaded relationship still names the old person.
+            await self.session.refresh(loan, attribute_names=["counterparty"])
         return await self.get_loan(loan_id)
 
     async def delete_loan(self, loan_id: int) -> bool:
@@ -222,11 +250,12 @@ class PersonalLoanService:
                 "Link an existing transaction or mirror to an account, not both",
                 code="repayment_link_ambiguous",
                 message_key="errors.personal_loan.link_ambiguous",
+                field="link_transaction_id",
             )
 
         linked_tx_id: int | None = None
         if payload.link_transaction_id is not None:
-            await self._check_linkable(payload.link_transaction_id)
+            await self._check_linkable(payload.link_transaction_id, field="link_transaction_id")
             linked_tx_id = payload.link_transaction_id
         elif payload.link_account_id is not None:
             if await self.session.get(Account, payload.link_account_id) is None:
@@ -235,23 +264,14 @@ class PersonalLoanService:
                     code="unknown_account",
                     message_key="errors.personal_loan.unknown_account",
                     params={"account_id": payload.link_account_id},
+                    field="link_account_id",
                 )
-            if (
-                payload.link_category_id is not None
-                and await self.session.get(Category, payload.link_category_id) is None
-            ):
-                raise ValidationError(
-                    f"Category {payload.link_category_id} does not exist",
-                    code="unknown_category",
-                    message_key="errors.personal_loan.unknown_category",
-                    params={"category_id": payload.link_category_id},
-                )
-            # Direction maps to Transaction.type:
-            #   OUTGOING loan + repayment → cash coming back → INCOME tx.
-            #   INCOMING loan + repayment → cash going out    → EXPENSE tx.
+            category_type = repayment_category_type(loan.direction)
+            if payload.link_category_id is not None:
+                await self._check_category(payload.link_category_id, category_type)
             tx_type = (
                 TransactionType.INCOME
-                if loan.direction == LoanDirection.OUTGOING
+                if category_type is CategoryType.INCOME
                 else TransactionType.EXPENSE
             )
             tx = Transaction(
@@ -367,6 +387,25 @@ class PersonalLoanService:
             for row in rows
         ]
 
+    async def _check_category(self, category_id: int, wanted: CategoryType) -> None:
+        """Refuse a category that does not exist, or is not of the mirrored transaction's type."""
+        category = await self.session.get(Category, category_id)
+        if category is None:
+            raise ValidationError(
+                f"Category {category_id} does not exist",
+                code="unknown_category",
+                message_key="errors.personal_loan.unknown_category",
+                params={"category_id": category_id},
+                field="link_category_id",
+            )
+        if category.type != wanted:
+            raise ValidationError(
+                f"A repayment of this loan takes an {wanted.value} category",
+                code="repayment_category_type",
+                message_key=f"errors.personal_loan.category_{wanted.value}",
+                field="link_category_id",
+            )
+
     async def _commit_link(self, transaction_id: int | None) -> None:
         """Commit; a concurrent link of the same transaction becomes a ``ConflictError``.
 
@@ -388,7 +427,7 @@ class PersonalLoanService:
                 params={"transaction_id": transaction_id},
             ) from exc
 
-    async def _check_linkable(self, transaction_id: int) -> None:
+    async def _check_linkable(self, transaction_id: int, *, field: str) -> None:
         """Raise unless ``transaction_id`` exists and no loan or repayment links it."""
         tx = await self.session.get(Transaction, transaction_id)
         if tx is None:
@@ -396,6 +435,7 @@ class PersonalLoanService:
                 f"Transaction {transaction_id} not found",
                 message_key="errors.personal_loan.transaction_not_found",
                 params={"transaction_id": transaction_id},
+                field=field,
             )
         linked = loan_linked_transaction_ids().subquery()
         taken = await self.session.execute(select(linked.c.id).where(linked.c.id == transaction_id))
@@ -405,14 +445,20 @@ class PersonalLoanService:
                 code="loan_transaction_taken",
                 message_key="errors.personal_loan.transaction_taken",
                 params={"transaction_id": transaction_id},
+                field=field,
             )
 
     # ── Totals ────────────────────────────────────────────────────────────
 
     async def totals(self) -> LoanTotals:
+        """What the outstanding loans come to, by direction, in all and per currency.
+
+        Amounts in two currencies are not one number, so ``by_currency`` is what a
+        page shows; the two sums over all of them stay for older clients.
+        """
         loans = await self.list_loans()
-        they_owe_you = Decimal("0.00")
-        you_owe = Decimal("0.00")
+        zero = Decimal("0.00")
+        per_currency: dict[str, list[Decimal]] = {}
         outstanding = 0
         settled = 0
         for loan in loans:
@@ -420,18 +466,25 @@ class PersonalLoanService:
                 settled += 1
                 continue
             outstanding += 1
+            sums = per_currency.setdefault(loan.currency, [zero, zero])
             remaining = compute_remaining(loan.principal, [r.amount for r in loan.repayments])
             if remaining <= Decimal("0"):
                 continue
-            if loan.direction == LoanDirection.OUTGOING:
-                they_owe_you += remaining
-            else:
-                you_owe += remaining
+            sums[0 if loan.direction == LoanDirection.OUTGOING else 1] += remaining
+        cents = Decimal("0.01")
         return LoanTotals(
-            they_owe_you=they_owe_you.quantize(Decimal("0.01")),
-            you_owe=you_owe.quantize(Decimal("0.01")),
+            they_owe_you=sum((s[0] for s in per_currency.values()), zero).quantize(cents),
+            you_owe=sum((s[1] for s in per_currency.values()), zero).quantize(cents),
             outstanding_count=outstanding,
             settled_count=settled,
+            by_currency=[
+                LoanCurrencyTotals(
+                    currency=currency,
+                    they_owe_you=sums[0].quantize(cents),
+                    you_owe=sums[1].quantize(cents),
+                )
+                for currency, sums in sorted(per_currency.items())
+            ],
         )
 
 
@@ -444,6 +497,11 @@ class PersonalLoanFormError(Exception):
     def __init__(self, message: str) -> None:
         self.message = message
         super().__init__(message)
+
+
+def repayment_category_type(direction: LoanDirection) -> CategoryType:
+    """The type of a mirrored repayment: money lent comes back, money borrowed goes back."""
+    return CategoryType.INCOME if direction == LoanDirection.OUTGOING else CategoryType.EXPENSE
 
 
 def compute_remaining(principal: Decimal, repayments: builtins.list[Decimal]) -> Decimal:
@@ -527,4 +585,5 @@ __all__ = [
     "compute_remaining",
     "parse_loan_form",
     "parse_repayment_form",
+    "repayment_category_type",
 ]

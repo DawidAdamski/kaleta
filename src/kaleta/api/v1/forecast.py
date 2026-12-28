@@ -26,6 +26,7 @@ from kaleta.schemas.forecast import (
     ForecastViewRequest,
     ForecastViewResponse,
 )
+from kaleta.schemas.scenario import ScenarioSimulationRequest, ScenarioSimulationResponse
 from kaleta.services.forecast_service import (
     FORECAST_HORIZONS,
     ForecastKpis,
@@ -36,10 +37,16 @@ from kaleta.services.forecast_service import (
     apply_preset,
     forecast_kpis,
     planned_delta,
+    point_shifted_by,
     recent_points,
 )
 from kaleta.services.forecasters import active_forecaster_model
 from kaleta.services.ledger_preferences import NewTransactionDefaultsService
+from kaleta.services.scenario_service import ScenarioService
+
+#: How many changes get a pin on the chart of the what-if panel: past half a
+#: dozen the chart is more label than line, and the list beside it names them all.
+MAX_SIMULATION_PINS = 6
 
 #: The longest horizon one request may ask for — the scenario wizard's 24 × 30 days.
 MAX_FORECAST_HORIZON_DAYS = 720
@@ -263,3 +270,62 @@ async def add_forecast_scenario(
     updated = stored.model_copy(update={"scenarios": [*stored.scenarios, data]})
     ForecastPreferenceStore.save(updated)
     return updated
+
+
+@router.post(
+    "/simulation",
+    response_model=ScenarioSimulationResponse,
+    summary="What-if scenarios: changes laid over an account's forecast",
+    description=(
+        "Computes, stores nothing. The forecast of `account_id` (all accounts when "
+        "null) over `horizon_months` (30 days each), then every change in `deltas`: "
+        "an income change (an amount, or a percent of the income the account earned "
+        "in the last three months), a one-off amount, or a recurring amount. A change "
+        "dated before the first forecast day starts on it. `points` is the history "
+        "and the changed forecast, `baseline` the forecast without the changes, "
+        "`verdict` the figures before and after. With fewer than 14 days of history "
+        "`insufficient_data` is true and `verdict` null. When the model fails on a "
+        "history long enough to forecast, the answer is 503 `forecast_unavailable`."
+    ),
+    responses={
+        404: {"description": "The account does not exist"},
+        503: {"description": "The forecast model gave no answer"},
+    },
+)
+async def simulate_scenarios(
+    data: ScenarioSimulationRequest,
+    session: AsyncSession = Depends(get_session),
+) -> ScenarioSimulationResponse:
+    if data.account_id is not None:
+        await NewTransactionDefaultsService(session).require_account(
+            data.account_id, field="account_id"
+        )
+    simulation = await ScenarioService(session).simulate_account(
+        data.account_id, data.horizon_months, data.deltas
+    )
+    baseline, projected = simulation.baseline, simulation.projected
+    return ScenarioSimulationResponse(
+        account_id=data.account_id,
+        account_name=projected.account_name,
+        horizon_months=data.horizon_months,
+        forecaster_model=projected.forecaster_model,
+        insufficient_data=projected.insufficient_data,
+        points=[_point(p) for p in projected.points],
+        # Without changes the two lines are one, and a dotted twin reads as noise.
+        baseline=[_point(p) for p in baseline.forecast] if data.deltas else [],
+        scenarios=[
+            ForecastScenarioResponse(
+                label=pin.label,
+                date=pin.date,
+                amount=_money(pin.amount),
+                pin_value=_money_or_none(
+                    None
+                    if (point := point_shifted_by(projected, pin.date)) is None
+                    else point.value
+                ),
+            )
+            for pin in simulation.pins[:MAX_SIMULATION_PINS]
+        ],
+        verdict=None if projected.insufficient_data else simulation.verdict,
+        today=datetime.date.today(),
+    )

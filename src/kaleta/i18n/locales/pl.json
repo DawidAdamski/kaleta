@@ -261,7 +261,12 @@
       "counterparty_name_taken": "Osoba o nazwie \"{name}\" już istnieje",
       "unknown_counterparty": "Osoba {counterparty_id} nie istnieje",
       "unknown_account": "Konto {account_id} nie istnieje",
-      "unknown_category": "Kategoria {category_id} nie istnieje"
+      "unknown_category": "Kategoria {category_id} nie istnieje",
+      "currency": "Waluta to trzy litery, na przykład PLN.",
+      "counterparty_ambiguous": "Wskaż osobę po numerze albo po nazwie, nie oba naraz.",
+      "counterparty_missing": "Podaj, z kim jest pożyczka.",
+      "category_income": "Zwrot pieniędzy to przychód: wybierz kategorię przychodu.",
+      "category_expense": "Oddanie pieniędzy to wydatek: wybierz kategorię wydatku."
     },
     "irregular_item": {
       "source_already_linked": "Ten harmonogram płatności jest już powiązany z inną pozycją.",
@@ -1212,6 +1217,7 @@
     "forecast_link": "Otwórz pełną prognozę",
     "bad_amount": "Podaj kwotę, na przykład -1500 lub 2000.",
     "bad_percent": "Dochód nie może spaść o więcej niż 100%.",
+    "bad_percent_rise": "Dochód nie może wzrosnąć o więcej niż 10000%.",
     "bad_change": "Ta zmiana nie ma sensu — sprawdź kwotę i datę.",
     "bad_date": "Podaj datę w formacie RRRR-MM-DD."
   },

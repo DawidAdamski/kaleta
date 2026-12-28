@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from kaleta.api.deps import get_session
 from kaleta.exceptions import NotFoundError
 from kaleta.models.personal_loan import Counterparty, LoanStatus, PersonalLoan
+from kaleta.schemas.ledger import LEDGER_MAX_IDS, QueryRowId
 from kaleta.schemas.personal_loan import (
     CounterpartyCreate,
     CounterpartyResponse,
@@ -24,7 +25,11 @@ from kaleta.schemas.personal_loan import (
     RepaymentCreate,
     RepaymentResponse,
 )
-from kaleta.services.personal_loan_service import PersonalLoanService, compute_remaining
+from kaleta.services.personal_loan_service import (
+    PersonalLoanService,
+    compute_remaining,
+    repayment_category_type,
+)
 
 _LOAN_404: dict[int | str, dict[str, Any]] = {404: {"description": "Loan not found"}}
 _CP_404: dict[int | str, dict[str, Any]] = {404: {"description": "Counterparty not found"}}
@@ -60,6 +65,7 @@ def _loan_out(loan: PersonalLoan) -> PersonalLoanWithRepayments:
         repayments=[RepaymentResponse.model_validate(r) for r in loan.repayments],
         repaid_total=sum(amounts, Decimal("0")).quantize(Decimal("0.01")),
         remaining=compute_remaining(loan.principal, amounts),
+        repayment_category_type=repayment_category_type(loan.direction),
     )
 
 
@@ -140,7 +146,8 @@ async def update_counterparty(
     summary="Personal loan totals",
     description=(
         "What outstanding loans still come to, by direction: `they_owe_you` for money "
-        "lent, `you_owe` for money borrowed; plus how many loans are open and settled."
+        "lent, `you_owe` for money borrowed; plus how many loans are open and settled. "
+        "The two sums add every currency together; `by_currency` has them per currency."
     ),
 )
 async def loan_totals(session: AsyncSession = Depends(get_session)) -> LoanTotals:
@@ -153,14 +160,20 @@ async def loan_totals(session: AsyncSession = Depends(get_session)) -> LoanTotal
     summary="Transactions a loan or repayment can link to",
     description=(
         "Recent transactions, newest first, that are not internal transfers and not "
-        "already linked to a loan or a repayment."
+        "already linked to a loan or a repayment. `include_ids` adds these transactions "
+        "however old or linked they are: the current links of a loan being edited."
     ),
 )
 async def link_candidates(
     limit: int = Query(200, ge=1, le=500),
+    include_ids: list[QueryRowId] = Query(
+        default=[], max_length=LEDGER_MAX_IDS, description="Transactions to add to the list"
+    ),
     session: AsyncSession = Depends(get_session),
 ) -> list[LoanLinkCandidate]:
-    return await PersonalLoanService(session).list_link_candidates(limit=limit)
+    return await PersonalLoanService(session).list_link_candidates(
+        limit=limit, include_ids=include_ids
+    )
 
 
 # ── Loans ─────────────────────────────────────────────────────────────────────
@@ -186,8 +199,10 @@ async def list_personal_loans(
     status_code=201,
     summary="Create a personal loan",
     description=(
-        "Records money lent (`outgoing`) or borrowed (`incoming`). `transaction_id` "
-        "links the ledger transaction that moved the principal."
+        "Records money lent (`outgoing`) or borrowed (`incoming`). The person is "
+        "`counterparty_id`, or `counterparty_name`: the one of that name, or a new one, "
+        "saved with the loan in one transaction. `transaction_id` links the ledger "
+        "transaction that moved the principal."
     ),
     responses={**_LOAN_422, **_LINK_ERRORS},
 )
@@ -216,7 +231,9 @@ async def get_personal_loan(
     response_model=PersonalLoanWithRepayments,
     summary="Update a personal loan",
     description=(
-        "Partially updates the loan. `transaction_id: null` unlinks the principal; "
+        "Partially updates the loan. `counterparty_name` moves it to the person of that "
+        "name, a new one if there is none, in the same transaction. "
+        "`transaction_id: null` unlinks the principal; "
         "`status: settled` closes the loan by hand and stamps `settled_at`, "
         "`outstanding` reopens it."
     ),
@@ -252,7 +269,8 @@ async def delete_personal_loan(loan_id: int, session: AsyncSession = Depends(get
         "Records a repayment, and settles the loan once nothing is left (an overpaid "
         "loan has a negative `remaining`). `link_transaction_id` points at an existing "
         "transaction; `link_account_id` (with optional `link_category_id`) instead "
-        "mirrors the repayment as a new income (money lent) or expense (money borrowed)."
+        "mirrors the repayment as a new income (money lent) or expense (money borrowed); "
+        "its category must be of the loan's `repayment_category_type`."
     ),
     responses={
         404: {"description": "Loan or linked transaction not found"},
