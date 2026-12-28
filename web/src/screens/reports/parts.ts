@@ -9,6 +9,8 @@ export interface ReportColumn {
   readonly label: string;
   /** A column of figures: on the right, in mono, on one line. */
   readonly figures?: boolean;
+  /** A short text that stays on one line, such as a date. */
+  readonly nowrap?: boolean;
 }
 
 export interface ReportRow {

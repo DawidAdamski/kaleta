@@ -3,7 +3,8 @@
 /**
  * A table of a report under its title: one row per line of the answer, every cell a
  * text the report has written already (an amount with `moneyText`). A cell that needs
- * more, such as a link, takes the slot `cell-<key>`. Long names wrap; figures do not.
+ * more, such as a link, takes the slot `cell-<key>`. Long names wrap; figures and a
+ * `nowrap` column do not. A table wider than its card scrolls inside it.
  */
 import { t } from '../../i18n';
 import { toneClass, type FigureTone, type ReportColumn, type ReportRow } from './parts';
@@ -19,6 +20,11 @@ withDefaults(
   { icon: 'label', tone: 'neutral' },
 );
 defineSlots<Record<`cell-${string}`, (scope: { row: ReportRow }) => unknown>>();
+
+function cellClass(column: ReportColumn): string {
+  if (column.figures === true) return 'text-right k-mono report-figures';
+  return column.nowrap === true ? 'text-left report-figures' : 'text-left report-name';
+}
 </script>
 
 <template>
@@ -48,7 +54,7 @@ defineSlots<Record<`cell-${string}`, (scope: { row: ReportRow }) => unknown>>();
             v-for="column in columns"
             :key="column.key"
             class="spa-text-cell"
-            :class="column.figures ? 'text-right k-mono report-figures' : 'text-left report-name'"
+            :class="cellClass(column)"
           >
             <slot :name="`cell-${column.key}`" :row="row">{{ row.cells[column.key] }}</slot>
           </td>
@@ -74,6 +80,7 @@ defineSlots<Record<`cell-${string}`, (scope: { row: ReportRow }) => unknown>>();
 }
 .report-table-body {
   background: transparent;
+  overflow-x: auto;
 }
 .report-name {
   white-space: normal;

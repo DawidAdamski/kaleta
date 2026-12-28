@@ -37,7 +37,7 @@ function isEmpty(report: Report): boolean {
 
 function columns(): ReportColumn[] {
   return [
-    { key: 'date', label: t('common.date') },
+    { key: 'date', label: t('common.date'), nowrap: true },
     { key: 'account', label: t('common.account') },
     { key: 'category', label: t('common.category') },
     { key: 'description', label: t('common.description') },
