@@ -2144,6 +2144,7 @@
     "spending_by_category_desc": "Where your money went over a date range.",
     "top_merchants": "Top Merchants",
     "top_merchants_desc": "Largest payees by spend over a date range.",
+    "top_merchants_note": "Expenses without a payee are not counted.",
     "yoy": "Year-over-Year",
     "yoy_desc": "Compare one year to the previous, month by month.",
     "ytd_summary": "Year-to-Date Summary",

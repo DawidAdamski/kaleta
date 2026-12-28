@@ -4,7 +4,16 @@
  * the parts a screen needs registered. A screen that needs another kind of chart
  * registers it here.
  */
-import { BarChart, LineChart, type BarSeriesOption, type LineSeriesOption } from 'echarts/charts';
+import {
+  BarChart,
+  LineChart,
+  PieChart,
+  SankeyChart,
+  type BarSeriesOption,
+  type LineSeriesOption,
+  type PieSeriesOption,
+  type SankeySeriesOption,
+} from 'echarts/charts';
 import {
   GridComponent,
   LegendComponent,
@@ -23,6 +32,8 @@ import { CanvasRenderer } from 'echarts/renderers';
 echarts.use([
   BarChart,
   LineChart,
+  PieChart,
+  SankeyChart,
   GridComponent,
   LegendComponent,
   MarkLineComponent,
@@ -32,11 +43,13 @@ echarts.use([
 ]);
 
 export { echarts };
-export type { BarSeriesOption, LineSeriesOption };
+export type { BarSeriesOption, LineSeriesOption, PieSeriesOption, SankeySeriesOption };
 
 export type ChartOption = echarts.ComposeOption<
   | BarSeriesOption
   | LineSeriesOption
+  | PieSeriesOption
+  | SankeySeriesOption
   | GridComponentOption
   | LegendComponentOption
   | MarkLineComponentOption
