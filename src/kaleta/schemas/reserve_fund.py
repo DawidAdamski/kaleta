@@ -2,22 +2,33 @@
 from __future__ import annotations
 
 import datetime
+import enum
 from decimal import Decimal
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from kaleta.core.reservoir import ReservoirState
 from kaleta.models.reserve_fund import ReserveFundBackingMode, ReserveFundKind
 
 __all__ = [
+    "FundProgressStatus",
     "GoalClose",
     "GoalContribution",
+    "GoalState",
     "ReserveFundBackingMode",
+    "ReserveFundBoard",
+    "ReserveFundCard",
     "ReserveFundCreate",
     "ReserveFundKind",
     "ReserveFundResponse",
     "ReserveFundUpdate",
     "ReserveFundWithProgress",
+    "ReservoirLevelResponse",
+    "SpendingTarget",
 ]
+
+_RowId = Annotated[int, Field(ge=1, le=2**31 - 1)]
 
 
 class ReserveFundBase(BaseModel):
@@ -98,14 +109,90 @@ class GoalContribution(BaseModel):
     """Money moved into a goal's backing account from another account."""
 
     amount: Decimal = Field(..., gt=Decimal("0"), decimal_places=2)
-    from_account_id: int
-    date: datetime.date
+    from_account_id: _RowId
+    #: ``None``: today, on the server.
+    date: datetime.date | None = None
     description: str = Field(default="", max_length=500)
 
 
 class GoalClose(BaseModel):
     """Close a goal: archive it and, optionally, move its balance out."""
 
-    release_to_account_id: int | None = None
-    date: datetime.date
+    release_to_account_id: _RowId | None = None
+    #: ``None``: today, on the server.
+    date: datetime.date | None = None
     description: str = Field(default="", max_length=500)
+
+
+# ── The funds page (``/wizard/safety-funds``) ────────────────────────────────
+
+
+class FundProgressStatus(enum.StrEnum):
+    """The colour band of a fund's progress: at target, half way, or below."""
+
+    GOOD = "good"
+    WARNING = "warning"
+    BAD = "bad"
+
+
+class GoalState(enum.StrEnum):
+    """What a goal with a target date still asks for (``KAL-GOL-003``)."""
+
+    REACHED = "reached"
+    DUE_NOW = "due_now"
+    PACE = "pace"
+
+
+class ReservoirLevelResponse(BaseModel):
+    """The fund drawn as a reservoir (``KAL-RSV``): ``kaleta.core.reservoir``."""
+
+    state: ReservoirState
+    percent: int
+    #: The drawn height of the water, 0…1.
+    fill: Decimal
+    #: The basin's width as a share of the widest one on the page, 0.35…1.
+    width: Decimal
+
+
+class ReserveFundCard(ReserveFundWithProgress):
+    """One fund as the funds page shows it: its progress, read for the card."""
+
+    backing_account_name: str | None = None
+    #: The backing account's currency; ``None`` without a live account.
+    currency: str | None = None
+    #: ``progress_pct`` as the whole percent the card prints.
+    percent: int
+    status: FundProgressStatus
+    #: An emergency fund with a multiplier and a target: the balance in months of
+    #: ``target / multiplier``, to 0.1. ``None`` otherwise (the card then shows
+    #: ``months_of_coverage``).
+    survival_months: Decimal | None = None
+    #: Where the bar's month ticks stand, in percent: an emergency fund of 2 or
+    #: more months has one between every two months.
+    month_ticks: list[int] = []
+    #: A goal with a target date: what its pace line says.
+    goal_state: GoalState | None = None
+    #: A goal: the account its balance goes back to when it closes — the source
+    #: of its latest contribution while that is another account; ``None``
+    #: keeps the money where it is.
+    release_account_id: int | None = None
+    reservoir: ReservoirLevelResponse
+
+
+class SpendingTarget(BaseModel):
+    """A target derived from spending for one multiplier (``KAL-FND-002``)."""
+
+    months: int
+    target: Decimal
+
+
+class ReserveFundBoard(BaseModel):
+    """Everything the funds page shows, in one answer."""
+
+    #: Not archived, in the page's order.
+    funds: list[ReserveFundCard]
+    archived: list[ReserveFundCard]
+    #: The 12-month average monthly spend a derived target multiplies.
+    monthly_spending: Decimal
+    #: The derived target for every multiplier the form offers (1…24).
+    spending_targets: list[SpendingTarget]

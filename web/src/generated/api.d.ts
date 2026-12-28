@@ -2290,6 +2290,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reserve-funds/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The funds page: every fund, read for its card
+         * @description Live and archived funds with their progress and what each card shows: the colour band, survival months, month ticks, a goal's pace line and release account, and the reservoir's level and width. `show=goals` keeps savings goals only; the reservoirs are sized against the largest target shown. Also the 12-month average monthly spend and the derived target for every multiplier.
+         */
+        get: operations["reserve_fund_board_api_v1_reserve_funds_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/monthly-contribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a yearly cost asks for each month
+         * @description The irregular fund's rule for an amount not saved yet: rounded to the grosz, then a tenth of it a month.
+         */
+        get: operations["preview_monthly_contribution_api_v1_reserve_funds_monthly_contribution_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reserve-funds/{fund_id}": {
         parameters: {
             query?: never;
@@ -2511,6 +2551,130 @@ export interface paths {
          * @description Stops suggesting the source, in every irregular fund. Idempotent.
          */
         post: operations["dismiss_irregular_suggestion_api_v1_reserve_funds__fund_id__suggestions_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/suggestions/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link a suggested item to an existing one
+         * @description Links the suggestion's subscription or plan to an item of this fund that has no source yet, instead of creating a new item.
+         */
+        post: operations["link_irregular_suggestion_api_v1_reserve_funds__fund_id__suggestions_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/funding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan the monthly transfer that feeds an irregular fund
+         * @description A monthly planned transfer of the fund's monthly total from `from_account_id` into the fund's account, starting on `start_date` (by default the first day of next month). An active transfer on the same route takes the new amount instead, answered with 200 and `refreshed: true`; the same amount is 409.
+         */
+        post: operations["plan_irregular_funding_api_v1_reserve_funds__fund_id__funding_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An irregular fund's history
+         * @description The latest movements on the fund's account, newest first, each a contribution, a payment of an item, an unplanned payment or money moved out.
+         */
+        get: operations["irregular_fund_history_api_v1_reserve_funds__fund_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a payment from an irregular fund
+         * @description An expense from the fund's account, paying one item (`item_id`) or an unplanned cost. Without `category_id` it takes the item's category. The expense and its link are one write.
+         */
+        post: operations["record_irregular_payment_api_v1_reserve_funds__fund_id__payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/payments/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say which item a payment from the fund paid
+         * @description `item_id: null` makes the payment unplanned.
+         */
+        put: operations["link_irregular_payment_api_v1_reserve_funds__fund_id__payments__transaction_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reserve-funds/{fund_id}/folded-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The groups of a fund's page this browser keeps folded
+         * @description For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["folded_groups_api_v1_reserve_funds__fund_id__folded_groups_get"];
+        /**
+         * Keep the folded groups of a fund's page for this browser
+         * @description Every folded group, replacing the last list. Cookie sessions only.
+         */
+        put: operations["save_folded_groups_api_v1_reserve_funds__fund_id__folded_groups_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4466,6 +4630,12 @@ export interface components {
             source: string;
             /** Yearly Amount */
             yearly_amount: string;
+            /** Label Key */
+            label_key?: string | null;
+            /** Hint Key */
+            hint_key?: string | null;
+            /** Href */
+            href?: string | null;
             /**
              * Monthly Contribution
              * @description A tenth of the yearly amount — the same rule as a stored item.
@@ -4903,17 +5073,20 @@ export interface components {
             today: string;
         };
         /**
+         * FundProgressStatus
+         * @description The colour band of a fund's progress: at target, half way, or below.
+         * @enum {string}
+         */
+        FundProgressStatus: "good" | "warning" | "bad";
+        /**
          * GoalClose
          * @description Close a goal: archive it and, optionally, move its balance out.
          */
         GoalClose: {
             /** Release To Account Id */
             release_to_account_id?: number | null;
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
+            /** Date */
+            date?: string | null;
             /**
              * Description
              * @default
@@ -4929,17 +5102,20 @@ export interface components {
             amount: number | string;
             /** From Account Id */
             from_account_id: number;
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
+            /** Date */
+            date?: string | null;
             /**
              * Description
              * @default
              */
             description: string;
         };
+        /**
+         * GoalState
+         * @description What a goal with a target date still asks for (``KAL-GOL-003``).
+         * @enum {string}
+         */
+        GoalState: "reached" | "due_now" | "pace";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -5328,6 +5504,54 @@ export interface components {
          */
         InstrumentKind: "etf" | "stock" | "bond" | "fund" | "other";
         /**
+         * IrregularContributionPreview
+         * @description What a yearly amount asks for each month, before it is saved.
+         */
+        IrregularContributionPreview: {
+            /** Yearly Amount */
+            yearly_amount: string;
+            /** Monthly Contribution */
+            monthly_contribution: string;
+        };
+        /**
+         * IrregularEntryKind
+         * @enum {string}
+         */
+        IrregularEntryKind: "contribution" | "payment" | "unplanned" | "withdrawal";
+        /**
+         * IrregularFoldedGroups
+         * @description The groups of a fund's page this browser keeps folded (``KAL-IRR-007``).
+         */
+        IrregularFoldedGroups: {
+            /**
+             * Groups
+             * @default []
+             */
+            groups: string[];
+        };
+        /**
+         * IrregularFundEntry
+         * @description One row of the fund's history: a movement on its account.
+         */
+        IrregularFundEntry: {
+            /** Transaction Id */
+            transaction_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Description */
+            description: string;
+            /** Amount */
+            amount: string;
+            kind: components["schemas"]["IrregularEntryKind"];
+            /** Item Id */
+            item_id?: number | null;
+            /** Item Name */
+            item_name?: string | null;
+        };
+        /**
          * IrregularFundGroup
          * @description The fund's rows under one top-level category (or "other", or a derived line).
          *
@@ -5342,6 +5566,8 @@ export interface components {
             category_id?: number | null;
             /** Label */
             label?: string | null;
+            /** Label Key */
+            label_key?: string | null;
             /**
              * Item Ids
              * @default []
@@ -5358,6 +5584,18 @@ export interface components {
             monthly_total: string;
             /** Next Due Month */
             next_due_month?: number | null;
+        };
+        /**
+         * IrregularFundHistory
+         * @description The latest movements on the fund's account, newest first.
+         */
+        IrregularFundHistory: {
+            /** Entries */
+            entries: components["schemas"]["IrregularFundEntry"][];
+            /** Limit */
+            limit: number;
+            /** Has More */
+            has_more: boolean;
         };
         /**
          * IrregularFundPlan
@@ -5391,7 +5629,52 @@ export interface components {
              * @default 0.00
              */
             balance: string;
+            /**
+             * Is Archived
+             * @default false
+             */
+            is_archived: boolean;
+            /** Backing Account Name */
+            backing_account_name?: string | null;
+            funding?: components["schemas"]["IrregularFundingProposal"] | null;
         };
+        /**
+         * IrregularFundingCreate
+         * @description Accepting the funding proposal: a monthly transfer into the fund's account.
+         */
+        IrregularFundingCreate: {
+            /** From Account Id */
+            from_account_id: number;
+            /** Start Date */
+            start_date?: string | null;
+        };
+        /** IrregularFundingProposal */
+        IrregularFundingProposal: {
+            state: components["schemas"]["IrregularFundingState"];
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+        };
+        /**
+         * IrregularFundingResult
+         * @description The planned transfer the proposal created, or refreshed in place.
+         */
+        IrregularFundingResult: {
+            /** Planned Transaction Id */
+            planned_transaction_id: number;
+            /** Amount */
+            amount: string;
+            /** Refreshed */
+            refreshed: boolean;
+        };
+        /**
+         * IrregularFundingState
+         * @description Why the funding proposal is or is not offered (``KAL-IRR-003``).
+         * @enum {string}
+         */
+        IrregularFundingState: "needs_account" | "needs_items" | "needs_source" | "ready";
         /**
          * IrregularGroupKind
          * @enum {string}
@@ -5431,6 +5714,11 @@ export interface components {
             /** Source Planned Id */
             source_planned_id?: number | null;
             /**
+             * Due Soon
+             * @default false
+             */
+            due_soon: boolean;
+            /**
              * Monthly Contribution
              * @description A tenth of the yearly amount (``kaleta.core.irregular``).
              */
@@ -5450,6 +5738,36 @@ export interface components {
             source_subscription_id?: number | null;
             /** Source Planned Id */
             source_planned_id?: number | null;
+        };
+        /**
+         * IrregularPaymentCreate
+         * @description A payment out of the fund: of one item, or (``item_id`` ``None``) an unplanned cost.
+         */
+        IrregularPaymentCreate: {
+            /** Item Id */
+            item_id?: number | null;
+            /** Amount */
+            amount: number | string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Category Id */
+            category_id?: number | null;
+        };
+        /**
+         * IrregularPaymentLink
+         * @description Which item a payment from the fund paid; ``None`` makes it unplanned.
+         */
+        IrregularPaymentLink: {
+            /** Item Id */
+            item_id?: number | null;
         };
         /**
          * IrregularSourceKind
@@ -5518,6 +5836,17 @@ export interface components {
             params: {
                 [key: string]: string;
             };
+        };
+        /**
+         * IrregularSuggestionLink
+         * @description Link a suggested source to an item the fund already has, instead of a new one.
+         */
+        IrregularSuggestionLink: {
+            source_kind: components["schemas"]["IrregularSourceKind"];
+            /** Source Id */
+            source_id: number;
+            /** Item Id */
+            item_id: number;
         };
         /**
          * IrregularSuggestionOverrides
@@ -6998,6 +7327,86 @@ export interface components {
          * @enum {string}
          */
         ReserveFundBackingMode: "account" | "envelope";
+        /**
+         * ReserveFundBoard
+         * @description Everything the funds page shows, in one answer.
+         */
+        ReserveFundBoard: {
+            /** Funds */
+            funds: components["schemas"]["ReserveFundCard"][];
+            /** Archived */
+            archived: components["schemas"]["ReserveFundCard"][];
+            /** Monthly Spending */
+            monthly_spending: string;
+            /** Spending Targets */
+            spending_targets: components["schemas"]["SpendingTarget"][];
+        };
+        /**
+         * ReserveFundCard
+         * @description One fund as the funds page shows it: its progress, read for the card.
+         */
+        ReserveFundCard: {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["ReserveFundKind"];
+            /** Target Amount */
+            target_amount: string;
+            /** @default account */
+            backing_mode: components["schemas"]["ReserveFundBackingMode"];
+            /** Backing Account Id */
+            backing_account_id?: number | null;
+            /** Backing Category Id */
+            backing_category_id?: number | null;
+            /** Emergency Multiplier */
+            emergency_multiplier?: number | null;
+            /**
+             * Target From Spending
+             * @default false
+             */
+            target_from_spending: boolean;
+            /** Target Date */
+            target_date?: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Is Archived
+             * @default false
+             */
+            is_archived: boolean;
+            /** Archived At */
+            archived_at?: string | null;
+            /** Current Balance */
+            current_balance: string;
+            /**
+             * Progress Pct
+             * @description 0.00–1.00+, clamp in UI if desired.
+             */
+            progress_pct: string;
+            /** Months Of Coverage */
+            months_of_coverage?: string | null;
+            /** Months Left */
+            months_left?: number | null;
+            /** Monthly Pace */
+            monthly_pace?: string | null;
+            /** Backing Account Name */
+            backing_account_name?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Percent */
+            percent: number;
+            status: components["schemas"]["FundProgressStatus"];
+            /** Survival Months */
+            survival_months?: string | null;
+            /**
+             * Month Ticks
+             * @default []
+             */
+            month_ticks: number[];
+            goal_state?: components["schemas"]["GoalState"] | null;
+            /** Release Account Id */
+            release_account_id?: number | null;
+            reservoir: components["schemas"]["ReservoirLevelResponse"];
+        };
         /** ReserveFundCreate */
         ReserveFundCreate: {
             /** Name */
@@ -7148,6 +7557,25 @@ export interface components {
             /** Amount */
             amount: string;
         };
+        /**
+         * ReservoirLevelResponse
+         * @description The fund drawn as a reservoir (``KAL-RSV``): ``kaleta.core.reservoir``.
+         */
+        ReservoirLevelResponse: {
+            state: components["schemas"]["ReservoirState"];
+            /** Percent */
+            percent: number;
+            /** Fill */
+            fill: string;
+            /** Width */
+            width: string;
+        };
+        /**
+         * ReservoirState
+         * @description What the reservoir shows. ``UNAVAILABLE`` is the degraded empty state.
+         * @enum {string}
+         */
+        ReservoirState: "unavailable" | "empty" | "partial" | "full" | "overflow";
         /**
          * RuleMatchMode
          * @enum {string}
@@ -7346,6 +7774,16 @@ export interface components {
             rows: components["schemas"]["CategoryShareResponse"][];
             /** Total */
             total: string;
+        };
+        /**
+         * SpendingTarget
+         * @description A target derived from spending for one multiplier (``KAL-FND-002``).
+         */
+        SpendingTarget: {
+            /** Months */
+            months: number;
+            /** Target */
+            target: string;
         };
         /**
          * SplitBalance
@@ -14093,6 +14531,69 @@ export interface operations {
             };
         };
     };
+    reserve_fund_board_api_v1_reserve_funds_board_get: {
+        parameters: {
+            query?: {
+                /** @description All funds, or goals only */
+                show?: "all" | "goals";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReserveFundBoard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_monthly_contribution_api_v1_reserve_funds_monthly_contribution_get: {
+        parameters: {
+            query: {
+                yearly_amount: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularContributionPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_reserve_fund_api_v1_reserve_funds__fund_id__get: {
         parameters: {
             query?: never;
@@ -14690,6 +15191,309 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    link_irregular_suggestion_api_v1_reserve_funds__fund_id__suggestions_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrregularSuggestionLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularItemResponse"];
+                };
+            };
+            /** @description Fund, item, account or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The monthly transfer is planned already, or the item is linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body; the fund is not an irregular-expenses fund, is archived (read only), or has no account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    plan_irregular_funding_api_v1_reserve_funds__fund_id__funding_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrregularFundingCreate"];
+            };
+        };
+        responses: {
+            /** @description The existing transfer took the new amount */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularFundingResult"];
+                };
+            };
+            /** @description Fund, item, account or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The monthly transfer is planned already, or the item is linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body; the fund is not an irregular-expenses fund, is archived (read only), or has no account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    irregular_fund_history_api_v1_reserve_funds__fund_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularFundHistory"];
+                };
+            };
+            /** @description Fund, item, account or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The monthly transfer is planned already, or the item is linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body; the fund is not an irregular-expenses fund, is archived (read only), or has no account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_irregular_payment_api_v1_reserve_funds__fund_id__payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrregularPaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularFundEntry"];
+                };
+            };
+            /** @description Fund, item, account or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The monthly transfer is planned already, or the item is linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body; the fund is not an irregular-expenses fund, is archived (read only), or has no account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    link_irregular_payment_api_v1_reserve_funds__fund_id__payments__transaction_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+                transaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrregularPaymentLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularFundEntry"];
+                };
+            };
+            /** @description Fund, item, account or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The monthly transfer is planned already, or the item is linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body; the fund is not an irregular-expenses fund, is archived (read only), or has no account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    folded_groups_api_v1_reserve_funds__fund_id__folded_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IrregularFoldedGroups"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_folded_groups_api_v1_reserve_funds__fund_id__folded_groups_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fund_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrregularFoldedGroups"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

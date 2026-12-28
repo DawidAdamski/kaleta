@@ -207,3 +207,31 @@ change is listed in the Implementation notes.
 - **Removed with the view:** `parse_subscription_form`, `SubscriptionFormError`,
   `category_group_monthly_total`; their tests now test `SubscriptionCreate`.
 
+### Lane B3 notes
+
+- Funds page: one answer, `GET /reserve-funds/board?show=all|goals`, carries every
+  card's band, percent, survival months, month ticks, goal pace state, release
+  account and reservoir level and width (`kaleta.core.reservoir`, moved out of the
+  view); the 24 derived targets ride along, so the form's hint needs no call. `show`
+  and `layout` stay in the address; `?focus=<id>` scrolls to the card and marks it
+  (KAL-FND-005).
+- Fund page: new `history` (with `limit`, `has_more`), `payments` (POST, and PUT to
+  link one), `funding`, `suggestions/link`, `monthly-contribution` (the preview of a
+  typed amount) and `folded-groups` (GET/PUT, cookie sessions only, the NiceGUI key
+  `irregular_collapsed:<id>`). The plan gains `is_archived`, `backing_account_name`,
+  `funding` (state and default start), `due_soon` per item, and label keys and links
+  for derived lines and groups.
+- Recording a payment is one commit (TransactionService.create and create_transfer
+  take `commit=False`); closing a goal too. A contribution or close without a date is
+  dated today on the server.
+- Watch-out confirmed by a test: the funding transfer had no `target_account_id`,
+  so posting it never fed the fund (test_the_planned_transfer_reaches_the_funds_account
+  fails with the old line: target None). Fixed: the target is set, an existing
+  transfer is matched by its route, and one planned before the fix (found by its
+  description) gets the target when re-planned.
+- Plan defaults applied: an archived fund keeps its page, read only, and the API
+  refuses its writes (`errors.irregular_item.fund_archived`, KAL-IRR-012); deleting an
+  item asks first (KAL-IRR-013). An unreadable payment date is refused at the field
+  instead of becoming today.
+- Group headers are a plain button over a slide, not `q-expansion-item`: axe's
+  label-content-name-mismatch fires on its header (the icon's ligature text).

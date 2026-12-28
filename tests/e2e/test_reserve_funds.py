@@ -6,6 +6,8 @@ Page URL: /wizard/safety-funds
 
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.seed_helpers import (
@@ -17,8 +19,8 @@ from tests.e2e.seed_helpers import (
 )
 
 
-def _fill_number(scope: Page, label: str, value: str) -> None:
-    field = scope.get_by_role("spinbutton", name=label, exact=True)
+def _fill_number(scope: Locator, label: str, value: str) -> None:
+    field = scope.get_by_label(label, exact=True)
     field.click(click_count=3)
     field.fill(value)
 
@@ -145,7 +147,7 @@ def test_security_fund_target_derives_from_spending(page: Page, base_url: str) -
     _fill_number(dialog, "Target amount", "1")
     dialog.get_by_text("Derive target from my spending", exact=True).click()
 
-    expect(dialog.get_by_role("spinbutton", name="Target amount", exact=True)).to_be_disabled()
+    expect(dialog.get_by_label("Target amount", exact=True)).to_be_disabled()
     hint = dialog.get_by_text("× average monthly spending over the last 12 months")
     expect(hint).to_be_visible(timeout=5000)
     expect(hint).to_contain_text("last 90 days")
@@ -263,6 +265,26 @@ def test_fund_without_target_degrades_to_the_empty_reservoir(page: Page, base_ur
         expect(reservoir.locator("text.k-reservoir__label")).to_have_text("—")
         note = _fund_card(page, name).locator(".k-reservoir__note")
         expect(note).to_have_text("No target or backing account")
+    finally:
+        delete_reserve_fund(fund_id)
+        delete_account(account_id)
+
+
+def test_a_wizard_action_link_brings_its_fund_into_view(page: Page, base_url: str) -> None:
+    """Covers: KAL-FND-005
+
+    The dashboard's "below target" action links to ``?focus=<id>``: the page
+    scrolls to that fund's card and marks it, and no other card.
+    """
+    name = "Focus FND005"
+    fund_id, account_id = _seed_backed_fund(name, "500.00", 3000.0)
+    try:
+        page.set_viewport_size({"width": 1280, "height": 400})
+        page.goto(f"{base_url}/wizard/safety-funds?focus={fund_id}")
+        card = page.locator(f'[data-fund-id="{fund_id}"]')
+        expect(card).to_have_class(re.compile(r"fund-card--focused"), timeout=5000)
+        expect(card).to_be_in_viewport()
+        expect(page.locator(".fund-card--focused")).to_have_count(1)
     finally:
         delete_reserve_fund(fund_id)
         delete_account(account_id)

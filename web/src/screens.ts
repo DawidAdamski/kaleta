@@ -78,6 +78,14 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'salary.title',
     load: () => import('./screens/wizard/pay-yourself/PayYourselfScreen.vue'),
   },
+  '/wizard/safety-funds': {
+    titleKey: 'nav.safety_funds',
+    load: () => import('./screens/wizard/safety-funds/FundsScreen.vue'),
+  },
+  '/wizard/safety-funds/{fund_id}': {
+    titleKey: 'nav.safety_funds',
+    load: () => import('./screens/wizard/safety-funds/IrregularFundScreen.vue'),
+  },
   '/wizard/subscriptions': {
     titleKey: 'subscriptions.title',
     load: () => import('./screens/wizard/subscriptions/SubscriptionsScreen.vue'),

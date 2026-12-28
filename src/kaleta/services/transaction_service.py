@@ -520,12 +520,13 @@ class TransactionService:
             )
         return TransferQuote(amount=amount, exchange_rate=rate, to_amount=arrives)
 
-    async def create(self, data: TransactionCreate) -> Transaction:
+    async def create(self, data: TransactionCreate, *, commit: bool = True) -> Transaction:
         """Store one row the way a member enters it: the amount above zero, and
         each category, of the row and of its lines, of the row's own type.
 
         The import stores through ``stage_bulk`` instead: a bank's 0.00 line is
-        kept as the bank sent it (KAL-TXN-017).
+        kept as the bank sent it (KAL-TXN-017). ``commit=False`` only flushes,
+        for a caller that commits more with the row.
         """
         self._check_amount(data.amount)
         if data.type == TransactionType.TRANSFER:
@@ -552,7 +553,10 @@ class TransactionService:
         for split_data in data.splits:
             split = TransactionSplit(transaction_id=transaction.id, **split_data.model_dump())
             self.session.add(split)
-        await self.session.commit()
+        if commit:
+            await self.session.commit()
+        else:
+            await self.session.flush()
         # Re-fetch with eager-loaded relationships so the response serializer
         # never hits a lazy relationship outside of an async context.
         fetched = await self.get(transaction.id)
@@ -783,11 +787,14 @@ class TransactionService:
         self,
         outgoing: TransactionCreate,
         incoming: TransactionCreate,
+        *,
+        commit: bool = True,
     ) -> tuple[Transaction, Transaction]:
         """Create a paired internal transfer (two linked legs) atomically.
 
         The legs' directions come from their position, whatever the payloads
         say: the first is where the money left, the second where it arrived.
+        ``commit=False`` only flushes, for a caller that commits more with them.
         """
         excluded = {"splits", "tag_ids", "payee_name", "transfer_direction"}
         tx_out = Transaction(
@@ -804,7 +811,10 @@ class TransactionService:
         await self.session.flush()  # get tx_in.id
 
         tx_out.linked_transaction_id = tx_in.id
-        await self.session.commit()
+        if commit:
+            await self.session.commit()
+        else:
+            await self.session.flush()
         fetched_out = await self.get(tx_out.id)
         fetched_in = await self.get(tx_in.id)
         if fetched_out is None or fetched_in is None:

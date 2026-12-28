@@ -31,6 +31,7 @@ from tests.e2e.seed_helpers import (
     delete_payee,
     delete_personal_loan,
     delete_planned_transaction,
+    delete_reserve_fund,
     delete_subscription,
     delete_tag,
     delete_transaction,
@@ -38,9 +39,11 @@ from tests.e2e.seed_helpers import (
     seed_budget,
     seed_category,
     seed_institution,
+    seed_irregular_item,
     seed_payee,
     seed_personal_loan,
     seed_planned_transaction,
+    seed_reserve_fund,
     seed_rule,
     seed_subscription,
     seed_tag,
@@ -85,6 +88,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/wizard/budget-builder", DESKTOP, f'main >> text="{PLAN}"'),
     ("/wizard/monthly-readiness", DESKTOP, 'main >> text="Close last month"'),
     ("/wizard/pay-yourself", DESKTOP, 'main >> text="Look-back window"'),
+    ("/wizard/safety-funds", DESKTOP, "main .funds"),
     ("/wizard/subscriptions", DESKTOP, 'main >> text="All subscriptions"'),
     ("/", PHONE, '[data-band="latest"]'),
     ("/accounts", PHONE, f'main >> text="{ACCOUNT}"'),
@@ -103,6 +107,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/wizard/budget-builder", PHONE, f'main >> text="{PLAN}"'),
     ("/wizard/monthly-readiness", PHONE, 'main >> text="Close last month"'),
     ("/wizard/pay-yourself", PHONE, 'main >> text="Look-back window"'),
+    ("/wizard/safety-funds", PHONE, "main .funds"),
     ("/wizard/subscriptions", PHONE, 'main >> text="All subscriptions"'),
 ]
 
@@ -570,3 +575,43 @@ def test_the_budget_builder_diff_has_no_accessibility_problem(
     page.get_by_role("button", name="Apply plan").click()
     expect(page.get_by_role("dialog")).to_contain_text("Review changes")
     _check(page, "/wizard/budget-builder", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_an_irregular_fund_and_its_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the fund's page, its item form with an error, the payment
+    form and the question before an item goes."""
+    account_id = seed_account("Axe fund account")
+    fund_id = seed_reserve_fund(
+        "Axe fund", 0.0, account_id, kind="irregular", emergency_multiplier=None
+    )
+    seed_irregular_item(fund_id, "Axe item", "1200.00", due_month=3)
+    path = f"/wizard/safety-funds/{fund_id}"
+    try:
+        page.set_viewport_size({"width": width, "height": 900})
+        page.goto(f"{base_url}{path}")
+        _wait_until_finished(page, page.get_by_test_id("irregular-balance"))
+        _check(page, "/wizard/safety-funds/{fund_id}", width)
+
+        page.get_by_role("button", name="Add item").click()
+        page.get_by_role("dialog").get_by_role("button", name="Save").click()
+        expect(page.get_by_role("dialog").locator(".q-field--error").first).to_be_visible()
+        _check(page, "/wizard/safety-funds/{fund_id}", width, within=".q-dialog")
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+
+        page.get_by_role("button", name="Record a payment").click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        _check(page, "/wizard/safety-funds/{fund_id}", width, within=".q-dialog")
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+
+        row = page.locator('[data-testid^="irregular-item-"]').filter(has_text="Axe item")
+        row.get_by_role("button", name="Delete").click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        _check(page, "/wizard/safety-funds/{fund_id}", width, within=".q-dialog")
+    finally:
+        delete_reserve_fund(fund_id)
+        delete_account(account_id)

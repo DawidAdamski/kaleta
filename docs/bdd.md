@@ -3337,6 +3337,7 @@ Feature: Irregular Expenses Fund
     Given the fund's monthly contribution is 180.00
     When I accept the suggested funding plan
     Then a monthly planned transfer of 180.00 to the fund account exists
+    And posting it puts the 180.00 on the fund account
 
   KAL-IRR-004 @automated
   Scenario: Pay an item from the fund
@@ -3411,6 +3412,23 @@ Feature: Irregular Expenses Fund
     And adjusting the subscription in the annual review updates the item
     When I dismiss another suggestion
     Then it stays hidden, even after its price changes
+
+  KAL-IRR-012 @automated
+  Scenario: An archived fund opens read only
+    Given the irregular fund "Wydatki nieregularne" is archived with item "Dentist 600.00"
+    When I open its page
+    Then I see its balance, its items and its history
+    And it says the fund is archived
+    And nothing on the page adds, changes, deletes or records anything
+    And the API refuses every change to the fund's items, payments and transfer
+
+  KAL-IRR-013 @automated
+  Scenario: Deleting a fund item asks first
+    Given the fund has item "Car service 400.00"
+    When I delete the item and cancel the question
+    Then the item is still there
+    When I delete it again and confirm
+    Then the item is gone
 ```
 
 ## Feature: Gift Planning
@@ -3571,6 +3589,13 @@ Feature: Reserve Funds
     Given the New reserve fund dialog is open on the Emergency type
     When I switch the fund type to Irregular and back to Emergency
     Then the "months of coverage" input and the derive-target switch are shown again
+
+  KAL-FND-005 @automated
+  Scenario: A wizard action opens the funds page at its fund
+    Given "Emergency cash" holds 500.00 against a 3000.00 target
+    When I follow the dashboard's below-target action for it
+    Then the Safety & Reserve Funds page scrolls to "Emergency cash"
+    And its card is marked, and no other card
 
   KAL-RSV-001 @automated
   Scenario: Toggle switches the funds to the reservoir layout

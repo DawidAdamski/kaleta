@@ -51,6 +51,8 @@ _IRREGULAR_COHORT: dict[str, dict[str, object]] = {
     "errors.irregular_item.payment_needs_category": {},
     "errors.irregular_item.transaction_not_found": {"transaction_id": 55},
     "errors.irregular_item.only_expense_is_payment": {},
+    "errors.irregular_item.fund_archived": {},
+    "errors.irregular_item.item_already_linked": {},
 }
 
 

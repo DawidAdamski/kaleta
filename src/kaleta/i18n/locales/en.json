@@ -280,7 +280,9 @@
       "item_other_fund": "That item belongs to another fund.",
       "payment_needs_category": "Choose a category for the payment.",
       "transaction_not_found": "Transaction {transaction_id} not found.",
-      "only_expense_is_payment": "Only an expense paid from the fund's account is a payment."
+      "only_expense_is_payment": "Only an expense paid from the fund's account is a payment.",
+      "fund_archived": "This fund is archived. Restore it to change it.",
+      "item_already_linked": "That item is linked to a payment schedule already."
     },
     "rule": {
       "priority": "Write a whole number with at most nine digits.",
@@ -941,6 +943,7 @@
     "default_name_goal": "Savings goal",
     "filter_all": "All funds",
     "filter_goals": "Goals",
+    "filter_label": "Which funds",
     "add_goal": "Add goal",
     "target_date": "Target date",
     "goal_pace": "Save {amount} a month to reach it by {date}",
@@ -2924,7 +2927,9 @@
     "kind_unplanned": "Unplanned",
     "kind_contribution": "Contribution",
     "kind_withdrawal": "Moved out",
-    "history_latest": "The latest {count} movements; the balance counts them all."
+    "history_latest": "The latest {count} movements; the balance counts them all.",
+    "delete_item_confirm": "Delete \"{name}\"? The payments it paid stay in the history, as unplanned.",
+    "archived_notice": "This fund is archived, so it can only be read. Restore it on Safety & Reserve Funds to change it."
   },
   "annual_review": {
     "title": "Annual review",

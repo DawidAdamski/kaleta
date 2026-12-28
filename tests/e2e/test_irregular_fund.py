@@ -3,7 +3,8 @@
 
 Page URL: /wizard/safety-funds/{fund_id}, reached from the fund's card.
 
-Covers: KAL-IRR-001, KAL-IRR-002, KAL-IRR-003, KAL-IRR-004, KAL-IRR-005, KAL-IRR-007, KAL-IRR-011
+Covers: KAL-IRR-001, KAL-IRR-002, KAL-IRR-003, KAL-IRR-004, KAL-IRR-005, KAL-IRR-007, KAL-IRR-011,
+KAL-IRR-012, KAL-IRR-013
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from decimal import Decimal
 from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.seed_helpers import (
+    archive_reserve_fund,
     delete_irregular_items_named,
     delete_reserve_fund,
     delete_subscription,
@@ -37,7 +39,7 @@ def _add_item(page: Page, name: str, yearly: str) -> None:
     page.get_by_role("button", name="Add item").click()
     dialog = page.get_by_role("dialog")
     dialog.get_by_label("Item", exact=True).fill(name)
-    yearly_field = dialog.get_by_role("spinbutton", name="Yearly amount", exact=True)
+    yearly_field = dialog.get_by_label("Yearly amount", exact=True)
     yearly_field.fill(yearly)
     yearly_field.blur()
     dialog.get_by_role("button", name="Save").click()
@@ -102,7 +104,7 @@ def _record_payment(page: Page, amount: str, *, item: str | None = None, **field
     dialog = page.get_by_role("dialog")
     if item is not None:
         _pick(page, dialog, "Paid for", item)
-    dialog.get_by_role("spinbutton", name="Amount", exact=True).fill(amount)
+    dialog.get_by_label("Amount", exact=True).fill(amount)
     # Long ago, so these rows sit below every other test's recent ones.
     dialog.get_by_label("Date", exact=True).fill(PAID_ON)
     if "description" in fields:
@@ -120,7 +122,7 @@ def test_paying_an_item_from_the_fund(page: Page, base_url: str) -> None:
     page.get_by_role("button", name="Add item").click()
     dialog = page.get_by_role("dialog")
     dialog.get_by_label("Item", exact=True).fill("Car insurance")
-    dialog.get_by_role("spinbutton", name="Yearly amount", exact=True).fill("1200")
+    dialog.get_by_label("Yearly amount", exact=True).fill("1200")
     _pick(page, dialog, "Category for its payments", "Ubezpieczenia IRR4 E2E", typed=True)
     dialog.get_by_role("button", name="Save").click()
     expect(page.get_by_text("Item saved.")).to_be_visible(timeout=5000)
@@ -129,8 +131,8 @@ def test_paying_an_item_from_the_fund(page: Page, base_url: str) -> None:
 
     expect(page.get_by_test_id("irregular-balance")).to_have_text("250.00", timeout=10000)
     entry = page.locator('[data-testid^="irregular-entry-"]').filter(has_text="-1,250.00")
-    # Quasar 2.35 (NiceGUI 4) puts the data-testid on the select's inner focus
-    # input, which holds no text; the option shown is the text of the select.
+    # Quasar puts the data-testid on the select's inner focus input, which holds
+    # no text; the option shown is the text of the select.
     paid_for = entry.locator(".q-select").filter(has=page.get_by_test_id("irregular-paid-for"))
     expect(paid_for).to_contain_text("Car insurance")
     expect(entry.get_by_test_id("irregular-unplanned")).to_have_count(0)
@@ -169,7 +171,7 @@ def test_the_items_group_and_a_collapsed_group_stays_collapsed(page: Page, base_
     car_row = page.locator('[data-testid^="irregular-item-"]').filter(has_text="OC auta GRP")
     expect(car_row).to_be_visible()
 
-    insured.locator(".q-item").first.click()
+    insured.get_by_role("button", name="Ubezpieczenia GRP E2E").click()
     expect(car_row).to_be_hidden()
     expect(
         page.locator('[data-testid^="irregular-item-"]').filter(has_text="Dentysta GRP")
@@ -229,3 +231,51 @@ def test_accepting_a_suggestion_adds_it_to_the_fund(page: Page, base_url: str) -
         delete_irregular_items_named(primary, "Kopia w chmurze SUG E2E")
         delete_subscription(sub_id)
         delete_reserve_fund(own_fund)
+
+
+def test_deleting_an_item_asks_first(page: Page, base_url: str) -> None:
+    """Covers: KAL-IRR-013"""
+    backing = seed_account("Konto funduszu DEL E2E")
+    fund_id = seed_reserve_fund(
+        "Wydatki nieregularne DEL E2E", 0.0, backing, kind="irregular", emergency_multiplier=None
+    )
+    seed_irregular_item(fund_id, "Przegląd auta DEL", "400.00")
+    try:
+        page.goto(f"{base_url}/wizard/safety-funds/{fund_id}")
+        row = page.locator('[data-testid^="irregular-item-"]').filter(has_text="Przegląd auta DEL")
+        row.get_by_role("button", name="Delete").click()
+        question = page.get_by_role("dialog")
+        expect(question).to_contain_text('Delete "Przegląd auta DEL"?', timeout=5000)
+        question.get_by_role("button", name="Cancel").click()
+        expect(question).to_be_hidden()
+        expect(row).to_be_visible()
+
+        row.get_by_role("button", name="Delete").click()
+        page.get_by_role("dialog").get_by_role("button", name="Delete").click()
+        expect(page.get_by_text("Item deleted.")).to_be_visible(timeout=5000)
+        expect(row).to_have_count(0)
+    finally:
+        delete_reserve_fund(fund_id)
+
+
+def test_an_archived_fund_opens_read_only(page: Page, base_url: str) -> None:
+    """Covers: KAL-IRR-012"""
+    backing = seed_account("Konto funduszu ARC E2E")
+    update_account(backing, balance="300.00")
+    fund_id = seed_reserve_fund(
+        "Wydatki nieregularne ARC E2E", 0.0, backing, kind="irregular", emergency_multiplier=None
+    )
+    seed_irregular_item(fund_id, "Dentysta ARC", "600.00")
+    archive_reserve_fund(fund_id)
+    try:
+        page.goto(f"{base_url}/wizard/safety-funds/{fund_id}")
+        expect(page.get_by_role("status")).to_contain_text("archived", timeout=10000)
+        expect(page.get_by_test_id("irregular-balance")).to_have_text("300.00")
+        row = page.locator('[data-testid^="irregular-item-"]').filter(has_text="Dentysta ARC")
+        expect(row.get_by_test_id("irregular-item-monthly")).to_have_text("60.00")
+        expect(row.get_by_role("button")).to_have_count(0)
+        expect(page.get_by_role("button", name="Add item")).to_have_count(0)
+        expect(page.get_by_role("button", name="Record a payment")).to_have_count(0)
+        expect(page.get_by_role("button", name="Create the monthly transfer")).to_have_count(0)
+    finally:
+        delete_reserve_fund(fund_id)

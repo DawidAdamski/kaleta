@@ -6,31 +6,46 @@ from __future__ import annotations
 import datetime
 import enum
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field
 
 from kaleta.core.irregular import monthly_contribution
 from kaleta.models.irregular_suggestion_dismissal import IrregularSourceKind
 
 __all__ = [
     "DerivedFundItem",
+    "IrregularContributionPreview",
     "IrregularEntryKind",
+    "IrregularFoldedGroups",
     "IrregularFundEntry",
     "IrregularFundGroup",
+    "IrregularFundHistory",
     "IrregularFundPlan",
     "IrregularFundingCreate",
+    "IrregularFundingProposal",
+    "IrregularFundingResult",
+    "IrregularFundingState",
     "IrregularGroupKind",
     "IrregularItemCreate",
     "IrregularItemResponse",
     "IrregularItemUpdate",
     "IrregularPaymentCreate",
+    "IrregularPaymentLink",
     "IrregularSourceKind",
     "IrregularSuggestion",
     "IrregularSuggestionAccept",
     "IrregularSuggestionDismiss",
     "IrregularSuggestionEvidence",
+    "IrregularSuggestionLink",
     "IrregularSuggestionOverrides",
 ]
+
+_RowId = Annotated[int, Field(ge=1, le=2**31 - 1)]
+
+#: The most folded groups one fund's page keeps for a browser.
+MAX_FOLDED_GROUPS = 200
+_GroupKey = Annotated[str, StringConstraints(min_length=1, max_length=64)]
 
 
 class IrregularItemCreate(BaseModel):
@@ -64,6 +79,9 @@ class IrregularItemResponse(BaseModel):
     category_id: int | None
     source_subscription_id: int | None = None
     source_planned_id: int | None = None
+    #: Its month is this one or the next, on the server's date. Filled by the
+    #: plan and the item list.
+    due_soon: bool = False
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -83,6 +101,11 @@ class DerivedFundItem(BaseModel):
 
     source: str
     yearly_amount: Decimal
+    #: How the page names the line, explains it, and where it is edited; ``None``
+    #: for a source this version does not know (the page shows ``source``).
+    label_key: str | None = None
+    hint_key: str | None = None
+    href: str | None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -112,6 +135,9 @@ class IrregularFundGroup(BaseModel):
     #: The root category's name for a ``category`` group; ``None`` otherwise
     #: (the view words the others itself).
     label: str | None = None
+    #: The message that names a group without a ``label``: "Other", or the
+    #: derived line's own name.
+    label_key: str | None = None
     item_ids: list[int] = []
     derived_sources: list[str] = []
     yearly_total: Decimal
@@ -138,24 +164,60 @@ class IrregularFundPlan(BaseModel):
     monthly_total: Decimal
     #: What the fund holds: its account's balance, from the ledger.
     balance: Decimal = Decimal("0.00")
+    #: An archived fund keeps its page, read only: every write is refused.
+    is_archived: bool = False
+    backing_account_name: str | None = None
+    #: Whether the monthly transfer can be proposed, and from when.
+    funding: IrregularFundingProposal | None = None
+
+
+class IrregularFundingState(enum.StrEnum):
+    """Why the funding proposal is or is not offered (``KAL-IRR-003``)."""
+
+    NEEDS_ACCOUNT = "needs_account"
+    NEEDS_ITEMS = "needs_items"
+    NEEDS_SOURCE = "needs_source"
+    READY = "ready"
+
+
+class IrregularFundingProposal(BaseModel):
+    state: IrregularFundingState
+    #: The default first transfer: the first day of next month.
+    start_date: datetime.date
 
 
 class IrregularFundingCreate(BaseModel):
     """Accepting the funding proposal: a monthly transfer into the fund's account."""
 
-    from_account_id: int
-    start_date: datetime.date
+    from_account_id: _RowId
+    #: ``None``: the first day of next month, on the server.
+    start_date: datetime.date | None = None
+
+
+class IrregularFundingResult(BaseModel):
+    """The planned transfer the proposal created, or refreshed in place."""
+
+    planned_transaction_id: int
+    amount: Decimal
+    #: ``True`` when an existing transfer took the new amount (``KAL-IRR-006``).
+    refreshed: bool
 
 
 class IrregularPaymentCreate(BaseModel):
     """A payment out of the fund: of one item, or (``item_id`` ``None``) an unplanned cost."""
 
-    item_id: int | None = None
+    item_id: _RowId | None = None
     amount: Decimal = Field(..., gt=0, decimal_places=2)
     date: datetime.date
     description: str = Field(default="", max_length=500)
     #: ``None``: the item's own category.
-    category_id: int | None = None
+    category_id: _RowId | None = None
+
+
+class IrregularPaymentLink(BaseModel):
+    """Which item a payment from the fund paid; ``None`` makes it unplanned."""
+
+    item_id: _RowId | None = None
 
 
 class IrregularEntryKind(enum.StrEnum):
@@ -176,6 +238,29 @@ class IrregularFundEntry(BaseModel):
     kind: IrregularEntryKind
     item_id: int | None = None
     item_name: str | None = None
+
+
+class IrregularFundHistory(BaseModel):
+    """The latest movements on the fund's account, newest first."""
+
+    entries: list[IrregularFundEntry]
+    #: The most rows the history shows; the balance counts them all.
+    limit: int
+    #: Older movements exist beyond ``limit``.
+    has_more: bool
+
+
+class IrregularContributionPreview(BaseModel):
+    """What a yearly amount asks for each month, before it is saved."""
+
+    yearly_amount: Decimal
+    monthly_contribution: Decimal
+
+
+class IrregularFoldedGroups(BaseModel):
+    """The groups of a fund's page this browser keeps folded (``KAL-IRR-007``)."""
+
+    groups: list[_GroupKey] = Field(default=[], max_length=MAX_FOLDED_GROUPS)
 
 
 # ── Suggestions (Stage 2a of ``irregular-fund-panel``) ───────────────────────
@@ -234,3 +319,11 @@ class IrregularSuggestionAccept(BaseModel):
 class IrregularSuggestionDismiss(BaseModel):
     source_kind: IrregularSourceKind
     source_id: int
+
+
+class IrregularSuggestionLink(BaseModel):
+    """Link a suggested source to an item the fund already has, instead of a new one."""
+
+    source_kind: IrregularSourceKind
+    source_id: _RowId
+    item_id: _RowId

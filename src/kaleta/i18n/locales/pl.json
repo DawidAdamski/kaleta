@@ -280,7 +280,9 @@
       "item_other_fund": "Ta pozycja należy do innego funduszu.",
       "payment_needs_category": "Wybierz kategorię płatności.",
       "transaction_not_found": "Nie znaleziono transakcji {transaction_id}.",
-      "only_expense_is_payment": "Płatnością jest tylko wydatek opłacony z konta funduszu."
+      "only_expense_is_payment": "Płatnością jest tylko wydatek opłacony z konta funduszu.",
+      "fund_archived": "Ten fundusz jest w archiwum. Przywróć go, aby go zmienić.",
+      "item_already_linked": "Ta pozycja jest już połączona z harmonogramem płatności."
     },
     "rule": {
       "priority": "Wpisz liczbę całkowitą, najwyżej dziewięć cyfr.",
@@ -941,6 +943,7 @@
     "default_name_goal": "Cel oszczędnościowy",
     "filter_all": "Wszystkie fundusze",
     "filter_goals": "Cele",
+    "filter_label": "Które fundusze",
     "add_goal": "Dodaj cel",
     "target_date": "Data docelowa",
     "goal_pace": "Odkładaj {amount} miesięcznie, by zdążyć do {date}",
@@ -2924,7 +2927,9 @@
     "kind_unplanned": "Poza planem",
     "kind_contribution": "Wpłata",
     "kind_withdrawal": "Wypłata na inne konto",
-    "history_latest": "Ostatnie {count} operacji; saldo obejmuje wszystkie."
+    "history_latest": "Ostatnie {count} operacji; saldo obejmuje wszystkie.",
+    "delete_item_confirm": "Usunąć „{name}”? Płatności za tę pozycję zostaną w historii jako nieplanowane.",
+    "archived_notice": "Ten fundusz jest w archiwum, więc można go tylko przeglądać. Przywróć go na stronie Fundusze bezpieczeństwa i rezerwowe, aby go zmienić."
   },
   "annual_review": {
     "title": "Przegląd roczny",

@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
 from kaleta.core.cadence import YEARLY_CADENCE_RANGE
-from kaleta.core.irregular import monthly_contribution, months_until_due
+from kaleta.core.irregular import DUE_SOON_MONTHS, monthly_contribution, months_until_due
 from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.account import Account
 from kaleta.models.category import Category
@@ -36,10 +36,15 @@ from kaleta.models.subscription import Subscription, SubscriptionStatus
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
 from kaleta.schemas.irregular_item import (
     DerivedFundItem,
+    IrregularContributionPreview,
     IrregularEntryKind,
     IrregularFundEntry,
     IrregularFundGroup,
+    IrregularFundHistory,
     IrregularFundingCreate,
+    IrregularFundingProposal,
+    IrregularFundingResult,
+    IrregularFundingState,
     IrregularFundPlan,
     IrregularGroupKind,
     IrregularItemCreate,
@@ -68,6 +73,19 @@ GIFTS_SOURCE = "gifts"
 
 #: Rows of the fund's history the page shows, newest first.
 HISTORY_LIMIT = 100
+
+#: Derived lines this version names: (label key, hint key, the page that owns it).
+_DERIVED_SOURCES: dict[str, tuple[str, str, str]] = {
+    GIFTS_SOURCE: ("irregular_fund.gifts_item", "irregular_fund.gifts_item_hint", "/wizard/gifts"),
+}
+_OTHER_LABEL_KEY = "irregular_fund.group_other"
+
+
+def first_of_next_month(today: datetime.date) -> datetime.date:
+    """Where a monthly transfer starts by default."""
+    year, month = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
+    return datetime.date(year, month, 1)
+
 
 _CENTS = Decimal("0.01")
 
@@ -107,6 +125,20 @@ class IrregularItemService:
             )
         return fund
 
+    async def plan_exists(self, fund_id: int) -> None:
+        """Refused as :meth:`plan` would be: no such fund, or not an irregular one."""
+        await self._fund(fund_id)
+
+    async def _live_fund(self, fund_id: int) -> ReserveFund:
+        """The fund, for a write: an archived fund is read only."""
+        fund = await self._fund(fund_id)
+        if fund.is_archived:
+            raise ValidationError(
+                "This fund is archived. Restore it to change it.",
+                message_key="errors.irregular_item.fund_archived",
+            )
+        return fund
+
     async def items(self, fund_id: int) -> builtins.list[IrregularItem]:
         """The fund's items, by due month (a cost without one last), then by name."""
         await self._fund(fund_id)
@@ -140,7 +172,29 @@ class IrregularItemService:
         gifts_total = (await GiftService(self.session).summary()).yearly_total
         if gifts_total <= 0:
             return []
-        return [DerivedFundItem(source=GIFTS_SOURCE, yearly_amount=gifts_total)]
+        return [self._derived(GIFTS_SOURCE, gifts_total)]
+
+    @staticmethod
+    def _derived(source: str, yearly: Decimal) -> DerivedFundItem:
+        label_key, hint_key, href = _DERIVED_SOURCES.get(source, (None, None, None))
+        return DerivedFundItem(
+            source=source, yearly_amount=yearly, label_key=label_key, hint_key=hint_key, href=href
+        )
+
+    @staticmethod
+    def responses(
+        items: Sequence[IrregularItem], today: datetime.date
+    ) -> builtins.list[IrregularItemResponse]:
+        """The items as the API answers them, each saying whether it is due soon."""
+        return [
+            IrregularItemResponse.model_validate(item).model_copy(
+                update={
+                    "due_soon": item.due_month is not None
+                    and months_until_due(item.due_month, today.month) <= DUE_SOON_MONTHS
+                }
+            )
+            for item in items
+        ]
 
     async def plan(self, fund_id: int, *, today: datetime.date | None = None) -> IrregularFundPlan:
         """The fund's items and what they ask for: ``KAL-IRR-001``, ``-002``, ``KAL-GFT-002``.
@@ -149,13 +203,22 @@ class IrregularItemService:
         month (``KAL-IRR-007``); it defaults to the real date.
         """
         fund = await self._fund(fund_id)
-        items = [IrregularItemResponse.model_validate(i) for i in await self.items(fund_id)]
+        day = today or datetime.date.today()
+        items = self.responses(await self.items(fund_id), day)
         derived = await self._derived_items(fund)
-        groups = await self._groups(items, derived, (today or datetime.date.today()).month)
+        groups = await self._groups(items, derived, day.month)
+        accounts = dict((await self.session.execute(select(Account.id, Account.name))).all())
+        backing_id = fund.backing_account_id
         return IrregularFundPlan(
             fund_id=fund.id,
             fund_name=fund.name,
-            backing_account_id=fund.backing_account_id,
+            backing_account_id=backing_id,
+            is_archived=fund.is_archived,
+            backing_account_name=accounts.get(backing_id) if backing_id is not None else None,
+            funding=IrregularFundingProposal(
+                state=self._funding_state(backing_id, bool(items or derived), accounts),
+                start_date=first_of_next_month(day),
+            ),
             items=items,
             derived_items=derived,
             groups=groups,
@@ -174,6 +237,19 @@ class IrregularItemService:
                 else Decimal("0.00")
             ),
         )
+
+    @staticmethod
+    def _funding_state(
+        backing_id: int | None, has_rows: bool, accounts: dict[int, str]
+    ) -> IrregularFundingState:
+        """The proposal needs the fund's account, a row, and another account to pay from."""
+        if backing_id is None:
+            return IrregularFundingState.NEEDS_ACCOUNT
+        if not has_rows:
+            return IrregularFundingState.NEEDS_ITEMS
+        if not any(account_id != backing_id for account_id in accounts):
+            return IrregularFundingState.NEEDS_SOURCE
+        return IrregularFundingState.READY
 
     # ── Groups (``KAL-IRR-007``) ──────────────────────────────────────────
 
@@ -223,6 +299,7 @@ class IrregularItemService:
                 kind=IrregularGroupKind.CATEGORY if key in labels else IrregularGroupKind.OTHER,
                 category_id=labels[key][0] if key in labels else None,
                 label=labels[key][1] if key in labels else None,
+                label_key=None if key in labels else _OTHER_LABEL_KEY,
                 item_ids=[i.id for i in rows],
                 yearly_total=sum((i.yearly_amount for i in rows), Decimal("0.00")),
                 monthly_total=sum((i.monthly_contribution for i in rows), Decimal("0.00")),
@@ -236,6 +313,7 @@ class IrregularItemService:
             IrregularFundGroup(
                 key=f"{IrregularGroupKind.DERIVED.value}:{d.source}",
                 kind=IrregularGroupKind.DERIVED,
+                label_key=d.label_key,
                 derived_sources=[d.source],
                 yearly_total=d.yearly_amount,
                 monthly_total=d.monthly_contribution,
@@ -254,7 +332,7 @@ class IrregularItemService:
     # ── Items ─────────────────────────────────────────────────────────────
 
     async def create(self, fund_id: int, data: IrregularItemCreate) -> IrregularItem:
-        await self._fund(fund_id)
+        await self._live_fund(fund_id)
         await self._check_sources(None, data.source_subscription_id, data.source_planned_id)
         item = IrregularItem(fund_id=fund_id, **data.model_dump())
         self.session.add(item)
@@ -307,10 +385,15 @@ class IrregularItemService:
         return item
 
     async def _item_in(self, item_id: int, fund_id: int | None) -> IrregularItem:
-        """The item; with ``fund_id``, only if it is that irregular fund's (else not found)."""
+        """The item, for a write; with ``fund_id``, only if it is that fund's (else not found).
+
+        The fund it is in must not be archived.
+        """
         if fund_id is None:
-            return await self._item(item_id)
-        await self._fund(fund_id)
+            item = await self._item(item_id)
+            await self._live_fund(item.fund_id)
+            return item
+        await self._live_fund(fund_id)
         item = await self._item(item_id)
         if item.fund_id != fund_id:
             raise NotFoundError(
@@ -502,7 +585,7 @@ class IrregularItemService:
         overrides the user typed are taken. A source already linked to an item
         of this fund returns that item (a double click); of another fund, 409.
         """
-        await self._fund(fund_id)
+        await self._live_fund(fund_id)
         holder = await self.session.scalar(
             select(IrregularItem).where(
                 self._source_column(payload.source_kind) == payload.source_id
@@ -558,7 +641,7 @@ class IrregularItemService:
 
     async def dismiss(self, fund_id: int, kind: IrregularSourceKind, source_id: int) -> None:
         """Stop suggesting a source, in every fund; dismissing twice is the same."""
-        await self._fund(fund_id)
+        await self._live_fund(fund_id)
         key = str(source_id)
         exists = await self.session.scalar(
             select(IrregularSuggestionDismissal.id).where(
@@ -574,6 +657,27 @@ class IrregularItemService:
         except IntegrityError:
             # Dismissed by a concurrent request: the outcome is the same.
             await self.session.rollback()
+
+    async def link_suggestion(
+        self, fund_id: int, kind: IrregularSourceKind, source_id: int, item_id: int
+    ) -> IrregularItem:
+        """Link a suggested source to one of the fund's items that has no source yet.
+
+        The suggestion's kind decides which of the item's two links is set.
+        """
+        item = await self._item_in(item_id, fund_id)
+        if item.source_subscription_id is not None or item.source_planned_id is not None:
+            raise ConflictError(
+                "That item is linked to a payment schedule already.",
+                message_key="errors.irregular_item.item_already_linked",
+                field="item_id",
+            )
+        update = (
+            IrregularItemUpdate(source_subscription_id=source_id)
+            if kind is IrregularSourceKind.SUBSCRIPTION
+            else IrregularItemUpdate(source_planned_id=source_id)
+        )
+        return await self.update(item.id, update, fund_id=fund_id)
 
     async def sync_from_subscription(self, subscription: Subscription) -> None:
         """Set the linked item's yearly amount from the subscription's new charge.
@@ -592,13 +696,37 @@ class IrregularItemService:
     async def create_funding_plan(
         self, fund_id: int, payload: IrregularFundingCreate
     ) -> PlannedTransaction:
+        """:meth:`plan_funding`, answered with the planned transfer itself."""
+        result = await self.plan_funding(fund_id, payload)
+        planned = await self.session.get(PlannedTransaction, result.planned_transaction_id)
+        if planned is None:
+            raise NotFoundError(
+                "Planned transfer not found.",
+                message_key="errors.irregular_item.planned_transfer_not_found",
+            )
+        return planned
+
+    async def plan_funding(
+        self,
+        fund_id: int,
+        payload: IrregularFundingCreate,
+        *,
+        today: datetime.date | None = None,
+    ) -> IrregularFundingResult:
         """A monthly planned transfer of the fund's contribution into its account.
 
-        Planned transactions carry one account, so — as for the salary — the
-        transfer sits on the account the money leaves, and the fund's account
-        is named in the description.
+        The transfer names both accounts, as the salary plan does: ``account_id``
+        is where the money leaves, ``target_account_id`` the fund's account, so
+        posting it writes both legs and the fund receives the money. The
+        description keeps the ``source → target`` label for the calendar.
+
+        An active transfer on the same route is refreshed in place
+        (``KAL-IRR-006``). One planned before transfers named their target is
+        found by its description, and gets the target now.
         """
-        plan = await self.plan(fund_id)
+        await self._live_fund(fund_id)
+        day = today or datetime.date.today()
+        plan = await self.plan(fund_id, today=day)
         if plan.backing_account_id is None:
             raise ValidationError(
                 "The fund needs an account before it can be fed.",
@@ -613,6 +741,7 @@ class IrregularItemService:
             raise ValidationError(
                 "The money has to come from another account than the fund's.",
                 message_key="errors.irregular_item.source_must_differ",
+                field="from_account_id",
             )
         source = await self.session.get(Account, payload.from_account_id)
         target = await self.session.get(Account, plan.backing_account_id)
@@ -620,6 +749,7 @@ class IrregularItemService:
             raise NotFoundError(
                 "Account not found.",
                 message_key="errors.irregular_item.account_not_found",
+                field="from_account_id" if source is None else None,
             )
         description = f"{source.name} → {target.name}"
 
@@ -629,48 +759,57 @@ class IrregularItemService:
         # (gifts fold into it), and an amount-keyed check would miss the existing
         # plan and leave a stale duplicate behind.
         for existing in await planned.list():
-            if (
+            if not (
                 existing.is_active
                 and existing.type is TransactionType.TRANSFER
                 and existing.account_id == source.id
-                and existing.description == description
             ):
-                if existing.amount == plan.monthly_total:
-                    raise ConflictError(
-                        "This monthly transfer is already planned.",
-                        message_key="errors.irregular_item.transfer_already_planned",
-                    )
-                # The contribution changed: refresh the one transfer in place
-                # rather than planning a second one beside it.
-                refreshed = await planned.update(
-                    existing.id,
-                    PlannedTransactionUpdate(amount=plan.monthly_total),
+                continue
+            legacy = existing.target_account_id is None and existing.description == description
+            if existing.target_account_id != target.id and not legacy:
+                continue
+            if existing.amount == plan.monthly_total and not legacy:
+                raise ConflictError(
+                    "This monthly transfer is already planned.",
+                    message_key="errors.irregular_item.transfer_already_planned",
                 )
-                if refreshed is None:
-                    raise NotFoundError(
-                        "Planned transfer not found.",
-                        message_key="errors.irregular_item.planned_transfer_not_found",
-                    )
-                return refreshed
+            # The contribution changed (or the old transfer lacks its target):
+            # refresh the one transfer in place rather than plan a second one.
+            refreshed = await planned.update(
+                existing.id,
+                PlannedTransactionUpdate(amount=plan.monthly_total, target_account_id=target.id),
+            )
+            if refreshed is None:
+                raise NotFoundError(
+                    "Planned transfer not found.",
+                    message_key="errors.irregular_item.planned_transfer_not_found",
+                )
+            return IrregularFundingResult(
+                planned_transaction_id=refreshed.id, amount=refreshed.amount, refreshed=True
+            )
 
-        return await planned.create(
+        created = await planned.create(
             PlannedTransactionCreate(
                 name=plan.fund_name,
                 amount=plan.monthly_total,
                 type=TransactionType.TRANSFER,
                 account_id=source.id,
+                target_account_id=target.id,
                 description=description,
                 frequency=RecurrenceFrequency.MONTHLY,
                 interval=1,
-                start_date=payload.start_date,
+                start_date=payload.start_date or first_of_next_month(day),
                 is_active=True,
             )
+        )
+        return IrregularFundingResult(
+            planned_transaction_id=created.id, amount=created.amount, refreshed=False
         )
 
     # ── Payments and the fund's history (``KAL-IRR-004``, ``-005``) ───────
 
-    async def _fund_account(self, fund_id: int) -> int:
-        fund = await self._fund(fund_id)
+    async def _fund_account(self, fund_id: int, *, write: bool = False) -> int:
+        fund = await (self._live_fund(fund_id) if write else self._fund(fund_id))
         if fund.backing_account_id is None:
             raise ValidationError(
                 "The fund has no account to pay from.",
@@ -688,14 +827,19 @@ class IrregularItemService:
         return item
 
     async def record_payment(self, fund_id: int, data: IrregularPaymentCreate) -> Transaction:
-        """An expense out of the fund's account, paying one item or none (unplanned)."""
-        account_id = await self._fund_account(fund_id)
+        """An expense out of the fund's account, paying one item or none (unplanned).
+
+        The expense and its link to the item are one commit: a failure leaves
+        neither, so a retry cannot leave an unplanned twin behind.
+        """
+        account_id = await self._fund_account(fund_id, write=True)
         item = await self._fund_item(fund_id, data.item_id) if data.item_id is not None else None
         category_id = data.category_id or (item.category_id if item is not None else None)
         if category_id is None:
             raise ValidationError(
                 "Choose a category for the payment.",
                 message_key="errors.irregular_item.payment_needs_category",
+                field="category_id",
             )
         description = data.description.strip() or (item.name if item is not None else "")
         tx = await TransactionService(self.session).create(
@@ -706,16 +850,30 @@ class IrregularItemService:
                 type=TransactionType.EXPENSE,
                 date=data.date,
                 description=description,
-            )
+            ),
+            commit=False,
         )
         if item is not None:
             tx.irregular_item_id = item.id
-            await self.session.commit()
+        await self.session.commit()
         return tx
+
+    async def entry(self, fund_id: int, transaction_id: int) -> IrregularFundEntry:
+        """One movement of the fund's history, as the history shows it."""
+        account_id = await self._fund_account(fund_id)
+        tx = await self.session.get(Transaction, transaction_id, populate_existing=True)
+        if tx is None or tx.account_id != account_id:
+            raise NotFoundError(
+                f"Transaction {transaction_id} not found.",
+                message_key="errors.irregular_item.transaction_not_found",
+                params={"transaction_id": transaction_id},
+            )
+        names = {i.id: i.name for i in await self.items(fund_id)}
+        return self._entry(tx, names)
 
     async def link_payment(self, fund_id: int, transaction_id: int, item_id: int | None) -> None:
         """Say which item an expense on the fund's account paid; ``None`` makes it unplanned."""
-        account_id = await self._fund_account(fund_id)
+        account_id = await self._fund_account(fund_id, write=True)
         tx = await self.session.get(Transaction, transaction_id)
         if tx is None:
             raise NotFoundError(
@@ -735,15 +893,24 @@ class IrregularItemService:
 
     async def history(self, fund_id: int) -> builtins.list[IrregularFundEntry]:
         """The fund's account's movements, newest first, each said for what it is."""
+        return (await self.history_page(fund_id)).entries
+
+    async def history_page(self, fund_id: int) -> IrregularFundHistory:
+        """The latest ``HISTORY_LIMIT`` movements, and whether older ones exist."""
         account_id = await self._fund_account(fund_id)
         names = {i.id: i.name for i in await self.items(fund_id)}
         rows = await self.session.execute(
             select(Transaction)
             .where(Transaction.account_id == account_id)
             .order_by(Transaction.date.desc(), Transaction.id.desc())
-            .limit(HISTORY_LIMIT)
+            .limit(HISTORY_LIMIT + 1)
         )
-        return [self._entry(tx, names) for tx in rows.scalars().all()]
+        found = rows.scalars().all()
+        return IrregularFundHistory(
+            entries=[self._entry(tx, names) for tx in found[:HISTORY_LIMIT]],
+            limit=HISTORY_LIMIT,
+            has_more=len(found) > HISTORY_LIMIT,
+        )
 
     @staticmethod
     def _entry(tx: Transaction, names: dict[int, str]) -> IrregularFundEntry:
@@ -773,3 +940,11 @@ class IrregularItemService:
     def monthly_contribution(yearly: Decimal) -> Decimal:
         """The ÷10 rule, for views that preview an amount being typed."""
         return monthly_contribution(yearly)
+
+    @staticmethod
+    def preview(yearly: Decimal) -> IrregularContributionPreview:
+        """What a typed yearly amount asks for a month: rounded to the grosz first."""
+        amount = yearly.quantize(_CENTS, rounding=ROUND_HALF_UP)
+        return IrregularContributionPreview(
+            yearly_amount=amount, monthly_contribution=monthly_contribution(amount)
+        )

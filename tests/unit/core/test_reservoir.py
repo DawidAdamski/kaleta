@@ -1,26 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The reservoir component: its arithmetic, its SVG and its motion budget.
+"""How full a reservoir is, and how wide: ``kaleta.core.reservoir``, and its motion budget.
 
 Covers: KAL-RSV-002, KAL-RSV-003, KAL-RSV-004 — the pure half of each: a fund
-at its target is drawn full, an overfunded one in the overflow state, and a
-fund with no target or no backing account degrades to the empty state without
-dividing by zero. The e2e tests in ``tests/e2e/test_reserve_funds.py`` check
-the same states on the page.
+at its target is full, an overfunded one in the overflow state, and a fund with
+no target or no backing account degrades to the empty state without dividing by
+zero. The e2e tests in ``tests/e2e/test_reserve_funds.py`` check the same states
+on the page; ``web/tests/reservoir.test.ts`` checks the drawing.
 """
 
 from __future__ import annotations
 
-import re
 from decimal import Decimal
 
+from kaleta.core.reservoir import MIN_WIDTH_RATIO, ReservoirLevel, ReservoirState, width_ratio
 from kaleta.views import theme
-from kaleta.views.components.reservoir import (
-    MIN_WIDTH_RATIO,
-    Reservoir,
-    ReservoirLevel,
-    ReservoirState,
-    width_ratio,
-)
 
 
 class TestReservoirLevel:
@@ -85,68 +78,6 @@ class TestWidthRatio:
 
     def test_no_positive_target_anywhere_means_full_width(self) -> None:
         assert width_ratio(Decimal("0"), Decimal("0")) == Decimal("1")
-
-
-class TestReservoirSvg:
-    def _svg(self, current: str, target: str) -> str:
-        return Reservoir("Poduszka", Decimal(current), Decimal(target), "PLN").svg()
-
-    def test_numbers_stay_in_the_dom(self) -> None:
-        svg = self._svg("1500.00", "3000.00")
-        assert 'role="img"' in svg
-        assert 'aria-label="Poduszka: 1,500.00 of 3,000.00 PLN, 50%"' in svg
-        assert "<title>Poduszka: 1,500.00 of 3,000.00 PLN, 50%</title>" in svg
-        assert ">50%</text>" in svg
-
-    def test_water_height_is_proportional(self) -> None:
-        svg = self._svg("1500.00", "3000.00")
-        water = re.search(r'class="k-reservoir__water"[^>]*height="([\d.]+)"', svg)
-        assert water is not None
-        # Inner basin: 132 − 4 − 18 = 110 px; half of it is water.
-        assert float(water.group(1)) == 55.0
-
-    def test_full_reservoir_state(self) -> None:
-        """Covers: KAL-RSV-002"""
-        svg = self._svg("3000.00", "3000.00")
-        assert 'data-state="full"' in svg
-        assert 'data-fill="1"' in svg
-        assert "k-reservoir__spill" not in svg
-
-    def test_overflow_draws_the_spill(self) -> None:
-        """Covers: KAL-RSV-003"""
-        svg = self._svg("3900.00", "3000.00")
-        assert 'data-state="overflow"' in svg
-        assert "k-reservoir__spill" in svg
-        assert ">130% — over target</text>" in svg
-
-    def test_unavailable_draws_no_water(self) -> None:
-        """Covers: KAL-RSV-004"""
-        svg = self._svg("0.00", "0.00")
-        assert 'data-state="unavailable"' in svg
-        assert "k-reservoir__water" not in svg
-        assert "k-reservoir__wave" not in svg
-        assert ">—</text>" in svg
-
-    def test_unavailable_explains_itself_outside_the_basin(self) -> None:
-        """Covers: KAL-RSV-004"""
-        degraded = Reservoir("x", Decimal("0"), Decimal("0"), "PLN")
-        assert degraded.unavailable_note() == "No target or backing account"
-        assert Reservoir("y", Decimal("1"), Decimal("2"), "PLN").unavailable_note() is None
-
-    def test_user_text_is_escaped(self) -> None:
-        svg = Reservoir('<b>"x"</b>', Decimal("1"), Decimal("2"), "PLN").svg()
-        assert "<b>" not in svg
-        assert "&lt;b&gt;" in svg
-
-    def test_clip_ids_are_unique_per_reservoir(self) -> None:
-        ids = {tuple(re.findall(r'clipPath id="([^"]+)"', self._svg("1", "2"))) for _ in range(3)}
-        assert len(ids) == 3
-
-    def test_width_follows_the_ratio(self) -> None:
-        wide = Reservoir("a", Decimal("1"), Decimal("2"), "PLN", width=Decimal("1"))
-        narrow = Reservoir("b", Decimal("1"), Decimal("2"), "PLN", width=Decimal("0.5"))
-        assert wide.pixel_width() == 520
-        assert narrow.pixel_width() == 260
 
 
 class TestMotionBudget:

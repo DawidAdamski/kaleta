@@ -49,6 +49,8 @@ PORTED_PATHS: tuple[str, ...] = (
     "/wizard/budget-builder",
     "/wizard/monthly-readiness",
     "/wizard/pay-yourself",
+    "/wizard/safety-funds",
+    "/wizard/safety-funds/{fund_id}",
     "/wizard/subscriptions",
 )
 
