@@ -57,19 +57,31 @@ def hub(page: Page, base_url: str) -> Iterator[HubPage]:
 
 
 def test_the_banner_leads_to_why_a_fund_needs_attention(hub: HubPage) -> None:
-    """Covers: KAL-WAC-006"""
+    """Covers: KAL-WAC-006
+
+    Three or more funds below target fold into one row (KAL-WAC-007), and the shared
+    e2e database may hold other tests' funds: the fund is then named inside that row.
+    """
     account = sh.seed_account("Reserve WAC6 E2E")
     fund = sh.seed_reserve_fund("Cushion WAC6 E2E", 100000.0, account)
+    try:
+        hub.page.goto(f"{hub.base_url}/")
+        hub.page.get_by_role("button", name="Open financial wizard").click()
+        expect(hub.page).to_have_url(re.compile(r"/wizard#attention$"), timeout=15000)
 
-    hub.page.goto(f"{hub.base_url}/")
-    hub.page.get_by_role("button", name="Open financial wizard").click()
-    expect(hub.page).to_have_url(re.compile(r"/wizard#attention$"), timeout=15000)
-
-    row = hub.row("Cushion WAC6 E2E is below target")
-    expect(row).to_be_visible(timeout=15000)
-    expect(row).to_contain_text(re.compile(r"\d+% funded — top it up to stay on plan\."))
-    row.get_by_role("link", name="Open").click()
-    expect(hub.page).to_have_url(re.compile(rf"/wizard/safety-funds\?focus={fund}$"))
+        own = hub.row("Cushion WAC6 E2E is below target")
+        folded = hub.row(re.compile(r"Funds below target: \d+"))
+        expect(own.or_(folded)).to_be_visible(timeout=15000)
+        if folded.count():
+            folded.get_by_role("button", name="Show all").click()
+            folded.get_by_role("link", name="Cushion WAC6 E2E is below target").click()
+        else:
+            expect(own).to_contain_text(re.compile(r"\d+% funded — top it up to stay on plan\."))
+            own.get_by_role("link", name="Open").click()
+        expect(hub.page).to_have_url(re.compile(rf"/wizard/safety-funds\?focus={fund}$"))
+    finally:
+        sh.delete_reserve_fund(fund)
+        sh.delete_account(account)
 
 
 def test_three_renewals_are_one_row_that_opens_to_their_names(hub: HubPage) -> None:
