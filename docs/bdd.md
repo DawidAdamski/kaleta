@@ -4283,6 +4283,35 @@ Feature: Report Builder
     stable sentinels, and only the report views resolve them through t().
 ```
 
+## Feature: Ready-made reports
+
+The report library and the reports in it. They share one frame: a title, the
+period controls, the figures, a chart and a table, and an export to CSV.
+
+```gherkin
+Feature: Ready-made reports
+  As a user
+  I want reports that are ready to read
+  So that I can see my month or year without building a query
+
+  KAL-RPT-013 @automated
+  Scenario: The library lists the ready-made reports
+    Given I am on Reports
+    Then there is a card for each ready-made report, linked to its page
+      And there is a way to the report builder
+    When I open the "Income Statement" card
+    Then the Income Statement report opens
+
+  KAL-RPT-014 @automated
+  Scenario: The income statement of a month
+    Given in March I earned 5000.00 salary and spent 1800.00 on rent and 420.50 on food
+    When I open the Income Statement for March
+    Then the total income reads 5,000.00, the total expenses 2,220.50 and the net 2,779.50
+      And the income table lists the salary and the expense table the rent and the food
+    When I export it to CSV
+    Then the file has one line per category with its type and amount
+```
+
 ## Feature: Money Flow
 
 How income feeds expenses through the budget — a Sankey of the period.
