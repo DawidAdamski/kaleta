@@ -2373,6 +2373,251 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gifts/grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one year's gift grid
+         * @description People (rows) and occasions (columns), removed ones only where the year has their cells; the cells with their bought marks; every total; and which year a copy would come from. `year` defaults to the current one. Writes nothing.
+         */
+        get: operations["read_grid_api_v1_gifts_grid_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/occasions/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the grid with the default occasions
+         * @description Birthday, name day, Christmas, Easter, St Nicholas' Day and Other, in the language of this browser session (English for a bearer token), for a family that never had an occasion. Does nothing otherwise, also when every occasion was removed since.
+         */
+        post: operations["start_grid_api_v1_gifts_occasions_defaults_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/years/{year}/cells/{person_id}/{occasion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Plan one gift
+         * @description The amount planned for this person and occasion in `year`, rounded to the grosz. A cell that is there keeps its note and its bought mark. Answers with the year's grid.
+         */
+        put: operations["set_amount_api_v1_gifts_years__year__cells__person_id___occasion_id__put"];
+        post?: never;
+        /**
+         * Empty one gift
+         * @description Deletes the cell with its note; the expenses that paid for it stay in the ledger, unlinked. An empty cell stays empty. Answers with the year's grid.
+         */
+        delete: operations["clear_cell_api_v1_gifts_years__year__cells__person_id___occasion_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/cells/{cell_id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write a gift's note
+         * @description A blank note removes it. Answers with the grid of the gift's year.
+         */
+        put: operations["set_note_api_v1_gifts_cells__cell_id__note_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/cells/{cell_id}/bought": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a gift as bought
+         * @description Links the expense that paid for it; the linked expenses add up to its actual cost. An expense pays for one gift at most. Answers with the grid of the gift's year.
+         */
+        put: operations["mark_bought_api_v1_gifts_cells__cell_id__bought_put"];
+        post?: never;
+        /**
+         * Mark a gift as not bought
+         * @description Unlinks every expense from it; it is planned again. Answers with the grid of the gift's year.
+         */
+        delete: operations["mark_not_bought_api_v1_gifts_cells__cell_id__bought_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/buyable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Expenses that can pay for a gift
+         * @description Expenses not linked to any gift, newest first, at most `limit`. `search` finds older ones too, by description, amount (`189.99`) or date (`2026-06`); `more` says that matches were left out.
+         */
+        get: operations["list_buyable_api_v1_gifts_buyable_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/years/{year}/copy-previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a year as a copy of the year before
+         * @description Copies the amounts and notes of the live people and occasions; nothing is bought in the copy. Refused when the year has gifts already, or the year before has none.
+         */
+        post: operations["copy_previous_api_v1_gifts_years__year__copy_previous_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/{lanes}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a person or an occasion
+         * @description A new row (`people`) or column (`occasions`) at the end. Names are unique.
+         */
+        post: operations["add_lane_api_v1_gifts__lanes__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/{lanes}/{lane_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a person or an occasion */
+        put: operations["rename_lane_api_v1_gifts__lanes___lane_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/{lanes}/{lane_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a person or an occasion
+         * @description Swaps it with its live neighbour: `-1` up or left, `1` down or right.
+         */
+        post: operations["move_lane_api_v1_gifts__lanes___lane_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/{lanes}/{lane_id}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What removing a person or an occasion takes off
+         * @description The not-bought amounts of `from_year` and later, which the removal deletes. `from_year` defaults to the current year. Writes nothing.
+         */
+        get: operations["read_removal_api_v1_gifts__lanes___lane_id__removal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gifts/{lanes}/{lane_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a person or an occasion from the grid
+         * @description Deletes its not-bought amounts from `from_year` on; bought gifts and earlier years stay, under its name, as history.
+         */
+        post: operations["archive_lane_api_v1_gifts__lanes___lane_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/net-worth/": {
         parameters: {
             query?: never;
@@ -4464,6 +4709,182 @@ export interface components {
              * @description The server's today, where the chart marks it
              */
             today: string;
+        };
+        /**
+         * GiftAmountSet
+         * @description What one cell is planned at. The cell's note stays as it is.
+         */
+        GiftAmountSet: {
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * GiftArchive
+         * @description The year a removal starts from: the one its question named (``GiftRemoval``).
+         */
+        GiftArchive: {
+            /** From Year */
+            from_year: number;
+        };
+        /**
+         * GiftBuyable
+         * @description An expense not linked to any gift yet, as the bought picker lists it.
+         */
+        GiftBuyable: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Description */
+            description: string;
+            /** Amount */
+            amount: string;
+        };
+        /**
+         * GiftBuyableList
+         * @description The newest matches, at most ``limit``; ``more`` when older ones were left out.
+         */
+        GiftBuyableList: {
+            /** Items */
+            items: components["schemas"]["GiftBuyable"][];
+            /** More */
+            more: boolean;
+        };
+        /** GiftCellResponse */
+        GiftCellResponse: {
+            /** Id */
+            id: number;
+            /** Person Id */
+            person_id: number;
+            /** Occasion Id */
+            occasion_id: number;
+            /** Amount */
+            amount: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Bought
+             * @default false
+             */
+            bought: boolean;
+            /** Actual Cost */
+            actual_cost?: string | null;
+        };
+        /** GiftCopied */
+        GiftCopied: {
+            /** From Year */
+            from_year: number;
+            /** Copied */
+            copied: number;
+        };
+        /**
+         * GiftGrid
+         * @description One year of the grid, with every total the page shows.
+         */
+        GiftGrid: {
+            /** Year */
+            year: number;
+            /** People */
+            people: components["schemas"]["GiftLaneResponse"][];
+            /** Occasions */
+            occasions: components["schemas"]["GiftLaneResponse"][];
+            /** Cells */
+            cells: components["schemas"]["GiftCellResponse"][];
+            /** Row Totals */
+            row_totals: {
+                [key: string]: string;
+            };
+            /** Column Totals */
+            column_totals: {
+                [key: string]: string;
+            };
+            /** Total */
+            total: string;
+            /** Previous Year Has Cells */
+            previous_year_has_cells: boolean;
+            /** Copy From Year */
+            copy_from_year?: number | null;
+            /** Previous Year */
+            previous_year?: number | null;
+            /** Next Year */
+            next_year?: number | null;
+            /**
+             * Started
+             * @default true
+             */
+            started: boolean;
+        };
+        /**
+         * GiftLaneResponse
+         * @description A person (a row) or an occasion (a column) of the grid.
+         */
+        GiftLaneResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+            /** Archived */
+            archived: boolean;
+        };
+        /**
+         * GiftLink
+         * @description The expense that paid for a gift.
+         */
+        GiftLink: {
+            /** Transaction Id */
+            transaction_id: number;
+        };
+        /**
+         * GiftMove
+         * @description One place back (up, left) or forward (down, right).
+         */
+        GiftMove: {
+            /**
+             * Step
+             * @enum {integer}
+             */
+            step: -1 | 1;
+        };
+        /**
+         * GiftName
+         * @description A new or renamed person or occasion.
+         *
+         *     Stripped; a blank one is the service's to refuse, at the field, in words.
+         */
+        GiftName: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * GiftNoteSet
+         * @description A cell's note; blank removes it. The amount stays as it is.
+         */
+        GiftNoteSet: {
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * GiftRemoval
+         * @description What removing a person or occasion takes off the plan, before it is confirmed.
+         */
+        GiftRemoval: {
+            /** From Year */
+            from_year: number;
+            /** Total */
+            total: string;
+        };
+        /**
+         * GiftStarted
+         * @description Whether the default occasions were created just now.
+         */
+        GiftStarted: {
+            /** Created */
+            created: boolean;
         };
         /**
          * GoalClose
@@ -13319,6 +13740,553 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    read_grid_api_v1_gifts_grid_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_grid_api_v1_gifts_occasions_defaults_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftStarted"];
+                };
+            };
+        };
+    };
+    set_amount_api_v1_gifts_years__year__cells__person_id___occasion_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                person_id: number;
+                occasion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftAmountSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_cell_api_v1_gifts_years__year__cells__person_id___occasion_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                person_id: number;
+                occasion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_note_api_v1_gifts_cells__cell_id__note_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cell_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftNoteSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Gift not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_bought_api_v1_gifts_cells__cell_id__bought_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cell_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Gift or transaction not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The transaction already pays for another gift */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The transaction is no expense */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_not_bought_api_v1_gifts_cells__cell_id__bought_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cell_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftGrid"];
+                };
+            };
+            /** @description Gift not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_buyable_api_v1_gifts_buyable_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftBuyableList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_previous_api_v1_gifts_years__year__copy_previous_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCopied"];
+                };
+            };
+            /** @description The year has gifts already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_lane_api_v1_gifts__lanes__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lanes: "people" | "occasions";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftLaneResponse"];
+                };
+            };
+            /** @description The name is in the grid already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_lane_api_v1_gifts__lanes___lane_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lanes: "people" | "occasions";
+                lane_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftLaneResponse"];
+                };
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is in the grid already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_lane_api_v1_gifts__lanes___lane_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lanes: "people" | "occasions";
+                lane_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_removal_api_v1_gifts__lanes___lane_id__removal_get: {
+        parameters: {
+            query?: {
+                from_year?: number | null;
+            };
+            header?: never;
+            path: {
+                lanes: "people" | "occasions";
+                lane_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftRemoval"];
+                };
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_lane_api_v1_gifts__lanes___lane_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lanes: "people" | "occasions";
+                lane_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftArchive"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Person or occasion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

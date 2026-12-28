@@ -3510,6 +3510,17 @@ Feature: Gift Planning
     And next year's grid no longer shows Babcia
     And last year's grid still shows Babcia — Christmas 80.00
     And removing an occasion follows the same rule
+
+  KAL-GFT-008 @planned
+  Scenario: Emptying a gift asks first
+    Given Mum — Birthday 200.00 is planned this year, with a note
+    When I clear the amount of Mum — Birthday and leave the cell
+    Then I am asked whether to delete that gift with its note
+    When I cancel
+    Then the cell shows 200.00 again and the year's total stays 200.00
+    When I clear it again and confirm
+    Then the cell is empty, the year's total shows 0.00, also after a reload
+    And an expense that paid for it stays in the ledger, unlinked
 ```
 
 ---

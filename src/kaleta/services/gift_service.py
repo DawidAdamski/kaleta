@@ -13,14 +13,21 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
+from kaleta.i18n.catalog import translate
 from kaleta.models.gift import GiftCell, GiftOccasion, GiftPerson
 from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.gift import (
+    GIFT_YEAR_MAX,
+    GIFT_YEAR_MIN,
+    GiftBuyable,
+    GiftBuyableList,
     GiftCellResponse,
     GiftCellSet,
+    GiftCopied,
     GiftGrid,
     GiftLaneResponse,
     GiftName,
+    GiftRemoval,
     GiftsSummary,
 )
 
@@ -30,6 +37,13 @@ _Lane = TypeVar("_Lane", GiftPerson, GiftOccasion)
 LaneKind = Literal["person", "occasion"]
 
 _ZERO = Decimal("0")
+
+#: The columns a new grid starts with, in order (``gifts.default_occasions.*``).
+DEFAULT_OCCASION_KEYS = ("birthday", "name_day", "christmas", "easter", "st_nicholas", "other")
+
+#: The most unlinked expenses the bought picker's search reads, newest first.
+#: Descriptions are encrypted, so the search decrypts and filters in Python.
+BUYABLE_SCAN_LIMIT = 20_000
 
 
 class GiftService:
@@ -81,7 +95,9 @@ class GiftService:
     async def _add_lane(self, model: type[_Lane], payload: GiftName) -> _Lane:
         name = payload.name.strip()
         if not name:
-            raise ValidationError("A name is required.", message_key="errors.gift.name_required")
+            raise ValidationError(
+                "A name is required.", message_key="errors.gift.name_required", field="name"
+            )
         await self._check_name_free(model, name)
         lanes = await self._lanes(model)
         lane = model(name=name, position=max((x.position for x in lanes), default=-1) + 1)
@@ -100,7 +116,9 @@ class GiftService:
         lane = await self._get_lane(model, lane_id)
         name = payload.name.strip()
         if not name:
-            raise ValidationError("A name is required.", message_key="errors.gift.name_required")
+            raise ValidationError(
+                "A name is required.", message_key="errors.gift.name_required", field="name"
+            )
         await self._check_name_free(model, name, except_id=lane_id)
         lane.name = name
         await self.session.commit()
@@ -131,6 +149,34 @@ class GiftService:
     async def move_occasion(self, occasion_id: int, step: int) -> None:
         await self._move_lane(GiftOccasion, occasion_id, step)
 
+    # One entry per side, for the API, which names the side in its path.
+
+    async def add_lane(self, kind: LaneKind, payload: GiftName) -> GiftLaneResponse:
+        lane = await (self.add_person(payload) if kind == "person" else self.add_occasion(payload))
+        return GiftLaneResponse.model_validate(lane)
+
+    async def rename_lane(
+        self, kind: LaneKind, lane_id: int, payload: GiftName
+    ) -> GiftLaneResponse:
+        lane = await (
+            self.rename_person(lane_id, payload)
+            if kind == "person"
+            else self.rename_occasion(lane_id, payload)
+        )
+        return GiftLaneResponse.model_validate(lane)
+
+    async def move_lane(self, kind: LaneKind, lane_id: int, step: int) -> None:
+        if kind == "person":
+            await self.move_person(lane_id, step)
+        else:
+            await self.move_occasion(lane_id, step)
+
+    async def archive_lane(self, kind: LaneKind, lane_id: int, from_year: int) -> None:
+        if kind == "person":
+            await self.archive_person(lane_id, from_year)
+        else:
+            await self.archive_occasion(lane_id, from_year)
+
     async def _removable_cells(
         self, model: type[_Lane], lane_id: int, from_year: int
     ) -> builtins.list[GiftCell]:
@@ -150,6 +196,21 @@ class GiftService:
         else:
             cells = await self._removable_cells(GiftOccasion, lane_id, year)
         return sum((cell.amount for cell in cells), _ZERO)
+
+    async def removal(
+        self, kind: LaneKind, lane_id: int, from_year: int | None = None
+    ) -> GiftRemoval:
+        """What removing a lane would take off, from the year its question names.
+
+        That year is this calendar year unless the caller names one, the same
+        default as the removal itself, so the question and the deed agree.
+        """
+        if kind == "person":
+            await self._get_lane(GiftPerson, lane_id)
+        else:
+            await self._get_lane(GiftOccasion, lane_id)
+        first = from_year if from_year is not None else datetime.date.today().year
+        return GiftRemoval(from_year=first, total=await self.removable_total(kind, lane_id, first))
 
     async def _archive_lane(
         self, model: type[_Lane], lane_id: int, from_year: int | None = None
@@ -172,6 +233,12 @@ class GiftService:
     async def archive_occasion(self, occasion_id: int, from_year: int | None = None) -> None:
         """Take an occasion off the grid; its bought gifts and past years stay."""
         await self._archive_lane(GiftOccasion, occasion_id, from_year)
+
+    async def start(self, language: str) -> bool:
+        """``ensure_default_occasions`` with the default names in ``language``."""
+        return await self.ensure_default_occasions(
+            [translate(language, f"gifts.default_occasions.{key}") for key in DEFAULT_OCCASION_KEYS]
+        )
 
     async def ensure_default_occasions(self, names: Sequence[str]) -> bool:
         """Give a user who has never had an occasion the default columns.
@@ -230,6 +297,36 @@ class GiftService:
         await self.session.refresh(cell)
         return cell
 
+    async def set_amount(
+        self, year: int, person_id: int, occasion_id: int, amount: Decimal
+    ) -> GiftCell:
+        """Plan one cell at ``amount``; an existing cell keeps its note and its links."""
+        await self._get_lane(GiftPerson, person_id)
+        await self._get_lane(GiftOccasion, occasion_id)
+        cell = await self._cell_at(year, person_id, occasion_id)
+        if cell is None:
+            cell = GiftCell(year=year, person_id=person_id, occasion_id=occasion_id, amount=amount)
+            self.session.add(cell)
+        else:
+            cell.amount = amount
+        await self.session.commit()
+        await self.session.refresh(cell)
+        return cell
+
+    async def clear_cell(self, year: int, person_id: int, occasion_id: int) -> None:
+        """Empty one cell: it goes with its note, and its expenses are unlinked."""
+        await self.set_cell(year, person_id, occasion_id, GiftCellSet(amount=None))
+
+    async def set_note(self, cell_id: int, note: str | None) -> GiftCell:
+        """A planned cell's note; there is no note without an amount."""
+        cell = await self._get_cell(cell_id)
+        cell.note = (note or "").strip() or None
+        await self.session.commit()
+        return cell
+
+    async def year_of(self, cell_id: int) -> int:
+        return (await self._get_cell(cell_id)).year
+
     async def _cells(self, year: int) -> builtins.list[GiftCell]:
         result = await self.session.execute(
             select(GiftCell).where(GiftCell.year == year).order_by(GiftCell.id)
@@ -281,6 +378,11 @@ class GiftService:
         await self.session.commit()
         return len(source)
 
+    async def copy_previous(self, year: int) -> GiftCopied:
+        """Start ``year`` as a copy of the year before it, the only source the page offers."""
+        copied = await self.copy_year(year - 1, year)
+        return GiftCopied(from_year=year - 1, copied=copied)
+
     # ── The grid ───────────────────────────────────────────────────────────
 
     async def grid(self, year: int) -> GiftGrid:
@@ -298,6 +400,8 @@ class GiftService:
             row_totals[cell.person_id] += cell.amount
             column_totals[cell.occasion_id] += cell.amount
 
+        previous_has_cells = await self._year_has_cells(year - 1)
+        started = bool(await self.session.scalar(select(func.count()).select_from(GiftOccasion)))
         return GiftGrid(
             year=year,
             people=[GiftLaneResponse.model_validate(p) for p in people],
@@ -306,7 +410,11 @@ class GiftService:
             row_totals=row_totals,
             column_totals=column_totals,
             total=sum((cell.amount for cell in cells), _ZERO),
-            previous_year_has_cells=await self._year_has_cells(year - 1),
+            previous_year_has_cells=previous_has_cells,
+            copy_from_year=year - 1 if previous_has_cells and not cells else None,
+            previous_year=year - 1 if year > GIFT_YEAR_MIN else None,
+            next_year=year + 1 if year < GIFT_YEAR_MAX else None,
+            started=started,
         )
 
     async def summary(self, year: int | None = None) -> GiftsSummary:
@@ -400,3 +508,37 @@ class GiftService:
             .limit(limit)
         )
         return list(result.scalars().all())
+
+    async def search_buyable(self, search: str | None, limit: int = 50) -> GiftBuyableList:
+        """Unlinked expenses for the bought picker, newest first, found by text.
+
+        ``search`` matches the description, the amount (``189.99``) or the date
+        (``2026-06``), so an expense older than the newest ``limit`` can be found.
+        """
+        needle = (search or "").strip().casefold()
+        if not needle:
+            rows = await self.buyable_transactions(limit=limit + 1)
+            return GiftBuyableList(
+                items=[self._buyable(tx) for tx in rows[:limit]], more=len(rows) > limit
+            )
+        scan = await self.session.execute(
+            select(Transaction.id, Transaction.description, Transaction.amount, Transaction.date)
+            .where(
+                Transaction.type == TransactionType.EXPENSE,
+                Transaction.gift_id.is_(None),
+            )
+            .order_by(Transaction.date.desc(), Transaction.id.desc())
+            .limit(BUYABLE_SCAN_LIMIT)
+        )
+        found = [
+            GiftBuyable(id=tx_id, date=date, description=description, amount=amount)
+            for tx_id, description, amount, date in scan.all()
+            if needle in description.casefold()
+            or needle in f"{amount:.2f}"
+            or needle in date.isoformat()
+        ]
+        return GiftBuyableList(items=found[:limit], more=len(found) > limit)
+
+    @staticmethod
+    def _buyable(tx: Transaction) -> GiftBuyable:
+        return GiftBuyable(id=tx.id, date=tx.date, description=tx.description, amount=tx.amount)
