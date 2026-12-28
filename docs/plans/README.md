@@ -155,7 +155,7 @@ reserved: KAL-SPA-001–014.
 | 6f | [spa-fidelity-artboards](archive/spa-fidelity-artboards.md) | archived | small (`harness: true`) | 6e; every remaining artboard's SPA side |
 | 7 | [spa-screens-ledger](spa-screens-ledger.md) | draft | large (parent) | 6, ledger wave |
 | 8 | [spa-screens-planning](spa-screens-planning.md) | draft | large (parent) | 6, planning wave; 7 |
-| 8a | [spa-planning-wave-a](spa-planning-wave-a.md) | draft | large | 6, 6f; budgets, budget builder, planned, payment calendar, forecast |
+| 8a | [spa-planning-wave-a](archive/spa-planning-wave-a.md) | archived | large | 6, 6f; budgets, budget builder, planned, payment calendar, forecast |
 | 9 | [spa-screens-insight](spa-screens-insight.md) | draft | large (parent) | 6, insight wave; 7 |
 | 10 | [spa-screens-import](spa-screens-import.md) | draft | large (parent) | 6, import wave; 7 |
 | 11 | [spa-screens-identity](spa-screens-identity.md) | draft | large (parent) | 6, identity wave; 7–10 |
