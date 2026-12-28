@@ -3556,6 +3556,11 @@ export interface components {
              * @description Planned minus actual: positive is money the plan left unspent.
              */
             readonly difference: string;
+            /**
+             * Over Plan
+             * @description More was spent than planned.
+             */
+            readonly over_plan: boolean;
         };
         /**
          * AnnualSummaryResponse

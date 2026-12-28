@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The cards and the table rows of the annual review: what NiceGUI's w-32 columns were. */
+.anr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 20px;
+  border-radius: 12px;
+}
+.anr-card h3 {
+  margin: 0;
+}
+/* A heading and the hint under it belong together. */
+.anr-hint {
+  margin-top: -12px;
+}
+.anr-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--k-rule);
+}
+.anr-head {
+  padding-top: 0;
+}
+.anr-total {
+  border-bottom: none;
+  padding-top: 8px;
+}
+.anr-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.anr-figure {
+  flex: none;
+  width: 128px;
+  text-align: right;
+}
+.anr-kind {
+  flex: none;
+  width: 160px;
+}
+/* On a phone the name has a line of its own, the figures share the next. */
+@media (max-width: 599px) {
+  .anr-line {
+    flex-wrap: wrap;
+  }
+  .anr-name {
+    flex-basis: 100%;
+  }
+  .anr-figure,
+  .anr-kind {
+    flex: 1;
+    width: auto;
+  }
+}

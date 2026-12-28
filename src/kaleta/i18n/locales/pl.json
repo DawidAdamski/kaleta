@@ -2963,7 +2963,13 @@
     "adjust_irregular_item": "{name}: nowa kwota roczna",
     "amount_needed": "Podaj kwotę większą od zera.",
     "adjusted": "Zmieniono: {name}.",
-    "dropped": "Zrezygnowano z: {name}."
+    "dropped": "Zrezygnowano z: {name}.",
+    "keep_hint": "„Zostaw” tylko zaznacza pozycję na tej stronie; nic nie jest zapisywane.",
+    "adjustment_of": "Zmiana: {name}",
+    "carry_untouched": "Budżety na {next} dla kategorii spoza tej listy zostają bez zmian.",
+    "confirm_drop_title": "Zrezygnować z tego zobowiązania?",
+    "confirm_drop_subscription": "Subskrypcja {name} zostanie anulowana z dniem dzisiejszym.",
+    "confirm_drop_item": "Pozycja {name} zostanie usunięta z funduszu nieregularnego."
   },
   "gifts": {
     "title": "Prezenty",

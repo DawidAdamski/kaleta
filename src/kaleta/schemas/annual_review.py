@@ -49,6 +49,12 @@ class AnnualCategoryYear(BaseModel):
         """Planned minus actual: positive is money the plan left unspent."""
         return self.planned - self.actual
 
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def over_plan(self) -> bool:
+        """More was spent than planned."""
+        return self.actual > self.planned
+
 
 class AnnualSummary(BaseModel):
     """Step 1: the year in numbers."""

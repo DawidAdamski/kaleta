@@ -2963,7 +2963,13 @@
     "adjust_irregular_item": "{name}: the new yearly amount",
     "amount_needed": "Enter an amount above zero.",
     "adjusted": "{name} adjusted.",
-    "dropped": "{name} dropped."
+    "dropped": "{name} dropped.",
+    "keep_hint": "Keep only marks it on this page; nothing is saved.",
+    "adjustment_of": "Change of {name}",
+    "carry_untouched": "Budgets of {next} for categories not listed here stay as they are.",
+    "confirm_drop_title": "Drop this commitment?",
+    "confirm_drop_subscription": "{name} is cancelled as of today.",
+    "confirm_drop_item": "{name} is removed from the irregular fund."
   },
   "gifts": {
     "title": "Gifts",

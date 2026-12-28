@@ -86,6 +86,7 @@ async def test_the_summary_serialises_the_differences(
     assert body["years"] == list(range(THIS_YEAR, THIS_YEAR - 6, -1))
     [row] = body["rows"]
     assert (row["planned"], row["actual"], row["difference"]) == ("1200.00", "0.00", "1200.00")
+    assert row["over_plan"] is False
     assert (body["planned_total"], body["difference_total"]) == ("1200.00", "1200.00")
 
 
