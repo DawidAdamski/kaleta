@@ -266,8 +266,10 @@ change is listed in the Implementation notes.
 - The bought picker searches the server by description, amount or date, so an
   expense older than the newest 50 can be linked; it says when more are left out.
 - The focus links do not apply (`?focus=`): `wizard_action_service.py` writes no link to gifts.
-- The irregular-fund service is not touched: the fund reads `GiftService.summary`,
-  unchanged (KAL-GFT-002 passes on the NiceGUI fund page).
+- Lane B4 did not touch the irregular-fund service: the fund reads
+  `GiftService.summary`, which it left as it was. Lane B3 changed that service and
+  moved the fund page to the SPA in the same wave; KAL-GFT-002 passes on the merged
+  branch.
 - Differences from the old page: buttons and figures as before, but amounts are
   in `k-mono` and in the member's decimal sign (`200,00` in Polish); a name over
   240px is cut with an ellipsis instead of widening its column; the cell is a text
@@ -398,6 +400,12 @@ change is listed in the Implementation notes.
     parsers (lane B5); the same rules are refused by the request schemas now and
     tested in the loans API tests. The test of `compute_remaining`, which lane B5
     removed with them although the function stays, is back.
+- **The subscriptions tree set-up under the lock** (lane B2) takes
+  `lock_category_tree`, the advisory lock that `test_category_tree_races.py` proves
+  for creating and moving categories, and commits once. No test runs two set-ups at
+  once: the shared unit connection holds both sessions in one transaction, so the
+  lock cannot be seen there, and every family the integration suite can make already
+  has the tree from its migrations, so the set-up has nothing to add.
 - **Gate attempt 2**: the hub's fund-attention e2e failed in the full run, because
   other tests' funds made the hub fold four funds into one row (KAL-WAC-007); the
   test now reads the folded row too and deletes its own fund.
