@@ -4319,6 +4319,16 @@ Feature: Ready-made reports
     When I open it
     Then the Income Statement opens instead
       And the library has no card for the Cash Flow Statement
+
+  KAL-RPT-101 @automated
+  Scenario: Spending by category over a range of days
+    Given in October I spent 300.00 on rent on the 31st and 100.00 on a film on the 5th
+      And 50.00 on books on the 1st of November
+    When I open Spending by Category from the 1st to the 31st of October
+    Then the rent reads 300.00 and 75.0%, the film 100.00 and 25.0%
+      And the books are not listed
+    When I export it to CSV
+    Then the file has one line per category with its amount and share
 ```
 
 ## Feature: Money Flow

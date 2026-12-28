@@ -1,44 +1,120 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """E2E tests for Feature: Money Flow.
 
-Maps scenarios from docs/bdd.md — Feature: Money Flow.
-Page URL: /reports/money-flow
+Covers: KAL-FLW-001, KAL-FLW-002
+
+Page URL: /reports/money-flow. ``MoneyFlowPage`` holds every selector. The
+ribbons themselves are drawn on a canvas; the CSV export lists them, so the
+tests read the graph from it. Splits, the accounts view and the direction of a
+transfer are covered below the page (``tests/integration/test_analysis_api.py``).
 """
 
 from __future__ import annotations
 
+import calendar
 import datetime
+from collections.abc import Iterator
+from pathlib import Path
 
-from playwright.sync_api import Page, expect
+import pytest
+from playwright.sync_api import Locator, Page, expect
 
+from tests.e2e.ledger import pick_open_menu_option
 from tests.e2e.seed_helpers import (
+    delete_account,
+    delete_category,
+    delete_personal_loan,
+    delete_transaction,
     seed_account,
     seed_category,
-    seed_income_category,
+    seed_personal_loan,
     seed_transaction,
 )
 
+#: Months no other test of the suite books in: the suite shares one family.
+YEAR = datetime.date.today().year - 4
+SURPLUS_MONTH = 7
+DEFICIT_MONTH = 8
 
-def test_money_flow_page_loads_with_kpis(page: Page, base_url: str) -> None:
+
+class MoneyFlowPage:
+    """The Money Flow report, as a member uses it."""
+
+    def __init__(self, page: Page, base_url: str) -> None:
+        self.page = page
+        page.goto(f"{base_url}/reports/money-flow")
+        expect(page.get_by_role("combobox", name="Month")).to_be_visible(timeout=20000)
+
+    def pick(self, label: str, option: str) -> None:
+        self.page.get_by_role("combobox", name=label).click()
+        pick_open_menu_option(self.page, option)
+
+    def show_month(self, year: int, month: int) -> None:
+        self.pick("Year", str(year))
+        self.pick("Month", calendar.month_name[month])
+
+    def figure(self, label: str) -> Locator:
+        """The card of one headline figure, by its label."""
+        return self.page.locator(".q-card").filter(has=self.page.get_by_text(label, exact=True))
+
+    @property
+    def export(self) -> Locator:
+        return self.page.get_by_role("button", name="Export CSV")
+
+    def exported(self) -> tuple[str, list[str]]:
+        """The name and the lines of the CSV file the page exports."""
+        with self.page.expect_download() as download:
+            self.export.click()
+        lines = Path(download.value.path()).read_text(encoding="utf-8-sig").splitlines()
+        return download.value.suggested_filename, lines
+
+
+@pytest.fixture
+def two_months(base_url: str) -> Iterator[None]:
+    """A month that ends with money left, with a loan, and one that ends short."""
+    july = datetime.date(YEAR, SURPLUS_MONTH, 10)
+    august = datetime.date(YEAR, DEFICIT_MONTH, 10)
+    account_id = seed_account("Konto FLW E2E")
+    salary = seed_category("Pensja FLW E2E", cat_type="income")
+    rent = seed_category("Czynsz FLW E2E")
+    lent = seed_category("Pożyczka FLW E2E")
+    rows = [
+        seed_transaction(account_id, salary, 6000.0, tx_type="income", date=july),
+        seed_transaction(account_id, rent, 2500.0, date=july),
+        seed_transaction(account_id, salary, 1000.0, tx_type="income", date=august),
+        seed_transaction(account_id, rent, 1500.0, date=august),
+    ]
+    loan_row = seed_transaction(account_id, lent, 400.0, date=july, description="dla Oli")
+    loan = seed_personal_loan("Ola FLW E2E", 400.0, opened_at=july, transaction_id=loan_row)
+    yield
+    delete_personal_loan(loan)
+    for row in [*rows, loan_row]:
+        delete_transaction(row)
+    for category_id in (salary, rent, lent):
+        delete_category(category_id)
+    delete_account(account_id)
+
+
+def test_the_money_flow_of_a_month(page: Page, base_url: str, two_months: None) -> None:
     """Covers: KAL-FLW-001, KAL-FLW-002"""
-    today = datetime.date.today()
-    acc = seed_account("Money Flow Checking E2E")
-    salary = seed_income_category("MF Salary E2E")
-    food = seed_category("MF Food E2E")
-    # KAL-FLW-002's precondition is "income > expenses", and the KPI is
-    # computed over the whole month — every other test's seeded expenses
-    # included. The income has to be big enough to establish that precondition
-    # against the suite, not just against this test's own 1 200.
-    seed_transaction(acc, salary, 500_000.0, tx_type="income", date=today, description="salary")
-    seed_transaction(acc, food, 1200.0, tx_type="expense", date=today, description="food")
+    flow = MoneyFlowPage(page, base_url)
+    flow.show_month(YEAR, SURPLUS_MONTH)
 
-    page.goto(f"{base_url}/reports/money-flow")
+    expect(page.get_by_text(f"Money flow — {YEAR}-07", exact=True)).to_be_visible(timeout=10000)
+    expect(flow.figure("Total Income")).to_contain_text("6,000.00")
+    expect(flow.figure("Total Expenses")).to_contain_text("2,500.00")
+    # Net leaves the lent money out; the Surplus ribbon counts it (3,500 - 400).
+    expect(flow.figure("Surplus")).to_contain_text("3,500.00")
 
-    expect(page.get_by_text("Money Flow", exact=True).first).to_be_visible(timeout=10000)
-    expect(page.get_by_text("Total Income", exact=True)).to_be_visible(timeout=15000)
-    expect(page.get_by_text("Total Expenses", exact=True)).to_be_visible(timeout=5000)
-    # Surplus KPI appears when income > expenses (KAL-FLW-002)
-    expect(page.get_by_text("Surplus", exact=True).first).to_be_visible(timeout=5000)
-    period = f"{today.year}-{today.month:02d}"
-    expect(page.get_by_text(f"Money flow — {period}")).to_be_visible(timeout=5000)
-    expect(page.get_by_role("button", name="Export CSV")).to_be_visible(timeout=5000)
+    name, lines = flow.exported()
+    assert name == f"money_flow_{YEAR}-07.csv"
+    assert lines[0] == "source,target,amount"
+    assert "Pensja FLW E2E,Budget,6000.00" in lines
+    assert "Budget,Czynsz FLW E2E,2500.00" in lines
+    assert "Budget,Loans,400.00" in lines
+    assert "Budget,Surplus,3100.00" in lines
+
+    flow.show_month(YEAR, DEFICIT_MONTH)
+    expect(flow.figure("Covered from savings")).to_contain_text("500.00", timeout=10000)
+    name, lines = flow.exported()
+    assert "Covered from savings,Budget,500.00" in lines
