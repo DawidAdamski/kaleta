@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.api.deps import get_session
+from kaleta.api.deps import get_member_language, get_session
 from kaleta.exceptions import ValidationError
 from kaleta.models.transaction import TransactionType
 from kaleta.schemas.analysis import (
@@ -29,16 +29,19 @@ from kaleta.schemas.analysis import (
     YoYRowResponse,
     YTDSummaryResponse,
 )
-from kaleta.services.money_flow_service import FlowMode, MoneyFlowService
-from kaleta.services.report_service import (
-    MAX_REPORT_SPAN_DAYS,
-    ReportService,
-    check_report_range,
-)
+from kaleta.services.money_flow_service import FlowMode, MoneyFlowLabels, MoneyFlowService
+from kaleta.services.report_service import MAX_REPORT_SPAN_DAYS, ReportService
+from kaleta.services.report_window import ReportWindow
 
 _RANGE_422: dict[int | str, dict[str, Any]] = {
-    422: {"description": f"`end` not after `start`, or a range over {MAX_REPORT_SPAN_DAYS} days"}
+    422: {
+        "description": f"`end` not after `start`, a range over {MAX_REPORT_SPAN_DAYS} days, "
+        "or both `end` and `last` (or neither)"
+    }
 }
+_START = Query(..., description="Range start (inclusive)")
+_END = Query(None, description="Range end (exclusive): the day after the last one")
+_LAST = Query(None, description="The last day of the range (inclusive), instead of `end`")
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
@@ -125,25 +128,41 @@ async def report_income_statement(
 @router.get(
     "/money-flow",
     response_model=MoneyFlowResponse,
-    summary="Money-flow Sankey graph for a date range",
+    summary="Money-flow Sankey graph for a period",
+    description=(
+        "The graph of a month (`year` and `month`), a year (`year`), or a range of days "
+        "(`start` with `end` or `last`). Node labels are in the language of this browser "
+        "session (English for a bearer token), unique within the graph: they name the "
+        "nodes in a chart. `net` leaves personal-loan money out; `loans` gives it."
+    ),
+    responses={
+        422: {
+            "description": "no one period named, `end` not after `start`, or a range over "
+            f"{MAX_REPORT_SPAN_DAYS} days"
+        }
+    },
 )
 async def report_money_flow(
-    start: datetime.date = Query(..., description="Range start (inclusive)"),
-    end: datetime.date = Query(..., description="Range end (exclusive)"),
+    year: int | None = Query(None, ge=1970, le=2100, description="The year, or the month's"),
+    month: int | None = Query(None, ge=1, le=12, description="The month of `year`"),
+    start: datetime.date | None = Query(None, description="Range start (inclusive)"),
+    end: datetime.date | None = _END,
+    last: datetime.date | None = _LAST,
     top_n: int = Query(12, ge=0, le=100, description="Max categories per side; 0 keeps all"),
     depth: int = Query(1, ge=1, le=2, description="1=top-level, 2=expand expense children"),
     mode: str = Query("budget", pattern="^(budget|accounts)$"),
+    language: str = Depends(get_member_language),
     session: AsyncSession = Depends(get_session),
 ) -> MoneyFlowResponse:
-    if end <= start:
-        raise ValidationError("end must be after start")
+    window = ReportWindow.of(year=year, month=month, start=start, end=end, last=last)
     flow_mode: FlowMode = "accounts" if mode == "accounts" else "budget"
     flow = await MoneyFlowService(session).build(
-        start,
-        end,
+        window.start,
+        window.end,
         top_n=None if top_n == 0 else top_n,
         depth=depth,
         mode=flow_mode,
+        labels=MoneyFlowLabels.in_language(language),
     )
     return MoneyFlowResponse(
         nodes=[MoneyFlowNodeResponse(id=n.id, label=n.label, kind=n.kind) for n in flow.nodes],
@@ -157,6 +176,12 @@ async def report_money_flow(
         total_transfers=flow.total_transfers,
         period_label=flow.period_label,
         mode=flow.mode,
+        outcome=flow.outcome,
+        outcome_amount=flow.outcome_amount,
+        loans=[
+            LoanLineResponse(direction=direction, amount=amount)
+            for direction, amount in flow.loan_lines
+        ],
     )
 
 
@@ -165,22 +190,24 @@ async def report_money_flow(
     response_model=SpendingByCategoryResponse,
     summary="Spending by category for a date range",
     description=(
-        "Expense categories ranked by amount between `start` (inclusive) and `end` "
-        "(exclusive), each with its share of the total. Transfers and loan-linked rows "
-        "are left out; split rows count per line."
+        "Expense categories ranked by amount from `start` to `last` (both included), "
+        "or to the day before `end`, each with its share of the total. Transfers and "
+        "loan-linked rows are left out; split rows count per line."
     ),
     responses=_RANGE_422,
 )
 async def report_spending_by_category(
-    start: datetime.date = Query(..., description="Range start (inclusive)"),
-    end: datetime.date = Query(..., description="Range end (exclusive)"),
+    start: datetime.date = _START,
+    end: datetime.date | None = _END,
+    last: datetime.date | None = _LAST,
     session: AsyncSession = Depends(get_session),
 ) -> SpendingByCategoryResponse:
-    check_report_range(start, end)
-    report = await ReportService(session).spending_by_category(start, end)
+    window = ReportWindow.of(start=start, end=end, last=last)
+    report = await ReportService(session).spending_by_category(window.start, window.end)
     return SpendingByCategoryResponse(
         start=report.start,
         end=report.end,
+        last=window.last,
         rows=[
             CategoryShareResponse(
                 category=r.category, amount=r.amount, share_pct=report.share_pct(r.amount)
@@ -196,19 +223,20 @@ async def report_spending_by_category(
     response_model=list[MerchantSpendResponse],
     summary="Top payees by spend for a date range",
     description=(
-        "Payees ranked by expense total between `start` (inclusive) and `end` "
-        "(exclusive). Only expense rows that have a payee count."
+        "Payees ranked by expense total from `start` to `last` (both included), or to "
+        "the day before `end`. Only expense rows that have a payee count."
     ),
     responses=_RANGE_422,
 )
 async def report_top_merchants(
-    start: datetime.date = Query(..., description="Range start (inclusive)"),
-    end: datetime.date = Query(..., description="Range end (exclusive)"),
+    start: datetime.date = _START,
+    end: datetime.date | None = _END,
+    last: datetime.date | None = _LAST,
     limit: int = Query(20, ge=1, le=100, description="How many payees to return"),
     session: AsyncSession = Depends(get_session),
 ) -> list[MerchantSpendResponse]:
-    check_report_range(start, end)
-    rows = await ReportService(session).top_merchants(start, end, limit)
+    window = ReportWindow.of(start=start, end=end, last=last)
+    rows = await ReportService(session).top_merchants(window.start, window.end, limit)
     return [MerchantSpendResponse(name=r.name, amount=r.amount, count=r.count) for r in rows]
 
 

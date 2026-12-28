@@ -483,6 +483,7 @@
       "webhook_required": "Podaj adres webhooka, żeby włączyć kanał komunikatora."
     },
     "report": {
+      "period_unclear": "Wybierz miesiąc, rok albo pierwszy i ostatni dzień.",
       "range_reversed": "Koniec okresu jest przed jego początkiem.",
       "range_too_long": "Okres może mieć najwyżej {days} dni."
     }

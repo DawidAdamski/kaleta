@@ -21,6 +21,7 @@ from kaleta.services.money_flow_service import (
     OUT_OTHER_ID,
     POOL_ID,
     SURPLUS_ID,
+    MoneyFlowLabels,
     MoneyFlowService,
     month_bounds,
 )
@@ -493,3 +494,13 @@ class TestMoneyFlowBuild:
         by_edge = {(lnk.source, lnk.target): lnk.amount for lnk in flow.links}
         assert by_edge[(POOL_ID, f"out:{food}")] == Decimal("75")
         assert f"out:{groceries}" not in {n.id for n in flow.nodes}
+
+
+def test_the_labels_are_in_the_members_language() -> None:
+    polish = MoneyFlowLabels.in_language("pl")
+    assert (polish.pool, polish.deficit, polish.loans) == (
+        "Budżet",
+        "Pokryte z oszczędności",
+        "Pożyczki",
+    )
+    assert MoneyFlowLabels.in_language("xx") == MoneyFlowLabels()

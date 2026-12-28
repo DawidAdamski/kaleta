@@ -4329,6 +4329,14 @@ Feature: Ready-made reports
       And the books are not listed
     When I export it to CSV
     Then the file has one line per category with its amount and share
+
+  KAL-RPT-102 @automated
+  Scenario: Money flow shows the loan money beside the net
+    Given in July I earned 6000.00, spent 2500.00 on rent and lent Ola 400.00
+    When I open Money Flow for July
+    Then the surplus reads 3,500.00, as income less expenses
+      And beside it, lent or repaid reads 400.00
+      And the ribbon from the budget to the surplus carries 3,100.00
 ```
 
 ## Feature: Money Flow

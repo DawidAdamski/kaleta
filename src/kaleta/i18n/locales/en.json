@@ -483,6 +483,7 @@
       "webhook_required": "Enter a webhook address to turn on the messenger channel."
     },
     "report": {
+      "period_unclear": "Choose a month, a year, or the first and last day.",
       "range_reversed": "The end of the period is before its start.",
       "range_too_long": "A period can be at most {days} days long."
     }
