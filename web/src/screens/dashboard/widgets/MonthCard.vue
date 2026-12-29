@@ -122,7 +122,7 @@ const figures = computed(() =>
           <prediction-figure figure-class="k-dash-foot-figure" />
         </div>
         <div class="month-stat">
-          <div class="k-card-caption">{{ t('dashboard_widgets.net_worth') }}</div>
+          <div class="k-card-caption">{{ t('dashboard.net_worth') }}</div>
           <div class="k-dash-foot-figure">{{ figuresText(month.net_worth) }}</div>
         </div>
       </div>

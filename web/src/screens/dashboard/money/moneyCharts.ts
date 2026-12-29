@@ -23,6 +23,8 @@ type NetWorthMonth = components['schemas']['NetWorthMonth'];
 /** The faces of the axes, as `chart_utils.AXIS_LABEL_MONO` and `_BODY` set them. */
 const Y_LABEL = { fontFamily: MONO, fontSize: 10.5 } as const;
 const X_LABEL = { fontFamily: BODY, fontSize: 11.5 } as const;
+/** `1f`'s month names under the phone sketch. */
+const X_LABEL_NARROW = { fontFamily: BODY, fontSize: 10.5 } as const;
 
 /** How solid an area under a line is (`CHART_ACCENT_FILL`). */
 const ACCENT_FILL = 0.18;
@@ -48,7 +50,7 @@ function cashflowSeries(
   narrow: boolean,
 ): (BarSeriesOption | LineSeriesOption)[] {
   const barWidth = narrow ? BAR_WIDTH_NARROW : BAR_WIDTH;
-  // On the phone the one rule says which way is in and which is out.
+  // The zero rule, darker than the gridlines: on the phone the one rule there is.
   const zeroRule: BarSeriesOption['markLine'] = {
     silent: true,
     symbol: 'none',
@@ -85,7 +87,7 @@ function cashflowSeries(
       barWidth,
       data: expenses,
       itemStyle: { color: colours.expense, borderRadius: 3 },
-      ...(narrow ? { markLine: zeroRule } : {}),
+      markLine: zeroRule,
     },
   ];
   if (narrow) return bars;
@@ -108,11 +110,11 @@ function monthAxisLabel(labels: readonly string[], colours: ChartColours, narrow
   if (!narrow) return { ...X_LABEL, color: colours.muted };
   const current = labels.at(-1) ?? '';
   return {
-    ...X_LABEL,
+    ...X_LABEL_NARROW,
     color: colours.muted,
     interval: 0,
     formatter: (value: string) => (value === current ? `{cur|${value}}` : value),
-    rich: { cur: { ...X_LABEL, fontWeight: 600, color: colours.ink } },
+    rich: { cur: { ...X_LABEL_NARROW, fontWeight: 600, color: colours.ink } },
   };
 }
 
@@ -147,7 +149,8 @@ export function cashflowOption(
       type: 'value',
       axisLabel: narrow ? { show: false } : { ...Y_LABEL, color: colours.muted },
       ...axes(colours),
-      splitLine: { show: !narrow, lineStyle: { color: colours.border } },
+      // Hairline gridlines and a darker zero line, as `1c` draws them.
+      splitLine: { show: !narrow, lineStyle: { color: colours.hairline } },
     },
     series: cashflowSeries(months, colours, narrow),
   };

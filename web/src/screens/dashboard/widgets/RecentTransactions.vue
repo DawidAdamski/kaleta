@@ -88,9 +88,8 @@ function phoneMeta(row: Row): string {
         flat
         dense
         no-caps
-        icon-right="arrow_forward"
         class="k-accent-text spa-text-small spa-strong"
-        :label="t('dashboard.view_all')"
+        :label="`${t('dashboard.view_all')} →`"
         @click="openPage('/transactions')"
       />
     </template>

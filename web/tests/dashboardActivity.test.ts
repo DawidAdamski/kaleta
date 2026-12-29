@@ -258,7 +258,7 @@ test('budget variances colour a row by its severity and write its spend against 
 
   expect(wrapper.find('.k-amount--out').text()).toBe('+77,951.37');
   expect(wrapper.find('.k-amount--warn').text()).toBe('+30.00');
-  expect(wrapper.text()).toContain('277,951.37 PLN / 200,000.00 PLN · 139%');
+  expect(wrapper.text()).toContain('277,951.37 / 200,000.00 PLN · 139%');
 });
 
 test('on a phone the budgets card counts what went over and shows each percentage', async () => {

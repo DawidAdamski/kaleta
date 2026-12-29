@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { t, translated } from '../../i18n';
+import { t, tPlural, translated } from '../../i18n';
 import { figuresText } from '../../money';
 
-/** "Dec 2026 · day 29": where in the month the figures stand, from the API's date. */
+/** "July 2026 · 3 days in" (`1c`): where in the month the figures stand, from the API's date. */
 export function periodEyebrow(today: string): string {
   const [year = '', month = '', day = ''] = today.split('-');
-  return t('dashboard.period_eyebrow', {
-    month: translated(`common.month_short_${Number(month)}`) ?? month,
+  return tPlural('dashboard.period_eyebrow', Number(day), {
+    month: translated(`common.month_of_${Number(month)}`) ?? month,
     year,
     day: Number(day),
   });

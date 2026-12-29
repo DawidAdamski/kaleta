@@ -92,7 +92,7 @@ const narrow = useNarrow();
             <div class="k-pace__fill variance-fill" :style="{ background: FILL[row.severity] }" />
           </div>
           <div class="k-mono k-card-caption variance-caption">
-            {{ moneyText(row.actual, currency) }} / {{ moneyText(row.planned, currency) }} ·
+            {{ figuresText(row.actual) }} / {{ moneyText(row.planned, currency) }} ·
             {{ row.spent_pct }}%
           </div>
         </div>
