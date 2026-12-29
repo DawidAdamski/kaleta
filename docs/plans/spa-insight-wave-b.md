@@ -138,3 +138,7 @@ the statement redirect, and the credit page's cards and loans. Each is tagged
 - The investments are a full-width card under the two sides (KAL-DSH-014, the folded
   plan); the CSV export sits at the foot of the page. Both are 3b deviations.
 - Scenario ids taken: KAL-NWT-001 to 005 (new prefix), KAL-DSH-014 (folded plan).
+- Card totals keep the currency code (`692 500.00 PLN`), where 3b writes bare
+  figures: the member's currency need not be złoty, the rows under a total are bare,
+  so the card names it once, as the old page did; `test_investments.py` reads the
+  investments total with its code (KAL-INV-003) and is not changed by the port.
