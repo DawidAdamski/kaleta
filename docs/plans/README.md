@@ -225,11 +225,11 @@ reserved: KAL-CRD-009–010, KAL-SUB-012–013, KAL-WAC-006–007, KAL-DSH-013�
 
 | # | Plan | Status | Effort | Depends on |
 |---|---|---|---|---|
-| 1 | credit-card-existing-account | folded into [spa-insight-wave-b](spa-insight-wave-b.md) | medium | — |
+| 1 | credit-card-existing-account | folded into [spa-insight-wave-b](archive/spa-insight-wave-b.md) | archived | — |
 | 2 | [subscription-charge-matching](subscription-charge-matching.md) | draft | medium | — |
 | 3 | [wizard-action-items-explained](wizard-action-items-explained.md) | draft | medium | — (ship after 2 reads better) |
 | 4 | [net-worth-chart-negative-liabilities](archive/net-worth-chart-negative-liabilities.md) | archived | small | — |
-| 5 | net-worth-investments-placement | folded into [spa-insight-wave-b](spa-insight-wave-b.md) | small | — |
+| 5 | net-worth-investments-placement | folded into [spa-insight-wave-b](archive/spa-insight-wave-b.md) | archived | — |
 | 6 | [dashboard-first-load-speed](dashboard-first-load-speed.md) | draft | medium | — (measure first) |
 
 ### Restyle — sand palette (design handoff, execute in this order)
