@@ -13,7 +13,7 @@ import type { CsvFile } from './csv';
 import type { ReportColumn, ReportRow } from './parts';
 import type { ReportPeriod } from './period';
 import { rangeQuery } from './periodQuery';
-import { TOOLTIP, plotted, themed } from './reportChart';
+import { TOOLTIP, plotted } from './reportChart';
 import ReportChart from './ReportChart.vue';
 import ReportFrame from './ReportFrame.vue';
 import ReportTable from './ReportTable.vue';
@@ -68,34 +68,35 @@ function csv(spending: Spending): CsvFile {
   };
 }
 
+/**
+ * A donut in ECharts' own palette, as the old page drew it: the theme has five series
+ * colours, and a month has more categories than that.
+ */
 function chart(spending: Spending): (colours: ChartColours) => ChartOption {
   const name = t('reports_lib.spending_by_category');
-  return (colours) =>
-    themed(
+  return (colours) => ({
+    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)', ...TOOLTIP },
+    legend: {
+      type: 'scroll',
+      orient: 'vertical',
+      left: 'right',
+      top: 'middle',
+      textStyle: { color: colours.muted, width: 140, overflow: 'truncate' },
+      pageTextStyle: { color: colours.muted },
+    },
+    series: [
       {
-        tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)', ...TOOLTIP },
-        legend: {
-          type: 'scroll',
-          orient: 'vertical',
-          left: 'right',
-          top: 'middle',
-          textStyle: { width: 140, overflow: 'truncate' },
-        },
-        series: [
-          {
-            name,
-            type: 'pie',
-            radius: ['40%', '70%'],
-            center: ['40%', '50%'],
-            avoidLabelOverlap: true,
-            itemStyle: { borderRadius: 6, borderWidth: 2, borderColor: colours.surface },
-            label: { show: false },
-            data: spending.rows.map((row) => ({ name: row.category, value: plotted(row.amount) })),
-          },
-        ],
+        name,
+        type: 'pie',
+        radius: ['40%', '70%'],
+        center: ['40%', '50%'],
+        avoidLabelOverlap: true,
+        itemStyle: { borderRadius: 6, borderWidth: 2, borderColor: colours.surface },
+        label: { show: false },
+        data: spending.rows.map((row) => ({ name: row.category, value: plotted(row.amount) })),
       },
-      colours,
-    );
+    ],
+  });
 }
 </script>
 

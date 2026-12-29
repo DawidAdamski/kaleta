@@ -107,8 +107,11 @@ function chart(flow: Flow): (colours: ChartColours) => ChartOption {
           type: 'sankey',
           emphasis: { focus: 'adjacency' },
           nodeAlign: 'justify',
+          // Room for the names of the last column, which stand to its right.
+          left: 16,
+          right: 120,
           lineStyle: { curveness: 0.5 },
-          label: { color: colours.ink, width: 160, overflow: 'truncate' },
+          label: { color: colours.ink, width: 112, overflow: 'truncate' },
           data: nodes.map((node) => ({
             name: node.label,
             itemStyle: { color: kindColour(node.kind, colours) },
