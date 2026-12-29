@@ -89,7 +89,7 @@ const narrow = useNarrow();
           <div class="k-pace k-pace--row variance-bar">
             <div class="k-pace__fill variance-fill" :style="{ background: FILL[row.severity] }" />
           </div>
-          <div class="k-mono k-card-subtitle spa-text-small">
+          <div class="k-mono k-card-caption variance-caption">
             {{ moneyText(row.actual, currency) }} / {{ moneyText(row.planned, currency) }} ·
             {{ row.spent_pct }}%
           </div>
@@ -128,6 +128,10 @@ const narrow = useNarrow();
 }
 .variance-fill {
   width: 100%;
+}
+/* 5px under the bar (`1c`), one less than the row's gap. */
+.variance-caption {
+  margin-top: -1px;
 }
 .budgets-phone {
   width: 100%;

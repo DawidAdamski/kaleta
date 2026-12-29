@@ -49,17 +49,26 @@ function title(id: WidgetId): string {
 </template>
 
 <style scoped>
+/* `1f`'s rhythm: 16px between bands and between the widgets of one, the first widget
+   14px under its band's rule, and the Latest rows 4px under theirs (each row is
+   already 52px tall). */
 .dash-bands {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 16px;
   width: 100%;
 }
 .dash-band {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   width: 100%;
+}
+.dash-band > .k-band-title {
+  margin-bottom: -2px;
+}
+.dash-band[data-band='latest'] > .k-band-title {
+  margin-bottom: -12px;
 }
 .dash-band-widget {
   width: 100%;

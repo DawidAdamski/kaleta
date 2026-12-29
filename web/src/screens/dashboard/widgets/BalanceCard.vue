@@ -20,6 +20,15 @@ const session = useSessionStore();
 const currency = computed(() => session.session?.currency ?? 'PLN');
 const { value: card, failed, reload } = useAnswer(() => api.GET('/api/v1/dashboard/balance'));
 const hero = computed(() => (card.value === null ? null : heroParts(card.value.total)));
+/**
+ * Columns of account tiles: one row for up to three (`1c`), two by two for four, so
+ * the "Other accounts" tile never sits alone across the card.
+ */
+const tileColumns = computed(() => {
+  if (card.value === null) return 1;
+  const count = card.value.accounts.length + (card.value.other_count > 0 ? 1 : 0);
+  return count === 4 ? 2 : Math.max(count, 1);
+});
 const delta = computed(() =>
   card.value === null ? null : deltaParts(card.value.delta, currency.value),
 );
@@ -44,7 +53,7 @@ const delta = computed(() =>
           <span class="k-muted">{{ delta.reference }}</span>
         </template>
       </div>
-      <div class="balance-tiles">
+      <div class="balance-tiles" :style="{ '--balance-tiles': tileColumns }">
         <div v-for="account in card.accounts" :key="account.id" class="k-account-chip balance-tile">
           <div class="k-card-caption balance-name">
             {{ account.name }}
@@ -80,17 +89,22 @@ const delta = computed(() =>
   margin-top: 8px;
 }
 .balance-tiles {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(var(--balance-tiles), minmax(0, 1fr));
   gap: 10px;
   margin-top: 22px;
+}
+/* A phone's card is too narrow for three figures side by side. */
+@media (max-width: 767.98px) {
+  .balance-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .balance-tile {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: 1;
-  min-width: 128px;
+  min-width: 0;
   padding: 12px 14px;
   border-radius: 10px;
 }

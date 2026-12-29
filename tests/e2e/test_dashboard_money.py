@@ -41,8 +41,9 @@ OPENING = "9000000.00"
 INCOME = 4000.00
 EXPENSE = 1500.00
 
-#: A figure as both pages write it: `9,002,500.00`, `-1,500.00`.
-_FIGURE = r"-?[\d,]+\.\d{2}"
+#: A figure as the widgets write it: `9,002,500.00`, `-1,500.00`, and a net signed
+#: either way, `+2,500.00`.
+_FIGURE = r"[-+]?[\d,]+\.\d{2}"
 
 
 def _amount(text: str) -> Decimal:

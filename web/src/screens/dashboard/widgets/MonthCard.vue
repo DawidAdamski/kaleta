@@ -13,7 +13,7 @@ import { computed } from 'vue';
 import { api } from '../../../api/client';
 import { useAnswer } from '../../../api/list';
 import { t } from '../../../i18n';
-import { figuresText } from '../../../money';
+import { figuresText, signedListText } from '../../../money';
 import { useSessionStore } from '../../../stores/session';
 import PredictionFigure from '../money/PredictionFigure.vue';
 import WidgetState from '../money/WidgetState.vue';
@@ -42,14 +42,23 @@ const figures = computed(() =>
           label: t('dashboard.month_in'),
           value: month.value.income,
           tone: 'k-amount k-amount--in',
+          signed: false,
         },
         {
           key: 'out',
           label: t('dashboard.month_out'),
           value: month.value.expenses,
           tone: 'k-amount k-amount--out',
+          signed: false,
         },
-        { key: 'net', label: t('dashboard.net'), value: month.value.net, tone: 'k-ink' },
+        // The net carries its sign either way (`+2 427,55`, `1c` and `1f`).
+        {
+          key: 'net',
+          label: t('dashboard.net'),
+          value: month.value.net,
+          tone: 'k-ink',
+          signed: true,
+        },
       ],
 );
 </script>
@@ -60,7 +69,7 @@ const figures = computed(() =>
     <div v-for="figure in figures" v-else :key="figure.key" class="month-band__figure">
       <div class="k-card-subtitle k-dash-label--band">{{ figure.label }}</div>
       <div class="k-dash-figure k-dash-figure--band month-band__value" :class="figure.tone">
-        {{ figuresText(figure.value) }}
+        {{ (figure.signed ? signedListText : figuresText)(figure.value) }}
       </div>
     </div>
   </div>
@@ -73,7 +82,9 @@ const figures = computed(() =>
       <div class="month-figures">
         <div v-for="figure in figures" :key="figure.key" class="month-figure">
           <div class="k-card-subtitle">{{ figure.label }}</div>
-          <div class="k-dash-figure" :class="figure.tone">{{ figuresText(figure.value) }}</div>
+          <div class="k-dash-figure" :class="figure.tone">
+            {{ (figure.signed ? signedListText : figuresText)(figure.value) }}
+          </div>
         </div>
       </div>
       <div class="month-pace-head">

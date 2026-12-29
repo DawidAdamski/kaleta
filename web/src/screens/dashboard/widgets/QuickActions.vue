@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup lang="ts">
 /**
- * Quick actions: six pages one click away. On a phone they sit two to a line, dense
- * and in sentence case, so the card does not push the Month band a screen down.
+ * Quick actions: six pages one click away, in sentence case as every control on the
+ * artboards is. They sit in even columns, two to a line on a phone, so the card does
+ * not push the Month band a screen down.
  */
 import { t, type MessageKey } from '../../../i18n';
 import { useOpenPage } from '../../../shell/navigation';
@@ -48,8 +49,8 @@ const narrow = useNarrow();
         flat
         color="primary"
         class="quick-action"
+        no-caps
         :dense="narrow"
-        :no-caps="narrow"
         :align="narrow ? 'left' : 'center'"
         :icon="action.icon"
         :label="t(action.labelKey)"
@@ -61,19 +62,14 @@ const narrow = useNarrow();
 
 <style scoped>
 .quick-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 8px;
   width: 100%;
 }
-.quick-action {
-  flex: 1;
-  min-width: 160px;
-}
 @media (max-width: 767.98px) {
-  .quick-action {
-    flex: 1 1 calc(50% - 4px);
-    min-width: 0;
+  .quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

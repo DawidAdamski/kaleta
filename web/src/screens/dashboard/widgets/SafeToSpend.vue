@@ -85,7 +85,7 @@ const segments = computed(() => {
         {{ tPlural('dashboard.sts_eyebrow', stats.days_left, { days: stats.days_left }) }}
       </div>
       <div class="k-dash-hero k-dash-hero--sts sts-hero">
-        {{ hero.whole }}<span class="k-dash-hero__cents">{{ hero.cents }}</span>
+        {{ hero.whole }}<span class="k-dash-hero__cents">{{ hero.cents }} {{ currency }}</span>
       </div>
       <div class="k-hero-rate sts-rate">{{ rateLine }}</div>
       <template v-if="segments.length > 0">

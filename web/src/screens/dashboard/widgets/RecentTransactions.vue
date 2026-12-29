@@ -170,8 +170,20 @@ function phoneMeta(row: Row): string {
 .recent-table :deep(.q-table th) {
   letter-spacing: 0.16em;
 }
+/* The columns start and end on the card's padding, in line with the title. */
+.recent-table :deep(.q-table th:first-child),
+.recent-table :deep(.q-table td:first-child) {
+  padding-left: 0;
+}
+.recent-table :deep(.q-table th:last-child),
+.recent-table :deep(.q-table td:last-child) {
+  padding-right: 0;
+}
+/* The pill's padding overhangs the line, as an inline pill's does in `1c`, so the
+   row stays about 43px. */
 .recent-chip {
   display: inline-block;
+  margin: -2px 0;
   max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;

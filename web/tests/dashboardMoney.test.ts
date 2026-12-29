@@ -176,7 +176,7 @@ test('the month card shows its figures while the prediction is still coming', as
   mockFetch({ [`${D}/month`]: Response.json(month), [`${D}/prediction`]: slow });
   const card = await show(MonthCard);
   const figures = card.findAll('.k-dash-figure').map((figure) => figure.text());
-  expect(figures).toEqual(['5,000.00', '4,000.00', '1,000.00']);
+  expect(figures).toEqual(['5,000.00', '4,000.00', '+1,000.00']);
   expect(card.text()).toContain('Zostało 20.0% przychodu');
   expect(card.text()).toContain('Cel 20%');
   const fill = card.find('.k-pace__fill');
@@ -217,7 +217,7 @@ test('on a phone the month card is the band of three figures, and asks no foreca
   expect(band.findAll('.k-dash-figure--band').map((f) => f.text())).toEqual([
     '5,000.00',
     '4,000.00',
-    '1,000.00',
+    '+1,000.00',
   ]);
   expect(band.find('.k-pace').exists()).toBe(false);
   expect(sent.map((request) => request.path)).toEqual([`${D}/month`]);
@@ -228,7 +228,7 @@ test('safe to spend: the figure, the day, and a bar of three', async () => {
   mockFetch({ '/api/v1/reports/safe-to-spend': Response.json(safeToSpend) });
   const hero = await show(SafeToSpend);
   expect(hero.find('.k-eyebrow').text()).toBe('Można wydać · zostały 3 dni');
-  expect(hero.find('.k-dash-hero').text()).toBe('2,300.00');
+  expect(hero.find('.k-dash-hero').text()).toBe('2,300.00 PLN');
   expect(hero.find('.k-hero-rate').text()).toBe('766.67 PLN dziennie. Średnio wydajesz 74.80 PLN.');
   const segments = hero.findAll('.k-split-seg');
   expect(segments.map((s) => s.attributes('style'))).toEqual([
@@ -254,7 +254,7 @@ test('an overspent month says how far over, and draws no free money', async () =
   mockFetch({ '/api/v1/reports/safe-to-spend': Response.json(over) });
   const hero = await show(SafeToSpend);
   expect(hero.find('.q-card').exists()).toBe(false);
-  expect(hero.find('.k-dash-hero').text()).toBe('-500.00');
+  expect(hero.find('.k-dash-hero').text()).toBe('-500.00 PLN');
   expect(hero.find('.k-hero-rate').text()).toBe(
     '500.00 PLN ponad stan. Średnio wydajesz 74.80 PLN dziennie.',
   );
