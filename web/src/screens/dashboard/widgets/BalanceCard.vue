@@ -12,7 +12,7 @@ import { t } from '../../../i18n';
 import { figuresText } from '../../../money';
 import { useSessionStore } from '../../../stores/session';
 import WidgetState from '../money/WidgetState.vue';
-import { deltaText, heroParts, TREND_CLASS } from '../money/moneyText';
+import { deltaParts, heroParts, TREND_CLASS } from '../money/moneyText';
 
 defineProps<{ cols: number; rows: number }>();
 
@@ -20,6 +20,9 @@ const session = useSessionStore();
 const currency = computed(() => session.session?.currency ?? 'PLN');
 const { value: card, failed, reload } = useAnswer(() => api.GET('/api/v1/dashboard/balance'));
 const hero = computed(() => (card.value === null ? null : heroParts(card.value.total)));
+const delta = computed(() =>
+  card.value === null ? null : deltaParts(card.value.delta, currency.value),
+);
 </script>
 
 <template>
@@ -32,11 +35,14 @@ const hero = computed(() => (card.value === null ? null : heroParts(card.value.t
       <div class="k-dash-hero balance-hero">
         {{ hero.whole }}<span class="k-dash-hero__cents">{{ hero.cents }}</span>
       </div>
-      <div
-        class="k-dash-trend balance-trend"
-        :class="card.delta === null ? 'k-trend--neutral' : TREND_CLASS[card.delta.trend]"
-      >
-        {{ deltaText(card.delta, currency) }}
+      <div class="k-dash-trend balance-trend">
+        <span v-if="delta === null" class="k-trend--neutral">—</span>
+        <template v-else>
+          <span class="spa-strong balance-change" :class="TREND_CLASS[delta.trend]">
+            {{ delta.change }}
+          </span>
+          <span class="k-muted">{{ delta.reference }}</span>
+        </template>
       </div>
       <div class="balance-tiles">
         <div v-for="account in card.accounts" :key="account.id" class="k-account-chip balance-tile">
@@ -67,6 +73,10 @@ const hero = computed(() => (card.value === null ? null : heroParts(card.value.t
   margin-top: 12px;
 }
 .balance-trend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
   margin-top: 8px;
 }
 .balance-tiles {

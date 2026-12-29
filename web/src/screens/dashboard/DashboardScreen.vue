@@ -6,7 +6,18 @@
  *
  * The layout is the member's (`GET /dashboard/layout`), so it follows them to
  * another browser. The page draws as soon as it is known; every widget then asks
- * for its own data, and a slow one holds up no other (KAL-DSH-013).
+ * for its own data, and a slow one holds up no other (KAL-DSH-013). Which widgets a
+ * phone band shows comes from that layout too, as on the old page (KAL-DSH-007).
+ *
+ * On a phone the hero is the first thing on the page (`1f`), so Customize waits at
+ * the foot of the bands rather than on a row above it.
+ *
+ * What this screen does not take from its artboards, and why:
+ * - the header, the sidebar's spacing and the phone's tab bar belong to the shell
+ *   (`web/src/shell`), drawn the same for every screen; one artboard does not restyle
+ *   them;
+ * - the title is `spa-text-title`, 32px, where `1c` draws 34px: the type scale has no
+ *   34px step.
  */
 import { useQuasar } from 'quasar';
 import { computed, ref, shallowRef, watch } from 'vue';
@@ -66,8 +77,8 @@ function save(): void {
 <template>
   <load-failed v-if="layout === null && answer.failed.value" @retry="answer.reload" />
   <div v-else class="dash-screen">
-    <div class="dash-title-row">
-      <div v-if="!phone" class="dash-title">
+    <div v-if="!phone" class="dash-title-row">
+      <div class="dash-title">
         <div v-if="layout !== null" class="k-eyebrow dash-eyebrow">
           {{ periodEyebrow(layout.today) }}
         </div>
@@ -75,7 +86,6 @@ function save(): void {
       </div>
       <div class="dash-actions">
         <q-btn
-          v-if="!phone"
           flat
           no-caps
           dense
@@ -102,7 +112,20 @@ function save(): void {
     </div>
 
     <template v-if="layout !== null">
-      <dashboard-bands v-if="phone" :layout="layout" />
+      <template v-if="phone">
+        <dashboard-bands :layout="layout" />
+        <div class="dash-actions">
+          <q-btn
+            flat
+            no-caps
+            dense
+            class="k-title-action"
+            icon="tune"
+            :label="t('dashboard_widgets.customize')"
+            @click="customizing = true"
+          />
+        </div>
+      </template>
       <template v-else>
         <div v-if="editing" class="k-warning-strip dash-edit-banner spa-text-body" role="status">
           <q-icon name="info" size="xs" />

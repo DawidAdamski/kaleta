@@ -1763,6 +1763,8 @@ body.k-dragging .k-slot--drop{
 .k-dash-hero--sts{font-size:46px;font-weight:400;letter-spacing:-.04em}
 @media (min-width:768px){.k-dash-hero--sts{font-size:64px}}
 .k-dash-hero__cents{color:var(--k-muted-strong)}
+/* Under the safe-to-spend figure the cents are small: 17px on its 46px (`1f`). */
+.k-dash-hero--sts .k-dash-hero__cents{font-size:.37em;letter-spacing:0;margin-left:.45em}
 .k-dash-trend{font-size:13px}
 .k-dash-figure{
   font-family:'IBM Plex Mono',ui-monospace,monospace;

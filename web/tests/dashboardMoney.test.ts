@@ -125,9 +125,10 @@ test('the balance card writes the hero, its change and the tiles', async () => {
   const card = await show(BalanceCard);
   expect(card.find('.k-dash-hero').text()).toBe('64,648.01');
   expect(card.find('.k-dash-hero__cents').text()).toBe('.01');
-  const trend = card.find('.k-dash-trend');
-  expect(trend.text()).toBe('▲ +1,000.00 PLN (+31.75%) vs. 29 lis 2026');
-  expect(trend.classes()).toContain('k-trend--pos');
+  const change = card.find('.balance-change');
+  expect(change.text()).toBe('▲ +1,000.00 PLN (+31.75%)');
+  expect(change.classes()).toContain('k-trend--pos');
+  expect(card.find('.k-dash-trend .k-muted').text()).toBe('vs. 29 lis 2026');
   const tiles = card.findAll('.k-account-chip').map((tile) => tile.text());
   expect(tiles).toHaveLength(4);
   expect(tiles[1]).toContain('-4,000.00');
@@ -145,8 +146,9 @@ test('a fall reads as its arrow, and nothing to compare with as a dash', async (
   };
   mockFetch({ [`${D}/balance`]: [Response.json({ ...balance, delta: fall })] });
   const card = await show(BalanceCard);
-  expect(card.find('.k-dash-trend').text()).toBe('▼ 250.00 PLN (-3.10%) vs. 29 lis 2026');
-  expect(card.find('.k-dash-trend').classes()).toContain('k-trend--neg');
+  expect(card.find('.balance-change').text()).toBe('▼ 250.00 PLN (-3.10%)');
+  expect(card.find('.balance-change').classes()).toContain('k-trend--neg');
+  expect(card.find('.k-dash-trend .k-muted').text()).toBe('vs. 29 lis 2026');
   card.unmount();
 
   mockFetch({ [`${D}/balance`]: Response.json({ ...balance, delta: null, other_count: 0 }) });
@@ -365,6 +367,12 @@ test('the phone sketch of the cashflow has bars only, the month in progress in i
   const axis = [narrow.xAxis].flat()[0] as { axisLabel: { formatter: (v: string) => string } };
   expect(axis.axisLabel.formatter('gru')).toBe('{cur|gru}');
   expect(axis.axisLabel.formatter('lis')).toBe('lis');
+  // The month in progress: income in ink, spending at full strength; before it faded.
+  const [income, expense] = [narrow.series].flat() as { data: unknown[] }[];
+  expect(income?.data.at(-1)).toMatchObject({ itemStyle: { color: colours.ink } });
+  expect(typeof income?.data[0]).toBe('number');
+  expect(expense?.data[0]).toMatchObject({ itemStyle: { opacity: 0.6 } });
+  expect(typeof expense?.data.at(-1)).toBe('number');
 });
 
 test('every money widget is in the map under its id', () => {

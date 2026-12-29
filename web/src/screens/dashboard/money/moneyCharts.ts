@@ -31,6 +31,9 @@ const ACCENT_FILL = 0.18;
 const BAR_WIDTH = '27%';
 const BAR_WIDTH_NARROW = '46%';
 
+/** `1f`'s faded spending, `#C08C7E`: the expense ink at this opacity on the ground. */
+const PAST_EXPENSE_OPACITY = 0.6;
+
 function axes(colours: ChartColours) {
   return {
     axisLine: { show: false, lineStyle: { color: colours.border } },
@@ -53,13 +56,26 @@ function cashflowSeries(
     lineStyle: { type: 'solid', color: colours.border },
     data: [{ yAxis: 0 }],
   };
+  // On the phone (`1f`) the month in progress stands out: its income in ink, and the
+  // spending of the months before it faded to `#C08C7E`.
+  const last = months.length - 1;
+  const income = months.map((m, i) =>
+    narrow && i === last
+      ? { value: Number(m.income), itemStyle: { color: colours.ink } }
+      : Number(m.income),
+  );
+  const expenses = months.map((m, i) =>
+    narrow && i !== last
+      ? { value: -Number(m.expenses), itemStyle: { opacity: PAST_EXPENSE_OPACITY } }
+      : -Number(m.expenses),
+  );
   const bars: BarSeriesOption[] = [
     {
       name: t('common.income'),
       type: 'bar',
       stack: 'cashflow',
       barWidth,
-      data: months.map((m) => Number(m.income)),
+      data: income,
       itemStyle: { color: colours.income, borderRadius: 3 },
     },
     {
@@ -67,7 +83,7 @@ function cashflowSeries(
       type: 'bar',
       stack: 'cashflow',
       barWidth,
-      data: months.map((m) => -Number(m.expenses)),
+      data: expenses,
       itemStyle: { color: colours.expense, borderRadius: 3 },
       ...(narrow ? { markLine: zeroRule } : {}),
     },
@@ -112,6 +128,9 @@ export function cashflowOption(
 ): ChartOption {
   const labels = months.map((m) => shortMonth(m.month));
   return {
+    // Drawn at once: a dashboard is read at a glance, and the net line's discs only
+    // appeared once its animation had run.
+    animation: false,
     textStyle: { fontFamily: BODY },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, renderMode: 'richText' },
     grid: narrow

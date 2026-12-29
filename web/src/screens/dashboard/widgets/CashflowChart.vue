@@ -35,7 +35,7 @@ const build = computed(() => {
     <widget-state v-if="months === null" :failed="failed" @retry="reload" />
     <e-chart v-else :build="build" :name="t('dashboard.cashflow_chart')" />
   </div>
-  <q-card v-else class="k-surface k-dash-card dash-card">
+  <q-card v-else class="k-surface k-dash-card dash-card dash-card--flush">
     <div class="cashflow-head">
       <div class="k-card-title">{{ t('dashboard.cashflow_chart') }}</div>
       <div class="k-card-subtitle cashflow-keys">

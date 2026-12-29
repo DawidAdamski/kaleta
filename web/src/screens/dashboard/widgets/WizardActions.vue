@@ -5,6 +5,8 @@
  * window gets artboard `1c`'s accent banner, a phone `1f`'s paper card of 44px rows.
  * Severity rides on a glyph in the banner and on the order in the card; both carry
  * `data-severity`. Every row is a control: Enter and Space open it as a click does.
+ * The banner's items are `spa-text-body`, 14px/500, where `1c` draws 15px: the type
+ * scale steps from 14 to 16 and has no 15.
  */
 import { computed } from 'vue';
 import { api } from '../../../api/client';

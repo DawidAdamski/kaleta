@@ -1,8 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup lang="ts">
-/** Quick actions: six pages one click away. */
+/**
+ * Quick actions: six pages one click away. On a phone they sit two to a line, dense
+ * and in sentence case, so the card does not push the Month band a screen down.
+ */
 import { t, type MessageKey } from '../../../i18n';
 import { useOpenPage } from '../../../shell/navigation';
+import { useNarrow } from '../narrow';
 import ActivityCard from './ActivityCard.vue';
 
 defineProps<{ cols: number; rows: number }>();
@@ -27,6 +31,7 @@ const ACTIONS: readonly Action[] = [
 ];
 
 const openPage = useOpenPage();
+const narrow = useNarrow();
 </script>
 
 <template>
@@ -43,6 +48,9 @@ const openPage = useOpenPage();
         flat
         color="primary"
         class="quick-action"
+        :dense="narrow"
+        :no-caps="narrow"
+        :align="narrow ? 'left' : 'center'"
         :icon="action.icon"
         :label="t(action.labelKey)"
         @click="openPage(action.path)"
@@ -61,5 +69,11 @@ const openPage = useOpenPage();
 .quick-action {
   flex: 1;
   min-width: 160px;
+}
+@media (max-width: 767.98px) {
+  .quick-action {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
 }
 </style>

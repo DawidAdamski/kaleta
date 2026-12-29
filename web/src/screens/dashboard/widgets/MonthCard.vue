@@ -124,23 +124,19 @@ const figures = computed(() =>
 .month-wait {
   margin-top: 14px;
 }
+/* As wide as their figures, 28px apart (`1c`); a narrow card wraps them. */
 .month-figures {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 28px;
-  margin-top: 18px;
+  margin-top: 14px;
 }
 .month-figure {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: 1;
-  min-width: 120px;
-}
-@media (min-width: 768px) {
-  .month-figure {
-    min-width: 0;
-  }
+  flex: none;
+  min-width: 0;
 }
 .month-pace-head {
   display: flex;

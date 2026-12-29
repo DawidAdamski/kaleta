@@ -20,7 +20,8 @@
   height: auto;
 }
 .dash-card__subtitle {
-  margin-bottom: 12px;
+  margin-top: 4px;
+  margin-bottom: 14px;
 }
 .dash-chart {
   width: 100%;

@@ -103,8 +103,9 @@ const segments = computed(() => {
         </div>
         <div class="sts-legend">
           <div v-for="segment in segments" :key="segment.key" class="k-hero-legend sts-key">
+            <!-- One face for word and figure, as `1f` sets the legend. -->
             <span>{{ segment.label }}</span>
-            <span class="k-mono">{{ figuresText(segment.amount) }}</span>
+            <span>{{ figuresText(segment.amount) }}</span>
           </div>
         </div>
       </template>
@@ -143,7 +144,7 @@ const segments = computed(() => {
 .sts-key {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 4px;
   white-space: nowrap;
 }
 </style>

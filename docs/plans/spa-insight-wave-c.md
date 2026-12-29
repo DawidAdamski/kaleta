@@ -185,6 +185,22 @@ hold up the others; posting a due occurrence from the dashboard. Each is tagged
   cold 0.31 s, warm 0.13 s; the phone with the Watch band's first forecast
   0.63 s, warm 0.12 s. KAL-DSH-013 holds the widgets' data back 3 s and finds
   every cell on the page within 2.5 s.
+- Fidelity loop on 1c and 1f (merged page). Which widgets a band shows is
+  the member's layout, as the old page drew it (KAL-DSH-007): the seeded
+  default has balance_card, quick_actions and the extra cards ticked, so
+  they stay where the artboards sample fewer. Quick actions on a phone sit
+  two to a line, dense and in sentence case. Customize on a phone moved from
+  a row above the hero to the foot of the bands, so the hero is first (1f).
+- Not taken from the artboards, and why: the sidebar's spacing, the header
+  and the phone tab bar's add button are the shell's, shared by every
+  screen (not restyled for one artboard); the title is spa-text-title 32px
+  (1c draws 34, the scale has no 34); the attention banner is 14px (1c
+  draws 15, the scale has no 15). The hero's small cents (17px on 46, 1f)
+  are a theme rule, `.37em`, beside the theme's 46px figure.
+- The phone budgets card needs a count the API did not give: the
+  budget-variance answer now carries budgeted_count and over_count
+  (KAL-DSH-032). The cashflow chart is drawn without animation: the net
+  line's discs only appeared once the animation had run.
 
 ### Lane W2 notes
 

@@ -51,18 +51,26 @@ function referenceText(iso: string): string {
 }
 
 /**
- * `▲ +1,000.00 PLN (+31.75%) vs. 1 Dec 2026`, and a dash when there is nothing to
- * compare with. As the old card wrote it, a fall is its arrow and a figure without a
- * sign (`▼ 250.00 PLN (-3.10%)`), and a change of 0 has no percent.
+ * `▲ +1,000.00 PLN (+31.75%)` and `vs. 1 Dec 2026`, apart: artboard `1c` tones and
+ * weights the change and mutes the day it is measured from. As the old card wrote it,
+ * a fall is its arrow and a figure without a sign (`▼ 250.00 PLN (-3.10%)`), and a
+ * change of 0 has no percent. `null` when there is nothing to compare with.
  */
-export function deltaText(delta: Delta | null, currency: string): string {
-  if (delta === null) return '—';
+export function deltaParts(
+  delta: Delta | null,
+  currency: string,
+): { change: string; reference: string; trend: Trend } | null {
+  if (delta === null) return null;
   const magnitude = figuresText(delta.absolute.replace(/^-/, ''));
   const plus = delta.trend === 'up' ? '+' : '';
   const amount = `${ARROW[delta.trend]} ${plus}${magnitude} ${currency}`.trim();
   const share =
     delta.percent === null || delta.trend === 'flat' ? '' : ` (${signed(delta.percent)}%)`;
-  return `${amount}${share} ${referenceText(delta.reference_date)}`;
+  return {
+    change: `${amount}${share}`,
+    reference: referenceText(delta.reference_date),
+    trend: delta.trend,
+  };
 }
 
 /** A width in percent, for a bar's `:style`. */

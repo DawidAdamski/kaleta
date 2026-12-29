@@ -44,8 +44,9 @@ defineEmits<{ retry: [] }>();
 .activity-card {
   display: flex;
   flex-direction: column;
-  /* A NiceGUI card set 16px between its children: title, line, content. */
-  gap: 16px;
+  /* Every offset is a margin, as artboard `1c` sets them: the line 4px under the
+     title, the content 14px under the line, or 16px under a title alone. */
+  gap: 0;
   width: 100%;
   height: 100%;
 }
@@ -56,10 +57,11 @@ defineEmits<{ retry: [] }>();
   gap: 12px;
 }
 .activity-subtitle {
-  margin-bottom: 12px;
+  margin-top: 4px;
+  margin-bottom: 14px;
 }
 .activity-gap {
-  height: 0;
+  height: 16px;
 }
 .activity-failed {
   display: flex;

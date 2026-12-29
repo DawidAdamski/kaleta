@@ -44,7 +44,6 @@ const failed = computed(() => answer.failed.value && merchants.value === null);
 .merchant-rows {
   display: flex;
   flex-direction: column;
-  margin-top: 2px;
 }
 .merchant-row {
   display: flex;

@@ -12,12 +12,25 @@ defineEmits<{ retry: [] }>();
 </script>
 
 <template>
-  <q-card class="k-surface k-dash-card dash-card">
+  <!-- The subtitle 4px under the title and the content 14px under it, as the activity
+       cards and artboard `1c` set them. -->
+  <q-card class="k-surface k-dash-card dash-card dash-card--flush">
     <div class="k-card-title">{{ title }}</div>
     <div class="k-card-subtitle dash-card__subtitle">{{ subtitle }}</div>
-    <slot v-if="ready" />
+    <div v-if="ready" class="section-body">
+      <slot />
+    </div>
     <widget-state v-else :failed="failed" @retry="$emit('retry')" />
   </q-card>
 </template>
 
 <style scoped src="./money.css"></style>
+<style scoped>
+.section-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+</style>

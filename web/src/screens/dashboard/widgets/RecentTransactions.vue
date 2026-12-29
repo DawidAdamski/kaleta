@@ -98,48 +98,49 @@ function phoneMeta(row: Row): string {
       <div v-if="!recent.rows.length" class="k-muted spa-text-body">
         {{ t('dashboard.no_transactions') }}
       </div>
-      <q-table
-        v-else
-        class="k-table recent-table"
-        flat
-        dense
-        row-key="id"
-        hide-pagination
-        :rows="recent.rows"
-        :columns="columns"
-        :pagination="ALL_ROWS"
-      >
-        <template #body-cell-date="props">
-          <q-td :props="props">
-            <span class="k-cell-date">{{ monthDay(props.row.date) }}</span>
-          </q-td>
-        </template>
-        <template #body-cell-description="props">
-          <q-td :props="props" class="recent-description" :title="props.row.description ?? ''">
-            {{ props.row.description || '—' }}
-          </q-td>
-        </template>
-        <template #body-cell-account="props">
-          <q-td :props="props" class="recent-account" :title="props.row.account ?? ''">
-            {{ props.row.account ?? '—' }}
-          </q-td>
-        </template>
-        <template #body-cell-category="props">
-          <q-td :props="props">
-            <span v-if="props.row.category === null" class="k-muted">—</span>
-            <span v-else class="k-cell-chip recent-chip" :title="props.row.category">{{
-              props.row.category
-            }}</span>
-          </q-td>
-        </template>
-        <template #body-cell-amount="props">
-          <q-td :props="props">
-            <span class="k-amount" :class="toneClass(props.row)">
-              {{ signedListText(props.row.signed_amount) }}
-            </span>
-          </q-td>
-        </template>
-      </q-table>
+      <!-- `k-table` on a wrapper, as the theme's rules expect: on the table itself the
+           card under it stays white. -->
+      <div v-else class="k-table recent-table">
+        <q-table
+          flat
+          row-key="id"
+          hide-pagination
+          :rows="recent.rows"
+          :columns="columns"
+          :pagination="ALL_ROWS"
+        >
+          <template #body-cell-date="props">
+            <q-td :props="props">
+              <span class="k-cell-date">{{ monthDay(props.row.date) }}</span>
+            </q-td>
+          </template>
+          <template #body-cell-description="props">
+            <q-td :props="props" class="recent-description" :title="props.row.description ?? ''">
+              {{ props.row.description || '—' }}
+            </q-td>
+          </template>
+          <template #body-cell-account="props">
+            <q-td :props="props" class="recent-account" :title="props.row.account ?? ''">
+              {{ props.row.account ?? '—' }}
+            </q-td>
+          </template>
+          <template #body-cell-category="props">
+            <q-td :props="props">
+              <span v-if="props.row.category === null" class="k-muted">—</span>
+              <span v-else class="k-cell-chip recent-chip" :title="props.row.category">{{
+                props.row.category
+              }}</span>
+            </q-td>
+          </template>
+          <template #body-cell-amount="props">
+            <q-td :props="props">
+              <span class="k-amount" :class="toneClass(props.row)">
+                {{ signedListText(props.row.signed_amount) }}
+              </span>
+            </q-td>
+          </template>
+        </q-table>
+      </div>
     </template>
   </activity-card>
 </template>
@@ -159,6 +160,15 @@ function phoneMeta(row: Row): string {
 }
 .recent-phone-amount {
   flex: none;
+}
+/* `1c`'s rows: 12px above and below the text, the header tracked .16em. */
+.recent-table :deep(.q-table tbody td) {
+  height: auto;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.recent-table :deep(.q-table th) {
+  letter-spacing: 0.16em;
 }
 .recent-chip {
   display: inline-block;
