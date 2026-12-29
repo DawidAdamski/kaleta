@@ -3,7 +3,7 @@ plan_id: stale-family-session
 title: A session whose family is gone signs out instead of failing
 area: auth
 effort: small
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
