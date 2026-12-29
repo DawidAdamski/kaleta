@@ -201,6 +201,16 @@ hold up the others; posting a due occurrence from the dashboard. Each is tagged
   budget-variance answer now carries budgeted_count and over_count
   (KAL-DSH-032). The cashflow chart is drawn without animation: the net
   line's discs only appeared once the animation had run.
+- After thirteen critique rounds `check 1f` passes and `check 1c` fails on
+  one row only: the full drawer's 16px gap (`.spa-nav` in shell.css), which
+  the critic called a deviation in some rounds and open in others. The
+  full drawer is drawn on 1c and 1d only (every other artboard uses the
+  mini rail, gap 0), but shell.css is in every ported screen's source hash,
+  so changing it means reshooting every SPA report: the coordinator's call.
+- The balance change now reads "+1,830.00 PLN since 1 Jul 2026" (no arrow
+  or percent), the eyebrow "July 2026 · 3 days in", the banner button "Open
+  wizard", the month footer "Net worth"; the phone month figures keep their
+  cents (rounding money is the server's).
 
 ### Lane W2 notes
 
