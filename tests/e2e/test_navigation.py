@@ -150,9 +150,7 @@ def _navigated(page: Page, *, timeout: float) -> None:
 #: month (artboard 3c), net worth leads with its figure (artboard 3b), and the safety
 #: funds keep their longer "Safety & Reserve Funds" as on the NiceGUI page. Their name
 #: is in the top bar.
-_TITLED_BY_ITS_CONTENT = frozenset(
-    {"/", "/net-worth", "/payment-calendar", "/wizard/safety-funds"}
-)
+_TITLED_BY_ITS_CONTENT = frozenset({"/", "/net-worth", "/payment-calendar", "/wizard/safety-funds"})
 
 
 def _click_nav(page: Page, label: str, path: str, base_url: str) -> None:
