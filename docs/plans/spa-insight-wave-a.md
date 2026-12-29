@@ -283,3 +283,9 @@ default below applies and is listed in the Implementation notes.
   read 1,900.00, because the annual review e2e books 600.00 of budgets in every month
   of the year five back, the year KAL-RPT-302's test used (and the year-to-date
   summary's). Its month is now seven years back; the assertions are unchanged.
+- **Removed assertions.** `TestCashFlowStatement.test_mirrors_income_statement_totals`
+  in `tests/unit/services/test_report_service.py` (its three asserts on inflows,
+  outflows and net) went with `ReportService.cash_flow_statement`, which lane R1
+  deleted when the owner merged the cash-flow statement into the income statement.
+  The same totals are asserted on the income statement (KAL-RPT-013 to 015), and
+  `/reports/cash-flow` is a 302 to it.
