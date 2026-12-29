@@ -3581,7 +3581,7 @@ export interface paths {
         };
         /**
          * Safe to spend this month
-         * @description For the month `as_of` falls in (today by default): posted income, minus planned expenses and subscription charges still due from `as_of`, minus what is already spent — in total and per remaining day, today included.
+         * @description For the month `as_of` falls in (today by default): posted income, minus planned expenses and subscription charges still due from `as_of`, minus what is already spent — in total and per remaining day, today included. `bar` is the three shares the dashboard draws, each clamped at zero.
          */
         get: operations["report_safe_to_spend_api_v1_reports_safe_to_spend_get"];
         put?: never;
@@ -4080,6 +4080,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The total balance card
+         * @description The total of every account's balance as it stands (not converted), its change over the last 30 days, the three largest accounts by size, and how many accounts and how much they leave out.
+         */
+        get: operations["balance_card_api_v1_dashboard_balance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The this-month card
+         * @description This month's income, expenses and net, the share of income kept against the 20% target, and net worth in `currency`.
+         */
+        get: operations["month_card_api_v1_dashboard_month_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The figures of the phone's Watch band
+         * @description Net worth in `currency`, the mean savings rate of the six whole months before this one, and the months of spending the emergency funds cover. The 30-day balance is `/dashboard/prediction`, which can be slow.
+         */
+        get: operations["watch_figures_api_v1_dashboard_watch_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/prediction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The total balance in 30 days
+         * @description The forecast's total balance 30 days from today, or null when it has no answer. The first request of the day fits the model, which can take seconds; the answer is kept for the family until the day ends.
+         */
+        get: operations["prediction_api_v1_dashboard_prediction_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/net-worth-trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Net worth over the last twelve months
+         * @description Net worth at the end of each month, oldest first, in `currency`.
+         */
+        get: operations["net_worth_trend_api_v1_dashboard_net_worth_trend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4179,6 +4279,15 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** AccountTileResponse */
+        AccountTileResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Balance */
+            balance: string;
         };
         /**
          * AccountType
@@ -4394,6 +4503,56 @@ export interface components {
             section: components["schemas"]["ActionSection"];
             /** Rows */
             rows: components["schemas"]["AttentionRow"][];
+        };
+        /**
+         * BalanceCardResponse
+         * @description The ``balance_card`` widget.
+         */
+        BalanceCardResponse: {
+            /**
+             * Total
+             * @description Every account's balance added up as it stands, without conversion
+             */
+            total: string;
+            /** @description None when there is nothing to compare: no money then and none now */
+            delta: components["schemas"]["BalanceDeltaResponse"] | null;
+            /**
+             * Accounts
+             * @description The largest accounts by size, a credit card's debt counting as size
+             */
+            accounts: components["schemas"]["AccountTileResponse"][];
+            /**
+             * Other Count
+             * @description How many accounts the tiles leave out
+             */
+            other_count: number;
+            /**
+             * Other Total
+             * @description What the accounts left out add up to
+             */
+            other_total: string;
+        };
+        /**
+         * BalanceDeltaResponse
+         * @description The total's change since ``reference_date``.
+         */
+        BalanceDeltaResponse: {
+            /**
+             * Absolute
+             * @description Signed: the total now less the total then
+             */
+            absolute: string;
+            /**
+             * Percent
+             * @description Of the total then, to two places; none when the total then was 0
+             */
+            percent: string | null;
+            /**
+             * Reference Date
+             * Format: date
+             */
+            reference_date: string;
+            trend: components["schemas"]["Trend"];
         };
         /** BillSeenUpdate */
         BillSeenUpdate: {
@@ -7703,6 +7862,41 @@ export interface components {
             loans: components["schemas"]["LoanLineResponse"][];
         };
         /**
+         * MonthCardResponse
+         * @description The ``month_card`` widget: this month, its savings pace, and net worth.
+         */
+        MonthCardResponse: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Income */
+            income: string;
+            /** Expenses */
+            expenses: string;
+            /** Net */
+            net: string;
+            /**
+             * Rate Pct
+             * @description The share of income kept, to one place; none without income
+             */
+            rate_pct: string | null;
+            /**
+             * Fill Pct
+             * @description How full the savings bar is: the rate, 0 to 100
+             */
+            fill_pct: string;
+            /** Target Pct */
+            target_pct: string;
+            /** Meets Target */
+            meets_target: boolean;
+            /**
+             * Net Worth
+             * @description In the asked-for currency
+             */
+            net_worth: string;
+        };
+        /**
          * MonthlyIncome
          * @description Total non-transfer income booked in one complete calendar month.
          */
@@ -7893,6 +8087,16 @@ export interface components {
             investments: number;
             /** Liabilities */
             liabilities: number;
+        };
+        /**
+         * NetWorthTrendResponse
+         * @description The ``net_worth_trend`` widget: twelve months, oldest first.
+         */
+        NetWorthTrendResponse: {
+            /** Default Currency */
+            default_currency: string;
+            /** History */
+            history: components["schemas"]["NetWorthMonth"][];
         };
         /**
          * NewTransactionDefaultsResponse
@@ -8674,6 +8878,22 @@ export interface components {
             posted: number;
         };
         /**
+         * PredictionResponse
+         * @description The total balance 30 days ahead, as the forecast sees it.
+         */
+        PredictionResponse: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /**
+             * Balance 30D
+             * @description None when the forecast has no answer: too little history, or no model
+             */
+            balance_30d: string | null;
+        };
+        /**
          * PulledLine
          * @description A row from another page, read-only here, with its figures for a month and the year.
          */
@@ -9407,6 +9627,23 @@ export interface components {
          * @enum {string}
          */
         RuleMatchMode: "contains";
+        /**
+         * SafeToSpendBarResponse
+         * @description The safe-to-spend bar: three shares in percent that add up to 100.
+         */
+        SafeToSpendBarResponse: {
+            /** Committed Pct */
+            committed_pct: string;
+            /** Spent Pct */
+            spent_pct: string;
+            /** Free Pct */
+            free_pct: string;
+            /**
+             * Free Shown
+             * @description The free money the bar shows: 0 when overspent
+             */
+            free_shown: string;
+        };
         /** SafeToSpendResponse */
         SafeToSpendResponse: {
             /**
@@ -9430,6 +9667,8 @@ export interface components {
             trailing_avg_per_day: string;
             /** Spendable */
             spendable: boolean;
+            /** @description None when nothing came in, is due or was spent */
+            bar?: components["schemas"]["SafeToSpendBarResponse"] | null;
         };
         /** SalaryAccountOption */
         SalaryAccountOption: {
@@ -10738,6 +10977,12 @@ export interface components {
             date_to: string;
         };
         /**
+         * Trend
+         * @description Which way a figure moved: its colour and its arrow.
+         * @enum {string}
+         */
+        Trend: "up" | "down" | "flat";
+        /**
          * UtilizationLevel
          * @description How much of a card's limit is used: under 30%, under 70%, or more.
          * @enum {string}
@@ -10808,6 +11053,29 @@ export interface components {
             amount: number | string;
             /** Category Id */
             category_id: number | null;
+        };
+        /**
+         * WatchFiguresResponse
+         * @description The phone's Watch band, less the prediction (``/dashboard/prediction``).
+         */
+        WatchFiguresResponse: {
+            /**
+             * Net Worth
+             * @description In the asked-for currency
+             */
+            net_worth: string;
+            /**
+             * Savings Rate Pct
+             * @description The mean rate of the six whole months before this one, to one place; months without income are left out, and none when no month has a rate
+             */
+            savings_rate_pct: string | null;
+            /** Target Pct */
+            target_pct: string;
+            /**
+             * Emergency Cover Months
+             * @description Months of spending the emergency funds cover, to one place
+             */
+            emergency_cover_months: string | null;
         };
         /**
          * WeekStartMode
@@ -20443,6 +20711,142 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    balance_card_api_v1_dashboard_balance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceCardResponse"];
+                };
+            };
+        };
+    };
+    month_card_api_v1_dashboard_month_get: {
+        parameters: {
+            query?: {
+                /** @description The currency net worth is counted in */
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthCardResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    watch_figures_api_v1_dashboard_watch_get: {
+        parameters: {
+            query?: {
+                /** @description The currency net worth is counted in */
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchFiguresResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prediction_api_v1_dashboard_prediction_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PredictionResponse"];
+                };
+            };
+        };
+    };
+    net_worth_trend_api_v1_dashboard_net_worth_trend_get: {
+        parameters: {
+            query?: {
+                /** @description The currency net worth is counted in */
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetWorthTrendResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

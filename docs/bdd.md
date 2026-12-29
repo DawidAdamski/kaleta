@@ -7257,6 +7257,51 @@ Feature: Dashboard Customization
     When I open the dashboard on a wide viewport
     Then the cashflow, savings-rate trend and net-worth trend cards each show
       their title over a chart
+    And the net-worth trend covers twelve months, ending with this one
+
+  KAL-DSH-025 @automated
+  Scenario: The total balance card says what its tiles leave out
+    Given accounts of 5,000.00, -4,000.00 on a credit card, 3,000.00, 100.00 and 50.00
+    And 1,000.00 of the 5,000.00 came in today
+    When the dashboard works out the total balance card
+    Then the total reads 4,150.00
+    And the tiles name the 5,000.00 account, the credit card and the 3,000.00 account,
+      because a debt is as large as the same money saved
+    And "Other accounts (2)" carries 150.00
+    And the change over 30 days reads +1,000.00, 31.75% up
+
+  KAL-DSH-026 @automated
+  Scenario: The month card fills its savings bar to the share of income kept
+    Given 5,000.00 of income and 4,000.00 of spending this month
+    When the dashboard works out the month card
+    Then the card keeps 20.0% of income and meets the 20% target
+    And the bar is filled to 20%
+    When 2,000.00 more is spent
+    Then the card keeps -20.0% and its bar is empty, not drawn backwards
+
+  KAL-DSH-027 @automated
+  Scenario: The Watch band's savings rate averages the whole months that had income
+    Given last month kept 20% of its income and the month before 50%
+    And the month before that had spending and no income
+    And this month has spent more than came in
+    When the dashboard works out the Watch figures
+    Then the six-month savings rate reads 35.0%
+    And without any emergency fund the cover reads as no figure
+
+  KAL-DSH-028 @automated
+  Scenario: The 30-day balance is the forecast's, kept for the day
+    Given 10.00 has come in every day for the last 20 days
+    When the dashboard asks for the balance in 30 days
+    Then it reads 500.00
+    And a ledger too short to forecast gives no figure
+    And a forecast made yesterday is not used today
+
+  KAL-DSH-029 @automated
+  Scenario: The safe-to-spend bar never draws less than nothing
+    Given 6,000.00 came in this month and 1,500.00 was spent
+    Then the bar is 25% spent and 75% free, with 4,500.00 free
+    When 5,000.00 more is spent
+    Then the bar is all spent and shows 0.00 free, while the hero says 500.00 over
 ```
 
 ## Feature: Wizard Action Items
