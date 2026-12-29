@@ -3,7 +3,7 @@ plan_id: spa-insight-wave-a
 title: Port the insight screens, wave A (the reports)
 area: frontend
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
