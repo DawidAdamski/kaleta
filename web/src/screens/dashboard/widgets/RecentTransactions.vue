@@ -74,9 +74,10 @@ const columns = computed<QTableColumn<Row>[]>(() => [
 
 /**
  * `1c`'s columns: 88px, 1.6fr 1.1fr 1.1fr of the rest, 130px. Account and category take
- * their share of a 1056px card's table; the description is what is left.
+ * their share (1.1 of 3.8 of what the fixed columns leave, at 1c's width); the
+ * description is what is left.
  */
-const ACCOUNT_SHARE = '23%';
+const ACCOUNT_SHARE = '22.6%';
 
 function toneClass(row: Row): string {
   return TONE[row.tone];
@@ -123,7 +124,7 @@ function phoneMeta(row: Row): string {
         flat
         dense
         no-caps
-        class="k-accent-text spa-text-small spa-strong"
+        class="k-accent-text spa-text-small spa-strong recent-view-all"
         :label="`${t('dashboard.view_all')} →`"
         @click="openPage('/transactions')"
       />
@@ -248,6 +249,15 @@ function phoneMeta(row: Row): string {
 .recent-chip--in {
   background: var(--k-income-soft);
   color: var(--k-income-ink);
+}
+/* The account in muted ink, as `1c` sets it, over the theme's ink for every cell. */
+.recent-table :deep(td.recent-account) {
+  color: var(--k-muted);
+}
+/* No taller than the title it sits beside (`1c`). */
+.recent-view-all {
+  min-height: 0;
+  padding: 0;
 }
 .recent-account {
   max-width: 200px;
