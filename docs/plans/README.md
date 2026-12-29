@@ -157,6 +157,7 @@ reserved: KAL-SPA-001–014.
 | 8 | [spa-screens-planning](spa-screens-planning.md) | draft | large (parent) | 6, planning wave; 7 |
 | 8a | [spa-planning-wave-a](archive/spa-planning-wave-a.md) | archived | large | 6, 6f; budgets, budget builder, planned, payment calendar, forecast |
 | 9 | [spa-screens-insight](spa-screens-insight.md) | draft | large (parent) | 6, insight wave; 7 |
+| 9c | [spa-insight-wave-c](spa-insight-wave-c.md) | draft | large | 9; the dashboard, three lanes; folds in dashboard-first-load-speed |
 | 10 | [spa-screens-import](spa-screens-import.md) | draft | large (parent) | 6, import wave; 7 |
 | 11 | [spa-screens-identity](spa-screens-identity.md) | draft | large (parent) | 6, identity wave; 7–10 |
 | 12 | [spa-session-store](spa-session-store.md) | draft | large | 2, 5 |

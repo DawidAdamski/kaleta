@@ -1,0 +1,143 @@
+---
+plan_id: spa-insight-wave-c
+title: Port the insight screens, wave C (the dashboard)
+area: frontend
+effort: large
+status: draft
+roadmap_ref: ../roadmap.md#leave-nicegui
+---
+
+# Port the insight screens, wave C (the dashboard)
+
+Parent: [spa-screens-insight](spa-screens-insight.md). Decision:
+[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+`docs/architecture/porting-a-screen.md`. Inventory:
+`docs/architecture/screens/insight.md#page-dashboard`.
+
+## Intent
+
+The dashboard (`/`) moves to the Vue SPA over `/api/v1`: the desktop grid of
+artboards `1c` (light) and `1d` (dark), the phone bands of artboard `1f`, the
+Customize dialog, and the 15 selectable widgets. Its rules move into services, its
+NiceGUI view and widget package are deleted, and its end-to-end tests are ported.
+
+The owner decided on 2026-12-29:
+
+- A member's dashboard layout moves from NiceGUI's `app.storage.user` to a database
+  table, and the layouts saved today are carried over, so nobody loses theirs.
+- The mentor suggestions a member dismissed move to the same table, and the API
+  filters them out (the dashboard's "Needs attention" and the wizard hub).
+- The draft plan `dashboard-first-load-speed` is folded in: every widget loads on
+  its own, so a slow one no longer holds up the ones after it.
+
+## Screens and lanes
+
+One agent per lane, each in its own worktree with its own PostgreSQL, at most three
+lane databases at once beside `kaleta-testpg`. The lanes share only the generated
+client, `screens.ts`, `PORTED_PATHS`, the widget map `web/src/screens/dashboard/widgets.ts`,
+i18n files and `docs/bdd.md`.
+
+The widget contract is fixed here, so that the three lanes start together: a widget
+is a component `web/src/screens/dashboard/widgets/<WidgetId>.vue` with the props
+`cols` and `rows` and no other input; it loads its own data, shows its own loading
+and error state, and is entered in `widgets.ts` under its widget id. W1 owns the
+grid, the bands and the map; W2 and W3 add their entries.
+
+- **W1 layout and shell**: a `member_preference` table (one row per member and
+  key, JSON value) with its migration; a `DashboardLayoutService` holding the rules
+  the inventory lists under "Rules to move out of the view" (validation, resolution
+  on read, the legacy KPI merge, both resets, at least one widget, the phone hero);
+  the widget catalogue served with the layout; `GET/PUT /api/v1/dashboard/layout`
+  and `POST /api/v1/dashboard/layout/reset` (`widgets` or `layout`); the carry-over
+  of saved layouts and dismissals (below); `WizardPreferences` reads and writes the
+  table; the Vue page: grid (drag, resize, Alt+Arrow), phone bands, Customize.
+  Artboards `1c`, `1d`, `1f`.
+- **W2 money widgets**: `balance_card`, `month_card`, `safe_to_spend`,
+  `cashflow_chart`, `savings_rate_trend`, `net_worth_trend`, `ytd_summary`,
+  `credit_utilization`, with the API they lack (total balance and its 30-day
+  change, the account breakdown, the savings rate with its six-month mean and the
+  target, the emergency cover in months, the 30-day prediction). Net worth history
+  and the credit cards exist since wave B.
+- **W3 activity widgets**: `wizard_actions`, `budget_variance_month`,
+  `top_merchants`, `upcoming_planned` (with posting an occurrence),
+  `largest_transactions`, `recent_transactions`, `quick_actions`, with the API they
+  lack (action items, the largest transactions, recent transactions with names and
+  a signed amount, occurrences across plans and posting one, the variance's
+  severity and overspend).
+
+W1 merges first; W2 and W3 rebase on it. Until then they mount their widgets on a
+test page of their own.
+
+## Carrying layouts over
+
+NiceGUI keeps `app.storage.user` as one file per browser under
+`~/.kaleta/nicegui/`, each holding the session's member id and schema beside
+`dashboard_layout`, `dashboard_widgets` and `wizard_mentor_dismissed`. At startup,
+once, the app reads those files and writes what it finds into `member_preference`
+for that member, unless the member already has a row for the key. When one member
+has several files, the newest file wins for the layout, and the dismissals are
+joined. A file without a member, or with a member who is gone, is skipped. The
+files are not changed or deleted (their removal belongs to `nicegui-removal`).
+
+## Scope
+
+- In: the page, the widgets and the Customize dialog above; the API they need, with
+  integration tests; the rules moved into services and schemas; the preference
+  table, its migration and the carry-over; the view and `views/dashboard_widgets/`
+  deleted; their e2e tests ported, and characterisation e2e tests first where the
+  inventory found none.
+- The seven legacy KPI widgets are not drawn: a stored layout that has them is
+  merged into the cards on read, as today (KAL-DSH-004).
+- Folded in: `dashboard-first-load-speed`. Each widget asks for its own data, so
+  the page draws as soon as the layout is known; the 30-day prediction is computed
+  in a thread pool as today and cached per family for the day.
+- Not in scope: the report builder (wave D); a setting for the savings-rate target
+  (it stays 20 percent, returned by the API); moving other preferences (language,
+  dark mode, the start day of a month) to the table, which the settings port does;
+  deleting the NiceGUI storage files.
+
+## Acceptance criteria
+
+- `test ! -e src/kaleta/views/dashboard.py`
+- `test ! -e src/kaleta/views/dashboard_widgets`
+- `test ! -e docs/plans/dashboard-first-load-speed.md`
+- `uv run python scripts/restyle_fidelity.py check 1c`
+- `uv run python scripts/restyle_fidelity.py check 1d`
+- `uv run python scripts/restyle_fidelity.py check 1f`
+- `uv run python scripts/screen_inventory.py check`
+- `uv run python scripts/spec_coverage.py`
+- `./scripts/verify.sh --e2e`
+- [manual] The owner tries the dashboard on the trial app, on a wide window and a
+  phone, and accepts its look and behaviour.
+
+## BDD
+
+KAL-DSH-001 to 012 and 015 keep their ids and meaning. New: the layout follows the
+member to another browser; a layout saved before the port is still there after it;
+a dismissed suggestion stays dismissed on another browser; a slow widget does not
+hold up the others; posting a due occurrence from the dashboard. Each is tagged
+`@automated` when its test passes.
+
+## Open questions
+
+- Drag and resize: NiceGUI used SortableJS. Default: no new dependency; pointer
+  events and the keyboard (Alt+Arrow) in a small composable, as the grid needs only
+  moves within one list and a size from a fixed set.
+- Where the table lives: Default: in the family schema, keyed by the member's user
+  id, so a family's data stays in one schema and its export and deletion take it
+  along.
+- Amounts: Default: the member's currency from `GET /session`, through `money.ts`,
+  as waves A and B did.
+- The top-merchants window leaves today out, `/reports/top-merchants` keeps it.
+  Default: one window in `ReportService`, the widget's (30 days up to yesterday),
+  with the endpoint's default unchanged and the window passed explicitly.
+- A planned transfer shows as money out. Default: the API returns a direction, and
+  a transfer shows without a sign.
+- Dismissing a suggestion on the dashboard: Default: the same call as the wizard
+  hub, so both pages agree.
+- Chart animations: the owner missed the drawing animations (wave B). Default: not
+  here; the chore inbox holds it.
+
+## Implementation notes
+
+(each lane writes under its own heading)
