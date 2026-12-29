@@ -361,8 +361,9 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
   align-items: baseline;
   gap: 8px;
 }
+/* 3b's 26px, less the 3px the delta row's line box adds over 3b's. */
 .nw-split {
-  margin-top: 26px;
+  margin-top: 23px;
   max-width: 620px;
 }
 .nw-legend {
@@ -416,7 +417,7 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
 /* The button's box is taller than 3b's line of 12.5px text; the rule keeps its place. */
 .nw-add :deep(.q-btn) {
   padding: 0;
-  margin: -8px 0 -4px;
+  margin: -11px 0 -7px;
 }
 .nw-right {
   text-align: right;
