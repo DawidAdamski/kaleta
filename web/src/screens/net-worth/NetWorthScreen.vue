@@ -175,8 +175,10 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
 
       <q-card class="k-surface k-card-wide nw-assets-card">
         <div class="nw-card-head nw-card-head--assets">
+          <!-- 16px, not 3b's 15: the type scale has no 15px, and this is the size of
+               every other card title on the page. -->
           <h3 class="k-card-title k-card-title--sm">{{ t('net_worth.physical_assets') }}</h3>
-          <span class="k-mono k-ink nw-card-total">{{
+          <span class="k-mono k-ink spa-text-cell spa-strong">{{
             sheetMoney(sheet.value.value.total_physical_assets, currency)
           }}</span>
         </div>
@@ -257,6 +259,9 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
         :lines="sheet.value.value.liabilities"
         owed
       >
+        <!-- 3b counts the loans and their sum here. The sheet does not read personal
+             loans (they are not on the balance sheet), so the note says where they are,
+             as the old page did, and links there. -->
         <div class="k-card-note nw-loans">
           <q-icon name="handshake" size="16px" class="k-muted" />
           <span
@@ -332,8 +337,10 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
   flex: 1 1 20rem;
   min-width: 0;
 }
+/* Artboard `3b` tracks this eyebrow at .22em, a little wider than the theme's .2em. */
 .nw-eyebrow {
   margin-bottom: 0;
+  letter-spacing: 0.22em;
 }
 .nw-figure-row {
   display: flex;
@@ -379,12 +386,14 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
   max-width: 100%;
   border-radius: 12px;
 }
+/* 3b's title line is 15px type with 14px under it; the page's taller line box is
+   given back here, so the card keeps 3b's height. */
 .nw-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 11px;
 }
 .nw-card-head h3 {
   margin: 0;
@@ -403,8 +412,10 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
 .nw-asset-row :deep(.q-btn) {
   margin: -6px -6px -6px 0;
 }
+/* The button's box is taller than 3b's line of 12.5px text; the rule keeps its place. */
 .nw-add :deep(.q-btn) {
   padding: 0;
+  margin: -3px 0;
 }
 .nw-right {
   text-align: right;

@@ -18,8 +18,9 @@ import { monthLabel } from './netWorthText';
 
 type Month = components['schemas']['NetWorthMonth'];
 
-/** How solid the two fills are: light enough to read the lower band through. */
-const FILL_OPACITY = 0.22;
+/** How solid the fills are (artboard `3b`): light enough to read the lower band through. */
+const ASSETS_FILL = 0.22;
+const LIABILITIES_FILL = 0.26;
 
 /** `1 200`, grouped as the rest of the page writes its figures. */
 function grouped(value: number): string {
@@ -30,7 +31,10 @@ function series(
   name: string,
   data: number[],
   colour: string,
+  fill: number,
   end: ((value: number) => string) | null,
+  /** Above the line, or hanging under it as 3b draws the assets' label. */
+  above: boolean,
 ): LineSeriesOption {
   return {
     name,
@@ -42,15 +46,15 @@ function series(
     showSymbol: false,
     lineStyle: { color: colour, width: 2.5 },
     itemStyle: { color: colour },
-    areaStyle: { color: colour, opacity: FILL_OPACITY },
+    areaStyle: { color: colour, opacity: fill },
     // Each line says what it ends at, so that nobody has to hover to find out.
     // Inside the plot, right-aligned over the line's end (artboard `3b`), so the plot
     // keeps the card's width.
     endLabel: {
       show: end !== null,
       align: 'right',
-      verticalAlign: 'bottom',
-      offset: [-16, -6],
+      verticalAlign: above ? 'bottom' : 'top',
+      offset: [-16, above ? -6 : 6],
       formatter: ({ value }) => end?.(Number(value)) ?? '',
       color: colour,
       fontFamily: MONO,
@@ -107,13 +111,17 @@ export function netWorthChartOption(
         t('net_worth.assets'),
         history.map((m) => Number(m.total_assets)),
         colours.income,
+        ASSETS_FILL,
         narrow ? null : (value) => t('net_worth.chart_end_assets', { amount: grouped(value) }),
+        false,
       ),
       series(
         t('net_worth.chart_liabilities_stacked'),
         history.map((m) => Number(m.total_liabilities)),
         colours.expense,
+        LIABILITIES_FILL,
         narrow ? null : (value) => t('net_worth.chart_end_liabilities', { amount: grouped(value) }),
+        true,
       ),
     ],
   };

@@ -39,6 +39,9 @@ defineProps<{
         <span role="cell" class="nw-wrap">{{ line.name }}</span>
         <span role="cell" class="k-muted k-chart-footnote">{{ accountTypeText(line.type) }}</span>
         <span role="cell" class="k-muted nw-wrap">{{ line.institution_name ?? '—' }}</span>
+        <!-- An owed amount is written unsigned, as the side's total is, in the expense
+             colour: plan spa-insight-wave-b decided (Open questions) that a liability
+             reads as the amount owed, where 3b drew a minus. -->
         <span role="cell" class="k-mono nw-right" :class="{ 'k-amount--out': owed }">{{
           lineText(line, currency)
         }}</span>
@@ -57,7 +60,8 @@ defineProps<{
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  /* 3b's 14px less the page's taller title line. */
+  margin-bottom: 10px;
 }
 .nw-card-head h3 {
   margin: 0;
