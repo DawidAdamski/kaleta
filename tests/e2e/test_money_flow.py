@@ -128,7 +128,7 @@ def test_the_money_flow_of_a_month(page: Page, base_url: str, two_months: None) 
 def test_a_year_the_accounts_and_a_range_that_ends_first(
     page: Page, base_url: str, two_months: None
 ) -> None:
-    """Covers: KAL-FLW-001 — the other periods, the accounts view, and a refused range."""
+    """Covers: KAL-FLW-001, KAL-RPT-016 — the other periods, the accounts view, a refused range."""
     flow = MoneyFlowPage(page, base_url)
     flow.pick("Period", "Year")
     flow.pick("Year", str(YEAR))

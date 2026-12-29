@@ -296,3 +296,8 @@ default below applies and is listed in the Implementation notes.
   years back, and four back is the year of `test_money_flow.py`, `test_reports.py` and
   `test_spending_by_category.py`; it now compares nine and ten back. Assertions are
   unchanged. Every report e2e now books in a period no other e2e file uses.
+- **KAL-RPT-016.** The frame's refusal of a reversed or over-366-day range under
+  the last day (an Open-question default) had tests but no page scenario; KAL-API-016
+  names only the API's 422. KAL-RPT-016 now says it, covered by the money flow e2e
+  (reversed range, no figure shown) and `test_api_report_flows.py` (both refusals at
+  `end`, one day drawn).

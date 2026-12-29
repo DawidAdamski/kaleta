@@ -4320,6 +4320,16 @@ Feature: Ready-made reports
     Then the Income Statement opens instead
       And the library has no card for the Cash Flow Statement
 
+  KAL-RPT-016 @automated
+  Scenario: A report refuses a range it cannot draw, under the field
+    Given I open a report over a range of days, such as Money Flow
+    When I pick a range that ends before it starts
+    Then the page says "The end of the period is before its start." under the last day
+      And no figure or chart of the report is shown
+    When I ask for a range of more than 366 days
+    Then the report is refused the same way, at the last day
+      And a range of one day is drawn
+
   KAL-RPT-301 @automated
   Scenario: The largest expenses of a window, each one a way to the ledger
     Given 3 days ago I spent 912,345.67 on a roof, 10 days ago 845,000.00 on a car

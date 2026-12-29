@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Money flow, spending by category and top merchants over the period a page picks.
 
-Covers: KAL-FLW-001, KAL-FLW-002, KAL-RPT-101, KAL-RPT-102, KAL-PID-003, KAL-API-016
+Covers: KAL-FLW-001, KAL-FLW-002, KAL-RPT-016, KAL-RPT-101, KAL-RPT-102, KAL-PID-003, KAL-API-016
 
 A page asks for a month (``year``, ``month``), a year (``year``) or a range with
 both days included (``start``, ``last``); the server works out the days. Amounts
@@ -143,7 +143,7 @@ async def test_a_period_that_is_not_one_is_refused(api_client: AsyncClient) -> N
 async def test_a_reversed_or_too_long_range_is_refused_at_its_last_day(
     api_client: AsyncClient,
 ) -> None:
-    """Covers: KAL-API-016 — money flow too, which took any range before."""
+    """Covers: KAL-API-016, KAL-RPT-016 — money flow too, which took any range before."""
     for path in ("money-flow", "spending-by-category", "top-merchants"):
         one_day = await api_client.get(
             f"{R}/{path}", params={"start": "2025-03-01", "last": "2025-03-01"}
