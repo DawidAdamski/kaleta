@@ -180,9 +180,10 @@ const figures = computed(() =>
   flex-direction: column;
   min-width: 0;
 }
+/* Three equal columns with no gap between them (`1f`). */
 .month-band {
   display: flex;
-  gap: 8px 16px;
+  gap: 0;
   width: 100%;
 }
 .month-band__figure {

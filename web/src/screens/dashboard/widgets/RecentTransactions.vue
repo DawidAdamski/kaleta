@@ -100,7 +100,7 @@ function phoneMeta(row: Row): string {
       </div>
       <!-- `k-table` on a wrapper, as the theme's rules expect: on the table itself the
            card under it stays white. -->
-      <div v-else class="k-table recent-table">
+      <div v-else class="k-table k-dash-tight recent-table">
         <q-table
           flat
           row-key="id"

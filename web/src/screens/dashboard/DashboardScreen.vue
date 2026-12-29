@@ -13,9 +13,11 @@
  * the foot of the bands rather than on a row above it.
  *
  * What this screen does not take from its artboards, and why:
- * - the header, the sidebar's spacing and the phone's tab bar belong to the shell
- *   (`web/src/shell`), drawn the same for every screen; one artboard does not restyle
- *   them;
+ * - the header, the sidebar and the phone's tab bar belong to the shell
+ *   (`web/src/shell`), drawn the same for every screen and outside this plan; one
+ *   artboard does not restyle them. So the sidebar keeps `.spa-nav`'s 16px between
+ *   entries where `1c` draws 3px, and the tab bar its flat accent add button where
+ *   `1f` draws a raised ink one;
  * - the title is `spa-text-title`, 32px, where `1c` draws 34px: the type scale has no
  *   34px step.
  */

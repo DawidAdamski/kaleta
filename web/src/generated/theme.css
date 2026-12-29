@@ -1683,6 +1683,8 @@ body.k-dragging .k-slot--drop{
   border-radius:999px;
   padding:9px 18px
 }
+/* A normal line, as `1c`'s `font:` shorthand sets it: a 33px pill, not Quasar's 40. */
+.k-banner-btn.q-btn{line-height:normal}
 .k-info-banner{background:rgba(180,89,31,.08);color:var(--k-ink-2)}
 .k-stat-chip{
   display:inline-flex;align-items:center;gap:.35rem;
@@ -1763,6 +1765,9 @@ body.k-dragging .k-slot--drop{
 .k-dash-hero--sts{font-size:46px;font-weight:400;letter-spacing:-.04em}
 @media (min-width:768px){.k-dash-hero--sts{font-size:64px}}
 .k-dash-hero__cents{color:var(--k-muted-strong)}
+/* The dashboard's lists set their text on a normal line, as `1c`'s `font:`
+   shorthands do (budget variances, recent transactions). */
+.k-dash-tight,.k-dash-tight td,.k-dash-tight .k-card-caption{line-height:normal}
 /* Under the safe-to-spend figure the cents are small: 17px on its 46px (`1f`). */
 .k-dash-hero--sts .k-dash-hero__cents{font-size:.37em;letter-spacing:0;margin-left:.45em}
 .k-dash-trend{font-size:13px}

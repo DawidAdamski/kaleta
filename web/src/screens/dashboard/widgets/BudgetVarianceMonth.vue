@@ -78,7 +78,7 @@ const narrow = useNarrow();
       <div v-else-if="!month.rows.length" class="text-positive spa-text-body spa-strong">
         {{ t('dashboard_widgets.all_on_track') }}
       </div>
-      <div v-else class="variance-rows">
+      <div v-else class="variance-rows k-dash-tight">
         <div v-for="row in month.rows" :key="row.category_id ?? -1" class="variance-row">
           <div class="variance-head">
             <span class="k-ink spa-text-cell variance-name">{{ row.category }}</span>
@@ -133,8 +133,10 @@ const narrow = useNarrow();
 .variance-caption {
   margin-top: -1px;
 }
+/* 22px under the chart above it, as `1f` sets the card: the band's 16 and 6 more. */
 .budgets-phone {
   width: 100%;
+  margin-top: 6px;
 }
 .budgets-phone-title {
   margin-bottom: 12px;
