@@ -146,3 +146,40 @@ default below applies and is listed in the Implementation notes.
   `test_navigation.py`) use `/import` now.
 - **New scenarios:** KAL-RPT-013 (the library), KAL-RPT-014 (the income
   statement of a month), KAL-RPT-015 (the cash-flow address).
+
+### Lane R2 notes
+
+- **Range end (R1's open choice): the endpoints got an inclusive parameter.**
+  Money flow, spending by category and top merchants take `last`, the last day
+  included, beside the old exclusive `end` (kept for API clients); money flow also
+  takes `year` and `month`. `services/report_window.py` (`ReportWindow.of`) works the
+  days out and refuses a request that names no one period
+  (`errors.report.period_unclear`, at `start` or `end`). The page sends what the
+  member picked (`web/src/screens/reports/periodQuery.ts`); no date sums in
+  TypeScript. Rejected: the page passing the day after the last one.
+- **Money flow is checked like the other ranges now**: reversed or over 366 days is
+  422 at `end`; before, it took any range forward (stricter request, plan default).
+- **Money flow labels** come in the member's language (`get_member_language`,
+  `MoneyFlowLabels.in_language`), still unique per graph: the page names ECharts
+  nodes by them, never by id (watch-out kept). A bearer token gets English.
+- **Loans beside the net (plan default):** the answer has `loans` (as the income
+  statement's), `outcome` (`surplus`/`deficit`) and `outcome_amount` (the net without
+  its sign); the page shows "Lent or repaid"/"Borrowed…" figures beside the net.
+  KAL-RPT-102.
+- **Transfers figure** stands in the accounts view always (0.00 when none); the old
+  page hid it at zero, which would have been a sum test in TypeScript.
+- **Top merchants opens on the 1st of the month to today** (the frame's one range),
+  not 30 days back as before; the page now says that expenses without a payee are
+  not counted (watch-out). Its payee column read `common.payee` (a missing key) on
+  the old page; it reads "Payee" (`transactions.payee_field`).
+- **Spending by category** answers `last`, so the CSV is named after the last day
+  picked, not the day after (watch-out). Shares are written to one place in the page
+  (formatting only). The donut keeps ECharts' own palette, as the old page did: the
+  theme has five series colours. On a phone its legend still overlaps the ring, as on
+  the old page.
+- **Order of the controls:** the frame puts the period first, then money flow's view,
+  depth and top-N; the old page had view and period kind first.
+- **Charts:** `SankeyChart` and `PieChart` registered in `components/charts.ts`
+  (R3 registers the pie too: keep one on merge).
+- **New scenarios:** KAL-RPT-101 (spending by category over a range), KAL-RPT-102
+  (money flow's loan money beside the net).
