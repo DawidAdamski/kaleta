@@ -234,7 +234,12 @@
       "transaction_pays_another": "Ta transakcja opłaca już inny zakup.",
       "only_outflow_pays": "Zakup można opłacić tylko pieniędzmi, które wyszły z Twoich kont.",
       "transfer_lands_on_tracked_account": "Ten przelew trafił na inne Twoje konto, które już liczy te pieniądze. Powiąż wiersz, który wyszedł z tamtego konta.",
-      "valuation_not_found": "Nie znaleziono ceny {valuation_id}"
+      "valuation_not_found": "Nie znaleziono ceny {valuation_id}",
+      "name_required": "Nadaj pozycji nazwę.",
+      "currency": "Waluta to trzy litery, na przykład PLN.",
+      "units_places": "Jednostki mają najwyżej {places} miejsc po przecinku.",
+      "price_places": "Cena ma najwyżej {places} miejsc po przecinku.",
+      "too_large": "Ta liczba jest za duża."
     },
     "gift": {
       "not_found": "Nie znaleziono prezentu {gift_id}",

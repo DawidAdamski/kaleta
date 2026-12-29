@@ -234,7 +234,12 @@
       "transaction_pays_another": "That transaction already pays for another purchase.",
       "only_outflow_pays": "Only money leaving your accounts can pay for a purchase.",
       "transfer_lands_on_tracked_account": "This transfer landed on another of your accounts, which already counts that money. Link the row that left that account instead.",
-      "valuation_not_found": "Price {valuation_id} not found"
+      "valuation_not_found": "Price {valuation_id} not found",
+      "name_required": "Give the holding a name.",
+      "currency": "A currency is three letters, for example PLN.",
+      "units_places": "Units have at most {places} decimal places.",
+      "price_places": "A price has at most {places} decimal places.",
+      "too_large": "This number is too large."
     },
     "gift": {
       "not_found": "Gift {gift_id} not found",

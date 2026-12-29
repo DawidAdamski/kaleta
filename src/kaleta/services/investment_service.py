@@ -147,9 +147,8 @@ class InvestmentService:
         return holding
 
     async def create(self, data: HoldingCreate) -> Holding:
-        holding = Holding(**data.model_dump(exclude={"first_purchase", "symbol"}))
-        holding.symbol = (data.symbol or "").strip() or None
-        holding.currency = data.currency.upper()
+        # The schema strips the name and symbol and writes the currency in capitals.
+        holding = Holding(**data.model_dump(exclude={"first_purchase"}))
         holding.purchases.append(HoldingPurchase(**data.first_purchase.model_dump()))
         self.session.add(holding)
         await self.session.commit()
@@ -158,11 +157,8 @@ class InvestmentService:
     async def update(self, holding_id: int, data: HoldingUpdate) -> Holding:
         holding = await self.get(holding_id)
         for field, value in data.model_dump(exclude_unset=True).items():
-            if field == "symbol":
-                value = (value or "").strip() or None
-            elif field == "currency" and value is not None:
-                value = value.upper()
-            elif value is None:
+            # A symbol sent as null or blank is taken away; other fields keep their value.
+            if value is None and field != "symbol":
                 continue
             setattr(holding, field, value)
         await self.session.commit()
@@ -310,6 +306,7 @@ class InvestmentService:
                 f"Transaction {transaction_id} not found",
                 message_key="errors.investment.transaction_not_found",
                 params={"transaction_id": transaction_id},
+                field="transaction_id",
             )
         self._check_outflow(tx)
         result = await self.session.execute(
@@ -322,6 +319,7 @@ class InvestmentService:
             raise ConflictError(
                 "That transaction already pays for another purchase.",
                 message_key="errors.investment.transaction_pays_another",
+                field="transaction_id",
             )
         previous = purchase.transaction_id
         purchase.transaction_id = transaction_id
@@ -386,8 +384,10 @@ class InvestmentService:
                 "This transfer landed on another of your accounts, which already counts "
                 "that money. Link the row that left that account instead.",
                 message_key="errors.investment.transfer_lands_on_tracked_account",
+                field="transaction_id",
             )
         raise ValidationError(
             "Only money leaving your accounts can pay for a purchase.",
             message_key="errors.investment.only_outflow_pays",
+            field="transaction_id",
         )
