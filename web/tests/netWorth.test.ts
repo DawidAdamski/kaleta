@@ -138,7 +138,7 @@ test('the liabilities are stacked on the assets, from zero, with no dots', () =>
 test('the liabilities band says it is stacked, and both fills are as light as 3b draws them', () => {
   const option = netWorthChartOption(sheet().history, colours);
   type Band = { name: string; areaStyle: { opacity: number } };
-  const [assets, liabilities] = [option.series].flat() as Band[];
+  const [assets, liabilities] = [option.series].flat() as [Band, Band];
   expect(liabilities.name).toBe('Liabilities (stacked on assets)');
   // Artboard 3b: `opacity=".22"` on the assets, `opacity=".26"` on the liabilities.
   expect(assets.areaStyle.opacity).toBe(0.22);
