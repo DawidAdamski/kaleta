@@ -111,14 +111,15 @@ default below applies and is listed in the Implementation notes.
   `reportChart.ts` (`themed`, as `chart_utils.apply_dark` did), `parts.ts`.
 - **Periods come from the API.** `GET /reports/period` gives this month, this
   year, the range a report opens on (the 1st of the month to today) and the years
-  on offer: every year with a transaction, and this year. That replaces the
+  on offer: every year from the first transaction's to the last's, and this year
+  (`ReportService.periods`; a year with no transaction between them is offered
+  too). That replaces the
   current year and five back of four views. A range has both days included; the
   endpoint refuses a reversed or over-366-day one through `check_report_range`,
   with `field: "end"`, and the frame shows it under the field, keeping the report
   away instead of drawing an empty one (Open-question default). The two range
-  endpoints already answer that way. They still take an exclusive `end`, so a
-  page over them passes the day after the last one, or gets a new parameter:
-  lane R2's choice, not done here.
+  endpoints already answer that way. When R1 was written they took an exclusive
+  `end`; lane R2 since gave them `last` (both days included), see its notes.
 - **Currency:** `GET /session` names the currency Settings chose (`currency`,
   one of the offered ones, else PLN); the frame hands it to the report, and
   amounts read `1,234.50 PLN` instead of `zł` (Open-question default).
