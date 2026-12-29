@@ -101,8 +101,8 @@ function open(path: string): void {
     <div class="banner-text">
       <div class="k-eyebrow k-on-accent">{{ t('dashboard_widgets.wizard_actions') }}</div>
       <div class="banner-list wizard-actions-list">
-        <template v-for="(item, index) in found.items" :key="index">
-          <span v-if="index" class="banner-dot spa-text-body">·</span>
+        <!-- Each item keeps the dot after it, so a wrapped line never opens on one. -->
+        <span v-for="(item, index) in found.items" :key="index" class="banner-entry">
           <span
             class="k-banner-item banner-item"
             role="button"
@@ -116,7 +116,8 @@ function open(path: string): void {
             <q-icon :name="ICON[item.severity]" size="1rem" class="k-on-accent banner-icon" />
             <span class="spa-text-body spa-strong">{{ line(item) }}</span>
           </span>
-        </template>
+          <span v-if="index < found.items.length - 1" class="banner-dot spa-text-body">·</span>
+        </span>
         <span v-if="found.more" class="spa-text-body k-on-accent">
           {{ t('dashboard_widgets.wizard_actions_more', { count: found.more }) }}
         </span>
@@ -169,6 +170,11 @@ function open(path: string): void {
 .banner-list {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.banner-entry {
+  display: inline-flex;
   align-items: baseline;
   gap: 8px;
 }
