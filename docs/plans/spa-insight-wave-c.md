@@ -269,3 +269,43 @@ hold up the others; posting a due occurrence from the dashboard. Each is tagged
 - Scenarios taken: KAL-DSH-030 (post a due occurrence), KAL-DSH-031 (the activity
   cards' figures). KAL-DSH-010 is the balance card's (W2), not this lane's.
 
+
+### Coordinator notes
+
+- **Merges.** W1 first, then W2 and W3. Conflicts: `api/v1/__init__.py` (one
+  router line each), `widgets.ts` (W1's typed map, all fifteen entries sorted),
+  `docs/bdd.md` and these notes (both kept), the generated client (regenerated).
+- **One Watch route.** W1 and W2 both served `GET /dashboard/watch`. W2's is kept: it
+  leaves the 30-day balance to `GET /dashboard/prediction`, so the forecast holds up
+  nothing else, which is what the folded plan asked. W1's `DashboardWatchService`,
+  route and schema are removed; `WatchBand.vue` reads both routes. W1's watch tests
+  run against W2's route unchanged.
+- **One phone check.** W2's `useNarrow` in `moneyText.ts` and W3's `narrow.ts` were
+  the same media query; `narrow.ts` is kept and W2's widgets import it.
+- **Dismissals.** W3's action items read `WizardPreferenceStore.dismissed()`, which
+  W1 replaced; they now read `WizardPreferences(session, user_id).dismissed()`, as the
+  hub does.
+- **Fixed after the merge, found by the full e2e run:**
+  - The demo instance's notice (KAL-PLT-001) lived in the NiceGUI page frame, so it
+    was gone with the dashboard. `GET /session` gains `demo_banner`, `PATCH /session`
+    takes `demo_banner_dismissed: true` (the key the NiceGUI frame reads), and the SPA
+    shell shows the notice (`shell/DemoBanner.vue`).
+  - Signing out from the dashboard went to `/login?redirect_to=/`: widget requests
+    refused once the session ended won the race. While a sign-out runs, `leave()`
+    follows only its `/login` (`web/src/browser.ts`).
+  - Grid cells and the hero's split segments carried `aria-label` without a role;
+    they have `role="group"` and `role="img"`. The KNOWN accessibility entry for `/`
+    on the phone is gone, and the chore is ticked.
+  - Tests moved, not loosened: the phone tests read the Vue page's figure, band
+    figure and chart classes; the dark first-paint test opens `/settings`, a page
+    NiceGUI still draws; the dashboard's post test clears the plans earlier files on
+    its worker left due today, since the card shows six.
+- **Fidelity.** `check 1f` passes. `check 1c` has one open row: the full drawer's
+  gap between entries (16px in `web/src/shell/shell.css`, 3px in 1c). The shell is
+  shared by every SPA page and is in every ported screen's source hash, so changing
+  it restales every fidelity report; left for the owner. `1d` cannot be shot: the
+  harness finds the dark toggle by an icon text the SPA's outlined icon does not
+  expose (chore; a harness change, maintainer only).
+- **Chores.** The total balance's mixed currencies, ADR-031, the old dashboard's
+  theme classes and the 1d harness gap went to `chores.md`; the largest-transactions
+  chore of wave A is ticked.
