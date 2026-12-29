@@ -1148,7 +1148,10 @@ class Shooter:
 
     @staticmethod
     def _go_dark(page: Page) -> None:
-        page.locator("button:has(i.q-icon:text-is('dark_mode'))").first.click()
+        # The NiceGUI header's button by its icon, the SPA's by its test id.
+        page.locator(
+            "[data-testid='dark-toggle'], button:has(i.q-icon:text-is('dark_mode'))"
+        ).first.click()
         page.wait_for_timeout(600)
 
     #: How long ``_set_drawer`` waits for the shell to draw its toggle, in
