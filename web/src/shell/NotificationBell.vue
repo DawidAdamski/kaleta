@@ -44,7 +44,11 @@ async function readAll(): Promise<void> {
 }
 
 async function visit(item: Notification): Promise<void> {
-  if (item.read_at === null) await call('read', item.id);
+  // A page of the SPA keeps this bell: it must not go on counting what was read.
+  if (item.read_at === null) {
+    await call('read', item.id);
+    await refresh();
+  }
   open.value = false;
   await openPage(item.link);
 }

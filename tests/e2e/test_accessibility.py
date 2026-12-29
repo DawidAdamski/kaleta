@@ -71,8 +71,8 @@ INSTITUTION = "Axe institution"
 #: (path, viewport width, an element that only the finished page has). Without
 #: the last one the check would pass on a page that is still empty.
 PAGES: list[tuple[str, int, str]] = [
-    # The widgets arrive one by one; this is the last of the default set.
-    ("/", DESKTOP, '#dash-grid [data-widget-id="net_worth_trend"] canvas'),
+    # The last widget of the default set.
+    ("/", DESKTOP, '#dash-grid [data-widget-id="net_worth_trend"]'),
     ("/transactions", DESKTOP, f'main >> text="{PURCHASE}"'),
     ("/budgets", DESKTOP, f'main >> text="{CATEGORY}"'),
     ("/payment-calendar", DESKTOP, f'main >> text="{PLAN}"'),
@@ -789,3 +789,23 @@ def test_the_investment_dialogs_have_no_accessibility_problem(
         _check(page, "/investments", width, within=".q-dialog")
     finally:
         clear_holdings()
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_dashboard_customize_dialog_has_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the Customize dialog, and the grid in Edit layout."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/")
+    _wait_until_finished(page, page.get_by_role("button", name="Customize"))
+
+    if width == DESKTOP:
+        page.get_by_role("button", name="Edit layout").click()
+        expect(page.get_by_role("button", name="Done")).to_be_visible()
+        _check(page, "/ (Edit layout)", width, within="#dash-grid")
+        page.get_by_role("button", name="Done").click()
+
+    page.get_by_role("button", name="Customize").click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    _check(page, "/ (Customize)", width, within=".q-dialog")

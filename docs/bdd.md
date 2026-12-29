@@ -7222,6 +7222,44 @@ Feature: Dashboard Customization
     Then March's liabilities are 0.00
     And March's assets include the 25.00
     And net worth for March is unchanged
+
+  KAL-DSH-013 @automated
+  Scenario: A slow widget does not hold up the others
+    Given every widget's data takes three seconds to answer
+    When I open the dashboard
+    Then every widget of my layout is on the page before any of them has its data
+    And on a phone the Watch band's figures wait while the bands around them do not
+
+  KAL-DSH-016 @automated
+  Scenario: The layout follows me to another browser
+    Given I moved and resized widgets on my laptop
+    When I sign in on my phone
+    Then the dashboard there has the same widgets, order and sizes
+    And a member of another family still has the default dashboard
+
+  KAL-DSH-017 @automated
+  Scenario: A layout saved before the move to the SPA is still there after it
+    Given my browsers kept dashboard layouts and dismissed suggestions of their own
+    When Kaleta starts
+    Then my newest layout is mine in every browser
+    And every suggestion I dismissed in any of them stays dismissed
+    And a browser that was signed out, or a member who is gone, is skipped
+    And the files are left as they were, and a second start changes nothing
+
+  KAL-DSH-018 @automated
+  Scenario: A dismissed suggestion stays dismissed on another browser
+    Given I dismissed "Plan next month" on my laptop
+    When I open the Financial Wizard on my phone
+    Then the next suggestion is shown there
+    And the dashboard's "Needs attention" leaves the dismissed one out
+
+  KAL-DSH-019 @automated
+  Scenario: A widget moves by dragging and from the keyboard, and keeps its place
+    Given I am signed in on a 1360 pixel wide viewport
+    When I turn Edit layout on and drag the Total balance card down the grid
+    Then the grid shows the new order, and it is there after a reload
+    When I focus a widget and press Alt+ArrowDown
+    Then it moves one place, and Alt+ArrowUp moves it back
 ```
 
 ## Feature: Wizard Action Items

@@ -84,11 +84,11 @@ test('the bell counts what is unread, and opening one marks it read first', asyn
   await flushPromises();
   find('[data-testid="notification-open-3"]').click();
   await flushPromises();
-  expect(sent.at(-1)).toEqual({
-    method: 'POST',
-    path: '/api/v1/notifications/3/read',
-    csrf: 'token-1',
-  });
+  expect(sent.slice(-2)).toEqual([
+    { method: 'POST', path: '/api/v1/notifications/3/read', csrf: 'token-1' },
+    // Read again, so that a page of the SPA, which keeps the bell, stops counting it.
+    { method: 'GET', path: '/api/v1/notifications/', csrf: null },
+  ]);
   expect(leave).toHaveBeenCalledExactlyOnceWith('/wizard/gifts');
 });
 

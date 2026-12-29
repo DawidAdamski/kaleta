@@ -141,3 +141,47 @@ hold up the others; posting a due occurrence from the dashboard. Each is tagged
 ## Implementation notes
 
 (each lane writes under its own heading)
+
+### Lane W1 notes
+
+- Table: `member_preferences` (plural, as every family table), in the family's
+  schema, `user_id` → `users.id` with `ON DELETE CASCADE`, `key` (64), JSON
+  `value`, unique on both. Revision `b0c1c0d4432f`. Left out of the audit log
+  (a drag writes it; it is no change to the ledger); in the backup round trip.
+- Widget ids in requests are an enum (`DashboardWidgetId`, legacy ids too):
+  an unknown id is refused with 422, where the NiceGUI route dropped it.
+  Sizes are 1..4, a list at most 32 entries; a size a widget may not take,
+  or none, is its default. An empty layout and a layout reset with nothing
+  ticked are refused (`dashboard_widgets.min_one`).
+- Dismissals: `WizardPreferences(session, user_id)` (`auth/wizard_preferences.py`)
+  with `dismissed()`, `dismiss(key)`, `restore_all()`, all async; keys this
+  build does not know are left out. The Setup section's open state stays per
+  browser (`WizardPreferenceStore.setup_open` / `keep_setup_open`): it is how
+  one page looks, and moving it was not asked. A bearer token still reads the
+  hub without dismissals, as before.
+- Carry-over runs at startup in the same task as the storage sweep and before
+  it (the sweep deletes files older than 30 days). With Redis storage there
+  are no files and nothing is carried over. It is idempotent by "a row the
+  member has wins"; a family that fails half way keeps nothing and is tried
+  again at the next start.
+- The Watch band asks `GET /dashboard/watch` on its own; it shows skeletons
+  while the forecast runs, and no other part waits for it.
+- Drag: pointer events in `gridEditing.ts`; the grid reorders as the pointer
+  crosses widgets and saves once on release. Alt+Arrow (Up/Left back,
+  Down/Right on) works with Edit layout off too, as before. Resize: a button
+  per widget in Edit layout, stepping through the allowed sizes.
+- The page chooses grid or bands from the window's width (below 768px), and
+  follows a resize; the old page chose once on the server.
+- Customize works on the grid as it is now; the old one used the layout read
+  at page load (the inventory's "watch out" about a drag undone by a save).
+- The title is 32px (`spa-text-title`), not 34px: the type scale has no 34.
+  The edit banner is `k-warning-strip` (notice sand), not Tailwind amber.
+- Scenarios taken: KAL-DSH-013, 016, 017, 018, 019.
+- First load, measured on the seeded demo family (1,544 transactions,
+  Prophet installed), from the unlock to the last widget, at 1360px:
+  NiceGUI page cold 10.41 s (first widget 0.20 s, the cold Prophet fit in
+  the month card held every widget after it), warm 0.27 s; phone warm 0.26 s.
+  SPA page (layout and shell, with placeholder widgets: W2 and W3 not merged)
+  cold 0.31 s, warm 0.13 s; the phone with the Watch band's first forecast
+  0.63 s, warm 0.12 s. KAL-DSH-013 holds the widgets' data back 3 s and finds
+  every cell on the page within 2.5 s.

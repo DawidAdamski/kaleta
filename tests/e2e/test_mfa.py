@@ -119,6 +119,9 @@ def mfa_url(base_url: str) -> re.Pattern[str]:
 
 
 def sign_in_with_password(page: Page, base_url: str) -> None:
+    # Off the page first: a screen of the SPA whose cookies were just cleared
+    # leaves for /login by itself on its next 401, and that aborts this goto.
+    page.goto("about:blank")
     page.goto(f"{base_url}/login")
     page.get_by_label("E-mail", exact=True).fill(E2E_EMAIL)
     page.get_by_label("Password", exact=True).fill(E2E_PASSWORD)

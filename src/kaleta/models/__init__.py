@@ -22,6 +22,7 @@ from kaleta.models.irregular_suggestion_dismissal import (
     IrregularSourceKind,
     IrregularSuggestionDismissal,
 )
+from kaleta.models.member_preference import MemberPreference
 from kaleta.models.monthly_readiness import MonthlyReadiness
 from kaleta.models.notification import (
     Notification,
@@ -97,6 +98,7 @@ __all__ = [
     "LoanDirection",
     "LoanProfile",
     "LoanStatus",
+    "MemberPreference",
     "MonthlyReadiness",
     "Notification",
     "NotificationChannel",
