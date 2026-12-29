@@ -9,6 +9,7 @@ from kaleta.api.v1.budgets import router as budgets_router
 from kaleta.api.v1.categories import router as categories_router
 from kaleta.api.v1.categorisation_rules import router as categorisation_rules_router
 from kaleta.api.v1.category_templates import router as category_templates_router
+from kaleta.api.v1.credit import router as credit_router
 from kaleta.api.v1.forecast import router as forecast_router
 from kaleta.api.v1.gifts import router as gifts_router
 from kaleta.api.v1.holdings import router as holdings_router
@@ -60,6 +61,7 @@ v1_router.include_router(reserve_funds_router)
 v1_router.include_router(gifts_router)
 v1_router.include_router(net_worth_router)
 v1_router.include_router(holdings_router)
+v1_router.include_router(credit_router)
 v1_router.include_router(notifications_router)
 v1_router.include_router(reports_router)
 v1_router.include_router(forecast_router)

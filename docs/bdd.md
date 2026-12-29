@@ -3992,14 +3992,14 @@ Feature: Credit Cards and Loans
   I want to see what I owe on each card and loan
   So that I know what to pay and when
 
-  KAL-CRD-009 @planned
+  KAL-CRD-009 @automated
   Scenario: Add a card to a credit account that already has transactions
     Given a credit account with expenses and no card profile
     When I add a card choosing that account
     Then the Credit page shows the account's amount owed and utilization
     And no new account exists
 
-  KAL-CRD-010 @planned
+  KAL-CRD-010 @automated
   Scenario: Move a card's profile to the account with the transactions
     Given a card whose profile sits on an empty credit account
     When I move the profile to the credit account with the transactions
@@ -4023,6 +4023,22 @@ Feature: Credit Cards and Loans
     And its remaining balance by schedule is 9,066.99 PLN
     When I open its schedule
     Then I see its first 6 months and "+ 6 more rows"
+
+  KAL-CRD-013 @automated
+  Scenario: A card goes only on a credit account without a card or a loan
+    Given a credit account "Karta" with a card and a checking account "Konto osobiste"
+    When I add a card choosing "Karta"
+    Then I am told that "Karta" has a card or a loan already
+    When I add a card choosing "Konto osobiste"
+    Then I am told that "Konto osobiste" is not a credit account
+    And a card that I add with a new account is saved with its account, or neither is
+
+  KAL-CRD-014 @automated
+  Scenario: How much of a card's limit is used
+    Given cards with a limit of 1000
+    Then a card owing 299.00 shows low use, in green
+    And cards owing 300.00 and 699.99 show medium use, in amber
+    And a card owing 700.00 or more shows high use, in red
 ```
 
 ## Feature: Debt Tracking
