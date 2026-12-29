@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup lang="ts">
 /** One side of the balance sheet: its total and its accounts, largest first. */
+import { useSlots } from 'vue';
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
 import { accountTypeText, lineText, sheetMoney } from './netWorthText';
@@ -15,10 +16,12 @@ defineProps<{
   /** The liability side writes its figures in the expense colour. */
   owed?: boolean;
 }>();
+/** With a note under the rows, the last row keeps its rule (3b's liabilities). */
+const noted = useSlots().default !== undefined;
 </script>
 
 <template>
-  <q-card class="k-surface k-card-wide nw-sheet-card">
+  <q-card class="k-surface k-card-wide nw-sheet-card" :class="{ 'nw-sheet-card--noted': noted }">
     <div class="nw-card-head">
       <h3 class="k-card-title k-card-title--sm">{{ title }}</h3>
       <span class="k-delta-figure" :class="owed ? 'k-amount--out' : 'k-amount--in'">{{
@@ -78,6 +81,9 @@ defineProps<{
 }
 .nw-sheet-row:last-child {
   border-bottom: none;
+}
+.nw-sheet-card--noted .nw-sheet-row:last-child {
+  border-bottom: 1px solid var(--k-hairline);
 }
 .nw-right {
   text-align: right;

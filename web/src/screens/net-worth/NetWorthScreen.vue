@@ -178,6 +178,7 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
           <!-- 16px, not 3b's 15: the type scale has no 15px, and this is the size of
                every other card title on the page. -->
           <h3 class="k-card-title k-card-title--sm">{{ t('net_worth.physical_assets') }}</h3>
+          <!-- 13.5px, the scale's size for a figure in a row; 3b's 13px is not on it. -->
           <span class="k-mono k-ink spa-text-cell spa-strong">{{
             sheetMoney(sheet.value.value.total_physical_assets, currency)
           }}</span>
@@ -263,7 +264,7 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
              loans (they are not on the balance sheet), so the note says where they are,
              as the old page did, and links there. -->
         <div class="k-card-note nw-loans">
-          <q-icon name="handshake" size="16px" class="k-muted" />
+          <q-icon name="handshake" size="17px" class="k-muted" />
           <span
             >{{ t('net_worth.loans_footnote') }}
             <app-link path="/wizard/personal-loans">{{
@@ -415,7 +416,7 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
 /* The button's box is taller than 3b's line of 12.5px text; the rule keeps its place. */
 .nw-add :deep(.q-btn) {
   padding: 0;
-  margin: -3px 0;
+  margin: -8px 0 -4px;
 }
 .nw-right {
   text-align: right;
@@ -443,8 +444,10 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
 .nw-chart-head h3 {
   margin: 0;
 }
+/* 3b sets the hint 4px under a title of normal line height; the title's taller
+   line box already holds that space. */
 .nw-chart-hint {
-  margin-top: 4px;
+  margin-top: 0;
 }
 .nw-chart-legend {
   display: flex;
@@ -461,9 +464,11 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px;
 }
+/* 3b's note: 12px 14px of padding; its text stays at the scale's 12px, not 12.5. */
 .nw-loans {
   margin-top: 16px;
   align-items: center;
+  padding: 12px 14px;
 }
 .nw-investments {
   border-radius: 12px;
