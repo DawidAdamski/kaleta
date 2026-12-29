@@ -121,7 +121,7 @@ async def test_how_much_of_the_limit_is_used(api_client: AsyncClient) -> None:
     assert (under["utilization_pct"], under["utilization_level"]) == ("0.2990", "low")
 
 
-async def test_add_a_card_to_a_credit_account_with_transactions(api_client: AsyncClient) -> None:
+async def test_add_a_card_to_an_existing_account_with_transactions(api_client: AsyncClient) -> None:
     """Covers: KAL-CRD-009"""
     account = await _credit_account_with_expenses(api_client, "mKarta")
     free = (await api_client.get(f"{BASE}/accounts")).json()
@@ -160,7 +160,9 @@ async def test_a_card_goes_only_on_a_credit_account_without_one(api_client: Asyn
     assert len((await api_client.get(f"{BASE}/cards")).json()) == 1
 
 
-async def test_move_a_card_to_the_account_with_the_transactions(api_client: AsyncClient) -> None:
+async def test_move_a_card_to_an_existing_account_with_transactions(
+    api_client: AsyncClient,
+) -> None:
     """Covers: KAL-CRD-010"""
     empty = await _card(api_client, name="Pusta karta", credit_limit="3000")
     assert empty["current_balance"] == "0.00"

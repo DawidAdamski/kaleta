@@ -86,12 +86,16 @@ _Floor = Annotated[MoneyAmount, AfterValidator(_not_negative)]
 # ── Credit-card profile ──────────────────────────────────────────────────────
 
 
+#: The share of what a card owes that is due each month, unless the card says otherwise.
+DEFAULT_MIN_PAYMENT_PCT = Decimal("0.02")
+
+
 class CreditCardProfileBase(BaseModel):
     credit_limit: Decimal = Field(..., gt=Decimal("0"), decimal_places=2)
     statement_day: int = Field(default=1, ge=1, le=28)
     payment_due_day: int = Field(default=25, ge=1, le=28)
     min_payment_pct: Decimal = Field(
-        default=Decimal("0.02"), ge=Decimal("0"), le=Decimal("1"), decimal_places=4
+        default=DEFAULT_MIN_PAYMENT_PCT, ge=Decimal("0"), le=Decimal("1"), decimal_places=4
     )
     min_payment_floor: Decimal = Field(default=Decimal("30.00"), ge=Decimal("0"), decimal_places=2)
     apr: Decimal = Field(default=Decimal("0.00"), ge=Decimal("0"), decimal_places=2)
@@ -159,8 +163,12 @@ class CardCreate(BaseModel):
     credit_limit: _Limit
     statement_day: _Day = 1
     payment_due_day: _Day = 25
-    min_payment_pct: Decimal = Field(
-        default=Decimal("0.02"), ge=Decimal("0"), le=Decimal("1"), decimal_places=4
+    min_payment_pct: Decimal | None = Field(
+        default=None,
+        ge=Decimal("0"),
+        le=Decimal("1"),
+        decimal_places=4,
+        description="The share of what is owed due each month; 2% when left out",
     )
     min_payment_floor: _Floor = Decimal("30.00")
     apr: _Apr = Decimal("0.00")
@@ -288,6 +296,7 @@ class CreditAccountOption(BaseModel):
 
 
 __all__ = [
+    "DEFAULT_MIN_PAYMENT_PCT",
     "AmortisationRow",
     "CardCreate",
     "CardUpdate",

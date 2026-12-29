@@ -73,7 +73,7 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 | `/reports/builder` | [insight](screens/insight.md#page-reports-builder) | XL | 6 | 14 | 3e | port | nicegui |
 | `/net-worth` | [insight](screens/insight.md#page-net-worth) | M | 6 | 5 | 3b | port | nicegui |
 | `/investments` | [insight](screens/insight.md#page-investments) | M | 0 | 3 | — | port | nicegui |
-| `/credit` | [insight](screens/insight.md#page-credit) | M | 6 | 8 | — | port | nicegui |
+| `/credit` | [insight](screens/insight.md#page-credit) | M | 6 | 8 | — | port | ported |
 | `/credit-calculator` | [insight](screens/insight.md#page-credit-calculator) | M | 1 | 8 | — | port | nicegui |
 
 ## Import

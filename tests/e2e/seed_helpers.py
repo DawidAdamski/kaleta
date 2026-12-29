@@ -693,6 +693,25 @@ def clear_gifts() -> None:
     _run_async_worker(_clear)
 
 
+def seed_credit_account(name: str) -> int:
+    """A CREDIT account with no card or loan; return its ID."""
+    resp = _client.post(
+        f"{API_BASE}/accounts/",
+        json={"name": name, "type": "credit", "currency": "PLN", "balance": "0.00"},
+    )
+    resp.raise_for_status()
+    return int(resp.json()["id"])
+
+
+def seed_card(name: str, credit_limit: str) -> int:
+    """A credit card on a new, empty CREDIT account; return the card's ID."""
+    resp = _client.post(
+        f"{API_BASE}/credit/cards", json={"name": name, "credit_limit": credit_limit}
+    )
+    resp.raise_for_status()
+    return int(resp.json()["id"])
+
+
 def seed_holding(name: str, symbol: str, units: str, unit_price: str) -> tuple[int, int]:
     """Add a holding bought today through the API; return (holding id, purchase id)."""
     import datetime

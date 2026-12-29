@@ -87,6 +87,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/net-worth", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/accounts", DESKTOP, f'main >> text="{ACCOUNT}"'),
     ("/categories", DESKTOP, f'main >> text="{CATEGORY}"'),
+    ("/credit", DESKTOP, "main >> text=/No credit cards yet/"),
     ("/forecast", DESKTOP, "main [data-page-eyebrow]:not(:empty)"),
     ("/housekeeping", DESKTOP, f'main >> text="{PAYEE} 12"'),
     ("/institutions", DESKTOP, f'main >> text="{INSTITUTION}"'),
@@ -112,6 +113,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/budgets", PHONE, f'main >> text="{CATEGORY}"'),
     ("/transactions", PHONE, f'main >> text="{PURCHASE}"'),
     ("/categories", PHONE, f'main >> text="{CATEGORY}"'),
+    ("/credit", PHONE, "main >> text=/No credit cards yet/"),
     ("/forecast", PHONE, "main [data-page-eyebrow]:not(:empty)"),
     ("/housekeeping", PHONE, f'main >> text="{PAYEE} 12"'),
     ("/institutions", PHONE, f'main >> text="{INSTITUTION}"'),
@@ -561,6 +563,27 @@ def test_the_institution_form_has_no_accessibility_problem(
     )
     expect(dialog.locator(".spa-file").get_by_role("alert")).to_be_visible()
     _check(page, "/institutions", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_credit_forms_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the new card with a refused name, and the new loan."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/credit")
+    _wait_until_finished(page, page.locator("main >> text=/No credit cards yet/"))
+    page.get_by_role("button", name="New card").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="Save").click()
+    expect(dialog.get_by_text("Name is required.")).to_be_visible()
+    _check(page, "/credit", width, within=".q-dialog")
+    dialog.get_by_role("button", name="Cancel").click()
+    expect(dialog).to_have_count(0)
+    page.get_by_role("tab", name="Loans").click()
+    page.get_by_role("button", name="New loan").click()
+    expect(dialog.get_by_label("Principal", exact=True)).to_be_visible()
+    _check(page, "/credit", width, within=".q-dialog")
 
 
 def test_login_page_has_no_new_accessibility_problem(page_no_auth: Page, base_url: str) -> None:

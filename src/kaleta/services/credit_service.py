@@ -16,6 +16,7 @@ from kaleta.exceptions import ConflictError, NotFoundError, ValidationError
 from kaleta.models.account import Account, AccountType
 from kaleta.models.credit import CreditCardProfile, LoanProfile
 from kaleta.schemas.credit import (
+    DEFAULT_MIN_PAYMENT_PCT,
     AmortisationRow,
     CardCreate,
     CardUpdate,
@@ -356,7 +357,9 @@ def _card_profile(account_id: int, data: CreditCardProfileCreate | CardCreate) -
         credit_limit=data.credit_limit,
         statement_day=data.statement_day,
         payment_due_day=data.payment_due_day,
-        min_payment_pct=data.min_payment_pct,
+        min_payment_pct=(
+            DEFAULT_MIN_PAYMENT_PCT if data.min_payment_pct is None else data.min_payment_pct
+        ),
         min_payment_floor=data.min_payment_floor,
         apr=data.apr,
     )

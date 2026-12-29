@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """E2E tests for Feature: Credit Cards and Loans (the ``/credit`` page).
 
-Covers: KAL-CRD-011, KAL-CRD-012
+Covers: KAL-CRD-009, KAL-CRD-010, KAL-CRD-011, KAL-CRD-012
 
 ``CreditPage`` holds every selector. The amounts are those the page showed before it
 moved to the SPA; a loan's figures come from its schedule, so they do not depend on
@@ -16,10 +16,18 @@ from collections.abc import Iterator
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from tests.e2e.seed_helpers import delete_account, list_accounts
+from tests.e2e.seed_helpers import (
+    delete_account,
+    delete_category,
+    list_accounts,
+    seed_card,
+    seed_category,
+    seed_credit_account,
+    seed_transaction,
+)
 
 #: The accounts of these tests; a card or a loan goes with its account.
-OURS = {"Karta Testowa E2E", "Kredyt Testowy E2E"}
+OURS = {"Karta Testowa E2E", "Kredyt Testowy E2E", "mKarta E2E", "Pusta karta E2E"}
 
 
 @pytest.fixture(autouse=True)
@@ -32,6 +40,22 @@ def none_of_our_accounts(base_url: str) -> Iterator[None]:
     _remove()
     yield
     _remove()
+
+
+@pytest.fixture
+def card_spending(base_url: str) -> Iterator[int]:
+    """A credit account owing 750.50 from two expenses, without a card."""
+    account_id = seed_credit_account("mKarta E2E")
+    category_id = seed_category("Zakupy kartą E2E")
+    for amount in (400.00, 350.50):
+        seed_transaction(account_id, category_id, amount, description="Zakup kartą")
+    yield account_id
+    delete_account(account_id)
+    delete_category(category_id)
+
+
+def _our_account_names() -> list[str]:
+    return sorted(a["name"] for a in list_accounts() if a["name"] in OURS)
 
 
 def _next_due(day: int, today: datetime.date) -> datetime.date:
@@ -82,6 +106,10 @@ class CreditPage:
     def fill(self, values: dict[str, str]) -> None:
         for label, value in values.items():
             self.field(label).fill(value)
+
+    def choose_account(self, name: str) -> None:
+        self.field("Account").click()
+        self.page.get_by_role("option", name=name, exact=True).click()
 
     def save(self) -> None:
         self.dialog.get_by_role("button", name="Save").click()
@@ -150,7 +178,7 @@ def test_add_a_loan_and_read_its_schedule(page: Page, base_url: str) -> None:
     loan = credit.item("Kredyt Testowy E2E")
     expect(loan).to_contain_text("12,000.00 PLN @ 6.00% · 12 months")
     expect(loan).to_contain_text("1,032.80 PLN / month")
-    expect(loan).to_contain_text("Remaining: 9,066.99 PLN")
+    expect(loan).to_contain_text("Remaining by schedule: 9,066.99 PLN")
     expect(loan).to_contain_text("Month 3 / 12")
     due = _next_due(1, today)
     expect(loan).to_contain_text(due.strftime("%d.%m.%Y"))
@@ -163,3 +191,42 @@ def test_add_a_loan_and_read_its_schedule(page: Page, base_url: str) -> None:
     # The sixth month is shown, the seventh is not.
     expect(loan).to_contain_text("6,089.76")
     expect(loan).not_to_contain_text("5,087.41")
+
+
+def test_credit_card_existing_account_is_the_default(
+    page: Page, base_url: str, card_spending: int
+) -> None:
+    """Covers: KAL-CRD-009"""
+    credit = CreditPage(page, base_url)
+    credit.open_new("New card", "New credit card")
+    expect(
+        credit.dialog.get_by_role("radio", name="Use an existing credit account")
+    ).to_be_checked()
+    expect(credit.dialog).to_contain_text("mKarta E2E")
+    expect(credit.field("Name")).to_have_count(0)
+    credit.fill({"Credit limit": "3000"})
+    credit.save_and_close()
+
+    card = credit.item("mKarta E2E")
+    expect(card).to_contain_text("750.50 / 3,000.00 PLN owed")
+    expect(card).to_contain_text("25%")
+    assert _our_account_names() == ["mKarta E2E"]
+
+
+def test_credit_card_existing_account_takes_a_moved_card(
+    page: Page, base_url: str, card_spending: int
+) -> None:
+    """Covers: KAL-CRD-010"""
+    seed_card("Pusta karta E2E", "3000")
+    credit = CreditPage(page, base_url)
+    expect(credit.item("Pusta karta E2E")).to_contain_text("0.00 / 3,000.00 PLN owed")
+
+    credit.item("Pusta karta E2E").get_by_role("button", name="Edit card").click()
+    expect(credit.dialog).to_contain_text("Edit credit card")
+    credit.choose_account("mKarta E2E")
+    credit.save_and_close()
+
+    expect(credit.item("mKarta E2E")).to_contain_text("750.50 / 3,000.00 PLN owed")
+    expect(credit.item("Pusta karta E2E")).to_have_count(0)
+    # The empty account stays, for the member to delete on the Accounts page.
+    assert _our_account_names() == ["Pusta karta E2E", "mKarta E2E"]
