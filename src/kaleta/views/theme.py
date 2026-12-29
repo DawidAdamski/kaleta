@@ -2384,6 +2384,40 @@ body.k-dragging .k-slot--drop{
 @keyframes k-reservoir-wave{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .k-tab-hidden .k-reservoir__wave{animation-play-state:paused}
 @media (prefers-reduced-motion: reduce){.k-reservoir__wave{animation:none}}
+
+/* ── Dashboard money widgets in the SPA (artboards 1c, 1f) ─────────────
+   The sizes the NiceGUI widgets wrote as Tailwind classes, so that the Vue
+   components name a class and set no type of their own. */
+.k-dash-hero{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+  font-size:54px;font-weight:500;letter-spacing:-.035em;line-height:1;
+  color:var(--k-ink);white-space:nowrap
+}
+/* The safe-to-spend figure: 46px/400 on a phone, as `1f` sets it. */
+.k-dash-hero--sts{font-size:46px;font-weight:400;letter-spacing:-.04em}
+@media (min-width:768px){.k-dash-hero--sts{font-size:64px}}
+.k-dash-hero__cents{color:var(--k-muted-strong)}
+.k-dash-trend{font-size:13px}
+.k-dash-figure{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+  font-size:22px;font-weight:500;letter-spacing:-.025em;line-height:1.3
+}
+@media (min-width:768px){.k-dash-figure{font-size:26px}}
+/* The month band's figures on a phone (`1f`): 11px label over 500/18 mono. */
+.k-dash-figure--band{font-size:18px;letter-spacing:normal}
+@media (min-width:768px){.k-dash-figure--band{font-size:18px}}
+.k-dash-label--band{font-size:11px}
+.k-dash-chip-figure,.k-dash-foot-figure,.k-dash-mini-figure{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+  font-weight:500;line-height:1.4
+}
+.k-dash-chip-figure{font-size:16px;color:var(--k-ink)}
+.k-dash-foot-figure{font-size:17px;color:var(--k-ink)}
+.k-dash-mini-figure{font-size:19px;letter-spacing:-.025em}
+.k-dash-pace-label{font-size:11.5px;color:var(--k-muted);line-height:1.4}
 """
 
 # Dark-mode overrides via Quasar `.body--dark` on <body>.
