@@ -63,6 +63,20 @@ class AccountSnapshot:
         """Liabilities are displayed as positive numbers (the amount owed)."""
         return -self.balance_in_default if not self.is_asset else Decimal("0")
 
+    @property
+    def shown_amount(self) -> Decimal:
+        """The figure the account's row shows, in its own currency.
+
+        The balance on the asset side; on the liability side the amount owed,
+        positive, so that the rows add up to the side's total as written.
+        """
+        return self.balance if self.is_asset else -self.balance
+
+    @property
+    def shown_in_default(self) -> Decimal:
+        """``shown_amount`` in the default currency: what the side's total adds."""
+        return self.balance_in_default if self.is_asset else -self.balance_in_default
+
 
 @dataclass
 class MonthlyNetWorth:
@@ -194,6 +208,34 @@ class NetWorthSummary:
                     return None
                 return self.net_worth - entry.net_worth
         return None
+
+    @property
+    def asset_accounts(self) -> list[AccountSnapshot]:
+        """The accounts on the asset side, largest first in the default currency."""
+        return self._largest_first([a for a in self.accounts if a.is_asset])
+
+    @property
+    def liability_accounts(self) -> list[AccountSnapshot]:
+        """The accounts on the liability side, largest debt first."""
+        return self._largest_first([a for a in self.accounts if not a.is_asset])
+
+    @staticmethod
+    def _largest_first(accounts: list[AccountSnapshot]) -> list[AccountSnapshot]:
+        # Stable: accounts of one size keep the order of their names.
+        return sorted(accounts, key=lambda a: abs(a.balance_in_default), reverse=True)
+
+    @property
+    def unrated_names(self) -> list[str]:
+        """Accounts and holdings counted 1:1, because no rate was known for them."""
+        return [
+            a.name
+            for a in self.accounts
+            if not a.rate_known and a.currency != self.default_currency
+        ] + [
+            i.name
+            for i in self.investments
+            if not i.rate_known and i.currency != self.default_currency
+        ]
 
     @property
     def has_unknown_rates(self) -> bool:

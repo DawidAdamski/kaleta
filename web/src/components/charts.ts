@@ -70,6 +70,9 @@ export interface ChartColours {
   readonly neutralBar: string;
   readonly income: string;
   readonly expense: string;
+  /** Deeper income and expense inks, for words written beside their lines. */
+  readonly incomeInk: string;
+  readonly expenseInk: string;
   /** Deep accent ink, for words written on the chart (`k-warm-accent`). */
   readonly warm: string;
 }
@@ -89,6 +92,8 @@ export function themeColours(element: Element): ChartColours {
     neutralBar: read('--k-neutral-bar'),
     income: read('--k-income'),
     expense: read('--k-expense'),
+    incomeInk: read('--k-income-ink'),
+    expenseInk: read('--k-error-ink'),
     warm: read('--k-banner-btn-ink'),
   };
 }

@@ -40,7 +40,6 @@ LISTED = [
     ("Year-over-Year", "/reports/yoy"),
     ("Year-to-Date Summary", "/reports/ytd-summary"),
     ("Largest Transactions", "/reports/largest-transactions"),
-    ("Net Worth Statement", "/reports/net-worth-statement"),
     ("Money Flow", "/reports/money-flow"),
 ]
 

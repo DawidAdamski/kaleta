@@ -8,6 +8,9 @@ from kaleta.models.asset import Asset
 from kaleta.schemas.asset import AssetCreate, AssetUpdate
 from kaleta.services.text_order import by_name
 
+#: The columns an asset cannot be without.
+_REQUIRED = frozenset({"name", "type", "value", "description"})
+
 
 class AssetService:
     def __init__(self, session: AsyncSession) -> None:
@@ -33,6 +36,8 @@ class AssetService:
         if asset is None:
             return None
         for field, value in data.model_dump(exclude_unset=True).items():
+            if value is None and field in _REQUIRED:
+                continue  # a null leaves what has to be there as it is
             setattr(asset, field, value)
         await self.session.commit()
         await self.session.refresh(asset)

@@ -2943,6 +2943,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/net-worth/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The balance sheet, as the Net Worth page shows it
+         * @description Accounts by side, physical assets, holdings and 13 months of history, in `default_currency`. A balance in another currency is converted at the latest known rate, or counted 1:1 and named in `unrated` when none is known.
+         */
+        get: operations["get_net_worth_sheet_api_v1_net_worth_sheet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/holdings/": {
         parameters: {
             query?: never;
@@ -3234,6 +3254,48 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List physical assets */
+        get: operations["list_assets_api_v1_assets__get"];
+        put?: never;
+        /**
+         * Add a physical asset
+         * @description The name is stripped and must not be blank; the value is not below zero.
+         */
+        post: operations["create_asset_api_v1_assets__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a physical asset */
+        delete: operations["delete_asset_api_v1_assets__asset_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a physical asset
+         * @description Changes the fields sent. `null` clears the purchase date or price, and leaves name, type, value and description as they are.
+         */
+        patch: operations["update_asset_api_v1_assets__asset_id__patch"];
         trace?: never;
     };
     "/api/v1/notifications/": {
@@ -4220,6 +4282,75 @@ export interface components {
              * @description Planned minus actual over every row.
              */
             readonly difference_total: string;
+        };
+        /** AssetCreate */
+        AssetCreate: {
+            /** Name */
+            name: string;
+            /** @default other */
+            type: components["schemas"]["AssetType"];
+            /**
+             * Value
+             * @default 0.00
+             */
+            value: number | string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Purchase Date */
+            purchase_date?: string | null;
+            /** Purchase Price */
+            purchase_price?: (number | string) | null;
+        };
+        /** AssetResponse */
+        AssetResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            type: components["schemas"]["AssetType"];
+            /** Value */
+            value: string;
+            /** Description */
+            description: string;
+            /** Purchase Date */
+            purchase_date: string | null;
+            /** Purchase Price */
+            purchase_price: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * AssetType
+         * @enum {string}
+         */
+        AssetType: "real_estate" | "vehicle" | "valuables" | "other";
+        /**
+         * AssetUpdate
+         * @description What changes. ``null`` clears the purchase date or price; it leaves the rest.
+         */
+        AssetUpdate: {
+            /** Name */
+            name?: string | null;
+            type?: components["schemas"]["AssetType"] | null;
+            /** Value */
+            value?: (number | string) | null;
+            /** Description */
+            description?: string | null;
+            /** Purchase Date */
+            purchase_date?: string | null;
+            /** Purchase Price */
+            purchase_price?: (number | string) | null;
         };
         /**
          * AttentionEntry
@@ -7604,6 +7735,126 @@ export interface components {
             bills: components["schemas"]["ReadinessBillsStage"];
         };
         /**
+         * NetWorthAccountLine
+         * @description One account on its side of the sheet.
+         */
+        NetWorthAccountLine: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            type: components["schemas"]["AccountType"];
+            /** Institution Name */
+            institution_name: string | null;
+            /** Currency */
+            currency: string;
+            side: components["schemas"]["NetWorthSide"];
+            /** Balance */
+            balance: string;
+            /** Amount */
+            amount: string;
+            /** Amount In Default */
+            amount_in_default: string;
+            /** Converted */
+            converted: boolean;
+            /** Rate Known */
+            rate_known: boolean;
+        };
+        /**
+         * NetWorthInvestment
+         * @description A holding that is not archived, valued today (ADR-40).
+         */
+        NetWorthInvestment: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string | null;
+            /** Currency */
+            currency: string;
+            /** Value */
+            value: string;
+            /** Value In Default */
+            value_in_default: string;
+            /** Rate Known */
+            rate_known: boolean;
+        };
+        /**
+         * NetWorthMonth
+         * @description The two sides at the end of one month; the page writes the month's name.
+         */
+        NetWorthMonth: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Total Assets */
+            total_assets: string;
+            /** Total Liabilities */
+            total_liabilities: string;
+            /** Net Worth */
+            net_worth: string;
+        };
+        /**
+         * NetWorthPhysicalAsset
+         * @description A thing owned, valued in the default currency.
+         */
+        NetWorthPhysicalAsset: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            type: components["schemas"]["AssetType"];
+            /** Value */
+            value: string;
+            /** Description */
+            description: string;
+        };
+        /**
+         * NetWorthSheetResponse
+         * @description Everything the Net Worth page shows, in ``default_currency``.
+         */
+        NetWorthSheetResponse: {
+            /** Default Currency */
+            default_currency: string;
+            /** Net Worth */
+            net_worth: string;
+            /** Total Assets */
+            total_assets: string;
+            /** Total Liabilities */
+            total_liabilities: string;
+            /** Account Assets */
+            account_assets: string;
+            /** Total Physical Assets */
+            total_physical_assets: string;
+            /** Total Investments */
+            total_investments: string;
+            /** Delta 30D */
+            delta_30d: string | null;
+            /** Delta Ytd */
+            delta_ytd: string | null;
+            split: components["schemas"]["NetWorthSplitResponse"] | null;
+            /** Assets */
+            assets: components["schemas"]["NetWorthAccountLine"][];
+            /** Liabilities */
+            liabilities: components["schemas"]["NetWorthAccountLine"][];
+            /** Physical Assets */
+            physical_assets: components["schemas"]["NetWorthPhysicalAsset"][];
+            /** Investments */
+            investments: components["schemas"]["NetWorthInvestment"][];
+            /** History */
+            history: components["schemas"]["NetWorthMonth"][];
+            /** Unrated */
+            unrated: string[];
+        };
+        /**
+         * NetWorthSide
+         * @description The side of the balance sheet a line is on.
+         * @enum {string}
+         */
+        NetWorthSide: "asset" | "liability";
+        /**
          * NetWorthSnapshotResponse
          * @description Current net-worth totals for headless analysis.
          */
@@ -7628,6 +7879,20 @@ export interface components {
              * @default false
              */
             has_unknown_rates: boolean;
+        };
+        /**
+         * NetWorthSplitResponse
+         * @description The proportional bar, in percent of everything on the sheet.
+         */
+        NetWorthSplitResponse: {
+            /** Accounts */
+            accounts: number;
+            /** Physical */
+            physical: number;
+            /** Investments */
+            investments: number;
+            /** Liabilities */
+            liabilities: number;
         };
         /**
          * NewTransactionDefaultsResponse
@@ -17878,6 +18143,37 @@ export interface operations {
             };
         };
     };
+    get_net_worth_sheet_api_v1_net_worth_sheet_get: {
+        parameters: {
+            query?: {
+                default_currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetWorthSheetResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_holdings_api_v1_holdings__get: {
         parameters: {
             query?: {
@@ -18701,6 +18997,133 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_assets_api_v1_assets__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"][];
+                };
+            };
+        };
+    };
+    create_asset_api_v1_assets__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            /** @description A blank or too long name, or a value below zero */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_asset_api_v1_assets__asset_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Asset not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_asset_api_v1_assets__asset_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            /** @description Asset not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A blank or too long name, or a value below zero */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

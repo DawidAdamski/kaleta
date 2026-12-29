@@ -42,6 +42,7 @@ PORTED_PATHS: tuple[str, ...] = (
     "/housekeeping",
     "/institutions",
     "/investments",
+    "/net-worth",
     "/payees",
     "/payment-calendar",
     "/planned",
@@ -78,6 +79,8 @@ MOVED_PATHS: dict[str, str] = {
     "/budget-plan": "/budgets?tab=plan",
     # The owner merged the cash-flow statement into the income statement (2026-12-29).
     "/reports/cash-flow": "/reports/income-statement",
+    # The owner merged the net-worth statement into Net Worth (2026-12-29).
+    "/reports/net-worth-statement": "/net-worth",
 }
 
 #: Where ``npm run build`` puts the frontend (``build.outDir`` in

@@ -154,6 +154,9 @@
     "yearly_plan": {
       "category_not_expense": "Wybierz kategorię wydatków."
     },
+    "asset": {
+      "not_found": "Tego składnika majątku już nie ma."
+    },
     "tag": {
       "not_found": "Tego tagu już nie ma.",
       "name_taken": "Tag \"{name}\" już istnieje."
@@ -2019,7 +2022,7 @@
     "no_assets": "Brak składników majątku rzeczowego.",
     "asset_name": "Nazwa",
     "asset_type": "Typ",
-    "asset_value": "Wartość bieżąca (PLN)",
+    "asset_value": "Wartość bieżąca ({currency})",
     "asset_note": "Notatka (opcjonalnie)",
     "real_estate": "Nieruchomość",
     "vehicle": "Pojazd",
@@ -2037,7 +2040,20 @@
     "loans_footnote": "Pożyczki prywatne, których udzielasz, nie są tu liczone.",
     "loans_footnote_link": "Pożyczki prywatne",
     "eyebrow": "Wartość netto · {months} miesięcy historii",
-    "history_hint": "Skumulowane: górne pasmo to zobowiązania, więc górna krawędź to obie strony razem"
+    "history_hint": "Skumulowane: górne pasmo to zobowiązania, więc górna krawędź to obie strony razem",
+    "asset_added": "Dodano składnik majątku.",
+    "asset_saved": "Zapisano składnik majątku.",
+    "asset_deleted": "Usunięto składnik majątku.",
+    "unrated": "Brak kursu wymiany dla: {names}, więc liczymy 1:1.",
+    "chart_label": "Aktywa i zobowiązania, miesiąc po miesiącu",
+    "chart_end_assets": "{amount} aktywa",
+    "chart_end_liabilities": "+{amount} zobowiązania",
+    "csv_kind": "Rodzaj",
+    "csv_side": "Strona",
+    "csv_amount": "Kwota ({currency})",
+    "csv_account": "Konto",
+    "csv_physical": "Majątek rzeczowy",
+    "csv_investment": "Inwestycja"
   },
   "reports": {
     "title": "Raporty",

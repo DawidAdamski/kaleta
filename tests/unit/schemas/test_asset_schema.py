@@ -84,7 +84,8 @@ class TestAssetCreate:
             assert s.type == asset_type
 
     def test_name_empty_string_rejected(self):
-        with pytest.raises(ValidationError, match="string_too_short"):
+        # Refused as blank, with the key the page shows at the field (spa-insight-wave-b).
+        with pytest.raises(ValidationError, match="blank"):
             AssetCreate(name="")
 
     def test_name_too_long_rejected(self):
@@ -180,7 +181,7 @@ class TestAssetUpdate:
         assert schema.type == AssetType.REAL_ESTATE
 
     def test_empty_name_rejected(self):
-        with pytest.raises(ValidationError, match="string_too_short"):
+        with pytest.raises(ValidationError, match="blank"):
             AssetUpdate(name="")
 
     def test_name_too_long_rejected(self):

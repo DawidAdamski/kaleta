@@ -137,9 +137,7 @@ def _register_views() -> None:
         login,
         login_mfa,
         magic_link,
-        net_worth,
         reports,
-        reports_canned,
         reset_password,
         settings,
         unlock,
@@ -157,8 +155,6 @@ def _register_views() -> None:
     dashboard.register()
     import_view.register()
     reports.register()
-    reports_canned.register()
-    net_worth.register()
     settings.register()
 
     from kaleta.views.error_handling import install_session_resolver

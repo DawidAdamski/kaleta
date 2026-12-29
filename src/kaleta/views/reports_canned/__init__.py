@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Canned financial reports — landing page + per-report sub-routes."""
+"""What is left of the canned NiceGUI reports: their shared controls.
 
-from __future__ import annotations
-
-from kaleta.views.reports_canned import (
-    net_worth_statement,
-)
-
-
-def register() -> None:
-    net_worth_statement.register()
+Every canned report moved to the SPA; the net-worth statement, the last of
+them, is part of Net Worth now.
+"""

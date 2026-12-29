@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 from kaleta.api.deps import require_api_auth
 from kaleta.api.v1.accounts import router as accounts_router
 from kaleta.api.v1.annual_review import router as annual_review_router
+from kaleta.api.v1.assets import router as assets_router
 from kaleta.api.v1.auth import router as auth_router
 from kaleta.api.v1.budgets import router as budgets_router
 from kaleta.api.v1.categories import router as categories_router
@@ -62,6 +63,7 @@ v1_router.include_router(gifts_router)
 v1_router.include_router(net_worth_router)
 v1_router.include_router(holdings_router)
 v1_router.include_router(credit_router)
+v1_router.include_router(assets_router)
 v1_router.include_router(notifications_router)
 v1_router.include_router(reports_router)
 v1_router.include_router(forecast_router)
