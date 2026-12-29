@@ -4032,6 +4032,14 @@ Feature: Credit Cards and Loans
     Then a card owing 299.00 shows low use, in green
     And cards owing 300.00 and 699.99 show medium use, in amber
     And a card owing 700.00 or more shows high use, in red
+
+  KAL-CRD-015 @automated
+  Scenario: Change a card's terms
+    Given a card with a limit of 5,000.00, statement day 10, due day 25 and APR 20.00%
+    When I edit it to a limit of 8,000.00, statement day 5, due day 20, APR 18.50%
+      and a minimum payment of at least 50.00
+    Then the card shows the new limit, days, APR and minimum
+      And it stays on the same account
 ```
 
 ## Feature: Debt Tracking

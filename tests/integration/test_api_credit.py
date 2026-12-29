@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """``/api/v1/credit``: the cards and loans the Credit page shows, and every write it makes.
 
-Covers: KAL-CRD-009, KAL-CRD-010, KAL-CRD-011, KAL-CRD-012, KAL-CRD-013, KAL-CRD-014
+Covers: KAL-CRD-009, KAL-CRD-010, KAL-CRD-011, KAL-CRD-012, KAL-CRD-013, KAL-CRD-014,
+KAL-CRD-015
 
 Names and amounts are the literals of the KAL-CRD scenarios.
 """
@@ -13,8 +14,11 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.exceptions import ValidationError
+from kaleta.models.credit import CreditCardProfile
 from kaleta.services import credit_service
 from tests.integration.browser_sessions import World
 from tests.integration.conftest import create_account, create_category, transaction_payload
@@ -190,6 +194,65 @@ async def test_move_a_card_to_an_existing_account_with_transactions(
     assert await _refusal(gone) == (404, None, "credit.err_card_gone")
     same = await api_client.patch(f"{BASE}/cards/{empty['id']}", json={"account_id": real})
     assert same.status_code == 200, same.text
+
+
+async def test_change_a_cards_terms(api_client: AsyncClient) -> None:
+    """Covers: KAL-CRD-015"""
+    card = await _card(
+        api_client,
+        name="Karta Visa",
+        credit_limit="5000.00",
+        statement_day=10,
+        payment_due_day=25,
+        apr="20.00",
+    )
+
+    changed = await api_client.patch(
+        f"{BASE}/cards/{card['id']}",
+        json={
+            "credit_limit": "8000.00",
+            "statement_day": 5,
+            "payment_due_day": 20,
+            "apr": "18.50",
+            "min_payment_floor": "50.00",
+        },
+    )
+
+    assert changed.status_code == 200, changed.text
+    [shown] = (await api_client.get(f"{BASE}/cards")).json()
+    assert (
+        shown["credit_limit"],
+        shown["statement_day"],
+        shown["payment_due_day"],
+        shown["apr"],
+        shown["min_payment_floor"],
+    ) == ("8000.00", 5, 20, "18.50", "50.00")
+    assert shown["account_id"] == card["account_id"]
+
+
+async def test_a_second_card_saved_at_the_same_moment_is_a_conflict(
+    api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-CRD-013 — the unique constraint wins a race the account lock missed.
+
+    The commit is made to fail as the database does when another request put a card
+    on the account first: the answer is a conflict at the field, and no account stays.
+    """
+    before = await _account_names(api_client)
+    real_commit = AsyncSession.commit
+
+    async def taken(session: AsyncSession) -> None:
+        # Only the commit that would save the new card fails; every other one runs.
+        if not any(isinstance(row, CreditCardProfile) for row in session.new):
+            await real_commit(session)
+            return
+        raise IntegrityError("INSERT", {}, Exception("uq_credit_card_profile_account"))
+
+    monkeypatch.setattr(AsyncSession, "commit", taken)
+    response = await api_client.post(f"{BASE}/cards", json={"name": "Karta", "credit_limit": "10"})
+
+    assert await _refusal(response) == (409, "account_id", "credit.err_account_taken_now")
+    assert await _account_names(api_client) == before
 
 
 async def test_add_a_loan_and_read_its_schedule(api_client: AsyncClient) -> None:

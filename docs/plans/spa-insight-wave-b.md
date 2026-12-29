@@ -253,3 +253,9 @@ the statement redirect, and the credit page's cards and loans. Each is tagged
 - **Owner trial.** On 2026-12-29 the owner tried the four pages on the trial app and
   accepted them ("Jest w porzadku"). They missed the old pages' drawing animations;
   that went to the chore inbox as a design pass for later.
+- **Gate review fixes.** Editing a card's terms is new (the old page had no edit), so
+  it got KAL-CRD-015 and `test_change_a_cards_terms`. The race branch of
+  `CreditService._commit_profile` (IntegrityError → 409 `credit.err_account_taken_now`)
+  got `test_a_second_card_saved_at_the_same_moment_is_a_conflict`, which fails with a
+  500 when the branch is removed. `unrated_names` got a holding case
+  (`test_a_holding_counted_one_to_one_is_named_too`).

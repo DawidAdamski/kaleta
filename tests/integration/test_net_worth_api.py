@@ -86,6 +86,29 @@ async def test_the_sheet_names_what_was_counted_one_to_one(api_client: AsyncClie
     assert sheet["unrated"] == ["Konto w frankach"]
 
 
+async def test_a_holding_counted_one_to_one_is_named_too(api_client: AsyncClient) -> None:
+    """Covers: KAL-NWT-004 — a holding in a currency with no rate, beside an account."""
+    await create_account(api_client, name="Konto w frankach", currency="CHF", balance="100.00")
+    holding = await api_client.post(
+        "/api/v1/holdings/",
+        json={
+            "name": "Fundusz w frankach",
+            "kind": "etf",
+            "currency": "CHF",
+            "first_purchase": {
+                "purchased_on": "2026-01-15",
+                "units": "10",
+                "unit_price": "42.00",
+            },
+        },
+    )
+    assert holding.status_code == 201, holding.text
+
+    sheet = (await api_client.get(SHEET, params={"default_currency": "PLN"})).json()
+
+    assert sheet["unrated"] == ["Konto w frankach", "Fundusz w frankach"]
+
+
 async def test_the_sheet_of_nothing_has_no_bar(api_client: AsyncClient) -> None:
     sheet = (await api_client.get(SHEET)).json()
     assert sheet["split"] is None
