@@ -137,7 +137,8 @@ export function cashflowOption(
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, renderMode: 'richText' },
     grid: narrow
       ? { left: 0, right: 0, top: 4, bottom: 0, containLabel: true }
-      : { left: '3%', right: '4%', top: 12, bottom: 8, containLabel: true },
+      : // The plot runs to 16px inside the card, as `1c`'s gridlines do.
+        { left: '3%', right: 16, top: 12, bottom: 8, containLabel: true },
     xAxis: {
       type: 'category',
       data: labels,
