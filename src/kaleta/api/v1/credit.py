@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""``/api/v1/credit`` — credit cards and loans, kept beside their CREDIT accounts."""
+"""``/api/v1/credit`` — credit cards and loans, kept beside their CREDIT accounts.
+
+Also the Credit Calculator's simulation of a loan, which saves nothing.
+"""
 
 from __future__ import annotations
 
@@ -18,7 +21,9 @@ from kaleta.schemas.credit import (
     LoanSchedule,
     LoanView,
 )
+from kaleta.schemas.loan_simulation import LoanSimulation, LoanSimulationRequest
 from kaleta.services.credit_service import CreditService
+from kaleta.services.loan_simulation_service import LoanSimulationService
 
 _ACCOUNT_REFUSALS: dict[int | str, dict[str, Any]] = {
     409: {"description": "The account has a card or a loan already"},
@@ -118,3 +123,19 @@ async def loan_schedule(
     session: AsyncSession = Depends(get_session),
 ) -> LoanSchedule:
     return await CreditService(session).loan_schedule(loan_id, limit=limit)
+
+
+@router.post(
+    "/simulation",
+    response_model=LoanSimulation,
+    summary="Work out a loan, month by month",
+    description=(
+        "The Credit Calculator: equal or decreasing installments, with an optional "
+        "payment on top of each month. Nothing is read or saved."
+    ),
+)
+async def simulate_loan(
+    data: LoanSimulationRequest,
+    _session: AsyncSession = Depends(get_session),
+) -> LoanSimulation:
+    return LoanSimulationService().simulate(data)
