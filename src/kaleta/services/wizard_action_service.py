@@ -14,6 +14,7 @@ from __future__ import annotations
 import builtins
 import calendar
 import datetime
+from collections.abc import Iterable
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -59,6 +60,17 @@ class WizardActionService:
             items.extend(await rule(ref))
         items.sort(key=lambda item: item.sort_key)
         return items
+
+    async def visible_items(
+        self, dismissed: Iterable[str], *, today: datetime.date | None = None
+    ) -> builtins.list[ActionItem]:
+        """:meth:`get_action_items` without the suggestions the member dismissed.
+
+        Only a mentor hint has a ``dismiss_key``; every other item stays.
+        """
+        hidden = frozenset(dismissed)
+        items = await self.get_action_items(today=today)
+        return [i for i in items if i.dismiss_key is None or i.dismiss_key not in hidden]
 
     # ── Subscriptions ─────────────────────────────────────────────────────
 
