@@ -109,3 +109,16 @@ class DashboardPage:
     def reset_widgets(self) -> None:
         """Put the shared session's dashboard back at its defaults."""
         self.press_in_dialog(self.open_customize(), "Reset widgets")
+
+    def edit_layout(self) -> None:
+        """Edit layout on; the grid's widgets drag and resize."""
+        self.page.get_by_role("button", name="Edit layout").click()
+        expect(self.page.get_by_role("button", name="Done")).to_be_visible(timeout=5000)
+
+    def resize(self, widget_id: str) -> str:
+        """The widget's next size, by its resize button, once it is saved."""
+        button = self.cell(widget_id).get_by_role("button", name="Cycle to next size")
+        with self.page.expect_response(LAYOUT_SAVE) as info:
+            button.click()
+        assert info.value.ok, "the layout was not saved"
+        return self.size(widget_id)

@@ -131,7 +131,6 @@ def _register_views() -> None:
         admin,
         change_password,
         create_account,
-        dashboard,
         import_view,
         join,
         login,
@@ -152,7 +151,6 @@ def _register_views() -> None:
     reset_password.register()
     change_password.register()
     admin.register()
-    dashboard.register()
     import_view.register()
     reports.register()
     settings.register()

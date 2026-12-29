@@ -3825,7 +3825,7 @@ export interface paths {
         };
         /**
          * Read the financial wizard's hub
-         * @description How far setup is, the first suggestion not dismissed in this browser (once setup is done), how many are waiting, whether the family is a household, and what every wizard section needs, by section. Of a kind with three items or more, one row with the items under it. Texts are i18n keys with their parameters. A bearer token has no browser: nothing is dismissed for it and Setup opens until it is done.
+         * @description How far setup is, the first suggestion the member has not dismissed (once setup is done), how many are waiting, whether the family is a household, and what every wizard section needs, by section. Of a kind with three items or more, one row with the items under it. Texts are i18n keys with their parameters. A bearer token has no browser: nothing is dismissed for it and Setup opens until it is done.
          */
         get: operations["read_hub_api_v1_wizard_hub_get"];
         put?: never;
@@ -3845,8 +3845,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Dismiss a suggestion in this browser
-         * @description The hub shows the next suggestion, and the dashboard's banner leaves this one out. Kept with this browser's session, as the NiceGUI pages keep it. For cookie sessions only: a bearer token is refused with 401.
+         * Dismiss a suggestion for the member
+         * @description The hub shows the next suggestion, and the dashboard's banner leaves this one out, in every browser of the member. For cookie sessions only: a bearer token is refused with 401.
          */
         put: operations["dismiss_api_v1_wizard_dismissals__key__put"];
         post?: never;
@@ -4075,6 +4075,70 @@ export interface paths {
          * @description Cancels the subscription as of today, or deletes the irregular-fund item.
          */
         delete: operations["drop_commitment_api_v1_annual_review_commitments__kind___commitment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the member's dashboard
+         * @description The widgets of the desktop grid in their order and sizes, the phone's bands, and the widgets on offer. A member who never changed it gets the default dashboard; a layout that still names the seven single-figure KPI widgets reads as the two cards that replaced them.
+         */
+        get: operations["read_layout_api_v1_dashboard_layout_get"];
+        /**
+         * Save the member's dashboard
+         * @description The whole layout in its new order. Each widget once; a size the widget may not take, or none, is its default size. A layout without a widget is refused.
+         */
+        put: operations["save_layout_api_v1_dashboard_layout_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/layout/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset the member's dashboard
+         * @description `layout`: the same widgets in the default order at their default sizes, the member's extra widgets after them; `enabled` names the widgets to keep when the Customize dialog has changed them unsaved. `widgets`: the default dashboard.
+         */
+        post: operations["reset_layout_api_v1_dashboard_layout_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the Watch band's figures
+         * @description Net worth, the savings rate over the last six whole months, all accounts' balance 30 days from now and how many months the emergency funds cover. The forecast is the slow one: it is computed off the event loop, and kept for the family.
+         */
+        get: operations["read_watch_api_v1_dashboard_watch_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5688,6 +5752,120 @@ export interface components {
             gain: string;
         };
         /**
+         * DashboardBand
+         * @description One band of the phone dashboard; ``watch`` holds figures, not widgets.
+         */
+        DashboardBand: {
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "now" | "month" | "watch" | "latest";
+            /** Title Key */
+            title_key: string;
+            /** Widgets */
+            widgets: components["schemas"]["DashboardWidgetId"][];
+        };
+        /** DashboardLayoutEntry */
+        DashboardLayoutEntry: {
+            id: components["schemas"]["DashboardWidgetId"];
+            /** Cols */
+            cols: number;
+            /** Rows */
+            rows: number;
+        };
+        /**
+         * DashboardLayoutReset
+         * @description ``layout``: default order and sizes, the same widgets; ``widgets``: the default dashboard.
+         *
+         *     ``enabled`` is what the Customize dialog has ticked, saved or not, for ``layout``;
+         *     without it, the widgets of the saved layout.
+         */
+        DashboardLayoutReset: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "layout" | "widgets";
+            /** Enabled */
+            enabled?: components["schemas"]["DashboardWidgetId"][] | null;
+        };
+        /** DashboardLayoutResponse */
+        DashboardLayoutResponse: {
+            /**
+             * Entries
+             * @description The desktop grid, in its order, every widget at a size it may take.
+             */
+            entries: components["schemas"]["DashboardLayoutEntry"][];
+            /**
+             * Bands
+             * @description The phone's bands in their fixed order: safe-to-spend leads even when the grid lacks it, legacy widgets are left out, the Watch band is always there.
+             */
+            bands: components["schemas"]["DashboardBand"][];
+            /**
+             * Catalogue
+             * @description The widgets on offer, in the order Customize lists the ones that are off.
+             */
+            catalogue: components["schemas"]["DashboardWidgetInfo"][];
+            /**
+             * Today
+             * Format: date
+             * @description The day the figures stand at, for the eyebrow.
+             */
+            today: string;
+        };
+        /**
+         * DashboardLayoutUpdate
+         * @description The whole layout, in its order.
+         */
+        DashboardLayoutUpdate: {
+            /** Entries */
+            entries: components["schemas"]["LayoutEntryInput"][];
+        };
+        /**
+         * DashboardWatchResponse
+         * @description The four slow figures of the phone's Watch band, in the member's currency.
+         */
+        DashboardWatchResponse: {
+            /** Net Worth */
+            net_worth: string;
+            /**
+             * Savings Rate Pct
+             * @description The mean of the last six whole months that had income; none without one.
+             */
+            savings_rate_pct: string | null;
+            /**
+             * Predicted Balance 30D
+             * @description All accounts 30 days from now, as the forecast says; none without one.
+             */
+            predicted_balance_30d: string | null;
+            /**
+             * Emergency Cover Months
+             * @description How many months of expenses the emergency funds cover; none without one.
+             */
+            emergency_cover_months: string | null;
+        };
+        /**
+         * DashboardWidgetId
+         * @description Every widget the dashboard knows, the seven legacy KPI widgets among them.
+         * @enum {string}
+         */
+        DashboardWidgetId: "balance_card" | "budget_variance_month" | "cashflow_chart" | "credit_utilization" | "largest_transactions" | "month_card" | "month_expenses" | "month_income" | "month_net" | "net_worth" | "net_worth_trend" | "predicted_30d" | "quick_actions" | "recent_transactions" | "safe_to_spend" | "savings_rate_kpi" | "savings_rate_trend" | "top_merchants" | "total_balance" | "upcoming_planned" | "wizard_actions" | "ytd_summary";
+        /**
+         * DashboardWidgetInfo
+         * @description A widget the Customize dialog offers, and the sizes the grid may give it.
+         */
+        DashboardWidgetInfo: {
+            id: components["schemas"]["DashboardWidgetId"];
+            /** Title Key */
+            title_key: string;
+            /** Icon */
+            icon: string;
+            default_size: components["schemas"]["WidgetSizeResponse"];
+            /** Allowed Sizes */
+            allowed_sizes: components["schemas"]["WidgetSizeResponse"][];
+        };
+        /**
          * DerivedFundItem
          * @description A fund line whose yearly amount is owned by another feature.
          *
@@ -7171,6 +7349,17 @@ export interface components {
             end: string;
             /** Rows */
             rows: components["schemas"]["LargeExpenseResponse"][];
+        };
+        /**
+         * LayoutEntryInput
+         * @description One widget of a layout being saved. A size it may not take, or none, is its default.
+         */
+        LayoutEntryInput: {
+            id: components["schemas"]["DashboardWidgetId"];
+            /** Cols */
+            cols?: number | null;
+            /** Rows */
+            rows?: number | null;
         };
         /** LedgerCategory */
         LedgerCategory: {
@@ -10815,6 +11004,13 @@ export interface components {
          * @enum {string}
          */
         WeekStartMode: "iso_monday" | "month_day_1";
+        /** WidgetSizeResponse */
+        WidgetSizeResponse: {
+            /** Cols */
+            cols: number;
+            /** Rows */
+            rows: number;
+        };
         /** WizardHubResponse */
         WizardHubResponse: {
             setup: components["schemas"]["SetupStatus"];
@@ -20443,6 +20639,123 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_layout_api_v1_dashboard_layout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardLayoutResponse"];
+                };
+            };
+        };
+    };
+    save_layout_api_v1_dashboard_layout_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardLayoutUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardLayoutResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_layout_api_v1_dashboard_layout_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardLayoutReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardLayoutResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_watch_api_v1_dashboard_watch_get: {
+        parameters: {
+            query?: {
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardWatchResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -29,11 +29,11 @@ DESKTOP = {"width": 1360, "height": 900}
 def _open_desktop_dashboard(page: Page, base_url: str) -> None:
     page.set_viewport_size(DESKTOP)
     page.goto(f"{base_url}/")
-    page.wait_for_function("() => window.did_handshake === true", timeout=20000)
+    page.wait_for_selector("#dash-grid [data-widget-id]", timeout=20000)
 
 
 def _wait_for_grid_settled(page: Page) -> None:
-    """Block until NiceGUI has finished streaming widgets into ``#dash-grid``."""
+    """Block until ``#dash-grid`` holds the same widgets three polls running."""
     page.wait_for_function(
         """() => {
           const grid = document.getElementById('dash-grid');

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """E2E tests for the wide viewport — docked drawer, palette, widget grid.
 
-Covers: KAL-NAV-007, KAL-NAV-008, KAL-NAV-009, KAL-DSH-008, KAL-DSH-009
+Covers: KAL-NAV-007, KAL-NAV-008, KAL-NAV-009, KAL-DSH-008, KAL-DSH-009, KAL-DSH-019
 
 Seeds one transaction, for the one test that reads a row. The suite shares
 one database and one user storage, and the other claims are not about a
@@ -17,6 +17,7 @@ from collections.abc import Generator
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
+from tests.e2e.dashboard import LAYOUT_SAVE, DashboardPage
 from tests.e2e.seed_helpers import (
     delete_account,
     delete_category,
@@ -282,13 +283,7 @@ def test_enter_on_an_empty_palette_stays_put(page: Page, base_url: str) -> None:
 
 
 def _wait_for_grid_settled(page: Page) -> None:
-    """Block until NiceGUI has finished streaming widgets into ``#dash-grid``.
-
-    Widgets arrive one at a time over the websocket, and the layout POST
-    serialises *whatever is in the DOM right now* — fire it mid-stream and it
-    persists a dashboard missing every widget yet to arrive. Wait for the
-    count to hold steady rather than guessing at a sleep.
-    """
+    """Block until ``#dash-grid`` holds the same widgets three polls running."""
     page.wait_for_function(
         """() => {
           const grid = document.getElementById('dash-grid');
@@ -353,26 +348,53 @@ def test_edit_layout_unlocks_the_whole_grid(page: Page, base_url: str) -> None:
     """Covers: KAL-DSH-008"""
     _open_desktop(page, base_url)
     _wait_for_grid_settled(page)
+    grid = page.locator("#dash-grid")
+    expect(grid.get_by_role("button", name="Cycle to next size")).to_have_count(0)
 
-    label = page.locator("#dash-edit-btn-label")
-    expect(label).to_be_visible(timeout=10000)
-    expect(page.locator("body.dash-editing")).to_have_count(0)
+    page.get_by_role("button", name="Edit layout").click()
 
-    label.click()
+    done = page.get_by_role("button", name="Done")
+    expect(done).to_be_visible(timeout=10000)
+    expect(page.get_by_text("Editing layout", exact=False)).to_be_visible()
+    # Every widget in the grid is a drag target, not just some band's worth,
+    # and each that has more than one size offers the next.
+    cells = grid.locator("[data-widget-id]")
+    expect(grid.locator(".dash-handle")).to_have_count(cells.count())
+    expect(grid.get_by_role("button", name="Cycle to next size")).to_have_count(cells.count())
 
-    expect(page.locator("body.dash-editing")).to_have_count(1, timeout=10000)
-    expect(label).to_have_text("Done")
-    # Every card in the grid is a drag target, not just some band's worth.
-    draggable = page.evaluate(
-        """() => document.querySelectorAll('#dash-grid .dash-widget-wrap').length"""
-    )
-    in_grid = page.evaluate(
-        """() => document.querySelectorAll('#dash-grid [data-widget-id]').length"""
-    )
-    assert draggable == in_grid > 0, (draggable, in_grid)
+    done.click()
+    expect(page.get_by_role("button", name="Edit layout")).to_be_visible(timeout=10000)
+    expect(grid.get_by_role("button", name="Cycle to next size")).to_have_count(0)
 
-    label.click()
-    expect(page.locator("body.dash-editing")).to_have_count(0, timeout=10000)
+
+def test_a_drag_moves_a_widget_and_the_move_is_kept(page: Page, base_url: str) -> None:
+    """Covers: KAL-DSH-019
+
+    With Edit layout on, the Total balance card dragged down the grid leaves the
+    top; the order the grid shows when it is let go is saved and there after a
+    reload.
+    """
+    dashboard = DashboardPage(page, base_url).open()
+    before = dashboard.order()
+    dashboard.edit_layout()
+    source = dashboard.cell("balance_card").bounding_box()
+    target = dashboard.cell("cashflow_chart").bounding_box()
+    assert source is not None and target is not None
+
+    with page.expect_response(LAYOUT_SAVE) as info:
+        page.mouse.move(source["x"] + 60, source["y"] + 120)
+        page.mouse.down()
+        page.mouse.move(target["x"] + 60, target["y"] + 60, steps=8)
+        page.mouse.up()
+    assert info.value.ok
+    shown = dashboard.order()
+    assert shown[0] != "balance_card", shown
+    assert sorted(shown) == sorted(before)
+
+    dashboard.open()
+    assert dashboard.order() == shown
+    dashboard.press_in_dialog(dashboard.open_customize(), "Reset layout")
+    assert dashboard.order() == before
 
 
 @pytest.fixture
@@ -411,32 +433,18 @@ def test_recent_transactions_dates_rows_month_day(page: Page, base_url: str) -> 
 def test_a_resize_keeps_every_other_widget(page: Page, base_url: str) -> None:
     """Covers: KAL-DSH-008
 
-    The layout POST serialises the grid, and the grid is now the whole
-    dashboard — so one resize must not cost the page a card.
+    A save writes the whole grid, so one resize must not cost the page a card.
     """
-    _open_desktop(page, base_url)
-    _wait_for_grid_settled(page)
-    before = page.evaluate(
-        """() => [...document.querySelectorAll('#dash-grid [data-widget-id]')]
-                  .map(e => e.dataset.widgetId)"""
-    )
+    dashboard = DashboardPage(page, base_url).open()
+    before = dashboard.order()
 
-    with page.expect_response("**/_dashboard/layout") as response_info:
-        page.evaluate("() => window.__kaletaCycleDashSize('cashflow_chart')")
-    assert response_info.value.ok, "layout POST did not succeed"
+    dashboard.edit_layout()
+    assert dashboard.resize("cashflow_chart") == "4x3"
 
-    _open_desktop(page, base_url)
-    _wait_for_grid_settled(page)
-    after = page.evaluate(
-        """() => [...document.querySelectorAll('#dash-grid [data-widget-id]')]
-                  .map(e => e.dataset.widgetId)"""
-    )
-    assert after == before, (before, after)
+    dashboard.open()
+    assert dashboard.order() == before
+    assert dashboard.size("cashflow_chart") == "4x3"
 
     # Put the sizes back for the files after this one.
-    page.get_by_role("button", name="Customize").click()
-    dialog = page.get_by_role("dialog")
-    expect(dialog.get_by_text("Customize Dashboard", exact=True)).to_be_visible(timeout=5000)
-    dialog.get_by_role("button", name="Reset layout").click()
-    expect(dialog).to_be_hidden(timeout=10000)
-    _wait_for_grid_settled(page)
+    dashboard.press_in_dialog(dashboard.open_customize(), "Reset layout")
+    assert dashboard.size("cashflow_chart") == "4x2"
