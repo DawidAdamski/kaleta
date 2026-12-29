@@ -9,7 +9,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 from pydantic_core import PydanticCustomError
 
 from kaleta.models.asset import AssetType
-from kaleta.schemas.fields import MoneyAmount, StrippedText
+from kaleta.schemas.fields import MoneyAmount
 
 __all__ = [
     "AssetCreate",
@@ -31,10 +31,12 @@ def _not_blank(value: str) -> str:
 
 
 #: A name: stripped, not blank, at most 100 characters.
-AssetName = Annotated[StrippedText, StringConstraints(max_length=100), AfterValidator(_not_blank)]
+AssetName = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=100), AfterValidator(_not_blank)
+]
 #: An asset's worth: not below zero, rounded to the grosz, no larger than its column.
 AssetValue = Annotated[MoneyAmount, Field(ge=0)]
-AssetNote = Annotated[StrippedText, StringConstraints(max_length=DESCRIPTION_MAX)]
+AssetNote = Annotated[str, StringConstraints(strip_whitespace=True, max_length=DESCRIPTION_MAX)]
 
 
 class AssetCreate(BaseModel):
