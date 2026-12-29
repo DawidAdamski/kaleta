@@ -47,6 +47,7 @@ GROUPS: list[tuple[str, list[tuple[str, str]]]] = [
         [
             ("Reports", "/reports"),
             ("Net Worth", "/net-worth"),
+            ("Investments", "/investments"),
             ("Forecast", "/forecast"),
             ("Credit", "/credit"),
             ("Credit Calculator", "/credit-calculator"),

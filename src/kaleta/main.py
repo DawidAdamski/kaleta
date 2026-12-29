@@ -135,7 +135,6 @@ def _register_views() -> None:
         credit_calculator,
         dashboard,
         import_view,
-        investments,
         join,
         login,
         login_mfa,
@@ -158,7 +157,6 @@ def _register_views() -> None:
     change_password.register()
     admin.register()
     dashboard.register()
-    investments.register()
     import_view.register()
     reports.register()
     reports_canned.register()

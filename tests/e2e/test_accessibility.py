@@ -26,6 +26,7 @@ from tests.e2e.accounts_page import AccountsPage
 from tests.e2e.planned_page import PlannedPage
 from tests.e2e.seed_helpers import (
     clear_gifts,
+    clear_holdings,
     delete_account,
     delete_category,
     delete_institution,
@@ -40,6 +41,7 @@ from tests.e2e.seed_helpers import (
     seed_budget,
     seed_category,
     seed_gift,
+    seed_holding,
     seed_institution,
     seed_irregular_charges,
     seed_irregular_item,
@@ -90,6 +92,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/forecast", DESKTOP, "main [data-page-eyebrow]:not(:empty)"),
     ("/housekeeping", DESKTOP, f'main >> text="{PAYEE} 12"'),
     ("/institutions", DESKTOP, f'main >> text="{INSTITUTION}"'),
+    ("/investments", DESKTOP, "main >> text=/No holdings yet|Purchases \\(/"),
     ("/payees", DESKTOP, f'main td:text-is("{PAYEE}")'),
     ("/planned", DESKTOP, f'main td:text-is("{PLAN}")'),
     ("/rules", DESKTOP, f'main td:text-is("{RULE}")'),
@@ -115,6 +118,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/forecast", PHONE, "main [data-page-eyebrow]:not(:empty)"),
     ("/housekeeping", PHONE, f'main >> text="{PAYEE} 12"'),
     ("/institutions", PHONE, f'main >> text="{INSTITUTION}"'),
+    ("/investments", PHONE, "main >> text=/No holdings yet|Purchases \\(/"),
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
     ("/payment-calendar", PHONE, f'main >> text="{PLAN}"'),
     ("/planned", PHONE, f'main td:text-is("{PLAN}")'),
@@ -717,3 +721,31 @@ def test_the_gift_dialogs_have_no_accessibility_problem(
         _check(page, "/wizard/gifts", width, within=".q-dialog")
     finally:
         clear_gifts()
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_investment_dialogs_have_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the new holding with an error in it, and the delete question."""
+    clear_holdings()
+    holding_id, _ = seed_holding("Axe holding", "AXE", "1", "10.00")
+    try:
+        page.set_viewport_size({"width": width, "height": 900})
+        page.goto(f"{base_url}/investments")
+        _wait_until_finished(page, page.locator('main >> text="Axe holding"'))
+
+        page.get_by_role("button", name="Add holding").click()
+        page.get_by_role("dialog").get_by_role("button", name="Save").click()
+        expect(page.get_by_text("Give the holding a name.")).to_be_visible()
+        _check(page, "/investments", width, within=".q-dialog")
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+
+        card = page.get_by_test_id(f"holding-{holding_id}")
+        card.get_by_role("button", name="Actions").click()
+        page.locator(".q-menu").get_by_text("Delete holding", exact=True).click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        _check(page, "/investments", width, within=".q-dialog")
+    finally:
+        clear_holdings()

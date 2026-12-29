@@ -6016,7 +6016,11 @@ export interface components {
              */
             suspended_tenants?: number[] | null;
         };
-        /** HoldingCreate */
+        /**
+         * HoldingCreate
+         * @description A new holding. The name and symbol are kept without the space around them, the
+         *     currency in capitals; the page fills the currency in from the member's setting.
+         */
         HoldingCreate: {
             /** Name */
             name: string;
@@ -8029,9 +8033,9 @@ export interface components {
             /** Purchased On */
             purchased_on?: string | null;
             /** Units */
-            units?: number | string | null;
+            units?: (number | string) | null;
             /** Unit Price */
-            unit_price?: number | string | null;
+            unit_price?: (number | string) | null;
         };
         /**
          * QuickEntrySave

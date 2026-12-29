@@ -367,7 +367,7 @@ async def test_the_name_symbol_and_currency_are_cleaned(api_client: AsyncClient)
         ({"currency": "   "}, "currency", "errors.investment.currency"),
         ({"symbol": "S" * 21}, "symbol", "errors.field.too_long"),
         (
-            {"first_purchase": {"purchased_on": TODAY, "units": "0.123456789", "unit_price": "1"}},
+            {"first_purchase": {"purchased_on": TODAY, "units": "10.123456789", "unit_price": "1"}},
             "first_purchase.units",
             "errors.investment.units_places",
         ),
@@ -392,7 +392,7 @@ async def test_the_name_symbol_and_currency_are_cleaned(api_client: AsyncClient)
 async def test_a_holding_is_refused_at_its_field(
     api_client: AsyncClient, changes: dict, field: str, message_key: str
 ) -> None:
-    """Covers: KAL-INV-001
+    """Covers: KAL-INV-010
 
     What the form refuses is named at its field, in the member's language, and nothing is kept.
     """

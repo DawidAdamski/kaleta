@@ -4120,6 +4120,15 @@ Feature: Investment Tracking
     When I delete the holding
     Then the holding, its purchases and its prices are gone
       And the 420.00 expense is still in the ledger, no longer marked as a contribution
+
+  KAL-INV-010 @automated
+  Scenario: A holding is refused at the field that is wrong
+    Given I am on the Investments page
+    When I add a holding whose name is only spaces
+    Then the name field says "Give the holding a name."
+      And no holding is added
+    When I add a holding in currency "PL", or 10.123456789 units
+    Then the field says that a currency is three letters, or that units have at most 8 decimal places
 ```
 
 ## Feature: AI Insights

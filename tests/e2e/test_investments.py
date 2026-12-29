@@ -35,7 +35,7 @@ def test_add_a_holding(page: Page, base_url: str) -> None:
         page.get_by_label("Symbol", exact=True).fill("V80A")
         page.get_by_label("Units", exact=True).fill("10")
         page.get_by_label("Unit price", exact=True).fill("420.00")
-        page.get_by_test_id("save-holding").click()
+        page.get_by_role("dialog").get_by_role("button", name="Save").click()
 
         card = page.locator('[data-testid^="holding-"]').filter(has_text="V80A")
         expect(card).to_be_visible(timeout=10000)
@@ -58,7 +58,7 @@ def test_update_the_valuation(page: Page, base_url: str) -> None:
         page.get_by_test_id(f"price-btn-{holding_id}").click()
         price = page.get_by_label("Unit price", exact=True)
         price.fill("450.00")
-        page.get_by_test_id("save-price").click()
+        page.get_by_role("dialog").get_by_role("button", name="Save").click()
 
         expect(page.get_by_test_id(f"value-{holding_id}")).to_have_text(
             "4 500.00 PLN", timeout=10000
@@ -111,9 +111,9 @@ def test_link_a_contribution_to_a_transfer(page: Page, base_url: str) -> None:
         page.get_by_test_id(f"link-{purchase_id}").click()
         page.get_by_label("Transaction", exact=True).click()
         page.get_by_role("option").filter(has_text="Przelew do biura maklerskiego e2e").click()
-        page.get_by_test_id("save-link").click()
+        page.get_by_role("dialog").get_by_role("button", name="Save").click()
 
-        page.get_by_text("Purchases (1)").click()
+        # The list of purchases stays open across the reload.
         expect(page.get_by_test_id(f"contribution-{purchase_id}")).to_be_visible(timeout=10000)
 
         page.goto(f"{base_url}/transactions")
@@ -170,7 +170,7 @@ def test_purchases_archive_and_delete(page: Page, base_url: str) -> None:
         card.get_by_test_id(f"purchase-btn-{holding_id}").click()
         invest.dialog().get_by_label("Units", exact=True).fill("5")
         invest.dialog().get_by_label("Unit price", exact=True).fill("400.00")
-        page.get_by_test_id("save-purchase").click()
+        page.get_by_role("dialog").get_by_role("button", name="Save").click()
         expect(card.get_by_test_id(f"cost-{holding_id}")).to_have_text(
             "6 200.00 PLN", timeout=10000
         )
@@ -200,9 +200,9 @@ def test_purchases_archive_and_delete(page: Page, base_url: str) -> None:
 
 
 def test_a_holding_without_a_name_is_not_saved(page: Page, base_url: str) -> None:
-    """Covers: KAL-INV-001
+    """Covers: KAL-INV-010
 
-    The refused save: a name of spaces keeps the dialog open and adds nothing.
+    The refused save: a name of spaces keeps the dialog open, says why, and adds nothing.
     """
     clear_holdings()
     try:
@@ -212,8 +212,8 @@ def test_a_holding_without_a_name_is_not_saved(page: Page, base_url: str) -> Non
         dialog.get_by_label("Name", exact=True).fill("   ")
         dialog.get_by_label("Units", exact=True).fill("10")
         dialog.get_by_label("Unit price", exact=True).fill("420.00")
-        page.get_by_test_id("save-holding").click()
-        expect(dialog).to_be_visible()
+        page.get_by_role("dialog").get_by_role("button", name="Save").click()
+        expect(dialog.get_by_text("Give the holding a name.")).to_be_visible()
         expect(page.locator('[data-testid^="holding-"]')).to_have_count(0)
     finally:
         clear_holdings()
