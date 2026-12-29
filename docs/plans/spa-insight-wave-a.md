@@ -289,3 +289,10 @@ default below applies and is listed in the Implementation notes.
   deleted when the owner merged the cash-flow statement into the income statement.
   The same totals are asserted on the income statement (KAL-RPT-013 to 015), and
   `/reports/cash-flow` is a 302 to it.
+- **Third order-dependent e2e test.** The gate's acceptance run failed
+  `test_reports_rates.py::test_the_savings_rate_of_each_month`: its month, 17 back,
+  was July of last year, where `test_budget_comparisons.py` books 355.00, so expenses
+  read 3,355.00. The month now skips a July. Year over year compared three and four
+  years back, and four back is the year of `test_money_flow.py`, `test_reports.py` and
+  `test_spending_by_category.py`; it now compares nine and ten back. Assertions are
+  unchanged. Every report e2e now books in a period no other e2e file uses.
