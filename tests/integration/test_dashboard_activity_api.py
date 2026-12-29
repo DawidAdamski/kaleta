@@ -443,10 +443,12 @@ async def test_recent_transactions_sign_a_transfer_leg_by_its_direction(
 
     rows = (await api_client.get(f"{D}/recent-transactions")).json()["rows"]
 
-    assert {(r["description"], r["account"], r["category"], r["signed_amount"]) for r in rows} == {
-        ("leaving", "mBank", None, "-500.00"),
-        ("arriving", "PKO BP", None, "500.00"),
-        ("Lidl", "mBank", "Żywność", "-128.74"),
+    assert {
+        (r["description"], r["account"], r["category"], r["signed_amount"], r["tone"]) for r in rows
+    } == {
+        ("leaving", "mBank", None, "-500.00", "flat"),
+        ("arriving", "PKO BP", None, "500.00", "flat"),
+        ("Lidl", "mBank", "Żywność", "-128.74", "out"),
     }
 
 

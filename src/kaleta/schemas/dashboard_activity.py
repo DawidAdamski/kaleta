@@ -14,7 +14,7 @@ from decimal import Decimal
 from pydantic import BaseModel, Field
 
 from kaleta.schemas.analysis import MerchantSpendResponse
-from kaleta.schemas.payment_calendar import CalendarOccurrence
+from kaleta.schemas.payment_calendar import CalendarOccurrence, Direction
 from kaleta.schemas.transaction import TransactionType
 from kaleta.schemas.wizard_actions import ActionKind, ActionSeverity
 
@@ -114,6 +114,9 @@ class DashboardRecentRow(BaseModel):
     type: TransactionType
     signed_amount: Decimal = Field(
         description="Money in plus, money out minus; a transfer leg by its direction"
+    )
+    tone: Direction = Field(
+        description="Its colour: income `in`, expense `out`; a transfer leg or a zero `flat`"
     )
 
 

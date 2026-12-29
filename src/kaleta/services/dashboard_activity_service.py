@@ -16,8 +16,9 @@ from decimal import ROUND_HALF_EVEN, Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.models.transaction import Transaction
+from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.schemas.dashboard_activity import VarianceSeverity
+from kaleta.schemas.payment_calendar import Direction
 from kaleta.schemas.wizard_actions import ActionItem
 from kaleta.services.planned_transaction_service import (
     PlannedOccurrence,
@@ -166,6 +167,17 @@ class DashboardActivityService:
     def large_expense_label(description: str, category: str) -> str:
         """A large expense is named by its description, or by its category without one."""
         return description or category
+
+    @staticmethod
+    def tone_of(tx: Transaction) -> Direction:
+        """A row's colour by its type: a transfer leg is neither, whichever way it went.
+
+        A zero moved nothing, so it is neither too (``signed_amount_class`` of the
+        NiceGUI widget, KAL-TXN-006).
+        """
+        if tx.amount == 0 or tx.type == TransactionType.TRANSFER:
+            return "flat"
+        return "in" if tx.type == TransactionType.INCOME else "out"
 
     async def recent(self) -> builtins.list[Transaction]:
         """The ten latest transactions, without paired internal transfers."""

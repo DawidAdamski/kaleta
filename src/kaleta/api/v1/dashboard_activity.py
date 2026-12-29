@@ -203,7 +203,8 @@ async def read_upcoming_planned(
 async def read_recent_transactions(
     session: AsyncSession = Depends(get_session),
 ) -> DashboardRecentResponse:
-    rows = await DashboardActivityService(session).recent()
+    service = DashboardActivityService(session)
+    rows = await service.recent()
     return DashboardRecentResponse(
         rows=[
             DashboardRecentRow(
@@ -216,6 +217,7 @@ async def read_recent_transactions(
                 signed_amount=TransactionService.signed_amount(
                     tx.amount, tx.type, tx.transfer_direction
                 ),
+                tone=service.tone_of(tx),
             )
             for tx in rows
         ]
