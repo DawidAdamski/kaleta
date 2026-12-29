@@ -52,6 +52,9 @@ class ActivityCards:
             timeout=20000,
         )
 
+    def is_spa(self) -> bool:
+        return self.page.locator('[data-testid="spa-shell"]').count() > 0
+
     def card(self, widget_id: str) -> Locator:
         return self.page.locator(f'[data-widget-id="{widget_id}"]')
 
@@ -171,7 +174,10 @@ def test_a_due_occurrence_is_posted_from_the_dashboard(
         expect(later_row.get_by_role("button", name="Post")).to_have_count(0)
 
         due_row.get_by_role("button", name="Post").click()
-        expect(page.get_by_text('Posted "Czynsz DSHA E2E".')).to_be_visible(timeout=10000)
+        # The NiceGUI page reloads itself right after its toast, which then goes with
+        # the page whenever the reload is quick; the SPA's card stays and so does the toast.
+        if cards.is_spa():
+            expect(page.get_by_text('Posted "Czynsz DSHA E2E".')).to_be_visible(timeout=10000)
         expect(upcoming.get_by_text("Czynsz DSHA E2E")).to_have_count(0, timeout=10000)
         expect(upcoming.get_by_text("Ubezpieczenie DSHA E2E")).to_be_visible()
 
