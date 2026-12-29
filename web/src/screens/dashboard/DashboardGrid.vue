@@ -64,6 +64,7 @@ function resize(entry: LayoutEntry): void {
       :data-widget-id="entry.id"
       :data-cols="entry.cols"
       :data-rows="entry.rows"
+      role="group"
       :aria-label="title(entry.id)"
       tabindex="0"
       @pointerdown="editing.start($event, entry.id)"

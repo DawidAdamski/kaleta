@@ -72,7 +72,7 @@ INSTITUTION = "Axe institution"
 #: the last one the check would pass on a page that is still empty.
 PAGES: list[tuple[str, int, str]] = [
     # The last widget of the default set.
-    ("/", DESKTOP, '#dash-grid [data-widget-id="net_worth_trend"]'),
+    ("/", DESKTOP, '#dash-grid [data-widget-id="net_worth_trend"] canvas'),
     ("/transactions", DESKTOP, f'main >> text="{PURCHASE}"'),
     ("/budgets", DESKTOP, f'main >> text="{CATEGORY}"'),
     ("/payment-calendar", DESKTOP, f'main >> text="{PLAN}"'),
@@ -155,12 +155,8 @@ PAGES: list[tuple[str, int, str]] = [
 RULE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
 FAILING_IMPACTS = {"serious", "critical"}
 
-_CHORE_SPLIT = "docs/plans/chores.md: split bar segments have a label and no role"
-
 #: (path, width, axe rule id) -> the plan or chore that fixes it.
-KNOWN: dict[tuple[str, int, str], str] = {
-    ("/", PHONE, "aria-prohibited-attr"): _CHORE_SPLIT,
-}
+KNOWN: dict[tuple[str, int, str], str] = {}
 
 
 @pytest.fixture(scope="module")

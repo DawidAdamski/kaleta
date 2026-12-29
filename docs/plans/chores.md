@@ -38,9 +38,10 @@ in `tests/e2e/test_accessibility.py`; the test fails until you do.
       the flat primary buttons "Load template" on `/categories` and "Open Builder"
       on `/reports`. `--k-accent-text` is the darker shade meant for text.
 
-- [ ] Split bar segments have a label and no role, so a screen reader may ignore
+- [x] Split bar segments have a label and no role, so a screen reader may ignore
       the label: `dashboard_widgets/safe_to_spend.py` and `net_worth.py`. Give
-      them `role="img"`.
+      them `role="img"`. Done in spa-insight-wave-c: the SPA's safe-to-spend
+      segments have `role="img"`; the net worth page's segments carry no label.
 
 - [ ] The report builder's filter chips ("Filter by Accounts", "2 accounts") and
       the sentence's slots open their menus on a click only: each is a `div` with

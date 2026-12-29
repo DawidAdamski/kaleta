@@ -96,6 +96,7 @@ const segments = computed(() => {
               class="k-split-seg"
               :class="segment.tone"
               :style="widthStyle(segment.pct)"
+              role="img"
               :aria-label="`${segment.label}: ${figuresText(segment.amount)}`"
             />
           </template>

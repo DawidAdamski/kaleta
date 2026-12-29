@@ -232,7 +232,7 @@ def test_the_phone_opens_on_the_safe_to_spend_answer(page: Page, base_url: str) 
     rate = now.locator(".k-hero-rate")
     expect(rate).to_be_visible()
     rate_y = rate.bounding_box()["y"]
-    assert rate_y > now.locator(".k-ink.k-mono").first.bounding_box()["y"]
+    assert rate_y > now.locator(".k-dash-hero").first.bounding_box()["y"]
     bar = now.locator(".k-split--hero")
     if bar.count():
         assert rate_y < bar.bounding_box()["y"]
@@ -307,7 +307,9 @@ def test_the_phone_redraws_the_widgets_that_do_not_fit(page: Page, base_url: str
     expect(month).to_be_visible(timeout=10000)
     expect(month.locator(".k-dash-card")).to_have_count(0)
     # 500/18 mono, which is the size `1f` sets for a figure on the ground.
-    assert _computed(page, '[data-widget-id="month_card"] .k-mono', "font-size") == "18px"
+    assert (
+        _computed(page, '[data-widget-id="month_card"] .k-dash-figure--band', "font-size") == "18px"
+    )
     # The pace bar and the two footer figures are the wide card's; the Watch
     # band two bands down already says all three.
     expect(month.locator(".k-pace")).to_have_count(0)
@@ -315,7 +317,7 @@ def test_the_phone_redraws_the_widgets_that_do_not_fit(page: Page, base_url: str
     chart = page.locator('[data-widget-id="cashflow_chart"]')
     expect(chart).to_be_visible(timeout=10000)
     expect(chart.locator(".k-dash-card")).to_have_count(0)
-    chart_box = chart.locator(".nicegui-echart").bounding_box()
+    chart_box = chart.locator(".spa-chart").bounding_box()
     assert chart_box is not None
     assert round(chart_box["height"]) == 120, chart_box
 
