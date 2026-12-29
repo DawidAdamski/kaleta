@@ -259,3 +259,12 @@ the statement redirect, and the credit page's cards and loans. Each is tagged
   got `test_a_second_card_saved_at_the_same_moment_is_a_conflict`, which fails with a
   500 when the branch is removed. `unrated_names` got a holding case
   (`test_a_holding_counted_one_to_one_is_named_too`).
+- **Removed view tests.** `tests/unit/views/test_net_worth_chart.py` was deleted with
+  `views/net_worth.py`, whose `net_worth_chart_options`, `sheet_balance` and
+  `split_figure` it tested. Its claims moved to `web/tests/netWorth.test.ts`: the
+  liabilities stacked on the assets from zero with no dots, the figures written as the
+  old page did, and the CSV of the totals. No assertion was dropped for a page that
+  still exists.
+- **Gate attempt 2.** The acceptance run of `verify.sh --e2e` failed once with no code
+  change after attempt 1 (its log was not kept); the gate's own verify run right after
+  it, and a rerun by hand, were both VERIFY OK with 605 e2e.
