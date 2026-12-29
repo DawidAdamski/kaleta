@@ -243,8 +243,8 @@ default below applies and is listed in the Implementation notes.
 - **Spending by category** answers `last`, so the CSV is named after the last day
   picked, not the day after (watch-out). Shares are written to one place in the page
   (formatting only). The donut keeps ECharts' own palette, as the old page did: the
-  theme has five series colours. On a phone its legend still overlaps the ring, as on
-  the old page.
+  theme has five series colours. On a phone its legend overlapped the ring, as on the
+  old page; the coordinator moved it under the ring (see Coordinator notes).
 - **Order of the controls:** the frame puts the period first, then money flow's view,
   depth and top-N; the old page had view and period kind first.
 - **Charts:** `SankeyChart` and `PieChart` registered in `components/charts.ts`
