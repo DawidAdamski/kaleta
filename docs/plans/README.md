@@ -231,7 +231,7 @@ reserved: KAL-CRD-009–010, KAL-SUB-012–013, KAL-WAC-006–007, KAL-DSH-013�
 | 3 | [wizard-action-items-explained](wizard-action-items-explained.md) | draft | medium | — (ship after 2 reads better) |
 | 4 | [net-worth-chart-negative-liabilities](archive/net-worth-chart-negative-liabilities.md) | archived | small | — |
 | 5 | net-worth-investments-placement | folded into [spa-insight-wave-b](archive/spa-insight-wave-b.md) | archived | — |
-| 6 | [dashboard-first-load-speed](dashboard-first-load-speed.md) | draft | medium | — (measure first) |
+| 6 | dashboard-first-load-speed | folded into [spa-insight-wave-c](spa-insight-wave-c.md) | archived | — |
 
 ### Restyle — sand palette (design handoff, execute in this order)
 
