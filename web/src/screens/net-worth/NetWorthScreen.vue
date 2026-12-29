@@ -414,10 +414,14 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
 .nw-asset-row :deep(.q-btn) {
   margin: -6px -6px -6px 0;
 }
-/* The button's box is taller than 3b's line of 12.5px text; the rule keeps its place. */
+/* A flex row, so that no line box of the page's body text stands round the button,
+   which is itself a little taller than 3b's line of 12.5px text. */
+.nw-add {
+  display: flex;
+}
 .nw-add :deep(.q-btn) {
   padding: 0;
-  margin: -11px 0 -7px;
+  margin: -3px 0 -4px;
 }
 .nw-right {
   text-align: right;
