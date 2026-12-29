@@ -263,8 +263,11 @@ the statement redirect, and the credit page's cards and loans. Each is tagged
   `views/net_worth.py`, whose `net_worth_chart_options`, `sheet_balance` and
   `split_figure` it tested. Its claims moved to `web/tests/netWorth.test.ts`: the
   liabilities stacked on the assets from zero with no dots, the figures written as the
-  old page did, and the CSV of the totals. No assertion was dropped for a page that
-  still exists.
+  old page did, and the CSV of the totals. Two claims were missing at first and were
+  added after the gate's critic named them: the liabilities band's name says it is
+  stacked, and the fills' opacity. The old test bound the opacity at 0.25 or less;
+  the new one pins artboard 3b's own values, .22 for the assets and .26 for the
+  liabilities, which the page draws.
 - **Gate attempt 2.** The acceptance run of `verify.sh --e2e` failed once with no code
   change after attempt 1 (its log was not kept); the gate's own verify run right after
   it, and a rerun by hand, were both VERIFY OK with 605 e2e.

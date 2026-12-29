@@ -135,6 +135,16 @@ test('the liabilities are stacked on the assets, from zero, with no dots', () =>
   expect((option.yAxis as { min: number }).min).toBe(0);
 });
 
+test('the liabilities band says it is stacked, and both fills are as light as 3b draws them', () => {
+  const option = netWorthChartOption(sheet().history, colours);
+  type Band = { name: string; areaStyle: { opacity: number } };
+  const [assets, liabilities] = [option.series].flat() as Band[];
+  expect(liabilities.name).toBe('Liabilities (stacked on assets)');
+  // Artboard 3b: `opacity=".22"` on the assets, `opacity=".26"` on the liabilities.
+  expect(assets.areaStyle.opacity).toBe(0.22);
+  expect(liabilities.areaStyle.opacity).toBe(0.26);
+});
+
 test('on a phone the lines end without their labels', () => {
   type Ends = { endLabel?: { show?: boolean } }[];
   const wide = [netWorthChartOption(sheet().history, colours).series].flat() as Ends;
