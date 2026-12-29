@@ -57,7 +57,7 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 
 | Path | Details | Size | Gaps | Rules | Artboard | Verdict | State |
 |---|---|---|---|---|---|---|---|
-| `/` | [insight](screens/insight.md#page-dashboard) | XL | 16 | 17 | 1c, 1d, 1f | port | nicegui |
+| `/` | [insight](screens/insight.md#page-dashboard) | XL | 16 | 17 | 1c, 1d, 1f | port | ported |
 | `/reports` | [insight](screens/insight.md#page-reports) | S | 0 | 0 | — | port | ported |
 | `/reports/budget-variance` | [insight](screens/insight.md#page-reports-budget-variance) | S | 1 | 1 | — | merge | ported |
 | `/reports/cash-flow` | [insight](screens/insight.md#page-reports-cash-flow) | S | 1 | 1 | — | merge | gone |

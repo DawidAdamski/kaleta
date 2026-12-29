@@ -303,9 +303,9 @@ def _wait_for_grid_settled(page: Page) -> None:
 def test_the_desktop_dashboard_is_one_grid(page: Page, base_url: str) -> None:
     """Covers: KAL-DSH-008
 
-    ``#dash-grid`` *is* the drag scope — SortableJS, the resize button and
-    the layout endpoint all key off that id — so "the whole dashboard drags"
-    is the claim that every rendered widget is inside it.
+    ``#dash-grid`` *is* the drag scope — the drag, the resize buttons and
+    Alt+Arrow all move its cells — so "the whole dashboard drags" is the
+    claim that every rendered widget is inside it.
     """
     _open_desktop(page, base_url)
     _wait_for_grid_settled(page)
