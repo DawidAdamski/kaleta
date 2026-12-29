@@ -7,7 +7,9 @@
  * a slow forecast holds up only its own figure.
  *
  * On a phone (artboard `1f`) the card is the Month band's head: the three figures on
- * the ground, no bar and no footer, because the Watch band says those.
+ * the ground, no bar and no footer, because the Watch band says those. They keep their
+ * cents where `1f` sketches whole numbers: the API gives the figures to the cent, and
+ * rounding money is the server's to do, not this page's.
  */
 import { computed } from 'vue';
 import { api } from '../../../api/client';

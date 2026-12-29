@@ -36,12 +36,47 @@ const narrow = useNarrow();
 const openPage = useOpenPage();
 
 const columns = computed<QTableColumn<Row>[]>(() => [
-  { name: 'date', label: t('common.date'), field: 'date', align: 'left' },
-  { name: 'description', label: t('common.description'), field: 'description', align: 'left' },
-  { name: 'account', label: t('common.account'), field: 'account', align: 'left' },
-  { name: 'category', label: t('common.category'), field: 'category', align: 'left' },
-  { name: 'amount', label: t('common.amount'), field: 'signed_amount', align: 'right' },
+  {
+    name: 'date',
+    label: t('common.date'),
+    field: 'date',
+    align: 'left',
+    headerStyle: 'width: 88px',
+  },
+  {
+    name: 'description',
+    label: t('common.description'),
+    field: 'description',
+    align: 'left',
+  },
+  {
+    name: 'account',
+    label: t('common.account'),
+    field: 'account',
+    align: 'left',
+    headerStyle: `width: ${ACCOUNT_SHARE}`,
+  },
+  {
+    name: 'category',
+    label: t('common.category'),
+    field: 'category',
+    align: 'left',
+    headerStyle: `width: ${ACCOUNT_SHARE}`,
+  },
+  {
+    name: 'amount',
+    label: t('common.amount'),
+    field: 'signed_amount',
+    align: 'right',
+    headerStyle: 'width: 130px',
+  },
 ]);
+
+/**
+ * `1c`'s columns: 88px, 1.6fr 1.1fr 1.1fr of the rest, 130px. Account and category take
+ * their share of a 1056px card's table; the description is what is left.
+ */
+const ACCOUNT_SHARE = '23%';
 
 function toneClass(row: Row): string {
   return TONE[row.tone];
@@ -163,6 +198,10 @@ function phoneMeta(row: Row): string {
 }
 .recent-phone-amount {
   flex: none;
+}
+/* The columns take the widths given them, as `1c`'s grid does. */
+.recent-table :deep(.q-table) {
+  table-layout: fixed;
 }
 /* `1c`'s rows: 12px above and below the text, the header tracked .16em. */
 .recent-table :deep(.q-table tbody td) {
