@@ -31,5 +31,13 @@ export const useSessionStore = defineStore('session', () => {
     writes = writes.then(() => api.PATCH('/api/v1/session', { body: look }));
   }
 
-  return { session, replace, current, keep };
+  /** The demo instance's notice, closed for the rest of this session. */
+  function closeDemoBanner(): void {
+    replace({ ...current(), demo_banner: false });
+    writes = writes.then(() =>
+      api.PATCH('/api/v1/session', { body: { demo_banner_dismissed: true } }),
+    );
+  }
+
+  return { session, replace, current, keep, closeDemoBanner };
 });

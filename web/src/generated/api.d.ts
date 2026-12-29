@@ -47,7 +47,7 @@ export interface paths {
         head?: never;
         /**
          * Save how this browser shows Kaleta
-         * @description Dark mode, the collapsed sidebar, the grouping and folded groups of the accounts page, and how the ledger opens, kept with this browser's session; the same values Settings writes. Nothing is kept when one field is refused: a `default_account_id` the family does not have answers 404. Works while the family is locked.
+         * @description Dark mode, the collapsed sidebar, the grouping and folded groups of the accounts page, how the ledger opens, and the closed demo notice, kept with this browser's session; the same values Settings writes. Nothing is kept when one field is refused: a `default_account_id` the family does not have answers 404. Works while the family is locked.
          */
         patch: operations["save_preferences_api_v1_session_patch"];
         trace?: never;
@@ -4820,6 +4820,11 @@ export interface components {
              */
             default_account_id: number | null;
             /**
+             * Demo Banner
+             * @description Show the demo instance's notice: the instance resets its data daily and this session has not closed the notice
+             */
+            demo_banner: boolean;
+            /**
              * Locked
              * @description True while the data passphrase is needed; data routes then answer 423
              */
@@ -6349,6 +6354,11 @@ export interface components {
              * @description Collapse the sidebar to icons
              */
             sidebar_mini?: boolean | null;
+            /**
+             * Demo Banner Dismissed
+             * @description Close the demo instance's notice for the rest of this session
+             */
+            demo_banner_dismissed?: true | null;
             /**
              * Accounts Group By
              * @description Group the accounts page by type or institution

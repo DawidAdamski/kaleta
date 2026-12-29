@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
@@ -97,6 +97,10 @@ class BrowserSessionResponse(BaseModel):
         "name an account deleted since, so a new transaction asks "
         "`GET /session/new-transaction`"
     )
+    demo_banner: bool = Field(
+        description="Show the demo instance's notice: the instance resets its data daily "
+        "and this session has not closed the notice"
+    )
     locked: bool = Field(
         description="True while the data passphrase is needed; data routes then answer 423"
     )
@@ -114,6 +118,10 @@ class DisplayPreferencesUpdate(BaseModel):
     dark_mode: StrictBool | None = Field(default=None, description="Use the dark theme")
     sidebar_mini: StrictBool | None = Field(
         default=None, description="Collapse the sidebar to icons"
+    )
+    demo_banner_dismissed: Literal[True] | None = Field(
+        default=None,
+        description="Close the demo instance's notice for the rest of this session",
     )
     accounts_group_by: AccountGrouping | None = Field(
         default=None, description="Group the accounts page by type or institution"

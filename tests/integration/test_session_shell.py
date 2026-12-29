@@ -215,6 +215,28 @@ async def test_the_look_of_this_browser_is_kept(laptop: Browser) -> None:
     assert (session["dark_mode"], session["sidebar_mini"]) == (False, True)
 
 
+async def test_a_demo_instance_shows_its_notice_until_it_is_closed(
+    laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Under the key that ``views/layout.py`` reads, so both halves agree.
+
+    Covers: KAL-PLT-001
+    """
+    monkeypatch.setattr(session_mod.settings, "demo", True)
+    assert (await laptop.http.get(SESSION)).json()["demo_banner"] is True
+
+    assert (await _save(laptop, {"demo_banner_dismissed": True})).status_code == 204
+    assert laptop.bucket["demo_banner_dismissed"] is True
+    assert (await laptop.http.get(SESSION)).json()["demo_banner"] is False
+    # Only closing it is a choice: the notice cannot be asked back.
+    assert (await _save(laptop, {"demo_banner_dismissed": False})).status_code == 422
+
+
+async def test_an_ordinary_instance_has_no_demo_notice(laptop: Browser) -> None:
+    """Covers: KAL-PLT-001"""
+    assert (await laptop.http.get(SESSION)).json()["demo_banner"] is False
+
+
 async def test_the_look_can_change_while_the_data_is_locked(laptop: Browser) -> None:
     """Covers: KAL-SPA-016"""
     key_ring.lock(laptop.session_id)

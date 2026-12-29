@@ -50,9 +50,9 @@ async def browser_session(
     summary="Save how this browser shows Kaleta",
     description=(
         "Dark mode, the collapsed sidebar, the grouping and folded groups of the "
-        "accounts page, and how the ledger opens, kept with this browser's session; "
-        "the same values Settings writes. Nothing is kept when one field is refused: "
-        "a `default_account_id` the family does not have answers 404. "
+        "accounts page, how the ledger opens, and the closed demo notice, kept with "
+        "this browser's session; the same values Settings writes. Nothing is kept when "
+        "one field is refused: a `default_account_id` the family does not have answers 404. "
         "Works while the family is locked."
     ),
 )
@@ -70,6 +70,7 @@ async def save_preferences(
         sidebar_mini=data.sidebar_mini,
         accounts_group_by=data.accounts_group_by,
         accounts_collapsed=data.accounts_collapsed,
+        demo_banner_dismissed=data.demo_banner_dismissed,
     )
     LedgerPreferenceStore.save(
         transactions_page_size=data.transactions_page_size,
