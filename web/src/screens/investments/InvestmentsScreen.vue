@@ -11,6 +11,7 @@ import { api } from '../../api/client';
 import { useAnswer, useList } from '../../api/list';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import LoadFailed from '../../components/LoadFailed.vue';
+import PageTitle from '../../components/PageTitle.vue';
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
 import HoldingCard from './HoldingCard.vue';
@@ -109,8 +110,7 @@ async function remove(): Promise<void> {
 
 <template>
   <div class="invest-screen">
-    <div class="invest-intro">
-      <div class="spa-text-body k-muted">{{ t('investments.intro') }}</div>
+    <page-title :title="t('investments.title')" :subtitle="t('investments.intro')">
       <q-btn
         color="primary"
         icon="add"
@@ -119,7 +119,7 @@ async function remove(): Promise<void> {
         data-testid="add-holding"
         @click="addOpen = true"
       />
-    </div>
+    </page-title>
 
     <load-failed v-if="holdings === null && failed" @retry="reloadAll" />
     <template v-else-if="holdings !== null && ready">
@@ -179,13 +179,6 @@ async function remove(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-.invest-intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
 }
 .invest-totals {
   display: flex;
