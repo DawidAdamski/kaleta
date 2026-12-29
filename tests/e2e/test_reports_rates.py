@@ -171,7 +171,7 @@ def test_a_year_against_the_year_before(page: Page, base_url: str, ledger: Ledge
     assert "Mar,1200.00,1000.00,200.00,20.0%" in lines
     assert "May,0.00,500.00,-500.00,-100.0%" in lines
 
-    rates.pick("Compare Year", "Income")
+    rates.pick("Compare", "Income")
     expect(rates.figure(str(YOY_YEAR))).to_contain_text("1,500.00", timeout=10000)
     expect(rates.figure(str(YOY_YEAR - 1))).to_contain_text("2,000.00")
     expect(rates.figure("Delta")).to_contain_text("-500.00")
