@@ -13,6 +13,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from kaleta.i18n.catalog import translate
 from kaleta.models.account import Account
 from kaleta.models.category import Category
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
@@ -21,6 +22,10 @@ from kaleta.services.loan_links import loan_linked_transaction_ids
 
 NodeKind = Literal["source", "pool", "sink", "surplus", "deficit", "account"]
 FlowMode = Literal["budget", "accounts"]
+#: ``out``: lent or repaid; ``in``: borrowed or paid back.
+LoanDirection = Literal["out", "in"]
+#: What the period's net is: money left over, or money taken from savings.
+FlowOutcome = Literal["surplus", "deficit"]
 
 POOL_ID = "pool"
 SURPLUS_ID = "surplus"
@@ -45,6 +50,20 @@ class MoneyFlowLabels:
     loans: str = "Loans"
     income_suffix: str = "income"
     expense_suffix: str = "expense"
+
+    @classmethod
+    def in_language(cls, lang: str) -> MoneyFlowLabels:
+        """The labels in ``lang`` (``money_flow.*``), English where a text is missing."""
+        return cls(
+            pool=translate(lang, "money_flow.budget"),
+            surplus=translate(lang, "money_flow.surplus"),
+            deficit=translate(lang, "money_flow.deficit"),
+            other=translate(lang, "money_flow.other"),
+            uncategorised=translate(lang, "money_flow.uncategorised"),
+            loans=translate(lang, "money_flow.loans"),
+            income_suffix=translate(lang, "money_flow.income_suffix"),
+            expense_suffix=translate(lang, "money_flow.expense_suffix"),
+        )
 
 
 @dataclass
@@ -74,6 +93,25 @@ class MoneyFlow:
     loans_out: Decimal = Decimal("0")
     period_label: str = ""
     mode: FlowMode = "budget"
+
+    @property
+    def outcome(self) -> FlowOutcome:
+        """A surplus when the net is nothing or more, else a deficit."""
+        return "surplus" if self.net >= 0 else "deficit"
+
+    @property
+    def outcome_amount(self) -> Decimal:
+        """The net without its sign: how much was left over, or taken from savings."""
+        return abs(self.net)
+
+    @property
+    def loan_lines(self) -> list[tuple[LoanDirection, Decimal]]:
+        """The loan money that moved, lent first; a direction with none is left out."""
+        lines: list[tuple[LoanDirection, Decimal]] = [
+            ("out", self.loans_out),
+            ("in", self.loans_in),
+        ]
+        return [(direction, amount) for direction, amount in lines if amount]
 
 
 @dataclass
@@ -664,8 +702,3 @@ def month_bounds(year: int, month: int) -> tuple[datetime.date, datetime.date]:
 
 def year_bounds(year: int) -> tuple[datetime.date, datetime.date]:
     return datetime.date(year, 1, 1), datetime.date(year + 1, 1, 1)
-
-
-def inclusive_end_exclusive(end_inclusive: datetime.date) -> datetime.date:
-    """Convert an inclusive UI/API end date to half-open exclusive end."""
-    return end_inclusive + datetime.timedelta(days=1)

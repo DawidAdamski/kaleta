@@ -3232,7 +3232,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Money-flow Sankey graph for a date range */
+        /**
+         * Money-flow Sankey graph for a period
+         * @description The graph of a month (`year` and `month`), a year (`year`), or a range of days (`start` with `end` or `last`). Node labels are in the language of this browser session (English for a bearer token), unique within the graph: they name the nodes in a chart. `net` leaves personal-loan money out; `loans` gives it.
+         */
         get: operations["report_money_flow_api_v1_reports_money_flow_get"];
         put?: never;
         post?: never;
@@ -3251,7 +3254,7 @@ export interface paths {
         };
         /**
          * Spending by category for a date range
-         * @description Expense categories ranked by amount between `start` (inclusive) and `end` (exclusive), each with its share of the total. Transfers and loan-linked rows are left out; split rows count per line.
+         * @description Expense categories ranked by amount from `start` to `last` (both included), or to the day before `end`, each with its share of the total. Transfers and loan-linked rows are left out; split rows count per line.
          */
         get: operations["report_spending_by_category_api_v1_reports_spending_by_category_get"];
         put?: never;
@@ -3271,7 +3274,7 @@ export interface paths {
         };
         /**
          * Top payees by spend for a date range
-         * @description Payees ranked by expense total between `start` (inclusive) and `end` (exclusive). Only expense rows that have a payee count.
+         * @description Payees ranked by expense total from `start` to `last` (both included), or to the day before `end`. Only expense rows that have a payee count.
          */
         get: operations["report_top_merchants_api_v1_reports_top_merchants_get"];
         put?: never;
@@ -7116,6 +7119,22 @@ export interface components {
              * @default budget
              */
             mode: string;
+            /**
+             * Outcome
+             * @description `surplus` when `net` is nothing or more, else `deficit` (covered from savings)
+             * @enum {string}
+             */
+            outcome: "surplus" | "deficit";
+            /**
+             * Outcome Amount
+             * @description `net` without its sign
+             */
+            outcome_amount: string;
+            /**
+             * Loans
+             * @description Personal-loan money of the period, which is neither income nor expense and so not in `net`, though it moves the surplus or deficit node: lent first, a direction with none left out
+             */
+            loans: components["schemas"]["LoanLineResponse"][];
         };
         /**
          * MonthlyIncome
@@ -9024,8 +9043,15 @@ export interface components {
             /**
              * End
              * Format: date
+             * @description The day after the last one (exclusive)
              */
             end: string;
+            /**
+             * Last
+             * Format: date
+             * @description The last day included
+             */
+            last: string;
             /** Rows */
             rows: components["schemas"]["CategoryShareResponse"][];
             /** Total */
@@ -18138,11 +18164,17 @@ export interface operations {
     };
     report_money_flow_api_v1_reports_money_flow_get: {
         parameters: {
-            query: {
+            query?: {
+                /** @description The year, or the month's */
+                year?: number | null;
+                /** @description The month of `year` */
+                month?: number | null;
                 /** @description Range start (inclusive) */
-                start: string;
-                /** @description Range end (exclusive) */
-                end: string;
+                start?: string | null;
+                /** @description Range end (exclusive): the day after the last one */
+                end?: string | null;
+                /** @description The last day of the range (inclusive), instead of `end` */
+                last?: string | null;
                 /** @description Max categories per side; 0 keeps all */
                 top_n?: number;
                 /** @description 1=top-level, 2=expand expense children */
@@ -18164,14 +18196,12 @@ export interface operations {
                     "application/json": components["schemas"]["MoneyFlowResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description no one period named, `end` not after `start`, or a range over 366 days */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
@@ -18180,8 +18210,10 @@ export interface operations {
             query: {
                 /** @description Range start (inclusive) */
                 start: string;
-                /** @description Range end (exclusive) */
-                end: string;
+                /** @description Range end (exclusive): the day after the last one */
+                end?: string | null;
+                /** @description The last day of the range (inclusive), instead of `end` */
+                last?: string | null;
             };
             header?: never;
             path?: never;
@@ -18198,7 +18230,7 @@ export interface operations {
                     "application/json": components["schemas"]["SpendingByCategoryResponse"];
                 };
             };
-            /** @description `end` not after `start`, or a range over 366 days */
+            /** @description `end` not after `start`, a range over 366 days, or both `end` and `last` (or neither) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -18212,8 +18244,10 @@ export interface operations {
             query: {
                 /** @description Range start (inclusive) */
                 start: string;
-                /** @description Range end (exclusive) */
-                end: string;
+                /** @description Range end (exclusive): the day after the last one */
+                end?: string | null;
+                /** @description The last day of the range (inclusive), instead of `end` */
+                last?: string | null;
                 /** @description How many payees to return */
                 limit?: number;
             };
@@ -18232,7 +18266,7 @@ export interface operations {
                     "application/json": components["schemas"]["MerchantSpendResponse"][];
                 };
             };
-            /** @description `end` not after `start`, or a range over 366 days */
+            /** @description `end` not after `start`, a range over 366 days, or both `end` and `last` (or neither) */
             422: {
                 headers: {
                     [name: string]: unknown;

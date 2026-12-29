@@ -4391,6 +4391,24 @@ Feature: Ready-made reports
       And a category's share in the ring is of all the year's expenses, not of the ten drawn
     When I export it to CSV
     Then the file has the totals, the savings rate 55.00 and the categories, rent first
+
+  KAL-RPT-101 @automated
+  Scenario: Spending by category over a range of days
+    Given in October I spent 300.00 on rent on the 31st and 100.00 on a film on the 5th
+      And 50.00 on books on the 1st of November
+    When I open Spending by Category from the 1st to the 31st of October
+    Then the rent reads 300.00 and 75.0%, the film 100.00 and 25.0%
+      And the books are not listed
+    When I export it to CSV
+    Then the file has one line per category with its amount and share
+
+  KAL-RPT-102 @automated
+  Scenario: Money flow shows the loan money beside the net
+    Given in July I earned 6000.00, spent 2500.00 on rent and lent Ola 400.00
+    When I open Money Flow for July
+    Then the surplus reads 3,500.00, as income less expenses
+      And beside it, lent or repaid reads 400.00
+      And the ribbon from the budget to the surplus carries 3,100.00
 ```
 
 ## Feature: Money Flow

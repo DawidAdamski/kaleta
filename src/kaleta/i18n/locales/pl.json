@@ -483,6 +483,7 @@
       "webhook_required": "Podaj adres webhooka, żeby włączyć kanał komunikatora."
     },
     "report": {
+      "period_unclear": "Wybierz miesiąc, rok albo pierwszy i ostatni dzień.",
       "range_reversed": "Koniec okresu jest przed jego początkiem.",
       "range_too_long": "Okres może mieć najwyżej {days} dni."
     }
@@ -2144,6 +2145,7 @@
     "spending_by_category_desc": "Na co poszły pieniądze w wybranym okresie.",
     "top_merchants": "Najwięksi odbiorcy",
     "top_merchants_desc": "Najwięksi odbiorcy płatności w wybranym okresie.",
+    "top_merchants_note": "Wydatki bez odbiorcy nie są tu liczone.",
     "yoy": "Rok do roku",
     "yoy_desc": "Porównanie dwóch lat miesiąc po miesiącu.",
     "ytd_summary": "Podsumowanie narastające (YTD)",

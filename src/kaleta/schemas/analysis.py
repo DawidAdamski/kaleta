@@ -92,6 +92,16 @@ class MoneyFlowResponse(BaseModel):
     total_transfers: Decimal = Decimal("0")
     period_label: str
     mode: str = "budget"
+    outcome: Literal["surplus", "deficit"] = Field(
+        description="`surplus` when `net` is nothing or more, else `deficit` (covered from "
+        "savings)",
+    )
+    outcome_amount: Decimal = Field(description="`net` without its sign")
+    loans: list[LoanLineResponse] = Field(
+        description="Personal-loan money of the period, which is neither income nor expense "
+        "and so not in `net`, though it moves the surplus or deficit node: lent first, a "
+        "direction with none left out",
+    )
 
 
 class CategoryShareResponse(BaseModel):
@@ -103,7 +113,8 @@ class CategoryShareResponse(BaseModel):
 
 class SpendingByCategoryResponse(BaseModel):
     start: datetime.date
-    end: datetime.date
+    end: datetime.date = Field(description="The day after the last one (exclusive)")
+    last: datetime.date = Field(description="The last day included")
     rows: list[CategoryShareResponse]
     total: Decimal
 
