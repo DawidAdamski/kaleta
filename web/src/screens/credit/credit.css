@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The look a card and a loan share: `SECTION_CARD` and the rows of `views/credit.py`. */
+.credit-item {
+  width: 100%;
+  padding: 20px;
+  border-radius: 12px;
+}
+.credit-head,
+.credit-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.credit-who {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.credit-name {
+  min-width: 0;
+}
+.credit-wrap {
+  overflow-wrap: anywhere;
+}
+.credit-figure,
+.credit-end {
+  text-align: right;
+}
+/* A NiceGUI card put 16px between its rows, and the rows added 12px of their own. */
+.credit-bar,
+.credit-foot,
+.credit-schedule {
+  margin-top: 28px;
+}
+.credit-label {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.credit-spinner {
+  margin: 8px;
+}
+.credit-row {
+  display: flex;
+  gap: 8px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--k-hairline);
+}
+.credit-row--head {
+  padding: 4px 8px;
+}
+.credit-sched {
+  padding: 8px 16px 16px;
+}
+.credit-month {
+  flex: none;
+  width: 4rem;
+}
+.credit-date {
+  flex: none;
+  width: 7rem;
+}
+.credit-num {
+  flex: 1;
+  text-align: right;
+}
+.credit-more {
+  padding: 4px 8px;
+}

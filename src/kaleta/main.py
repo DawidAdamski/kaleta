@@ -131,18 +131,13 @@ def _register_views() -> None:
         admin,
         change_password,
         create_account,
-        credit,
-        credit_calculator,
         dashboard,
         import_view,
-        investments,
         join,
         login,
         login_mfa,
         magic_link,
-        net_worth,
         reports,
-        reports_canned,
         reset_password,
         settings,
         unlock,
@@ -158,13 +153,8 @@ def _register_views() -> None:
     change_password.register()
     admin.register()
     dashboard.register()
-    investments.register()
     import_view.register()
     reports.register()
-    reports_canned.register()
-    net_worth.register()
-    credit_calculator.register()
-    credit.register()
     settings.register()
 
     from kaleta.views.error_handling import install_session_resolver

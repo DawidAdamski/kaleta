@@ -2943,6 +2943,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/net-worth/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The balance sheet, as the Net Worth page shows it
+         * @description Accounts by side, physical assets, holdings and 13 months of history, in `default_currency`. A balance in another currency is converted at the latest known rate, or counted 1:1 and named in `unrated` when none is known.
+         */
+        get: operations["get_net_worth_sheet_api_v1_net_worth_sheet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/holdings/": {
         parameters: {
             query?: never;
@@ -3109,6 +3129,173 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credit/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List credit cards
+         * @description Every card with what its account owes today, by account name.
+         */
+        get: operations["list_cards_api_v1_credit_cards_get"];
+        put?: never;
+        /**
+         * Add a credit card
+         * @description On the credit account ``account_id`` names, which must have no card or loan yet, or on a new credit account named ``name`` that owes ``owed``. The account and the card are saved together, or neither is.
+         */
+        post: operations["add_card_api_v1_credit_cards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credit/cards/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a card, or move it to another credit account */
+        patch: operations["change_card_api_v1_credit_cards__card_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/credit/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Credit accounts a card can go on
+         * @description Credit accounts with no card and no loan, by name.
+         */
+        get: operations["free_accounts_api_v1_credit_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credit/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List loans
+         * @description Every loan, by start date. The remaining balance is by schedule.
+         */
+        get: operations["list_loans_api_v1_credit_loans_get"];
+        put?: never;
+        /**
+         * Add a loan
+         * @description A loan with a new credit account that owes its principal. The account and the loan are saved together, or neither is.
+         */
+        post: operations["add_loan_api_v1_credit_loans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credit/loans/{loan_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A loan's repayment schedule
+         * @description The first ``limit`` months, and how many months there are in all.
+         */
+        get: operations["loan_schedule_api_v1_credit_loans__loan_id__schedule_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credit/simulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Work out a loan, month by month
+         * @description The Credit Calculator: equal or decreasing installments, with an optional payment on top of each month. Nothing is read or saved.
+         */
+        post: operations["simulate_loan_api_v1_credit_simulation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List physical assets */
+        get: operations["list_assets_api_v1_assets__get"];
+        put?: never;
+        /**
+         * Add a physical asset
+         * @description The name is stripped and must not be blank; the value is not below zero.
+         */
+        post: operations["create_asset_api_v1_assets__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a physical asset */
+        delete: operations["delete_asset_api_v1_assets__asset_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a physical asset
+         * @description Changes the fields sent. `null` clears the purchase date or price, and leaves name, type, value and description as they are.
+         */
+        patch: operations["update_asset_api_v1_assets__asset_id__patch"];
         trace?: never;
     };
     "/api/v1/notifications/": {
@@ -4033,6 +4220,24 @@ export interface components {
          * @enum {string}
          */
         ActionSeverity: "info" | "warning" | "danger";
+        /** AmortisationRow */
+        AmortisationRow: {
+            /** Month */
+            month: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Payment */
+            payment: string;
+            /** Principal Paid */
+            principal_paid: string;
+            /** Interest Paid */
+            interest_paid: string;
+            /** Remaining Principal */
+            remaining_principal: string;
+        };
         /**
          * AnnualCategoryYear
          * @description One expense category over one year: what was planned, what was spent.
@@ -4077,6 +4282,75 @@ export interface components {
              * @description Planned minus actual over every row.
              */
             readonly difference_total: string;
+        };
+        /** AssetCreate */
+        AssetCreate: {
+            /** Name */
+            name: string;
+            /** @default other */
+            type: components["schemas"]["AssetType"];
+            /**
+             * Value
+             * @default 0.00
+             */
+            value: number | string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Purchase Date */
+            purchase_date?: string | null;
+            /** Purchase Price */
+            purchase_price?: (number | string) | null;
+        };
+        /** AssetResponse */
+        AssetResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            type: components["schemas"]["AssetType"];
+            /** Value */
+            value: string;
+            /** Description */
+            description: string;
+            /** Purchase Date */
+            purchase_date: string | null;
+            /** Purchase Price */
+            purchase_price: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * AssetType
+         * @enum {string}
+         */
+        AssetType: "real_estate" | "vehicle" | "valuables" | "other";
+        /**
+         * AssetUpdate
+         * @description What changes. ``null`` clears the purchase date or price; it leaves the rest.
+         */
+        AssetUpdate: {
+            /** Name */
+            name?: string | null;
+            type?: components["schemas"]["AssetType"] | null;
+            /** Value */
+            value?: (number | string) | null;
+            /** Description */
+            description?: string | null;
+            /** Purchase Date */
+            purchase_date?: string | null;
+            /** Purchase Price */
+            purchase_price?: (number | string) | null;
         };
         /**
          * AttentionEntry
@@ -4931,6 +5205,123 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * CardCreate
+         * @description A card on a credit account that has no card or loan yet, or on a new one.
+         *
+         *     With ``account_id`` the card goes on that account, and ``name`` and ``owed`` are
+         *     not used. Without it a new CREDIT account is made, named ``name``, owing ``owed``.
+         */
+        CardCreate: {
+            /**
+             * Account Id
+             * @description A credit account without a card or a loan
+             */
+            account_id?: number | null;
+            /**
+             * Name
+             * @description The new account's name
+             */
+            name?: string | null;
+            /**
+             * Owed
+             * @description What the new account owes today, 0 or more
+             * @default 0.00
+             */
+            owed: number | string;
+            /** Credit Limit */
+            credit_limit: number | string;
+            /**
+             * Statement Day
+             * @default 1
+             */
+            statement_day: number;
+            /**
+             * Payment Due Day
+             * @default 25
+             */
+            payment_due_day: number;
+            /**
+             * Min Payment Pct
+             * @description The share of what is owed due each month; 2% when left out
+             */
+            min_payment_pct?: number | string | null;
+            /**
+             * Min Payment Floor
+             * @default 30.00
+             */
+            min_payment_floor: number | string;
+            /**
+             * Apr
+             * @default 0.00
+             */
+            apr: number | string;
+        };
+        /**
+         * CardUpdate
+         * @description What is left out stays. ``account_id`` moves the card to another credit account.
+         */
+        CardUpdate: {
+            /**
+             * Account Id
+             * @description Move the card to this credit account without a card or loan
+             */
+            account_id?: number | null;
+            /** Credit Limit */
+            credit_limit?: number | string | null;
+            /** Statement Day */
+            statement_day?: number | null;
+            /** Payment Due Day */
+            payment_due_day?: number | null;
+            /** Min Payment Pct */
+            min_payment_pct?: number | string | null;
+            /** Min Payment Floor */
+            min_payment_floor?: number | string | null;
+            /** Apr */
+            apr?: number | string | null;
+        };
+        /**
+         * CardView
+         * @description Everything the Credit → Cards tab needs for one row.
+         */
+        CardView: {
+            /**
+             * Id
+             * @description The card's own id
+             */
+            id: number;
+            /** Account Id */
+            account_id: number;
+            /** Account Name */
+            account_name: string;
+            /** Currency */
+            currency: string;
+            /** Current Balance */
+            current_balance: string;
+            /** Credit Limit */
+            credit_limit: string;
+            /** Utilization Pct */
+            utilization_pct: string;
+            utilization_level: components["schemas"]["UtilizationLevel"];
+            /** Min Payment */
+            min_payment: string;
+            /**
+             * Next Due At
+             * Format: date
+             */
+            next_due_at: string;
+            status: components["schemas"]["CreditStatus"];
+            /** Statement Day */
+            statement_day: number;
+            /** Payment Due Day */
+            payment_due_day: number;
+            /** Min Payment Pct */
+            min_payment_pct: string;
+            /** Min Payment Floor */
+            min_payment_floor: string;
+            /** Apr */
+            apr: string;
+        };
         /** CarryApplied */
         CarryApplied: {
             /** Next Year */
@@ -5253,6 +5644,25 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /**
+         * CreditAccountOption
+         * @description A credit account a card can go on: it has no card and no loan.
+         */
+        CreditAccountOption: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Currency */
+            currency: string;
+            /** Balance */
+            balance: string;
+        };
+        /**
+         * CreditStatus
+         * @enum {string}
+         */
+        CreditStatus: "on_time" | "grace" | "overdue";
         /**
          * CurrencyNet
          * @description What rows of one currency did to the money. Nets are never added across currencies.
@@ -6016,7 +6426,11 @@ export interface components {
              */
             suspended_tenants?: number[] | null;
         };
-        /** HoldingCreate */
+        /**
+         * HoldingCreate
+         * @description A new holding. The name and symbol are kept without the space around them, the
+         *     currency in capitals; the page fills the currency in from the member's setting.
+         */
         HoldingCreate: {
             /** Name */
             name: string;
@@ -6282,6 +6696,12 @@ export interface components {
              */
             loans?: components["schemas"]["LoanLineResponse"][];
         };
+        /**
+         * InstallmentKind
+         * @description Equal installments (an annuity) or a fixed share of the principal each month.
+         * @enum {string}
+         */
+        InstallmentKind: "equal" | "decreasing";
         /** InstitutionCreate */
         InstitutionCreate: {
             /** Color */
@@ -6944,6 +7364,31 @@ export interface components {
             transaction_id: number;
         };
         /**
+         * LoanCreate
+         * @description A loan on a new CREDIT account that owes its principal.
+         */
+        LoanCreate: {
+            /** Name */
+            name: string;
+            /** Principal */
+            principal: number | string;
+            /**
+             * Apr
+             * @default 0.00
+             */
+            apr: number | string;
+            /**
+             * Term Months
+             * @default 60
+             */
+            term_months: number;
+            /**
+             * Start Date
+             * @description The month of the first payment; today when left out
+             */
+            start_date?: string | null;
+        };
+        /**
          * LoanCurrencyTotals
          * @description What the outstanding loans in one currency still come to.
          */
@@ -6995,10 +7440,83 @@ export interface components {
             account_name: string;
         };
         /**
+         * LoanSchedule
+         * @description The first rows of a loan's schedule, and how many there are in all.
+         */
+        LoanSchedule: {
+            /** Total */
+            total: number;
+            /** Rows */
+            rows: components["schemas"]["AmortisationRow"][];
+        };
+        /**
+         * LoanSimulation
+         * @description The loan without the overpayment, and what the overpayment changes.
+         *
+         *     The totals add up the rounded months of the schedule without the overpayment, so
+         *     ``total_cost`` may differ from ``principal + total_interest`` by a few grosz.
+         */
+        LoanSimulation: {
+            kind: components["schemas"]["InstallmentKind"];
+            /**
+             * Monthly Payment
+             * @description Equal installments only.
+             */
+            monthly_payment: string | null;
+            /** First Payment */
+            first_payment: string;
+            /** Last Payment */
+            last_payment: string;
+            /** Total Interest */
+            total_interest: string;
+            /** Total Cost */
+            total_cost: string;
+            term: components["schemas"]["LoanTerm"];
+            /** Schedule */
+            schedule: components["schemas"]["SimulatedMonth"][];
+            /** @description Only when ``extra_payment`` is above 0. */
+            overpayment: components["schemas"]["OverpaymentSavings"] | null;
+        };
+        /**
+         * LoanSimulationRequest
+         * @description A loan to work out. ``start`` is the month of the first payment, this month if left out.
+         */
+        LoanSimulationRequest: {
+            /** @default equal */
+            kind: components["schemas"]["InstallmentKind"];
+            /** Principal */
+            principal: number | string;
+            /**
+             * Annual Rate
+             * @description Per cent a year, from 0 to 50.
+             */
+            annual_rate: number | string;
+            /** Term Months */
+            term_months: number;
+            /**
+             * Extra Payment
+             * @description Paid on top of each installment until nothing is left; 0 for none.
+             * @default 0.00
+             */
+            extra_payment: number | string;
+            /** Start */
+            start?: string | null;
+        };
+        /**
          * LoanStatus
          * @enum {string}
          */
         LoanStatus: "outstanding" | "settled";
+        /**
+         * LoanTerm
+         * @description A number of months as whole years and the months over.
+         */
+        LoanTerm: {
+            /** Years */
+            years: number;
+            /** Months */
+            months: number;
+        };
         /** LoanTotals */
         LoanTotals: {
             /** They Owe You */
@@ -7011,6 +7529,54 @@ export interface components {
             settled_count: number;
             /** By Currency */
             by_currency?: components["schemas"]["LoanCurrencyTotals"][];
+        };
+        /**
+         * LoanView
+         * @description Everything the Credit → Loans tab needs for one row.
+         *
+         *     ``remaining_balance`` is by schedule, after the months elapsed; the account's
+         *     ledger may say otherwise.
+         */
+        LoanView: {
+            /**
+             * Id
+             * @description The loan's own id
+             */
+            id: number;
+            /** Account Id */
+            account_id: number;
+            /** Account Name */
+            account_name: string;
+            /** Currency */
+            currency: string;
+            /** Principal */
+            principal: string;
+            /** Apr */
+            apr: string;
+            /** Term Months */
+            term_months: number;
+            /** Monthly Payment */
+            monthly_payment: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Months Elapsed */
+            months_elapsed: number;
+            /**
+             * Progress
+             * @description Months elapsed over the term, 0 to 1
+             */
+            progress: string;
+            /** Remaining Balance */
+            remaining_balance: string;
+            /**
+             * Next Due At
+             * Format: date
+             */
+            next_due_at: string;
+            status: components["schemas"]["CreditStatus"];
         };
         /**
          * MentorKey
@@ -7169,6 +7735,126 @@ export interface components {
             bills: components["schemas"]["ReadinessBillsStage"];
         };
         /**
+         * NetWorthAccountLine
+         * @description One account on its side of the sheet.
+         */
+        NetWorthAccountLine: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            type: components["schemas"]["AccountType"];
+            /** Institution Name */
+            institution_name: string | null;
+            /** Currency */
+            currency: string;
+            side: components["schemas"]["NetWorthSide"];
+            /** Balance */
+            balance: string;
+            /** Amount */
+            amount: string;
+            /** Amount In Default */
+            amount_in_default: string;
+            /** Converted */
+            converted: boolean;
+            /** Rate Known */
+            rate_known: boolean;
+        };
+        /**
+         * NetWorthInvestment
+         * @description A holding that is not archived, valued today (ADR-40).
+         */
+        NetWorthInvestment: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string | null;
+            /** Currency */
+            currency: string;
+            /** Value */
+            value: string;
+            /** Value In Default */
+            value_in_default: string;
+            /** Rate Known */
+            rate_known: boolean;
+        };
+        /**
+         * NetWorthMonth
+         * @description The two sides at the end of one month; the page writes the month's name.
+         */
+        NetWorthMonth: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Total Assets */
+            total_assets: string;
+            /** Total Liabilities */
+            total_liabilities: string;
+            /** Net Worth */
+            net_worth: string;
+        };
+        /**
+         * NetWorthPhysicalAsset
+         * @description A thing owned, valued in the default currency.
+         */
+        NetWorthPhysicalAsset: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            type: components["schemas"]["AssetType"];
+            /** Value */
+            value: string;
+            /** Description */
+            description: string;
+        };
+        /**
+         * NetWorthSheetResponse
+         * @description Everything the Net Worth page shows, in ``default_currency``.
+         */
+        NetWorthSheetResponse: {
+            /** Default Currency */
+            default_currency: string;
+            /** Net Worth */
+            net_worth: string;
+            /** Total Assets */
+            total_assets: string;
+            /** Total Liabilities */
+            total_liabilities: string;
+            /** Account Assets */
+            account_assets: string;
+            /** Total Physical Assets */
+            total_physical_assets: string;
+            /** Total Investments */
+            total_investments: string;
+            /** Delta 30D */
+            delta_30d: string | null;
+            /** Delta Ytd */
+            delta_ytd: string | null;
+            split: components["schemas"]["NetWorthSplitResponse"] | null;
+            /** Assets */
+            assets: components["schemas"]["NetWorthAccountLine"][];
+            /** Liabilities */
+            liabilities: components["schemas"]["NetWorthAccountLine"][];
+            /** Physical Assets */
+            physical_assets: components["schemas"]["NetWorthPhysicalAsset"][];
+            /** Investments */
+            investments: components["schemas"]["NetWorthInvestment"][];
+            /** History */
+            history: components["schemas"]["NetWorthMonth"][];
+            /** Unrated */
+            unrated: string[];
+        };
+        /**
+         * NetWorthSide
+         * @description The side of the balance sheet a line is on.
+         * @enum {string}
+         */
+        NetWorthSide: "asset" | "liability";
+        /**
          * NetWorthSnapshotResponse
          * @description Current net-worth totals for headless analysis.
          */
@@ -7193,6 +7879,20 @@ export interface components {
              * @default false
              */
             has_unknown_rates: boolean;
+        };
+        /**
+         * NetWorthSplitResponse
+         * @description The proportional bar, in percent of everything on the sheet.
+         */
+        NetWorthSplitResponse: {
+            /** Accounts */
+            accounts: number;
+            /** Physical */
+            physical: number;
+            /** Investments */
+            investments: number;
+            /** Liabilities */
+            liabilities: number;
         };
         /**
          * NewTransactionDefaultsResponse
@@ -7267,6 +7967,19 @@ export interface components {
              * Format: date
              */
             date: string;
+        };
+        /**
+         * OverpaymentSavings
+         * @description What paying ``extra_payment`` each month saves, and the schedule with it.
+         */
+        OverpaymentSavings: {
+            /** Interest Saved */
+            interest_saved: string;
+            /** Months Saved */
+            months_saved: number;
+            time_saved: components["schemas"]["LoanTerm"];
+            /** Schedule */
+            schedule: components["schemas"]["SimulatedMonth"][];
         };
         /** PagedResponse[TransactionResponse] */
         PagedResponse_TransactionResponse_: {
@@ -8029,9 +8742,9 @@ export interface components {
             /** Purchased On */
             purchased_on?: string | null;
             /** Units */
-            units?: number | string | null;
+            units?: (number | string) | null;
             /** Unit Price */
-            unit_price?: number | string | null;
+            unit_price?: (number | string) | null;
         };
         /**
          * QuickEntrySave
@@ -9033,6 +9746,33 @@ export interface components {
             /** Done */
             done: boolean;
         };
+        /**
+         * SimulatedMonth
+         * @description One month of a schedule, every amount rounded to the grosz.
+         */
+        SimulatedMonth: {
+            /** Month */
+            month: number;
+            /**
+             * Date
+             * Format: date
+             * @description The first day of the month.
+             */
+            date: string;
+            /** Payment */
+            payment: string;
+            /** Principal */
+            principal: string;
+            /** Interest */
+            interest: string;
+            /** Extra */
+            extra: string;
+            /**
+             * Balance
+             * @description What is left after this month's payments.
+             */
+            balance: string;
+        };
         /** SpendingByCategoryResponse */
         SpendingByCategoryResponse: {
             /**
@@ -9997,6 +10737,12 @@ export interface components {
              */
             date_to: string;
         };
+        /**
+         * UtilizationLevel
+         * @description How much of a card's limit is used: under 30%, under 70%, or more.
+         * @enum {string}
+         */
+        UtilizationLevel: "low" | "medium" | "high";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -17397,6 +18143,37 @@ export interface operations {
             };
         };
     };
+    get_net_worth_sheet_api_v1_net_worth_sheet_get: {
+        parameters: {
+            query?: {
+                default_currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetWorthSheetResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_holdings_api_v1_holdings__get: {
         parameters: {
             query?: {
@@ -17968,6 +18745,385 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_cards_api_v1_credit_cards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardView"][];
+                };
+            };
+        };
+    };
+    add_card_api_v1_credit_cards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardView"];
+                };
+            };
+            /** @description The account has a card or a loan already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account does not exist, or it is no credit account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_card_api_v1_credit_cards__card_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardView"];
+                };
+            };
+            /** @description Card not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account has a card or a loan already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account does not exist, or it is no credit account */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    free_accounts_api_v1_credit_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditAccountOption"][];
+                };
+            };
+        };
+    };
+    list_loans_api_v1_credit_loans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanView"][];
+                };
+            };
+        };
+    };
+    add_loan_api_v1_credit_loans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    loan_schedule_api_v1_credit_loans__loan_id__schedule_get: {
+        parameters: {
+            query?: {
+                /** @description How many months to return */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                loan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanSchedule"];
+                };
+            };
+            /** @description Loan not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_loan_api_v1_credit_simulation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoanSimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanSimulation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assets_api_v1_assets__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"][];
+                };
+            };
+        };
+    };
+    create_asset_api_v1_assets__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            /** @description A blank or too long name, or a value below zero */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_asset_api_v1_assets__asset_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Asset not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_asset_api_v1_assets__asset_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            /** @description Asset not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A blank or too long name, or a value below zero */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

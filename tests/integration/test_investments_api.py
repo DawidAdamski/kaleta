@@ -9,6 +9,7 @@ from decimal import Decimal
 import pytest
 from httpx import AsyncClient
 
+from tests.integration.browser_sessions import World
 from tests.integration.conftest import create_account, create_category
 
 TODAY = datetime.date.today().isoformat()
@@ -135,6 +136,8 @@ async def test_income_is_refused_as_a_contribution(api_client: AsyncClient) -> N
     )
     assert resp.status_code == 422
     assert resp.json()["error"]["code"] == "validation_error"
+    assert resp.json()["error"]["field"] == "transaction_id"
+    assert resp.json()["error"]["message_key"] == "errors.investment.only_outflow_pays"
 
 
 @pytest.mark.asyncio
@@ -312,3 +315,152 @@ async def test_a_price_is_corrected_and_deleted(api_client: AsyncClient) -> None
     assert (await api_client.delete("/api/v1/holdings/valuations/999999")).status_code == 404
     resp = await api_client.patch(f"/api/v1/holdings/valuations/{older['id']}", json={})
     assert resp.status_code == 422
+
+
+def _new_holding(**changes: object) -> dict:
+    body: dict = {
+        "name": "Vanguard LifeStrategy 80",
+        "symbol": "V80A",
+        "kind": "etf",
+        "currency": "PLN",
+        "first_purchase": {"purchased_on": TODAY, "units": "10", "unit_price": "420.00"},
+    }
+    body.update(changes)
+    return body
+
+
+@pytest.mark.asyncio
+async def test_the_name_symbol_and_currency_are_cleaned(api_client: AsyncClient) -> None:
+    """Covers: KAL-INV-001
+
+    The name and symbol lose the space around them; the currency is written in capitals.
+    """
+    resp = await api_client.post(
+        "/api/v1/holdings/",
+        json=_new_holding(name="  Vanguard LifeStrategy 80  ", symbol=" V80A ", currency=" usd "),
+    )
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert (body["name"], body["symbol"], body["currency"]) == (
+        "Vanguard LifeStrategy 80",
+        "V80A",
+        "USD",
+    )
+
+    resp = await api_client.patch(
+        f"/api/v1/holdings/{body['id']}", json={"name": " V80A ", "symbol": "  ", "currency": "eur"}
+    )
+    assert resp.status_code == 200, resp.text
+    assert (resp.json()["name"], resp.json()["symbol"], resp.json()["currency"]) == (
+        "V80A",
+        None,
+        "EUR",
+    )
+
+
+@pytest.mark.parametrize(
+    ("changes", "field", "message_key"),
+    [
+        ({"name": "   "}, "name", "errors.investment.name_required"),
+        ({"name": "x" * 101}, "name", "errors.field.too_long"),
+        ({"currency": "PL"}, "currency", "errors.investment.currency"),
+        ({"currency": "   "}, "currency", "errors.investment.currency"),
+        ({"symbol": "S" * 21}, "symbol", "errors.field.too_long"),
+        (
+            {"first_purchase": {"purchased_on": TODAY, "units": "10.123456789", "unit_price": "1"}},
+            "first_purchase.units",
+            "errors.investment.units_places",
+        ),
+        (
+            {"first_purchase": {"purchased_on": TODAY, "units": "1", "unit_price": "1.1234567"}},
+            "first_purchase.unit_price",
+            "errors.investment.price_places",
+        ),
+        (
+            {"first_purchase": {"purchased_on": TODAY, "units": "0", "unit_price": "1"}},
+            "first_purchase.units",
+            "errors.field.above",
+        ),
+        (
+            {"first_purchase": {"purchased_on": TODAY, "units": "1", "unit_price": "1e12"}},
+            "first_purchase.unit_price",
+            "errors.investment.too_large",
+        ),
+    ],
+)
+@pytest.mark.asyncio
+async def test_a_holding_is_refused_at_its_field(
+    api_client: AsyncClient, changes: dict, field: str, message_key: str
+) -> None:
+    """Covers: KAL-INV-010
+
+    What the form refuses is named at its field, in the member's language, and nothing is kept.
+    """
+    resp = await api_client.post("/api/v1/holdings/", json=_new_holding(**changes))
+
+    assert resp.status_code == 422, resp.text
+    error = resp.json()["error"]
+    assert (error["field"], error["message_key"]) == (field, message_key)
+    assert (await api_client.get("/api/v1/holdings/")).json() == []
+
+
+@pytest.mark.asyncio
+async def test_a_price_with_too_many_places_is_refused(api_client: AsyncClient) -> None:
+    """Covers: KAL-INV-002"""
+    holding = await _v80a(api_client)
+
+    resp = await api_client.post(
+        f"/api/v1/holdings/{holding['id']}/valuations",
+        json={"valued_on": TODAY, "unit_price": "450.1234567"},
+    )
+
+    assert resp.status_code == 422
+    assert resp.json()["error"]["field"] == "unit_price"
+    assert resp.json()["error"]["message_key"] == "errors.investment.price_places"
+    assert resp.json()["error"]["params"] == {"places": "6"}
+
+
+@pytest.mark.asyncio
+async def test_a_link_to_a_row_that_is_not_there_is_refused_at_the_picker(
+    api_client: AsyncClient,
+) -> None:
+    """Covers: KAL-INV-004"""
+    holding = await _v80a(api_client)
+    purchase = f"/api/v1/holdings/purchases/{holding['purchases'][0]['id']}/contribution"
+
+    gone = await api_client.put(purchase, json={"transaction_id": 2_000_000_000})
+    too_big = await api_client.put(purchase, json={"transaction_id": 2**31})
+
+    assert gone.status_code == 404
+    assert gone.json()["error"]["field"] == "transaction_id"
+    assert too_big.status_code == 422
+    assert too_big.json()["error"]["field"] == "transaction_id"
+
+
+@pytest.mark.asyncio
+async def test_the_holdings_of_another_family_are_not_there(world: World) -> None:
+    """Covers: KAL-API-020"""
+    http = world.new_browser().http
+    for family in (world.kowalscy, world.nowakowie):
+        await world.new_browser().sign_in(family)
+    ours = {"Authorization": f"Bearer {await world.kowalscy.bearer_token()}"}
+    theirs = {"Authorization": f"Bearer {await world.nowakowie.bearer_token()}"}
+    holding = (await http.post("/api/v1/holdings/", json=_new_holding(), headers=theirs)).json()
+    hid, pid = holding["id"], holding["purchases"][0]["id"]
+    price = {"valued_on": TODAY, "unit_price": "1.00"}
+    buy = {"purchased_on": TODAY, "units": "1", "unit_price": "1.00"}
+
+    for method, path, body in [
+        ("GET", f"/api/v1/holdings/{hid}", None),
+        ("PATCH", f"/api/v1/holdings/{hid}", {"archived": True}),
+        ("POST", f"/api/v1/holdings/{hid}/purchases", buy),
+        ("POST", f"/api/v1/holdings/{hid}/valuations", price),
+        ("DELETE", f"/api/v1/holdings/purchases/{pid}/contribution", None),
+        ("DELETE", f"/api/v1/holdings/purchases/{pid}", None),
+        ("DELETE", f"/api/v1/holdings/{hid}", None),
+    ]:
+        resp = await http.request(method, path, json=body, headers=ours)
+        assert resp.status_code == 404, (method, path)
+    assert (await http.get("/api/v1/holdings/", headers=ours)).json() == []
+    still = (await http.get(f"/api/v1/holdings/{hid}", headers=theirs)).json()
+    assert (still["archived"], len(still["purchases"])) == (False, 1)

@@ -154,6 +154,9 @@
     "yearly_plan": {
       "category_not_expense": "Choose an expense category."
     },
+    "asset": {
+      "not_found": "This asset no longer exists."
+    },
     "tag": {
       "not_found": "This tag no longer exists.",
       "name_taken": "A tag named \"{name}\" already exists."
@@ -234,7 +237,12 @@
       "transaction_pays_another": "That transaction already pays for another purchase.",
       "only_outflow_pays": "Only money leaving your accounts can pay for a purchase.",
       "transfer_lands_on_tracked_account": "This transfer landed on another of your accounts, which already counts that money. Link the row that left that account instead.",
-      "valuation_not_found": "Price {valuation_id} not found"
+      "valuation_not_found": "Price {valuation_id} not found",
+      "name_required": "Give the holding a name.",
+      "currency": "A currency is three letters, for example PLN.",
+      "units_places": "Units have at most {places} decimal places.",
+      "price_places": "A price has at most {places} decimal places.",
+      "too_large": "This number is too large."
     },
     "gift": {
       "not_found": "Gift {gift_id} not found",
@@ -1988,7 +1996,6 @@
     "link_title": "Which payment paid for this purchase?",
     "link_body": "An expense, or a transfer to an account you do not keep in Kaleta. The ledger will mark it as an investment contribution.",
     "link_pick": "Transaction",
-    "link_pick_required": "Pick a transaction first.",
     "link_no_tx": "There is no unlinked expense or outgoing transfer to choose from.",
     "delete_purchase": "Delete purchase",
     "archive": "Archive (no longer held)",
@@ -1996,8 +2003,7 @@
     "archived": "Archived",
     "delete_holding": "Delete holding",
     "delete_confirm": "Delete {name}?",
-    "delete_hint": "Its purchases and prices go too. Ledger rows stay; they are just no longer linked.",
-    "required": "Fill in the name, the units and the price."
+    "delete_hint": "Its purchases and prices go too. Ledger rows stay; they are just no longer linked."
   },
   "net_worth": {
     "title": "Net Worth",
@@ -2016,7 +2022,7 @@
     "no_assets": "No physical assets added yet.",
     "asset_name": "Name",
     "asset_type": "Type",
-    "asset_value": "Current Value (PLN)",
+    "asset_value": "Current value ({currency})",
     "asset_note": "Note (optional)",
     "real_estate": "Real Estate",
     "vehicle": "Vehicle",
@@ -2034,7 +2040,20 @@
     "loans_footnote": "Personal loans you have given are not counted here.",
     "loans_footnote_link": "Personal loans",
     "eyebrow": "Net worth · {months} months of history",
-    "history_hint": "Stacked: the upper band is liabilities, so the top edge is both sides combined"
+    "history_hint": "Stacked: the upper band is liabilities, so the top edge is both sides combined",
+    "asset_added": "Asset added.",
+    "asset_saved": "Asset saved.",
+    "asset_deleted": "Asset deleted.",
+    "unrated": "No exchange rate is known for {names}, so it is counted 1:1.",
+    "chart_label": "Assets and liabilities, month by month",
+    "chart_end_assets": "{amount} assets",
+    "chart_end_liabilities": "+{amount} liabilities",
+    "csv_kind": "Kind",
+    "csv_side": "Side",
+    "csv_amount": "Amount ({currency})",
+    "csv_account": "Account",
+    "csv_physical": "Physical asset",
+    "csv_investment": "Investment"
   },
   "reports": {
     "title": "Reports",
@@ -2254,8 +2273,23 @@
     "err_name_required": "Name is required.",
     "err_limit_required": "Credit limit must be greater than 0.",
     "err_principal_required": "Principal must be greater than 0.",
+    "err_account_gone": "That account no longer exists. Choose another one.",
+    "err_not_credit_account": "\"{name}\" is not a credit account.",
+    "err_account_taken": "\"{name}\" has a card or a loan already.",
+    "err_account_taken_now": "This account got a card or a loan just now. Choose another one.",
+    "err_card_gone": "This card no longer exists.",
+    "err_loan_gone": "This loan no longer exists.",
+    "err_apr_range": "Enter a rate from 0 to 100.",
+    "err_day_range": "Enter a day from 1 to 28.",
+    "err_term_range": "Enter from 1 to 600 months.",
     "card_saved": "Credit card saved.",
     "loan_saved": "Loan saved.",
+    "edit_card": "Edit card",
+    "edit_card_title": "Edit credit card",
+    "account_choice": "Account of the card",
+    "use_existing": "Use an existing credit account",
+    "create_account": "Create a new account",
+    "field_account": "Account",
     "card_subtitle": "{balance} / {limit} {currency} owed",
     "card_utilization": "Utilization",
     "next_due_label": "Next due",
@@ -2265,7 +2299,7 @@
     "status_overdue": "Overdue",
     "loan_subtitle": "{principal} {currency} @ {apr}% · {term} months",
     "loan_monthly_payment": "{amount} {currency} / month",
-    "loan_remaining": "Remaining: {amount} {currency}",
+    "loan_remaining": "Remaining by schedule: {amount} {currency}",
     "loan_progress_label": "Progress",
     "loan_progress": "Month {elapsed} / {total}",
     "loan_schedule": "Amortisation schedule",
@@ -2283,17 +2317,22 @@
     "payment_type": "Payment Type",
     "equal_installments": "Equal installments (annuity)",
     "decreasing_installments": "Decreasing installments",
-    "loan_amount": "Loan Amount (PLN)",
+    "loan_amount": "Loan Amount ({currency})",
     "annual_rate": "Annual Interest Rate (%)",
     "term_months": "Term (months)",
     "overpayment": "Overpayment",
-    "extra_payment": "Extra Monthly Payment (PLN)",
+    "extra_payment": "Extra Monthly Payment ({currency})",
     "calculate": "Calculate",
+    "err_amount_required": "Enter an amount above 0.",
+    "err_rate_range": "Enter a rate from 0 to 50.",
+    "err_term_range": "Enter from 1 to 600 months.",
     "monthly_payment": "Monthly Payment",
     "first_last_payment": "First → Last Payment",
     "total_interest": "Total Interest",
     "total_cost": "Total Cost",
     "loan_term": "Loan Term",
+    "term_years": "{years}y",
+    "term_years_months": "{years}y {months}m",
     "overpayment_savings": "Overpayment Savings",
     "save_interest": "Save {amount} in interest · finish {time} earlier",
     "remaining_balance": "Remaining Balance",
@@ -2308,9 +2347,7 @@
     "col_extra": "Extra",
     "col_balance": "Balance",
     "valid_params": "Enter valid loan parameters.",
-    "thousand_pln": "tys. PLN",
-    "time_years_months": "{years}y {months}m earlier",
-    "time_months": "{months} months earlier"
+    "time_months": "{months} months"
   },
   "settings": {
     "title": "Settings",

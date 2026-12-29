@@ -2,8 +2,8 @@
 /**
  * The ready-made reports the library lists, in its order: where each lives, what it
  * is called, and its icon and colour. It follows every merge the owner decided: the
- * cash-flow statement is part of the income statement now (its old address leads
- * there), and the net-worth statement is listed until it moves into Net Worth.
+ * cash-flow statement is part of the income statement now, and the net-worth
+ * statement part of Net Worth (their old addresses lead there).
  */
 import type { MessageKey } from '../../i18n';
 
@@ -72,13 +72,6 @@ export const REPORTS: readonly CatalogEntry[] = [
     description: 'reports_lib.largest_transactions_desc',
     icon: 'format_list_numbered',
     colour: 'pink-7',
-  },
-  {
-    path: '/reports/net-worth-statement',
-    title: 'reports_lib.net_worth_statement',
-    description: 'reports_lib.net_worth_statement_desc',
-    icon: 'account_balance',
-    colour: 'deep-purple-7',
   },
   {
     path: '/reports/money-flow',

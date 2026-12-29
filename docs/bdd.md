@@ -3883,101 +3883,163 @@ Feature: What-if Scenarios
 
 ## Feature: Credit Calculator
 
+The calculator works out a loan that is not saved anywhere: equal installments
+(an annuity) or decreasing ones, with an optional extra payment each month. The
+server computes it in `Decimal`; each month is rounded to the grosz and the totals
+add up those months. The schedule starts in the current month.
+
 ```gherkin
 Feature: Credit Calculator
   As a user
-  I want to calculate loan repayment schedules for common credit types
-  So that I can understand total costs and compare financing options
+  I want to calculate loan repayment schedules
+  So that I can understand total costs and compare equal and decreasing installments
 
-  # --- Loan types ---
+  # --- Equal installments ---
 
   KAL-CRD-001 @automated
-  Scenario: Calculate a standard consumer loan with equal installments
+  Scenario: Calculate a consumer loan with equal installments
     Given I am on the Credit Calculator page
-    When I select loan type "Consumer Loan"
-    And I fill in "Loan Amount" with "30000"
-    And I fill in "Annual Interest Rate" with "9.5"
-    And I fill in "Term" with "36" months
-    And I select installment type "Equal"
+    When I choose "Equal installments (annuity)"
+    And I fill in a loan of "30000" at "9.5" percent for "36" months
     And I click "Calculate"
-    Then I see the monthly installment amount
-    And I see total interest paid
-    And I see total repayment amount
+    Then the monthly payment is "960.99 PLN"
+    And the total interest is "4,595.58 PLN"
+    And the total cost is "34,595.64 PLN", the rounded payments added up
+    And the loan term is "3y"
 
   KAL-CRD-002 @automated
-  Scenario: Calculate a car loan with equal installments
+  Scenario: A car loan's payment schedule
     Given I am on the Credit Calculator page
-    When I select loan type "Car Loan"
-    And I fill in "Loan Amount" with "80000"
-    And I fill in "Annual Interest Rate" with "7.99"
-    And I fill in "Term" with "60" months
-    And I select installment type "Equal"
-    And I click "Calculate"
-    Then I see the monthly installment amount
-    And I see the amortization schedule table
-    And each row shows payment number, installment, principal, interest, and remaining balance
+    When I work out "80000" at "7.99" percent for "60" months with equal installments
+    Then the monthly payment is "1,621.73 PLN"
+    And the payment schedule has the columns "#", "Date", "Payment", "Principal", "Interest" and "Balance"
+    And its first row is month 1 of this month: "1,621.73", "1,089.06", "532.67" and "78,910.94 PLN" left
 
   KAL-CRD-003 @automated
-  Scenario: Calculate a mortgage with equal installments
+  Scenario: A mortgage over thirty years
     Given I am on the Credit Calculator page
-    When I select loan type "Mortgage"
-    And I fill in "Loan Amount" with "500000"
-    And I fill in "Annual Interest Rate" with "6.5"
-    And I fill in "Term" with "360" months
-    And I select installment type "Equal"
-    And I click "Calculate"
-    Then I see the monthly installment amount
-    And I see total interest paid over 30 years
-    And I see the amortization schedule table
+    When I work out "500000" at "6.5" percent for "360" months with equal installments
+    Then the monthly payment is "3,160.34 PLN"
+    And the total interest is "637,722.28 PLN" and the total cost "1,137,722.40 PLN"
+    And the loan term is "30y"
+    And I see the payment schedule
 
-  # --- Installment type comparison ---
+  # --- Decreasing installments ---
 
   KAL-CRD-004 @automated
-  Scenario: Compare equal vs decreasing installments
-    Given I am on the Credit Calculator page
-    When I fill in loan details: amount "100000", rate "8.0", term "120" months
-    And I select installment type "Equal"
-    And I note the total interest amount
-    When I switch to installment type "Decreasing"
-    Then the first installment is higher than the equal installment
-    And the total interest paid is lower than for equal installments
-    And a comparison summary is shown
+  Scenario: Equal, then decreasing installments of the same loan
+    Given I have worked out "100000" at "8.0" percent for "120" months with equal installments
+    And the monthly payment is "1,213.28 PLN" with "45,593.04 PLN" of interest
+    When I choose "Decreasing installments" and click "Calculate"
+    Then the first and last payments are "1,500.00 PLN → 838.89 PLN"
+    And the total interest is "40,333.34 PLN" and the total cost "140,333.33 PLN"
+    And no single monthly payment is shown
 
-  # --- Overpayment simulation ---
+  # --- Overpayment ---
 
   KAL-CRD-005 @automated
-  Scenario: Simulate overpayment to shorten loan term
-    Given I have calculated a mortgage: 500000 PLN, 6.5%, 360 months, equal installments
-    When I enter an extra monthly payment of "500" in the overpayment field
-    And I click "Recalculate"
-    Then I see the new loan term is shorter than 360 months
-    And I see how many months are saved
-    And I see total interest saved
+  Scenario: A monthly overpayment shortens the loan
+    Given I am on the Credit Calculator page
+    When I work out "500000" at "6.5" percent for "360" months with an extra "500" each month
+    Then I read "Save 225,191.78 PLN in interest · finish 9y 2m earlier"
+    And the figures above stay those of the loan without the overpayment
+    And the schedule gains an "Extra" column, with "500.00 PLN" in its first month
 
-  KAL-CRD-006 @manual
-  Scenario: Simulate a one-off lump-sum overpayment
-    Given I have calculated a consumer loan
-    When I enter a one-off overpayment of "10000" at month "12"
-    And I click "Recalculate"
-    Then I see the updated schedule from month 12 onward
-    And the remaining balance drops accordingly
+  KAL-CRD-006 @automated
+  Scenario: The last overpayment is only what is left
+    Given I am on the Credit Calculator page
+    When I work out "12000" at "6" percent for "12" months with decreasing installments
+    And an extra "5500" each month
+    Then the schedule has two months
+    And the second pays "1,027.50 PLN" with an extra "4,500.00 PLN", leaving "0.00 PLN"
+    And I read "Save 302.50 PLN in interest · finish 10 months earlier"
 
   # --- Validation ---
 
-  KAL-CRD-007 @manual
-  Scenario: Cannot calculate without required fields
-    Given I am on the Credit Calculator page
+  KAL-CRD-007 @automated
+  Scenario: Cannot calculate without an amount
+    Given I am on the Credit Calculator page with its sample loan worked out
     When I leave "Loan Amount" empty
     And I click "Calculate"
     Then I see a validation error on "Loan Amount"
     And no result is shown
 
   KAL-CRD-008 @automated
-  Scenario: Interest rate must be positive
+  Scenario: A loan at 0 percent is split into equal parts
     Given I am on the Credit Calculator page
-    When I fill in "Annual Interest Rate" with "0"
-    And I click "Calculate"
-    Then I see a validation error indicating rate must be greater than zero
+    When I work out "12000" at "0" percent for "12" months with equal installments
+    Then the monthly payment is "1,000.00 PLN" and the total interest "0.00 PLN"
+    When I change the rate to "50.5"
+    Then I see a validation error on the rate: from 0 to 50
+```
+
+## Feature: Credit Cards and Loans
+
+The Credit page keeps a profile beside a CREDIT account: a card's limit and
+due day, or a loan's contract. Amounts owed come from the account's ledger;
+a loan's remaining balance comes from its schedule.
+
+```gherkin
+Feature: Credit Cards and Loans
+  As a user
+  I want to see what I owe on each card and loan
+  So that I know what to pay and when
+
+  KAL-CRD-009 @automated
+  Scenario: Add a card to a credit account that already has transactions
+    Given a credit account with expenses and no card profile
+    When I add a card choosing that account
+    Then the Credit page shows the account's amount owed and utilization
+    And no new account exists
+
+  KAL-CRD-010 @automated
+  Scenario: Move a card's profile to the account with the transactions
+    Given a card whose profile sits on an empty credit account
+    When I move the profile to the credit account with the transactions
+    Then the card shows that account's amount owed
+
+  KAL-CRD-011 @automated
+  Scenario: Add a credit card
+    Given I have no credit cards
+    Then the Credit page says that there are none yet
+    When I add a card "Karta" with limit 5000 and 1250 owed, due on the 25th
+    Then the card shows "1,250.00 / 5,000.00 PLN owed" and 25% utilization
+    And its minimum payment is 30.00 PLN, the floor, because 2% of 1250 is less
+    And it shows the next 25th as its due date, "Due soon" within five days of it
+
+  KAL-CRD-012 @automated
+  Scenario: Add a loan and read its schedule
+    Given I have no loans
+    Then the Loans tab says that there are none yet
+    When I add a loan of 12000 at 6% for 12 months, started three months ago
+    Then the loan shows "1,032.80 PLN / month" and month 3 of 12
+    And its remaining balance by schedule is 9,066.99 PLN
+    When I open its schedule
+    Then I see its first 6 months and "+ 6 more rows"
+
+  KAL-CRD-013 @automated
+  Scenario: A card goes only on a credit account without a card or a loan
+    Given a credit account "Karta" with a card and a checking account "Konto osobiste"
+    When I add a card choosing "Karta"
+    Then I am told that "Karta" has a card or a loan already
+    When I add a card choosing "Konto osobiste"
+    Then I am told that "Konto osobiste" is not a credit account
+    And a card that I add with a new account is saved with its account, or neither is
+
+  KAL-CRD-014 @automated
+  Scenario: How much of a card's limit is used
+    Given cards with a limit of 1000
+    Then a card owing 299.00 shows low use, in green
+    And cards owing 300.00 and 699.99 show medium use, in amber
+    And a card owing 700.00 or more shows high use, in red
+
+  KAL-CRD-015 @automated
+  Scenario: Change a card's terms
+    Given a card with a limit of 5,000.00, statement day 10, due day 25 and APR 20.00%
+    When I edit it to a limit of 8,000.00, statement day 5, due day 20, APR 18.50%
+      and a minimum payment of at least 50.00
+    Then the card shows the new limit, days, APR and minimum
+      And it stays on the same account
 ```
 
 ## Feature: Debt Tracking
@@ -4120,6 +4182,75 @@ Feature: Investment Tracking
     When I delete the holding
     Then the holding, its purchases and its prices are gone
       And the 420.00 expense is still in the ledger, no longer marked as a contribution
+
+  KAL-INV-010 @automated
+  Scenario: A holding is refused at the field that is wrong
+    Given I am on the Investments page
+    When I add a holding whose name is only spaces
+    Then the name field says "Give the holding a name."
+      And no holding is added
+    When I add a holding in currency "PL", or 10.123456789 units
+    Then the field says that a currency is three letters, or that units have at most 8 decimal places
+```
+
+## Feature: Net Worth
+
+The balance sheet on one page: what the accounts hold, what the physical
+assets and the investments are worth, and what is owed.
+
+```gherkin
+Feature: Net Worth
+  As a user
+  I want to see everything I own and owe in one place
+  So that I know my net worth and its shape
+
+  KAL-NWT-001 @automated
+  Scenario: A physical asset is added, edited and deleted
+    Given I am on the Net Worth page
+    When I add a flat of type "Real Estate" worth 350000.00
+    Then it is listed under Physical assets with 350 000.00
+    When I change its value to 360000.00 and its name
+    Then the list shows the new name with 360 000.00
+    When I delete it and confirm
+    Then it is no longer listed
+
+  KAL-NWT-002 @automated
+  Scenario: A physical asset without a name or below zero is refused at its field
+    Given I am adding a physical asset on the Net Worth page
+    When I save it with a blank name
+    Then the name field says it must not be blank, and the dialog stays open
+    When I give it a name and a value of -1.00
+    Then the value field says to enter 0 or more, and nothing is added
+
+  KAL-NWT-003 @automated
+  Scenario: The balance sheet is exported as CSV
+    Given accounts, a physical asset and a holding
+    When I export the Net Worth page as CSV
+    Then the file lists every account, physical asset and holding with its side
+    And the amounts of each side add up to that side's total on the page
+
+  KAL-NWT-004 @automated
+  Scenario: Each account is on its side, and a currency without a rate is named
+    Given a checking account with 6000.00 and a credit card owing 2000.00
+      And an account in CHF with no known rate to PLN
+    When I open Net Worth
+    Then the checking account is under Assets with 6 000.00
+    And the card is under Liabilities with 2 000.00 owed
+    And a note says that the CHF account was counted 1:1
+
+  KAL-NWT-005 @automated
+  Scenario: The net-worth statement is part of Net Worth
+    Given I had bookmarked the Net Worth Statement report
+    When I open its old address
+    Then I am on the Net Worth page
+    And the report library no longer lists the statement
+
+  KAL-DSH-014 @automated
+  Scenario: The investments are listed below the chart
+    Given 13 investment holdings
+    When I open Net Worth
+    Then the investments are listed below the chart
+    And the hero row holds only the headline and the physical assets
 ```
 
 ## Feature: AI Insights
