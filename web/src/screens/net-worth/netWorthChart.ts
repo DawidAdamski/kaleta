@@ -77,7 +77,8 @@ export function netWorthChartOption(
       type: 'category',
       data: labels,
       boundaryGap: false,
-      axisLabel: { color: colours.muted, fontFamily: BODY, fontSize: 11 },
+      // Every other month, as artboard `3b` writes seven of the thirteen.
+      axisLabel: { color: colours.muted, fontFamily: BODY, fontSize: 11, interval: 1 },
       axisTick: { show: false },
       axisLine: { show: true, lineStyle: { color: colours.border } },
     },
