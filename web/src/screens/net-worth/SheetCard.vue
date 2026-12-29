@@ -88,10 +88,11 @@ const noted = useSlots().default !== undefined;
 .nw-right {
   text-align: right;
 }
-/* A long name takes a second line, as on the old page, rather than losing its end. */
+/* A long name takes a second line, as on the old page, rather than losing its end;
+   a word is broken only when it alone is wider than its column. */
 .nw-wrap {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .nw-none {
   padding: 8px 0;
