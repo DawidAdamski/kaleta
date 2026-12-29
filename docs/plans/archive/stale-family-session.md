@@ -3,8 +3,9 @@ plan_id: stale-family-session
 title: A session whose family is gone signs out instead of failing
 area: auth
 effort: small
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-29
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # A session whose family is gone signs out instead of failing
@@ -73,3 +74,30 @@ already go through the registry).
   `test_session_revocation_guards.py::test_a_page_load_of_a_family_that_is_gone_goes_to_login`
   (another schema, then an id the registry lacks; a fresh session still loads). Both
   failed before the fix with 500 / the missing-table error.
+
+## Implementation
+
+Landed on 2026-12-29 (PR #589).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `45b3afc9` | Dawid Adamski | 2026-12-29 | Merge pull request #589 from DawidAdamski/plan/stale-family-session |
+
+**Files changed:**
+- docs/bdd.md
+- docs/harness/runs/stale-family-session.jsonl
+- docs/plans/chores.md
+- docs/plans/stale-family-session.md
+- src/kaleta/api/deps.py
+- src/kaleta/auth/middleware.py
+- src/kaleta/auth/session.py
+- tests/integration/test_session_revocation_guards.py
+- tests/integration/test_session_writes.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
