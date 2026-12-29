@@ -7222,6 +7222,41 @@ Feature: Dashboard Customization
     Then March's liabilities are 0.00
     And March's assets include the 25.00
     And net worth for March is unchanged
+
+  KAL-DSH-020 @automated
+  Scenario: The total balance card counts what was booked today
+    Given an account that opened at 9,000,000.00
+    When I book 4,000.00 of income and 1,500.00 of spending on it today
+    Then the "Total balance" hero is 2,500.00 higher than before
+    And the account's tile reads 9,002,500.00
+
+  KAL-DSH-021 @automated
+  Scenario: The month card adds this month's income and spending
+    When I book 4,000.00 of income and 1,500.00 of spending today
+    Then the "This month" card's In is 4,000.00 higher than before
+    And its Out is 1,500.00 higher
+    And its Net is 2,500.00 higher
+    And its savings bar marks a target of 20%
+
+  KAL-DSH-022 @automated
+  Scenario: The year-to-date card adds them too
+    When I book 4,000.00 of income and 1,500.00 of spending today
+    Then the "Year-to-Date" card's income is 4,000.00 higher than before
+    And its expenses are 1,500.00 higher
+    And its net is 2,500.00 higher
+
+  KAL-DSH-023 @automated
+  Scenario: The phone hero frees what came in less what went out
+    Given I open the dashboard on a 390 pixel wide viewport
+    When I book 4,000.00 of income and 1,500.00 of spending today
+    Then the safe-to-spend hero is 2,500.00 higher than before
+    And its bar names what is committed
+
+  KAL-DSH-024 @automated
+  Scenario: The trend cards draw their charts
+    When I open the dashboard on a wide viewport
+    Then the cashflow, savings-rate trend and net-worth trend cards each show
+      their title over a chart
 ```
 
 ## Feature: Wizard Action Items
