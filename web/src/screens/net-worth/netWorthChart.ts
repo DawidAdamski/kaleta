@@ -50,7 +50,7 @@ function series(
       show: end !== null,
       align: 'right',
       verticalAlign: 'bottom',
-      offset: [-4, -6],
+      offset: [-16, -6],
       formatter: ({ value }) => end?.(Number(value)) ?? '',
       color: colour,
       fontFamily: MONO,
