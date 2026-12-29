@@ -105,7 +105,6 @@ async function save(): Promise<boolean> {
     <q-input
       v-model="form.currency"
       :label="t('investments.currency')"
-      maxlength="3"
       v-bind="errorProps('currency')"
     />
     <div class="spa-text-small k-muted">{{ t('investments.first_purchase') }}</div>
