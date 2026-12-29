@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The financial wizard's hub, and what this browser keeps about it."""
+"""The financial wizard's hub, and what a member and a browser keep about it."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from fastapi import APIRouter, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.api.deps import get_browser_user_id, get_session
-from kaleta.auth.wizard_preferences import WizardPreferenceStore
+from kaleta.api.deps import get_browser_user_id, get_current_user_id, get_session
+from kaleta.auth.wizard_preferences import WizardPreferences, WizardPreferenceStore
 from kaleta.schemas.wizard_hub import MentorKey, SetupSectionUpdate, WizardHubResponse
 from kaleta.services.wizard_hub_service import WizardHubService
 
@@ -22,7 +22,7 @@ _bearer = HTTPBearer(auto_error=False)
     response_model=WizardHubResponse,
     summary="Read the financial wizard's hub",
     description=(
-        "How far setup is, the first suggestion not dismissed in this browser (once setup "
+        "How far setup is, the first suggestion the member has not dismissed (once setup "
         "is done), how many are waiting, whether the family is a household, and what every "
         "wizard section needs, by section. Of a kind with three items or more, one row with "
         "the items under it. Texts are i18n keys with their parameters. A bearer token has "
@@ -31,12 +31,13 @@ _bearer = HTTPBearer(auto_error=False)
 )
 async def read_hub(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    user_id: int = Depends(get_current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> WizardHubResponse:
     if credentials is not None and credentials.scheme.lower() == "bearer":
         return await WizardHubService(session).hub()
     return await WizardHubService(session).hub(
-        dismissed=WizardPreferenceStore.dismissed(),
+        dismissed=await WizardPreferences(session, user_id).dismissed(),
         setup_open=WizardPreferenceStore.setup_open(),
     )
 
@@ -44,19 +45,19 @@ async def read_hub(
 @router.put(
     "/dismissals/{key}",
     status_code=204,
-    summary="Dismiss a suggestion in this browser",
+    summary="Dismiss a suggestion for the member",
     description=(
-        "The hub shows the next suggestion, and the dashboard's banner leaves this one out. "
-        "Kept with this browser's session, as the NiceGUI pages keep it. For cookie "
-        "sessions only: a bearer token is refused with 401."
+        "The hub shows the next suggestion, and the dashboard's banner leaves this one out, "
+        "in every browser of the member. For cookie sessions only: a bearer token is "
+        "refused with 401."
     ),
 )
 async def dismiss(
     key: MentorKey,
-    _user_id: int = Depends(get_browser_user_id),
-    _session: AsyncSession = Depends(get_session),
+    user_id: int = Depends(get_browser_user_id),
+    session: AsyncSession = Depends(get_session),
 ) -> None:
-    WizardPreferenceStore.dismiss(key)
+    await WizardPreferences(session, user_id).dismiss(key)
 
 
 @router.delete(
@@ -66,10 +67,10 @@ async def dismiss(
     description="What Settings' reset of the wizard does to them. For cookie sessions only.",
 )
 async def restore_dismissals(
-    _user_id: int = Depends(get_browser_user_id),
-    _session: AsyncSession = Depends(get_session),
+    user_id: int = Depends(get_browser_user_id),
+    session: AsyncSession = Depends(get_session),
 ) -> None:
-    WizardPreferenceStore.restore_all()
+    await WizardPreferences(session, user_id).restore_all()
 
 
 @router.put(

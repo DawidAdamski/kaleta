@@ -47,6 +47,7 @@ from kaleta.models import (
     LoanDirection,
     LoanProfile,
     LoanStatus,
+    MemberPreference,
     MonthlyReadiness,
     Notification,
     NotificationKind,
@@ -491,6 +492,13 @@ async def seed_every_model(session: AsyncSession) -> None:
             route="/test",
             app_version="test",
             status=BugReportStatus.NEW,
+        )
+    )
+    session.add(
+        MemberPreference(
+            user_id=user.id,
+            key="dashboard_layout",
+            value=[{"id": "ytd_summary", "cols": 2, "rows": 2}],
         )
     )
     await session.commit()

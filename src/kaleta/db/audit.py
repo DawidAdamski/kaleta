@@ -40,10 +40,13 @@ log = logging.getLogger(__name__)
 # skipped for the same reason (a member's SMTP password and webhook URL);
 # ``notifications`` and their receipts are bookkeeping the hourly reminder job
 # writes with nobody signed in, not changes anyone made to the ledger.
+# ``member_preferences`` is how the app looks to one member (a dashboard drag
+# writes it), not a change to the ledger either.
 _SKIP_TABLES: frozenset[str] = frozenset(
     {
         "audit_log",
         "app_events",
+        "member_preferences",
         "user_mfa",
         "notification_preferences",
         "notifications",

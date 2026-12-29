@@ -8,9 +8,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-from nicegui import ui
+from nicegui import app, ui
 
-from kaleta.auth.wizard_preferences import WizardPreferenceStore
+from kaleta.auth.session import SESSION_USER_ID
+from kaleta.auth.wizard_preferences import WizardPreferences
 from kaleta.i18n import t
 from kaleta.schemas.wizard_actions import ActionItem, ActionSeverity
 from kaleta.services import WizardActionService
@@ -53,9 +54,10 @@ def drop_dismissed(items: list[ActionItem], dismissed: set[str]) -> list[ActionI
     return [i for i in items if i.dismiss_key is None or i.dismiss_key not in dismissed]
 
 
-def _dismissed_mentor_keys() -> set[str]:
-    """What the wizard hub (``/api/v1/wizard/dismissals``) keeps for this browser."""
-    return set(WizardPreferenceStore.dismissed())
+async def _dismissed_mentor_keys(session: AsyncSession) -> set[str]:
+    """What the wizard hub (``/api/v1/wizard/dismissals``) keeps for the member."""
+    user_id = int(app.storage.user[SESSION_USER_ID])
+    return set(await WizardPreferences(session, user_id).dismissed())
 
 
 def _message_params(item: ActionItem) -> dict[str, str | int]:
@@ -164,7 +166,8 @@ def _render_attention_card(items: list[ActionItem]) -> None:
 )
 async def render_wizard_actions(session: AsyncSession, ctx: RenderContext) -> None:
     items = drop_dismissed(
-        await WizardActionService(session).get_action_items(), _dismissed_mentor_keys()
+        await WizardActionService(session).get_action_items(),
+        await _dismissed_mentor_keys(session),
     )
 
     if not items:
