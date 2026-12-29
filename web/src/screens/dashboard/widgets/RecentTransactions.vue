@@ -203,6 +203,12 @@ function phoneMeta(row: Row): string {
 .recent-table :deep(.q-table) {
   table-layout: fixed;
 }
+/* Text starts on its column's edge, as in `1c`'s grid; the room is on the right. */
+.recent-table :deep(.q-table th),
+.recent-table :deep(.q-table td) {
+  padding-left: 0;
+  padding-right: 16px;
+}
 /* `1c`'s rows: 12px above and below the text, the header tracked .16em. */
 .recent-table :deep(.q-table tbody td) {
   height: auto;
