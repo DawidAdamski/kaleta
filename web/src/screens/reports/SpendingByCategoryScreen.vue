@@ -76,11 +76,12 @@ function chart(spending: Spending): (colours: ChartColours) => ChartOption {
   const name = t('reports_lib.spending_by_category');
   return (colours) => ({
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)', ...TOOLTIP },
+    // One scrolling row under the ring: a column beside it overlapped the ring on a phone.
     legend: {
       type: 'scroll',
-      orient: 'vertical',
-      left: 'right',
-      top: 'middle',
+      orient: 'horizontal',
+      left: 'center',
+      bottom: 0,
       textStyle: { color: colours.muted, width: 140, overflow: 'truncate' },
       pageTextStyle: { color: colours.muted },
     },
@@ -88,8 +89,8 @@ function chart(spending: Spending): (colours: ChartColours) => ChartOption {
       {
         name,
         type: 'pie',
-        radius: ['40%', '70%'],
-        center: ['40%', '50%'],
+        radius: ['38%', '66%'],
+        center: ['50%', '45%'],
         avoidLabelOverlap: true,
         itemStyle: { borderRadius: 6, borderWidth: 2, borderColor: colours.surface },
         label: { show: false },
