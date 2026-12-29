@@ -118,3 +118,36 @@ the statement redirect, and the credit page's cards and loans. Each is tagged
 ## Implementation notes
 
 (each lane writes under its own heading)
+
+### Lane W3 notes
+
+- Open questions of this lane, taken at their defaults: a loan's remaining balance
+  stays by schedule and the page says so ("Remaining by schedule"); the schedule is
+  read when a loan is opened (`GET /credit/loans/{id}/schedule?limit=6`, rows and a
+  total); "use an existing credit account" is the default when a CREDIT account has
+  neither a card nor a loan. A card's money is in its account's currency, as before.
+- API: `/api/v1/credit` with `GET/POST /cards`, `PATCH /cards/{card_id}`,
+  `GET /accounts` (credit accounts without a card or loan), `GET/POST /loans`,
+  `GET /loans/{loan_id}/schedule`. Closes the `CreditService` gap of
+  `spa-api-gaps.md` (Insight wave). Loans keep no edit or delete (out of scope).
+- Writes: `add_card` and `add_loan` flush the new account and commit once with the
+  profile; a failure half-way leaves no account (integration test). A profile on an
+  account that has a card or a loan is a `ConflictError`, on another type a
+  `ValidationError`, both at `account_id`; `create_card`/`create_loan` got the same
+  guard. A second profile at the same moment hits the unique constraint and is a
+  `ConflictError` too.
+- "Without a profile" means no card and no loan: a loan's account cannot take a card.
+- Rules moved: utilization level (`utilization_level`, low under 30%, high from 70%,
+  on the 4-place share, so 299.99 of 1000 is medium as before) and a loan's progress
+  are on `CardView`/`LoanView`; the dashboard widget still has its own copy (wave C).
+- Request rules of the old form, now in `CardCreate`/`CardUpdate`/`LoanCreate` with
+  translated keys: stripped non-blank name of at most 100, limit and principal above
+  0, owed and floor 0 or more, APR 0 to 100 (rounded to 2 places), days 1 to 28,
+  terms 1 to 600. A blank start date is today. `min_payment_pct` left out is 2%.
+  The old `CreditCardProfile*`/`LoanProfile*` schemas are unchanged.
+- Differences from the old page: a card has an Edit button (terms and account);
+  fields are the SPA's standard ones, not dense outlined; weights follow the
+  `spa-text-*` scale (old 600/700 are 500); a blank day or term is refused at its
+  field instead of falling back to 1/25/60 (the SPA client must send them); refusals
+  stand at their field instead of a toast.
+- Scenarios: KAL-CRD-009 and 010 (folded plan), new KAL-CRD-011 to 014.
