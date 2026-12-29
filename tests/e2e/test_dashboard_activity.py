@@ -28,6 +28,7 @@ from tests.e2e.seed_helpers import (
     delete_planned_transaction,
     delete_transaction,
     get_or_seed_payee,
+    list_planned_transactions,
     list_transactions,
     seed_account,
     seed_budget,
@@ -150,6 +151,10 @@ def test_a_due_occurrence_is_posted_from_the_dashboard(
     """
     today = datetime.date.today()
     account, category = spending["account_id"], spending["category_id"]
+    # The card shows six. Files that ran before on this worker leave plans due today
+    # (each file runs on one worker, so none of them is still running): clear them.
+    for plan in list_planned_transactions():
+        delete_planned_transaction(plan["id"])
     due = seed_planned_transaction(
         "Czynsz DSHA E2E", 2345.67, account, frequency="once", category_id=category
     )
