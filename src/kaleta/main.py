@@ -140,9 +140,7 @@ def _register_views() -> None:
         login,
         login_mfa,
         magic_link,
-        net_worth,
         reports,
-        reports_canned,
         reset_password,
         settings,
         unlock,
@@ -161,8 +159,6 @@ def _register_views() -> None:
     investments.register()
     import_view.register()
     reports.register()
-    reports_canned.register()
-    net_worth.register()
     credit_calculator.register()
     credit.register()
     settings.register()

@@ -115,6 +115,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/forecast", PHONE, "main [data-page-eyebrow]:not(:empty)"),
     ("/housekeeping", PHONE, f'main >> text="{PAYEE} 12"'),
     ("/institutions", PHONE, f'main >> text="{INSTITUTION}"'),
+    ("/net-worth", PHONE, f'main >> text="{ACCOUNT}"'),
     ("/payees", PHONE, f'main td:text-is("{PAYEE}")'),
     ("/payment-calendar", PHONE, f'main >> text="{PLAN}"'),
     ("/planned", PHONE, f'main td:text-is("{PLAN}")'),
@@ -151,7 +152,6 @@ _CHORE_SPLIT = "docs/plans/chores.md: split bar segments have a label and no rol
 #: (path, width, axe rule id) -> the plan or chore that fixes it.
 KNOWN: dict[tuple[str, int, str], str] = {
     ("/", PHONE, "aria-prohibited-attr"): _CHORE_SPLIT,
-    ("/net-worth", DESKTOP, "aria-prohibited-attr"): _CHORE_SPLIT,
 }
 
 
@@ -561,6 +561,21 @@ def test_the_institution_form_has_no_accessibility_problem(
     )
     expect(dialog.locator(".spa-file").get_by_role("alert")).to_be_visible()
     _check(page, "/institutions", width, within=".q-dialog")
+
+
+@pytest.mark.parametrize("width", [DESKTOP, PHONE])
+def test_the_asset_form_has_no_accessibility_problem(
+    page: Page, base_url: str, small_ledger: None, width: int
+) -> None:
+    """Covers: KAL-UIX-002 — the physical asset form with a refused name in it."""
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{base_url}/net-worth")
+    _wait_until_finished(page, page.locator(f'main >> text="{ACCOUNT}"'))
+    page.get_by_role("button", name="Add asset").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="Save").click()
+    expect(dialog.get_by_text("This must not be blank.")).to_be_visible()
+    _check(page, "/net-worth", width, within=".q-dialog")
 
 
 def test_login_page_has_no_new_accessibility_problem(page_no_auth: Page, base_url: str) -> None:

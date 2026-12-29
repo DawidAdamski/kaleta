@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -33,6 +34,15 @@ CurrencyQuery = Annotated[str, Query(pattern=r"^[A-Z]{3}$")]
 SHEET_MONTHS = 13
 
 
+def _cents(amount: Decimal) -> Decimal:
+    """A converted amount to the grosz, as the page and the CSV write it."""
+    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) + 0
+
+
+def _maybe_cents(amount: Decimal | None) -> Decimal | None:
+    return None if amount is None else _cents(amount)
+
+
 @router.get("/", response_model=NetWorthSnapshotResponse, summary="Current net worth snapshot")
 async def get_net_worth(
     default_currency: str = Query("PLN", min_length=3, max_length=3),
@@ -58,9 +68,9 @@ def _line(account: AccountSnapshot, default_currency: str) -> NetWorthAccountLin
         institution_name=account.institution_name,
         currency=account.currency,
         side=NetWorthSide.ASSET if account.is_asset else NetWorthSide.LIABILITY,
-        balance=account.balance,
-        amount=account.shown_amount,
-        amount_in_default=account.shown_in_default,
+        balance=_cents(account.balance),
+        amount=_cents(account.shown_amount),
+        amount_in_default=_cents(account.shown_in_default),
         converted=account.currency != default_currency,
         rate_known=account.rate_known,
     )
@@ -86,14 +96,14 @@ async def get_net_worth_sheet(
     split = balance_sheet_split(summary)
     return NetWorthSheetResponse(
         default_currency=summary.default_currency,
-        net_worth=summary.net_worth,
-        total_assets=summary.total_assets,
-        total_liabilities=summary.total_liabilities,
-        account_assets=summary.account_assets,
-        total_physical_assets=summary.total_physical_assets,
-        total_investments=summary.total_investments,
-        delta_30d=summary.delta_30d,
-        delta_ytd=summary.delta_ytd,
+        net_worth=_cents(summary.net_worth),
+        total_assets=_cents(summary.total_assets),
+        total_liabilities=_cents(summary.total_liabilities),
+        account_assets=_cents(summary.account_assets),
+        total_physical_assets=_cents(summary.total_physical_assets),
+        total_investments=_cents(summary.total_investments),
+        delta_30d=_maybe_cents(summary.delta_30d),
+        delta_ytd=_maybe_cents(summary.delta_ytd),
         split=None
         if split is None
         else NetWorthSplitResponse(
@@ -120,8 +130,8 @@ async def get_net_worth_sheet(
                 name=i.name,
                 symbol=i.symbol,
                 currency=i.currency,
-                value=i.value,
-                value_in_default=i.value_in_default,
+                value=_cents(i.value),
+                value_in_default=_cents(i.value_in_default),
                 rate_known=i.rate_known,
             )
             for i in summary.investments
@@ -130,9 +140,9 @@ async def get_net_worth_sheet(
             NetWorthMonth(
                 year=m.year,
                 month=m.month,
-                total_assets=m.total_assets,
-                total_liabilities=m.total_liabilities,
-                net_worth=m.net_worth,
+                total_assets=_cents(m.total_assets),
+                total_liabilities=_cents(m.total_liabilities),
+                net_worth=_cents(m.net_worth),
             )
             for m in summary.history
         ],

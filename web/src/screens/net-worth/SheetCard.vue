@@ -1,0 +1,101 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script setup lang="ts">
+/** One side of the balance sheet: its total and its accounts, largest first. */
+import type { components } from '../../generated/api';
+import { t } from '../../i18n';
+import { accountTypeText, lineText, sheetMoney } from './netWorthText';
+
+type Line = components['schemas']['NetWorthAccountLine'];
+
+defineProps<{
+  title: string;
+  total: string;
+  currency: string;
+  lines: readonly Line[];
+  /** The liability side writes its figures in the expense colour. */
+  owed?: boolean;
+}>();
+</script>
+
+<template>
+  <q-card class="k-surface k-card-wide nw-sheet-card">
+    <div class="nw-card-head">
+      <h3 class="k-card-title k-card-title--sm">{{ title }}</h3>
+      <span class="k-delta-figure" :class="owed ? 'k-amount--out' : 'k-amount--in'">{{
+        sheetMoney(total, currency)
+      }}</span>
+    </div>
+    <div v-if="lines.length === 0" class="k-muted spa-text-body nw-none">
+      {{ t('common.none') }}
+    </div>
+    <div v-else role="table" :aria-label="title">
+      <div class="k-sheet-head nw-sheet-head" role="row">
+        <span role="columnheader">{{ t('common.account') }}</span>
+        <span role="columnheader">{{ t('common.type') }}</span>
+        <span role="columnheader">{{ t('common.institution') }}</span>
+        <span role="columnheader" class="nw-right">{{ t('common.balance') }}</span>
+      </div>
+      <div v-for="line in lines" :key="line.id" class="k-sheet-row nw-sheet-row" role="row">
+        <span role="cell" class="nw-wrap">{{ line.name }}</span>
+        <span role="cell" class="k-muted k-chart-footnote">{{ accountTypeText(line.type) }}</span>
+        <span role="cell" class="k-muted nw-wrap">{{ line.institution_name ?? '—' }}</span>
+        <span role="cell" class="k-mono nw-right" :class="{ 'k-amount--out': owed }">{{
+          lineText(line, currency)
+        }}</span>
+      </div>
+    </div>
+    <slot />
+  </q-card>
+</template>
+
+<style scoped>
+.nw-sheet-card {
+  border-radius: 12px;
+}
+.nw-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.nw-card-head h3 {
+  margin: 0;
+}
+/* Artboard `3b`: rows of 11px above and below. A name cut short keeps clear of the kind. */
+.nw-sheet-head,
+.nw-sheet-row {
+  column-gap: 12px;
+}
+.nw-sheet-row {
+  padding: 11px 0;
+}
+.nw-sheet-row:last-child {
+  border-bottom: none;
+}
+.nw-right {
+  text-align: right;
+}
+/* A long name takes a second line, as on the old page, rather than losing its end. */
+.nw-wrap {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nw-none {
+  padding: 8px 0;
+}
+/* A phone has room for the name and the figure; the kind and the bank step aside. */
+@media (max-width: 599.98px) {
+  .nw-sheet-head,
+  .nw-sheet-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+  .nw-sheet-head > :nth-child(2),
+  .nw-sheet-head > :nth-child(3),
+  .nw-sheet-row > :nth-child(2),
+  .nw-sheet-row > :nth-child(3) {
+    display: none;
+  }
+}
+</style>
