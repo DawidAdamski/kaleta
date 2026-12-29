@@ -232,3 +232,21 @@ the statement redirect, and the credit page's cards and loans. Each is tagged
   figures: the member's currency need not be złoty, the rows under a total are bare,
   so the card names it once, as the old page did; `test_investments.py` reads the
   investments total with its code (KAL-INV-003) and is not changed by the port.
+
+### Coordinator notes
+
+- **Merges.** W3 (credit) fast-forwarded; W4 (calculator) branched from it and was
+  merged after W2 (investments); W1 (net worth) last. Shared lists took the union of
+  both sides; the `main.py` NiceGUI registrations kept none of the four pages;
+  `api/v1/__init__.py` includes both the credit and the assets router; the two
+  accessibility dialog tests were both kept. Generated files were regenerated.
+- **Fidelity 3b.** `check 3b` reads the shots in the gitignored `.fidelity/3b`. They
+  were copied from W1's worktree, where `shoot 3b` and the last critique ran on the
+  same page code that was merged (no other lane touched `web/src/screens/net-worth/`
+  or the sheet API); `check 3b` then passed.
+- **Folded plans.** `docs/plans/README.md` rows of `credit-card-existing-account` and
+  `net-worth-investments-placement` now say they were folded into this plan.
+- **Number fields.** The floor of `test_number_fields_round.py` is 2 after the
+  merges (6 after /credit, 2 after /credit-calculator).
+- **Chore inbox.** The calculator's never-built features, `list_loans`' missing type
+  filter, net worth's loans note, and the report leftovers went to `chores.md`.
