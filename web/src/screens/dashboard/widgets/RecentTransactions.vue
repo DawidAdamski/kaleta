@@ -126,9 +126,13 @@ function phoneMeta(row: Row): string {
           <template #body-cell-category="props">
             <q-td :props="props">
               <span v-if="props.row.category === null" class="k-muted">—</span>
-              <span v-else class="k-cell-chip recent-chip" :title="props.row.category">{{
-                props.row.category
-              }}</span>
+              <span
+                v-else
+                class="k-cell-chip recent-chip"
+                :class="{ 'recent-chip--in': props.row.tone === 'in' }"
+                :title="props.row.category"
+                >{{ props.row.category }}</span
+              >
             </q-td>
           </template>
           <template #body-cell-amount="props">
@@ -194,6 +198,11 @@ function phoneMeta(row: Row): string {
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: middle;
+}
+/* Money coming in has a green pill, as `1c` tints the salary's. */
+.recent-chip--in {
+  background: var(--k-income-soft);
+  color: var(--k-income-ink);
 }
 .recent-account {
   max-width: 200px;
