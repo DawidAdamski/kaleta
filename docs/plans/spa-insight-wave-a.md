@@ -277,3 +277,8 @@ default below applies and is listed in the Implementation notes.
 - **Owner trial.** On 2026-12-29 the owner tried the reports on the trial app
   and accepted them ("działają"). A stale session cookie from an earlier trial
   database still answers 500; that is the chore inbox entry of 2026-12-22.
+- **Second order-dependent e2e test.** A later full run failed
+  `test_reports_lists.py::test_budget_against_spending_for_a_month`: Total Planned
+  read 1,900.00, because the annual review e2e books 600.00 of budgets in every month
+  of the year five back, the year KAL-RPT-302's test used (and the year-to-date
+  summary's). Its month is now seven years back; the assertions are unchanged.
