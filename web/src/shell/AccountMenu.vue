@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { api } from '../api/client';
-import { leave } from '../browser';
+import { holdForSignOut, leave } from '../browser';
 import { t } from '../i18n';
 import { useSessionStore } from '../stores/session';
 import { useShellStore } from '../stores/shell';
@@ -14,8 +14,10 @@ const short = computed(() => initials(name.value));
 
 /** The page is left whole: nothing the member saw stays in this tab's memory. */
 async function signOut(): Promise<void> {
+  holdForSignOut(true);
   const { response } = await api.DELETE('/api/v1/session');
   if (response.ok) leave('/login');
+  else holdForSignOut(false);
 }
 </script>
 

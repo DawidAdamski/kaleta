@@ -3,10 +3,15 @@ import { flushPromises } from '@vue/test-utils';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { createMemoryHistory } from 'vue-router';
 import { createAppRouter } from '../src/router';
-import { mockFetch, refusal, session, type SentRequest } from './support';
+import { bodyOf, mockFetch, refusal, session, type SentRequest } from './support';
 
 const leave = vi.hoisted(() => vi.fn());
-vi.mock('../src/browser', () => ({ leave, reload: vi.fn(), currentPath: () => '/budgets' }));
+vi.mock('../src/browser', () => ({
+  leave,
+  holdForSignOut: vi.fn(),
+  reload: vi.fn(),
+  currentPath: () => '/budgets',
+}));
 
 const reminder = {
   id: 3,
@@ -169,4 +174,22 @@ test('two quick clicks are saved one after the other, so the last one wins', asy
   expect(send).toHaveBeenCalledOnce();
   answers[0]?.();
   await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+});
+
+test('a demo instance says so, and the notice once closed stays closed', async () => {
+  const { sent } = await open({
+    ...shellAnswers,
+    '/api/v1/session': Response.json(session({ demo_banner: true })),
+  });
+  const notice = find('.k-info-banner');
+  expect(notice.textContent).toContain('Instancja demo');
+  const closed = await sentBy(sent, find('.k-info-banner button'));
+  expect(closed).toEqual({ method: 'PATCH', path: '/api/v1/session', csrf: 'token-1' });
+  expect(JSON.parse(await bodyOf(closed as SentRequest))).toEqual({ demo_banner_dismissed: true });
+  expect(document.querySelector('.k-info-banner')).toBeNull();
+});
+
+test('an ordinary instance shows no demo notice', async () => {
+  await open(shellAnswers);
+  expect(document.querySelector('.k-info-banner')).toBeNull();
 });

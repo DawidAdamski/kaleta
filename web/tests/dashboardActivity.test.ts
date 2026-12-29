@@ -144,7 +144,12 @@ const recent = {
 };
 
 const leave = vi.hoisted(() => vi.fn());
-vi.mock('../src/browser', () => ({ leave, reload: vi.fn(), currentPath: () => '/' }));
+vi.mock('../src/browser', () => ({
+  leave,
+  holdForSignOut: vi.fn(),
+  reload: vi.fn(),
+  currentPath: () => '/',
+}));
 
 connectApi({
   current: () => session(),
