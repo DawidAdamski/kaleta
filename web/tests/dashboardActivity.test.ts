@@ -326,9 +326,10 @@ test('upcoming planned signs by direction and posts only what is due, once', asy
   answer(Response.json({ posted: 1 }));
   await flushPromises();
 
-  const posts = sent.filter((request) => request.path === POST);
-  expect(posts).toHaveLength(1);
-  expect(JSON.parse(await bodyOf(posts[0]!))).toEqual({
+  const [post, ...again] = sent.filter((request) => request.path === POST);
+  expect(again).toHaveLength(0);
+  if (post === undefined) throw new Error('nothing was posted');
+  expect(JSON.parse(await bodyOf(post))).toEqual({
     occurrences: [{ planned_id: 11, date: '2026-12-29' }],
   });
   expect(notify).toHaveBeenCalledWith(

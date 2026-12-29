@@ -93,7 +93,6 @@ async function post(occurrence: Occurrence): Promise<void> {
             v-if="occurrence.can_post"
             flat
             dense
-            no-caps
             size="sm"
             color="primary"
             icon="publish"

@@ -42,6 +42,10 @@ defineEmits<{ retry: [] }>();
 
 <style scoped>
 .activity-card {
+  display: flex;
+  flex-direction: column;
+  /* A NiceGUI card set 16px between its children: title, line, content. */
+  gap: 16px;
   width: 100%;
   height: 100%;
 }
@@ -55,7 +59,7 @@ defineEmits<{ retry: [] }>();
   margin-bottom: 12px;
 }
 .activity-gap {
-  height: 8px;
+  height: 0;
 }
 .activity-failed {
   display: flex;

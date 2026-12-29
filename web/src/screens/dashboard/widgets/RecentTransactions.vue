@@ -120,12 +120,16 @@ function phoneMeta(row: Row): string {
           </q-td>
         </template>
         <template #body-cell-account="props">
-          <q-td :props="props">{{ props.row.account ?? '—' }}</q-td>
+          <q-td :props="props" class="recent-account" :title="props.row.account ?? ''">
+            {{ props.row.account ?? '—' }}
+          </q-td>
         </template>
         <template #body-cell-category="props">
           <q-td :props="props">
             <span v-if="props.row.category === null" class="k-muted">—</span>
-            <span v-else class="k-cell-chip">{{ props.row.category }}</span>
+            <span v-else class="k-cell-chip recent-chip" :title="props.row.category">{{
+              props.row.category
+            }}</span>
           </q-td>
         </template>
         <template #body-cell-amount="props">
@@ -156,11 +160,22 @@ function phoneMeta(row: Row): string {
 .recent-phone-amount {
   flex: none;
 }
-.recent-table {
-  margin-top: 8px;
+.recent-chip {
+  display: inline-block;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.recent-account {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .recent-description {
-  max-width: 320px;
+  max-width: 280px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
