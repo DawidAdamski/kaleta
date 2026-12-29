@@ -3,14 +3,15 @@ plan_id: spa-insight-wave-a
 title: Port the insight screens, wave A (the reports)
 area: frontend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-29
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Port the insight screens, wave A
 
-Parent: [spa-screens-insight](spa-screens-insight.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+Parent: [spa-screens-insight](../spa-screens-insight.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md). Method:
 `docs/architecture/porting-a-screen.md`. Inventory:
 `docs/architecture/screens/insight.md`.
 
@@ -305,3 +306,100 @@ default below applies and is listed in the Implementation notes.
   names only the API's 422. KAL-RPT-016 now says it, covered by the money flow e2e
   (reversed range, no figure shown) and `test_api_report_flows.py` (both refusals at
   `end`, one day drawn).
+
+## Implementation
+
+Landed on 2026-12-29 (PR #587).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `5a120be5` | Dawid Adamski | 2026-12-29 | Merge pull request #587 from DawidAdamski/plan/spa-insight-wave-a |
+
+**Files changed:**
+- docs/architecture/screen-inventory.md
+- docs/bdd.md
+- docs/harness/runs/spa-insight-wave-a.jsonl
+- docs/plans/chores.md
+- docs/plans/spa-insight-wave-a.md
+- src/kaleta/api/v1/reports.py
+- src/kaleta/auth/session.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/schemas/analysis.py
+- src/kaleta/schemas/auth.py
+- src/kaleta/services/money_flow_service.py
+- src/kaleta/services/report_service.py
+- src/kaleta/services/report_window.py
+- src/kaleta/spa.py
+- src/kaleta/views/dashboard_widgets/constants.py
+- src/kaleta/views/reports_canned/__init__.py
+- src/kaleta/views/reports_canned/budget_variance.py
+- src/kaleta/views/reports_canned/cash_flow.py
+- src/kaleta/views/reports_canned/catalog.py
+- src/kaleta/views/reports_canned/income_statement.py
+- src/kaleta/views/reports_canned/landing.py
+- src/kaleta/views/reports_canned/largest_transactions.py
+- src/kaleta/views/reports_canned/money_flow.py
+- src/kaleta/views/reports_canned/savings_rate.py
+- src/kaleta/views/reports_canned/scaffold.py
+- src/kaleta/views/reports_canned/spending_by_category.py
+- src/kaleta/views/reports_canned/top_merchants.py
+- src/kaleta/views/reports_canned/yoy.py
+- src/kaleta/views/reports_canned/ytd_summary.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_canned_report_dates.py
+- tests/e2e/test_debt_tracking.py
+- tests/e2e/test_money_flow.py
+- tests/e2e/test_navigation.py
+- tests/e2e/test_reports.py
+- tests/e2e/test_reports_lists.py
+- tests/e2e/test_reports_rates.py
+- tests/e2e/test_spa_shell.py
+- tests/e2e/test_spending_by_category.py
+- tests/integration/test_api_income_statement.py
+- tests/integration/test_api_report_flows.py
+- tests/integration/test_api_report_lists.py
+- tests/integration/test_api_report_rates.py
+- tests/integration/test_session_writes.py
+- tests/unit/services/test_money_flow_service.py
+- tests/unit/services/test_report_service.py
+- web/src/components/charts.ts
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/screens.ts
+- web/src/screens/reports/BudgetVarianceScreen.vue
+- web/src/screens/reports/IncomeStatementScreen.vue
+- web/src/screens/reports/LargestTransactionsScreen.vue
+- web/src/screens/reports/MoneyFlowScreen.vue
+- web/src/screens/reports/PeriodControls.vue
+- web/src/screens/reports/ReportChart.vue
+- web/src/screens/reports/ReportFigure.vue
+- web/src/screens/reports/ReportFrame.vue
+- web/src/screens/reports/ReportRow.vue
+- web/src/screens/reports/ReportTable.vue
+- web/src/screens/reports/ReportsScreen.vue
+- web/src/screens/reports/SavingsRateScreen.vue
+- web/src/screens/reports/SpendingByCategoryScreen.vue
+- web/src/screens/reports/TopMerchantsScreen.vue
+- web/src/screens/reports/YearOverYearScreen.vue
+- web/src/screens/reports/YtdSummaryScreen.vue
+- web/src/screens/reports/catalog.ts
+- web/src/screens/reports/csv.ts
+- web/src/screens/reports/parts.ts
+- web/src/screens/reports/period.ts
+- web/src/screens/reports/periodQuery.ts
+- web/src/screens/reports/rates.ts
+- web/src/screens/reports/reportChart.ts
+- web/tests/reportFlows.test.ts
+- web/tests/reportLists.test.ts
+- web/tests/reportRates.test.ts
+- web/tests/reports.test.ts
+- web/tests/support.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
