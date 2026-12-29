@@ -80,6 +80,7 @@ function cellClass(column: ReportColumn): string {
 }
 .report-table-body {
   background: transparent;
+  /* A table wider than a phone scrolls inside its card instead of being cut off. */
   overflow-x: auto;
 }
 .report-name {

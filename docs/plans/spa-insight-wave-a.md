@@ -174,3 +174,44 @@ default below applies and is listed in the Implementation notes.
   wider, and a column may be `nowrap`. On a phone the largest-transactions table
   clipped its amounts before.
 - New scenarios: KAL-RPT-301 (largest transactions), KAL-RPT-302 (budget variance).
+### Lane R3 notes
+
+- **Savings rate:** `GET /reports/savings-rate?months=` (1 to 60; the page offers
+  6, 12 and 24) gives each month's income, expenses, savings and rate, with
+  `meets_target` and `in_progress` (this month, not over yet), the target and
+  the average. The 20% target is `SAVINGS_RATE_TARGET_PCT` in the service; the
+  dashboard's constant points at it. The average keeps the old page's rule, a
+  month without income counts as 0% (`average_savings_rate_pct`, not
+  `mean_savings_rate_pct`); the API description and the page both say so, and
+  the page says the last month is not over yet. The target line is drawn
+  (Open-question default): its `markLine` sits inside the series. A month
+  without income is a gap in the line, as before. Month names come from
+  `common.month_short_*`: the table reads `Jul 2025` where it read `2025-07`;
+  the CSV keeps `2025-07`. The table has a title now, "Month by Month", because
+  `ReportTable` takes one.
+- **Year over year:** the API adds `months_compared`, `this_year_to_date`,
+  `last_year_same_months`, `delta_to_date`, `favourable` and `empty`. For the
+  year in progress the figures compare its months so far, this month included,
+  with the same months of last year, and the page says so and gives the whole
+  of last year beside it (Open-question default: whole months were cheap;
+  day by day would need another query). Less income reads as bad, less spent as
+  good (Open-question default). Month names are the translation's short ones,
+  in the chart and the CSV; a CSV `delta_pct` with no last year is empty, where
+  it was `—`. The years on offer come from `/reports/period`, not this year and
+  five back.
+- **Year to date:** the API adds `start` and `end` (the days summed, both
+  included), `empty`, and `share_pct` on each of the ten categories, a share of
+  all the year's expenses (`CategoryShareResponse`); the ring's tooltip shows it.
+  The page names the days, so a past year reads as the whole year. A missing
+  savings rate is empty in the CSV, where it was 0. The ring keeps the old six
+  colours; its names stand at the chart's edges, cut at 96px, so a phone shows
+  them.
+- **All three:** an empty month of these reports is `0.00`, not `0`. A report
+  with nothing in its period shows the frame's empty state and no export,
+  where the old pages showed zeros. `ReportTable` scrolls sideways on a phone
+  instead of cutting off columns (one CSS line). The pie is registered in
+  `charts.ts`.
+- **New scenarios:** KAL-RPT-201 (savings rate), KAL-RPT-202 (year over year),
+  KAL-RPT-203 (year to date), in `tests/e2e/test_reports_rates.py`, each in a
+  period no other test books in. That the target line sits in the series is
+  checked in `web/tests/reportRates.test.ts`, not in the browser.

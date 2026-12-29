@@ -5,6 +5,7 @@
  * registers it here.
  */
 import { BarChart, LineChart, type BarSeriesOption, type LineSeriesOption } from 'echarts/charts';
+import { PieChart, type PieSeriesOption } from 'echarts/charts';
 import {
   GridComponent,
   LegendComponent,
@@ -23,6 +24,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 echarts.use([
   BarChart,
   LineChart,
+  PieChart,
   GridComponent,
   LegendComponent,
   MarkLineComponent,
@@ -37,6 +39,7 @@ export type { BarSeriesOption, LineSeriesOption };
 export type ChartOption = echarts.ComposeOption<
   | BarSeriesOption
   | LineSeriesOption
+  | PieSeriesOption
   | GridComponentOption
   | LegendComponentOption
   | MarkLineComponentOption

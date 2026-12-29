@@ -508,6 +508,54 @@ class TestYoYComparison:
         assert march.delta == Decimal("50")
         assert march.delta_pct == Decimal("50")
 
+    async def test_this_year_is_compared_with_the_same_months_of_the_last(
+        self, svc: ReportService, session: AsyncSession
+    ) -> None:
+        acc = await _make_account(session)
+        food = await _make_category(session, "Food")
+        for amount, day in (
+            ("300", datetime.date(2025, 2, 5)),
+            ("900", datetime.date(2025, 10, 5)),
+            ("250", datetime.date(2026, 2, 5)),
+        ):
+            await _make_tx(
+                session,
+                account_id=acc,
+                category_id=food,
+                amount=Decimal(amount),
+                tx_type=TransactionType.EXPENSE,
+                date=day,
+            )
+        rep = await svc.yoy_comparison(2026, today=datetime.date(2026, 5, 6))
+        assert rep.months_compared == 5
+        assert (rep.total_this_year, rep.total_last_year) == (Decimal("250"), Decimal("1200"))
+        assert (rep.this_year_to_date, rep.last_year_same_months) == (
+            Decimal("250"),
+            Decimal("300"),
+        )
+        assert rep.delta_to_date == Decimal("-50")
+        assert rep.favourable is True
+        assert not rep.empty
+
+        past = await svc.yoy_comparison(2025, today=datetime.date(2026, 5, 6))
+        assert past.months_compared == 12
+        assert past.delta_to_date == past.total_delta == Decimal("1200")
+        assert past.favourable is False
+
+    def test_less_income_is_bad_news_and_no_change_is_neither(self) -> None:
+        def comparison(basis: TransactionType, this: str, last: str) -> YoYComparison:
+            rows = [
+                YoYRow(month=m, this_year=Decimal("0"), last_year=Decimal("0"))
+                for m in range(2, 13)
+            ]
+            first = YoYRow(month=1, this_year=Decimal(this), last_year=Decimal(last))
+            return YoYComparison(year=2024, rows=[first, *rows], basis=basis.value)
+
+        assert comparison(TransactionType.INCOME, "900", "1000").favourable is False
+        assert comparison(TransactionType.INCOME, "1100", "1000").favourable is True
+        assert comparison(TransactionType.EXPENSE, "1000", "1000").favourable is None
+        assert comparison(TransactionType.EXPENSE, "0", "0").empty
+
 
 # ── ytd_summary ────────────────────────────────────────────────────────────────
 
@@ -550,6 +598,34 @@ class TestYTDSummary:
         assert rep.net == Decimal("10000")
         assert rep.savings_rate_pct == Decimal("50")
         assert rep.top_expense_categories[0].category == "Rent"
+
+    async def test_the_share_is_of_all_expenses_not_of_the_ten_listed(
+        self, svc: ReportService, session: AsyncSession
+    ) -> None:
+        acc = await _make_account(session)
+        for index in range(12):
+            category = await _make_category(session, f"Wydatek {index:02d}")
+            await _make_tx(
+                session,
+                account_id=acc,
+                category_id=category,
+                amount=Decimal("100") * (12 - index),
+                tx_type=TransactionType.EXPENSE,
+                date=datetime.date(2024, 4, 1),
+            )
+        rep = await svc.ytd_summary(2024, today=datetime.date(2026, 5, 6))
+        # 100 × (12 + 11 + … + 1) = 7800; the largest is 1200 of it.
+        assert rep.expenses == Decimal("7800")
+        assert len(rep.top_expense_categories) == 10
+        assert rep.share_pct(rep.top_expense_categories[0].amount).quantize(
+            Decimal("0.01")
+        ) == Decimal("15.38")
+        assert (rep.start, rep.end) == (datetime.date(2024, 1, 1), datetime.date(2024, 12, 31))
+
+    async def test_this_year_runs_to_today(self, svc: ReportService) -> None:
+        rep = await svc.ytd_summary(2026, today=datetime.date(2026, 5, 6))
+        assert (rep.start, rep.end) == (datetime.date(2026, 1, 1), datetime.date(2026, 5, 6))
+        assert rep.empty
 
 
 # ── largest_transactions ───────────────────────────────────────────────────────

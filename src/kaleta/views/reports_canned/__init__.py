@@ -6,19 +6,13 @@ from __future__ import annotations
 from kaleta.views.reports_canned import (
     money_flow,
     net_worth_statement,
-    savings_rate,
     spending_by_category,
     top_merchants,
-    yoy,
-    ytd_summary,
 )
 
 
 def register() -> None:
-    savings_rate.register()
     spending_by_category.register()
     top_merchants.register()
-    yoy.register()
-    ytd_summary.register()
     net_worth_statement.register()
     money_flow.register()

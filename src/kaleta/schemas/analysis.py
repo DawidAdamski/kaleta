@@ -160,7 +160,13 @@ class YTDSummaryResponse(BaseModel):
     expenses: Decimal
     net: Decimal
     savings_rate_pct: Decimal | None
-    top_expense_categories: list[CategoryAmountResponse]
+    #: ``share_pct`` is a share of all the period's expenses, not of the ten listed.
+    top_expense_categories: list[CategoryShareResponse]
+    start: datetime.date = Field(description="The first day summed: 1 January")
+    end: datetime.date = Field(
+        description="The last day summed: today for this year, 31 December for another"
+    )
+    empty: bool = Field(description="No income and no expense in the period")
 
 
 class YoYRowResponse(BaseModel):
@@ -178,6 +184,44 @@ class YoYComparisonResponse(BaseModel):
     total_this_year: Decimal
     total_last_year: Decimal
     total_delta: Decimal
+    months_compared: int = Field(
+        description=(
+            "The months the `to date` figures cover, from January: 12 for a past year, "
+            "up to this month (not over yet) for this year"
+        )
+    )
+    this_year_to_date: Decimal
+    last_year_same_months: Decimal
+    delta_to_date: Decimal
+    favourable: bool | None = Field(
+        description=(
+            "Whether `delta_to_date` is good news: less spent on the expense basis, more "
+            "earned on the income basis. Null when nothing changed"
+        )
+    )
+    empty: bool = Field(description="Nothing on this basis in either year")
+
+
+class SavingsRateMonthResponse(BaseModel):
+    year: int
+    month: int
+    income: Decimal
+    expenses: Decimal
+    savings: Decimal
+    rate_pct: Decimal | None = Field(
+        description="Savings as a share of income, in %; null in a month without income"
+    )
+    meets_target: bool = Field(description="Kept at least `target_pct` of income")
+    in_progress: bool = Field(description="This month, which is not over yet")
+
+
+class SavingsRateResponse(BaseModel):
+    months: list[SavingsRateMonthResponse]
+    target_pct: Decimal = Field(description="The share of income a month should keep")
+    average_pct: Decimal = Field(
+        description="The mean of the months' rates; a month without income counts as 0%"
+    )
+    empty: bool = Field(description="No income and no expense in any of the months")
 
 
 class SafeToSpendResponse(BaseModel):

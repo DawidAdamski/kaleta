@@ -43,6 +43,9 @@ _CENT = Decimal("0.01")
 
 #: The longest date range one report may cover.
 MAX_REPORT_SPAN_DAYS = 366
+#: The share of income a month should keep. There is no setting for it yet
+#: (open question 2 of the restyle-dashboard plan), so every page uses this one.
+SAVINGS_RATE_TARGET_PCT = Decimal("20")
 #: The years a report may be asked for (the bounds of the API's ``year``).
 _FIRST_YEAR, _LAST_YEAR = 1970, 2100
 
@@ -223,6 +226,11 @@ class SavingsRatePoint:
             return None
         return (self.savings / self.income) * Decimal("100")
 
+    @property
+    def empty(self) -> bool:
+        """No income and no expense in the month."""
+        return self.income == 0 and self.expenses == 0
+
     def meets_target(self, target_pct: Decimal) -> bool:
         """Kept at least *target_pct* of income. A month with no income has not."""
         rate = self.rate_pct
@@ -335,6 +343,9 @@ class YoYComparison:
     year: int
     rows: list[YoYRow]  # one per month, 1..12
     basis: str  # "expense" or "income"
+    #: The months the year has had so far: 12 for a past year, up to this one
+    #: (unfinished) for the current year. The "to date" totals cover these.
+    months_compared: int = 12
 
     @property
     def total_this_year(self) -> Decimal:
@@ -348,6 +359,36 @@ class YoYComparison:
     def total_delta(self) -> Decimal:
         return self.total_this_year - self.total_last_year
 
+    @property
+    def empty(self) -> bool:
+        """Nothing on this basis in either year."""
+        return all(r.this_year == 0 and r.last_year == 0 for r in self.rows)
+
+    @property
+    def this_year_to_date(self) -> Decimal:
+        rows = self.rows[: self.months_compared]
+        return sum((r.this_year for r in rows), Decimal("0"))
+
+    @property
+    def last_year_same_months(self) -> Decimal:
+        rows = self.rows[: self.months_compared]
+        return sum((r.last_year for r in rows), Decimal("0"))
+
+    @property
+    def delta_to_date(self) -> Decimal:
+        return self.this_year_to_date - self.last_year_same_months
+
+    @property
+    def favourable(self) -> bool | None:
+        """Whether the change to date is good news: less spent, or more earned.
+
+        ``None`` when nothing changed.
+        """
+        delta = self.delta_to_date
+        if delta == 0:
+            return None
+        return (delta < 0) if self.basis == TransactionType.EXPENSE.value else (delta > 0)
+
 
 @dataclass
 class YTDSummary:
@@ -355,10 +396,25 @@ class YTDSummary:
     income: Decimal
     expenses: Decimal
     top_expense_categories: list[CategoryAmount]
+    #: The days summed, both included: 1 January to today for the current year,
+    #: the whole year for another.
+    start: datetime.date
+    end: datetime.date
 
     @property
     def net(self) -> Decimal:
         return self.income - self.expenses
+
+    @property
+    def empty(self) -> bool:
+        """No income and no expense in the period."""
+        return self.income == 0 and self.expenses == 0
+
+    def share_pct(self, amount: Decimal) -> Decimal:
+        """``amount`` as a share of all the period's expenses, 0–100, not of the listed ten."""
+        if self.expenses <= 0:
+            return Decimal("0")
+        return (amount / self.expenses) * Decimal("100")
 
     @property
     def savings_rate_pct(self) -> Decimal | None:
@@ -694,8 +750,10 @@ class ReportService:
             reference_month=ref_month,
         )
 
-    async def cashflow_last_n_months(self, n: int = 6) -> list[MonthCashflow]:
-        today = datetime.date.today()
+    async def cashflow_last_n_months(
+        self, n: int = 6, today: datetime.date | None = None
+    ) -> list[MonthCashflow]:
+        today = today or datetime.date.today()
         months: list[tuple[int, int]] = []
         for i in range(n - 1, -1, -1):
             m = today.month - i
@@ -724,7 +782,7 @@ class ReportService:
         )
 
         data: dict[tuple[int, int], dict[str, Decimal]] = {
-            (y, m): {"income": Decimal("0"), "expenses": Decimal("0")} for y, m in months
+            (y, m): {"income": Decimal("0.00"), "expenses": Decimal("0.00")} for y, m in months
         }
         for row in result:
             key = (int(row.year), int(row.month))
@@ -835,9 +893,14 @@ class ReportService:
         rows.sort(key=lambda r: r.actual, reverse=True)
         return BudgetVarianceReport(year=year, month=month, rows=rows)
 
-    async def savings_rate(self, months: int = 12) -> list[SavingsRatePoint]:
-        """One savings-rate data point per month, oldest → newest."""
-        cashflow = await self.cashflow_last_n_months(months)
+    async def savings_rate(
+        self, months: int = 12, today: datetime.date | None = None
+    ) -> list[SavingsRatePoint]:
+        """One savings-rate data point per month, oldest → newest.
+
+        The newest is the month ``today`` falls in, which is not over yet.
+        """
+        cashflow = await self.cashflow_last_n_months(months, today=today)
         return [
             SavingsRatePoint(year=m.year, month=m.month, income=m.income, expenses=m.expenses)
             for m in cashflow
@@ -895,8 +958,14 @@ class ReportService:
         self,
         year: int,
         basis: TransactionType = TransactionType.EXPENSE,
+        today: datetime.date | None = None,
     ) -> YoYComparison:
-        """Monthly totals for `year` vs `year - 1`, for the chosen basis."""
+        """Monthly totals for `year` vs `year - 1`, for the chosen basis.
+
+        For the year ``today`` falls in, the "to date" totals compare its months
+        so far with the same months of the year before, not with a whole year.
+        """
+        today = today or datetime.date.today()
         start = datetime.date(year - 1, 1, 1)
         end = datetime.date(year + 1, 1, 1)
 
@@ -923,16 +992,23 @@ class ReportService:
         rows = [
             YoYRow(
                 month=m,
-                this_year=buckets.get((year, m), Decimal("0")),
-                last_year=buckets.get((year - 1, m), Decimal("0")),
+                this_year=buckets.get((year, m), Decimal("0.00")),
+                last_year=buckets.get((year - 1, m), Decimal("0.00")),
             )
             for m in range(1, 13)
         ]
-        return YoYComparison(year=year, rows=rows, basis=basis.value)
+        return YoYComparison(
+            year=year,
+            rows=rows,
+            basis=basis.value,
+            months_compared=today.month if year == today.year else 12,
+        )
 
-    async def ytd_summary(self, year: int | None = None) -> YTDSummary:
+    async def ytd_summary(
+        self, year: int | None = None, today: datetime.date | None = None
+    ) -> YTDSummary:
         """Year-to-date income, expenses, net and top spending categories."""
-        today = datetime.date.today()
+        today = today or datetime.date.today()
         y = year or today.year
         start = datetime.date(y, 1, 1)
         # End is today (inclusive) for the current year, Jan 1 next year for past years.
@@ -948,8 +1024,8 @@ class ReportService:
             )
             .group_by(Transaction.type)
         )
-        income = Decimal("0")
-        expenses = Decimal("0")
+        income = Decimal("0.00")
+        expenses = Decimal("0.00")
         for row in totals:
             if row.type == TransactionType.INCOME:
                 income = Decimal(str(row.total))
@@ -967,6 +1043,8 @@ class ReportService:
             income=income,
             expenses=expenses,
             top_expense_categories=ranked[:10],
+            start=start,
+            end=end - datetime.timedelta(days=1),
         )
 
     async def largest_transactions(
