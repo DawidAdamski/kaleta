@@ -4122,6 +4122,28 @@ Feature: Investment Tracking
       And the 420.00 expense is still in the ledger, no longer marked as a contribution
 ```
 
+## Feature: Net Worth
+
+The balance sheet on one page: what the accounts hold, what the physical
+assets and the investments are worth, and what is owed.
+
+```gherkin
+Feature: Net Worth
+  As a user
+  I want to see everything I own and owe in one place
+  So that I know my net worth and its shape
+
+  KAL-NWT-001 @automated
+  Scenario: A physical asset is added, edited and deleted
+    Given I am on the Net Worth page
+    When I add a flat of type "Real Estate" worth 350000.00
+    Then it is listed under Physical assets with 350 000.00
+    When I change its value to 360000.00 and its name
+    Then the list shows the new name with 360 000.00
+    When I delete it and confirm
+    Then it is no longer listed
+```
+
 ## Feature: AI Insights
 
 Natural-language analysis of the ledger — the commercial layer on top
