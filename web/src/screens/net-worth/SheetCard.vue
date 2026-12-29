@@ -70,11 +70,11 @@ const noted = useSlots().default !== undefined;
   margin: 0;
 }
 /* Artboard `3b` draws 40px rows: 11px of padding round a line box of normal height.
-   The page's line box is taller, so the padding gives a pixel back. A long name
-   keeps clear of the kind. */
-.nw-sheet-head,
-.nw-sheet-row {
-  column-gap: 12px;
+   The page's line box is taller, so the padding gives a pixel back. The columns are
+   3b's; a long name or bank keeps clear of the next column by its own padding. */
+.nw-sheet-row > :first-child,
+.nw-sheet-row > :nth-child(3) {
+  padding-right: 12px;
 }
 .nw-sheet-row {
   padding: 10px 0;
