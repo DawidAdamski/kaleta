@@ -22,6 +22,8 @@ type Month = components['schemas']['NetWorthMonth'];
 const ASSETS_FILL = 0.22;
 const LIABILITIES_FILL = 0.26;
 
+type Series = LineSeriesOption[];
+
 /** `1 200`, grouped as the rest of the page writes its figures. */
 function grouped(value: number): string {
   return value.toLocaleString('en-US', { maximumFractionDigits: 0 }).replace(/,/g, ' ');
@@ -62,6 +64,30 @@ function series(
       fontSize: 10,
     },
   };
+}
+
+/** The two bands: the assets, and the liabilities stacked on them. */
+function sides(history: readonly Month[], colours: ChartColours, narrow: boolean): Series {
+  return [
+    series(
+      t('net_worth.assets'),
+      history.map((m) => Number(m.total_assets)),
+      colours.income,
+      colours.incomeInk,
+      ASSETS_FILL,
+      narrow ? null : (value) => t('net_worth.chart_end_assets', { amount: grouped(value) }),
+      false,
+    ),
+    series(
+      t('net_worth.chart_liabilities_stacked'),
+      history.map((m) => Number(m.total_liabilities)),
+      colours.expense,
+      colours.expenseInk,
+      LIABILITIES_FILL,
+      narrow ? null : (value) => t('net_worth.chart_end_liabilities', { amount: grouped(value) }),
+      true,
+    ),
+  ];
 }
 
 /**
@@ -107,25 +133,6 @@ export function netWorthChartOption(
       axisTick: { show: false },
       splitLine: { lineStyle: { color: colours.hairline } },
     },
-    series: [
-      series(
-        t('net_worth.assets'),
-        history.map((m) => Number(m.total_assets)),
-        colours.income,
-        colours.incomeInk,
-        ASSETS_FILL,
-        narrow ? null : (value) => t('net_worth.chart_end_assets', { amount: grouped(value) }),
-        false,
-      ),
-      series(
-        t('net_worth.chart_liabilities_stacked'),
-        history.map((m) => Number(m.total_liabilities)),
-        colours.expense,
-        colours.expenseInk,
-        LIABILITIES_FILL,
-        narrow ? null : (value) => t('net_worth.chart_end_liabilities', { amount: grouped(value) }),
-        true,
-      ),
-    ],
+    series: sides(history, colours, narrow),
   };
 }
