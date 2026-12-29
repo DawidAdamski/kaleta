@@ -251,3 +251,29 @@ default below applies and is listed in the Implementation notes.
   (R3 registers the pie too: keep one on merge).
 - **New scenarios:** KAL-RPT-101 (spending by category over a range), KAL-RPT-102
   (money flow's loan money beside the net).
+
+### Coordinator notes
+
+- **Merges.** The four lanes were merged in the order R1, R4, R3, R2. Shared
+  lists (`PORTED_PATHS`, `screens.ts`, the accessibility table, the inventory
+  rows) took the union of both sides; the NiceGUI register list in
+  `reports_canned/__init__.py` took the lines both sides kept, so only
+  `net_worth_statement` is left there. `charts.ts` kept R2's single import of
+  Bar, Line, Pie and Sankey. The import of `check_report_range` in
+  `api/v1/reports.py` became unused once R2's `ReportWindow` took over the range
+  checks of spending and top merchants, and was removed.
+- **Order-dependent e2e test.** In the first full `verify.sh --e2e` run,
+  `test_canned_report_dates.py` failed: its emptied range (15 to 40 days back)
+  held another test's purchase, so "Nothing in this period" never showed. Its
+  window now lies in 2009, where no other test seeds; the assertion is unchanged.
+  The second full run passed (579 e2e).
+- **Walk fixes.** The walk (light and dark, 1280 and 390 px, 11 report paths, no
+  overflow, no console error) found the spending donut's legend over its ring on
+  a phone: the legend is now one scrolling row under the ring. The year-over-year
+  select labelled "Compare Year" picks expenses or income, so it reads "Compare".
+- **Chore inbox.** CSV formula cells (shared with the ledger export), the
+  dashboard's own largest-transactions query, and `/reports/period` offering 1970
+  went to `docs/plans/chores.md`.
+- **Owner trial.** On 2026-12-29 the owner tried the reports on the trial app
+  and accepted them ("działają"). A stale session cookie from an earlier trial
+  database still answers 500; that is the chore inbox entry of 2026-12-22.
