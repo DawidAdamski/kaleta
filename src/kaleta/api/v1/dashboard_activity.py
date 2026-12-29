@@ -105,6 +105,8 @@ async def read_budget_variance(
             )
             for entry in month.rows
         ],
+        budgeted_count=month.budgeted_count,
+        over_count=month.over_count,
     )
 
 

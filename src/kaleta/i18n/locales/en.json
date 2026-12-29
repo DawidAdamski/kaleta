@@ -564,6 +564,7 @@
     "savings_rate_sub": "Last 6 months",
     "budget_variance_month": "Budget variances",
     "budget_variance_sub": "Over-budget categories this month",
+    "budgets_over": "Budgets, {over} of {total} over",
     "no_budgets": "No budgets set for this month.",
     "all_on_track": "All categories on track.",
     "top_merchants": "Top merchants",

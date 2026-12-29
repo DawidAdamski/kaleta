@@ -52,6 +52,8 @@ const variance = {
   year: 2026,
   month: 12,
   has_budgets: true,
+  budgeted_count: 8,
+  over_count: 2,
   rows: [
     {
       category: 'Wakacje',
@@ -257,6 +259,18 @@ test('budget variances colour a row by its severity and write its spend against 
   expect(wrapper.find('.k-amount--out').text()).toBe('+77,951.37');
   expect(wrapper.find('.k-amount--warn').text()).toBe('+30.00');
   expect(wrapper.text()).toContain('277,951.37 PLN / 200,000.00 PLN · 139%');
+});
+
+test('on a phone the budgets card counts what went over and shows each percentage', async () => {
+  // Covers: KAL-DSH-032
+  setWidth(390);
+  mockFetch({ [`${D}/budget-variance`]: Response.json(variance) });
+  const { wrapper } = await open(BudgetVarianceMonth);
+
+  expect(wrapper.get('.budgets-phone-title').text()).toBe('Budgets, 2 of 8 over');
+  expect(wrapper.find('.k-amount--out').text()).toBe('139%');
+  expect(wrapper.find('.k-amount--warn').text()).toBe('106%');
+  expect(wrapper.text()).not.toContain('200,000.00');
 });
 
 test('budget variances tell a month without budgets from one on track', async () => {

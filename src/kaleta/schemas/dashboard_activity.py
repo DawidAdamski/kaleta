@@ -75,6 +75,8 @@ class DashboardBudgetVarianceResponse(BaseModel):
     rows: list[DashboardVarianceRow] = Field(
         description="The categories past their plan, by actual spend, at most five"
     )
+    budgeted_count: int = Field(description="Categories with a plan above zero this month")
+    over_count: int = Field(description="How many of them spent past it, all of them counted")
 
 
 class DashboardMerchantsResponse(BaseModel):

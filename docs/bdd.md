@@ -7364,6 +7364,14 @@ Feature: Dashboard Customization
     And Largest Expenses lists the purchase of 97,531.24 by its description,
       with its date and category under it
     And Quick Actions offers six pages, and each of them opens
+
+  KAL-DSH-032 @automated
+  Scenario: The phone's budgets card counts what went over
+    Given eight categories have a plan this month and two of them spent past it
+    When I open the dashboard on a 390 pixel wide viewport
+    Then the budgets card is titled "Budgets, 2 of 8 over"
+    And each of its rows is the category, its spend as a percentage of plan and a bar,
+      without the amounts the wide card writes under it
 ```
 
 ## Feature: Wizard Action Items

@@ -564,6 +564,7 @@
     "savings_rate_sub": "Ostatnie 6 miesięcy",
     "budget_variance_month": "Odchylenia budżetu",
     "budget_variance_sub": "Kategorie przekraczające plan w tym miesiącu",
+    "budgets_over": "Budżety: {over} z {total} przekroczone",
     "no_budgets": "Brak budżetów na ten miesiąc.",
     "all_on_track": "Wszystkie kategorie zgodne z planem.",
     "top_merchants": "Najwięksi odbiorcy",

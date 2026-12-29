@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """``/api/v1/dashboard/...``: what the dashboard's activity cards read.
 
-Covers: KAL-DSH-011, KAL-DSH-030, KAL-DSH-031, KAL-WAC-003, KAL-WAC-004
+Covers: KAL-DSH-011, KAL-DSH-030, KAL-DSH-031, KAL-DSH-032, KAL-WAC-003, KAL-WAC-004
 
 Each card has its own request. Amounts and names are the scenarios' literals.
 """
@@ -167,7 +167,7 @@ async def test_a_dismissed_suggestion_leaves_needs_attention(world: World) -> No
 
 
 async def test_budget_variances_list_what_went_past_its_plan(api_client: AsyncClient) -> None:
-    """Covers: KAL-DSH-031
+    """Covers: KAL-DSH-031, KAL-DSH-032
 
     277,951.37 of 200,000.00 is 139% and severe; 106% is a warning; under plan is not
     listed.
@@ -202,6 +202,8 @@ async def test_budget_variances_list_what_went_past_its_plan(api_client: AsyncCl
         ("Wakacje", "77951.37", "277951.37", "200000.00", 139, "severe"),
         ("Paliwo", "30.00", "530.00", "500.00", 106, "warning"),
     ]
+    # The phone's title, "Budgets, 2 of 3 over" (KAL-DSH-032).
+    assert [body["over_count"], body["budgeted_count"]] == [2, 3]
 
 
 async def test_budget_variances_list_five_at_most(api_client: AsyncClient) -> None:
@@ -224,6 +226,8 @@ async def test_budget_variances_list_five_at_most(api_client: AsyncClient) -> No
     body = (await api_client.get(f"{D}/budget-variance")).json()
 
     assert [r["category"] for r in body["rows"]] == [f"Kategoria {i}" for i in (6, 5, 4, 3, 2)]
+    # Five listed, all seven counted.
+    assert body["over_count"] == 7
 
 
 async def test_a_month_without_budgets_says_so(api_client: AsyncClient) -> None:

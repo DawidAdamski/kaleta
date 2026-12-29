@@ -4089,7 +4089,7 @@ export interface paths {
         };
         /**
          * What needs attention
-         * @description What every wizard section needs, most urgent first, at most twelve, without the suggestions dismissed in this browser. A bearer token has no browser: nothing is dismissed for it.
+         * @description What every wizard section needs, most urgent first, at most twelve, without the suggestions the member dismissed. A bearer token has no browser: nothing is dismissed for it, as on the wizard hub.
          */
         get: operations["read_action_items_api_v1_dashboard_action_items_get"];
         put?: never;
@@ -6084,6 +6084,16 @@ export interface components {
              * @description The categories past their plan, by actual spend, at most five
              */
             rows: components["schemas"]["DashboardVarianceRow"][];
+            /**
+             * Budgeted Count
+             * @description Categories with a plan above zero this month
+             */
+            budgeted_count: number;
+            /**
+             * Over Count
+             * @description How many of them spent past it, all of them counted
+             */
+            over_count: number;
         };
         /** DashboardLargeExpense */
         DashboardLargeExpense: {

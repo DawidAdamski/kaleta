@@ -67,6 +67,9 @@ class VarianceMonth:
     month: int
     has_budgets: bool
     rows: builtins.list[VarianceRow]
+    #: Categories with a plan above zero this month, and how many of them went past it.
+    budgeted_count: int
+    over_count: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +130,8 @@ class DashboardActivityService:
                 self._variance_row(row)
                 for row in report.over_budget_rows[: self.VARIANCE_ROWS_SHOWN]
             ],
+            budgeted_count=sum(1 for row in report.rows if row.planned > 0),
+            over_count=len(report.over_budget_rows),
         )
 
     def _variance_row(self, row: BudgetVarianceRow) -> VarianceRow:

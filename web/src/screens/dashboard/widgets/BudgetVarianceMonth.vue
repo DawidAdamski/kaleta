@@ -4,6 +4,9 @@
  * Budget variances: this month's categories past their plan. The bar runs full, as
  * artboard `1c` draws it, and only its colour says how far past: expense from 110
  * percent of plan (the API's `severe`), warning below.
+ *
+ * On a phone (artboard `1f`, KAL-DSH-032) the card is shorter: its title counts the
+ * budgets past their plan, and a row is the category, its percentage and a thin bar.
  */
 import { computed } from 'vue';
 import { api } from '../../../api/client';
@@ -12,6 +15,7 @@ import type { components } from '../../../generated/api';
 import { t } from '../../../i18n';
 import { figuresText, moneyText } from '../../../money';
 import { useSessionStore } from '../../../stores/session';
+import { useNarrow } from '../narrow';
 import ActivityCard from './ActivityCard.vue';
 
 type Severity = components['schemas']['VarianceSeverity'];
@@ -31,10 +35,36 @@ const { currency } = useSessionStore().current();
 const answer = useAnswer(() => api.GET('/api/v1/dashboard/budget-variance'));
 const month = answer.value;
 const failed = computed(() => answer.failed.value && month.value === null);
+const narrow = useNarrow();
 </script>
 
 <template>
+  <q-card
+    v-if="narrow && month !== null && month.rows.length"
+    flat
+    class="k-surface k-dash-card budgets-phone"
+  >
+    <div class="k-ink spa-text-body spa-strong budgets-phone-title">
+      {{
+        t('dashboard_widgets.budgets_over', { over: month.over_count, total: month.budgeted_count })
+      }}
+    </div>
+    <div class="budgets-phone-rows">
+      <div v-for="row in month.rows" :key="row.category_id ?? -1">
+        <div class="variance-head budgets-phone-head">
+          <span class="k-ink spa-text-small variance-name">{{ row.category }}</span>
+          <span class="k-mono k-amount spa-text-small" :class="TONE[row.severity]">
+            {{ row.spent_pct }}%
+          </span>
+        </div>
+        <div class="k-pace k-pace--row budgets-phone-bar">
+          <div class="k-pace__fill variance-fill" :style="{ background: FILL[row.severity] }" />
+        </div>
+      </div>
+    </div>
+  </q-card>
   <activity-card
+    v-else
     :title="t('dashboard_widgets.budget_variance_month')"
     :subtitle="t('dashboard_widgets.budget_variance_sub')"
     :loading="month === null"
@@ -98,5 +128,23 @@ const failed = computed(() => answer.failed.value && month.value === null);
 }
 .variance-fill {
   width: 100%;
+}
+.budgets-phone {
+  width: 100%;
+}
+.budgets-phone-title {
+  margin-bottom: 12px;
+}
+.budgets-phone-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.budgets-phone-head {
+  margin-bottom: 5px;
+}
+.budgets-phone-bar {
+  width: 100%;
+  height: 5px;
 }
 </style>
