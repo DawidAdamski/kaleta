@@ -5,10 +5,9 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-#: Savings-rate target drawn as the tick on the month card's pace bar.
-#: Open question 2 of the restyle-dashboard plan: there is no settings field
-#: for this yet, so the widget uses a constant until one exists.
-SAVINGS_RATE_TARGET_PCT = Decimal("20")
+#: Savings-rate target drawn as the tick on the month card's pace bar. The
+#: service holds it, so the savings-rate report and its API use the same one.
+from kaleta.services.report_service import SAVINGS_RATE_TARGET_PCT as SAVINGS_RATE_TARGET_PCT
 
 #: Share of plan above which a budget-variance row reads as expense rather
 #: than warning. 110 = 10% past the budget; artboard 1c colours 115% and 139%

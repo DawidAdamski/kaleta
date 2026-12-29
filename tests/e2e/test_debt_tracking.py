@@ -152,7 +152,7 @@ def test_lent_money_is_not_an_expense(page: Page, base_url: str) -> None:
     pick_open_menu_option(page, str(month_start.year))
 
     loans_card = page.locator(".q-card").filter(has=page.get_by_text("Loans", exact=True))
-    expect(loans_card.get_by_role("row", name="Lent or repaid 400.00 zł")).to_be_visible(
+    expect(loans_card.get_by_role("row", name="Lent or repaid 400.00 PLN")).to_be_visible(
         timeout=10000
     )
     expect(page.get_by_text("Przelew Marek DBT004 E2E", exact=True)).to_have_count(0)

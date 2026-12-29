@@ -58,18 +58,18 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 | Path | Details | Size | Gaps | Rules | Artboard | Verdict | State |
 |---|---|---|---|---|---|---|---|
 | `/` | [insight](screens/insight.md#page-dashboard) | XL | 16 | 17 | 1c, 1d, 1f | port | nicegui |
-| `/reports` | [insight](screens/insight.md#page-reports) | S | 0 | 0 | — | port | nicegui |
-| `/reports/budget-variance` | [insight](screens/insight.md#page-reports-budget-variance) | S | 1 | 1 | — | merge | nicegui |
-| `/reports/cash-flow` | [insight](screens/insight.md#page-reports-cash-flow) | S | 1 | 1 | — | merge | nicegui |
-| `/reports/income-statement` | [insight](screens/insight.md#page-reports-income-statement) | S | 1 | 1 | — | port | nicegui |
-| `/reports/largest-transactions` | [insight](screens/insight.md#page-reports-largest-transactions) | S | 1 | 0 | — | port | nicegui |
-| `/reports/money-flow` | [insight](screens/insight.md#page-reports-money-flow) | M | 1 | 3 | — | port | nicegui |
+| `/reports` | [insight](screens/insight.md#page-reports) | S | 0 | 0 | — | port | ported |
+| `/reports/budget-variance` | [insight](screens/insight.md#page-reports-budget-variance) | S | 1 | 1 | — | merge | ported |
+| `/reports/cash-flow` | [insight](screens/insight.md#page-reports-cash-flow) | S | 1 | 1 | — | merge | gone |
+| `/reports/income-statement` | [insight](screens/insight.md#page-reports-income-statement) | S | 1 | 1 | — | port | ported |
+| `/reports/largest-transactions` | [insight](screens/insight.md#page-reports-largest-transactions) | S | 1 | 0 | — | port | ported |
+| `/reports/money-flow` | [insight](screens/insight.md#page-reports-money-flow) | M | 1 | 3 | — | port | ported |
 | `/reports/net-worth-statement` | [insight](screens/insight.md#page-reports-net-worth-statement) | S | 2 | 1 | — | merge | nicegui |
-| `/reports/savings-rate` | [insight](screens/insight.md#page-reports-savings-rate) | S | 2 | 2 | — | port | nicegui |
-| `/reports/spending-by-category` | [insight](screens/insight.md#page-reports-spending-by-category) | S | 1 | 3 | — | port | nicegui |
-| `/reports/top-merchants` | [insight](screens/insight.md#page-reports-top-merchants) | S | 1 | 3 | — | port | nicegui |
-| `/reports/yoy` | [insight](screens/insight.md#page-reports-yoy) | S | 0 | 2 | — | port | nicegui |
-| `/reports/ytd-summary` | [insight](screens/insight.md#page-reports-ytd-summary) | S | 0 | 2 | — | port | nicegui |
+| `/reports/savings-rate` | [insight](screens/insight.md#page-reports-savings-rate) | S | 2 | 2 | — | port | ported |
+| `/reports/spending-by-category` | [insight](screens/insight.md#page-reports-spending-by-category) | S | 1 | 3 | — | port | ported |
+| `/reports/top-merchants` | [insight](screens/insight.md#page-reports-top-merchants) | S | 1 | 3 | — | port | ported |
+| `/reports/yoy` | [insight](screens/insight.md#page-reports-yoy) | S | 0 | 2 | — | port | ported |
+| `/reports/ytd-summary` | [insight](screens/insight.md#page-reports-ytd-summary) | S | 0 | 2 | — | port | ported |
 | `/reports/builder` | [insight](screens/insight.md#page-reports-builder) | XL | 6 | 14 | 3e | port | nicegui |
 | `/net-worth` | [insight](screens/insight.md#page-net-worth) | M | 6 | 5 | 3b | port | nicegui |
 | `/investments` | [insight](screens/insight.md#page-investments) | M | 0 | 3 | — | port | nicegui |

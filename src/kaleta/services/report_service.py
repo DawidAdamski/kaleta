@@ -19,13 +19,16 @@ from __future__ import annotations
 import calendar
 import datetime
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
 
-from sqlalchemy import extract, func, select
+from sqlalchemy import Row, Select, extract, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from kaleta.exceptions import ValidationError
 from kaleta.models.budget import Budget
 from kaleta.models.category import Category
 from kaleta.models.payee import Payee
@@ -33,9 +36,18 @@ from kaleta.models.transaction import Transaction, TransactionType
 from kaleta.services.account_service import AccountService
 from kaleta.services.categorised_flows import categorised_flows_selectable
 from kaleta.services.loan_links import loan_linked_transaction_ids
+from kaleta.services.text_order import text_key
 
 #: Money is rounded to the grosz here, not in whatever formats it.
 _CENT = Decimal("0.01")
+
+#: The longest date range one report may cover.
+MAX_REPORT_SPAN_DAYS = 366
+#: The share of income a month should keep. There is no setting for it yet
+#: (open question 2 of the restyle-dashboard plan), so every page uses this one.
+SAVINGS_RATE_TARGET_PCT = Decimal("20")
+#: The years a report may be asked for (the bounds of the API's ``year``).
+_FIRST_YEAR, _LAST_YEAR = 1970, 2100
 
 # ── Shared dataclasses ────────────────────────────────────────────────────────
 
@@ -73,6 +85,10 @@ class CategoryAmount:
     amount: Decimal
 
 
+#: Which way loan money went: lent out or repaid (``out``), borrowed or paid back (``in``).
+LoanDirection = Literal["out", "in"]
+
+
 @dataclass
 class IncomeStatement:
     """Personal P&L for a single month: income - expenses by category."""
@@ -98,32 +114,27 @@ class IncomeStatement:
     def net_income(self) -> Decimal:
         return self.total_income - self.total_expenses
 
+    @property
+    def loan_lines(self) -> list[tuple[LoanDirection, Decimal]]:
+        """The loan money that moved, lent first; a direction with none is left out."""
+        lines: list[tuple[LoanDirection, Decimal]] = [
+            ("out", self.loans_out),
+            ("in", self.loans_in),
+        ]
+        return [(direction, amount) for direction, amount in lines if amount]
 
-@dataclass
-class CashFlowStatement:
-    """Operating cash in vs out, categorised, for a single month.
 
-    For a personal-finance app there's no investing/financing split yet — all
-    flows are treated as operating. That scaffolding can be added later if
-    investment accounts are introduced.
-    """
+@dataclass(frozen=True)
+class ReportPeriods:
+    """What a report's period controls offer, and where they start."""
 
-    year: int
-    month: int
-    inflows: list[CategoryAmount]
-    outflows: list[CategoryAmount]
+    today: datetime.date
+    #: Every year with a transaction, and this year, oldest first.
+    years: tuple[int, ...]
 
     @property
-    def total_inflows(self) -> Decimal:
-        return sum((c.amount for c in self.inflows), Decimal("0"))
-
-    @property
-    def total_outflows(self) -> Decimal:
-        return sum((c.amount for c in self.outflows), Decimal("0"))
-
-    @property
-    def net_cash_flow(self) -> Decimal:
-        return self.total_inflows - self.total_outflows
+    def month_start(self) -> datetime.date:
+        return self.today.replace(day=1)
 
 
 @dataclass
@@ -131,6 +142,8 @@ class BudgetVarianceRow:
     category: str
     planned: Decimal
     actual: Decimal
+    #: The category the row is about; ``None`` for spending without one.
+    category_id: int | None = None
 
     @property
     def variance(self) -> Decimal:
@@ -212,6 +225,11 @@ class SavingsRatePoint:
         if self.income <= 0:
             return None
         return (self.savings / self.income) * Decimal("100")
+
+    @property
+    def empty(self) -> bool:
+        """No income and no expense in the month."""
+        return self.income == 0 and self.expenses == 0
 
     def meets_target(self, target_pct: Decimal) -> bool:
         """Kept at least *target_pct* of income. A month with no income has not."""
@@ -325,6 +343,9 @@ class YoYComparison:
     year: int
     rows: list[YoYRow]  # one per month, 1..12
     basis: str  # "expense" or "income"
+    #: The months the year has had so far: 12 for a past year, up to this one
+    #: (unfinished) for the current year. The "to date" totals cover these.
+    months_compared: int = 12
 
     @property
     def total_this_year(self) -> Decimal:
@@ -338,6 +359,36 @@ class YoYComparison:
     def total_delta(self) -> Decimal:
         return self.total_this_year - self.total_last_year
 
+    @property
+    def empty(self) -> bool:
+        """Nothing on this basis in either year."""
+        return all(r.this_year == 0 and r.last_year == 0 for r in self.rows)
+
+    @property
+    def this_year_to_date(self) -> Decimal:
+        rows = self.rows[: self.months_compared]
+        return sum((r.this_year for r in rows), Decimal("0"))
+
+    @property
+    def last_year_same_months(self) -> Decimal:
+        rows = self.rows[: self.months_compared]
+        return sum((r.last_year for r in rows), Decimal("0"))
+
+    @property
+    def delta_to_date(self) -> Decimal:
+        return self.this_year_to_date - self.last_year_same_months
+
+    @property
+    def favourable(self) -> bool | None:
+        """Whether the change to date is good news: less spent, or more earned.
+
+        ``None`` when nothing changed.
+        """
+        delta = self.delta_to_date
+        if delta == 0:
+            return None
+        return (delta < 0) if self.basis == TransactionType.EXPENSE.value else (delta > 0)
+
 
 @dataclass
 class YTDSummary:
@@ -345,10 +396,25 @@ class YTDSummary:
     income: Decimal
     expenses: Decimal
     top_expense_categories: list[CategoryAmount]
+    #: The days summed, both included: 1 January to today for the current year,
+    #: the whole year for another.
+    start: datetime.date
+    end: datetime.date
 
     @property
     def net(self) -> Decimal:
         return self.income - self.expenses
+
+    @property
+    def empty(self) -> bool:
+        """No income and no expense in the period."""
+        return self.income == 0 and self.expenses == 0
+
+    def share_pct(self, amount: Decimal) -> Decimal:
+        """``amount`` as a share of all the period's expenses, 0–100, not of the listed ten."""
+        if self.expenses <= 0:
+            return Decimal("0")
+        return (amount / self.expenses) * Decimal("100")
 
     @property
     def savings_rate_pct(self) -> Decimal | None:
@@ -365,6 +431,17 @@ class LargeTransaction:
     description: str
     amount: Decimal
     type: TransactionType
+    id: int = 0
+    account_id: int = 0
+
+
+@dataclass
+class LargestExpenses:
+    """The largest expenses dated from ``start`` to ``end``, both days included."""
+
+    start: datetime.date
+    end: datetime.date
+    rows: list[LargeTransaction]
 
 
 @dataclass
@@ -393,6 +470,28 @@ def _month_bounds(year: int, month: int) -> tuple[datetime.date, datetime.date]:
     start = datetime.date(year, month, 1)
     end = datetime.date(year + 1, 1, 1) if month == 12 else datetime.date(year, month + 1, 1)
     return start, end
+
+
+def check_report_range(start: datetime.date, end: datetime.date) -> None:
+    """Refuse a range that ends before it starts, or spans over a report's limit.
+
+    ``end`` is exclusive: a page that lets the member pick the last day asks for
+    it as ``last``, and ``report_window.ReportWindow`` passes the day after. The
+    refusal is about the field ``end``, where the period controls show it.
+    """
+    if end <= start:
+        raise ValidationError(
+            "end must be after start",
+            message_key="errors.report.range_reversed",
+            field="end",
+        )
+    if (end - start).days > MAX_REPORT_SPAN_DAYS:
+        raise ValidationError(
+            f"The range may span at most {MAX_REPORT_SPAN_DAYS} days.",
+            message_key="errors.report.range_too_long",
+            params={"days": MAX_REPORT_SPAN_DAYS},
+            field="end",
+        )
 
 
 # ── Service ───────────────────────────────────────────────────────────────────
@@ -651,8 +750,10 @@ class ReportService:
             reference_month=ref_month,
         )
 
-    async def cashflow_last_n_months(self, n: int = 6) -> list[MonthCashflow]:
-        today = datetime.date.today()
+    async def cashflow_last_n_months(
+        self, n: int = 6, today: datetime.date | None = None
+    ) -> list[MonthCashflow]:
+        today = today or datetime.date.today()
         months: list[tuple[int, int]] = []
         for i in range(n - 1, -1, -1):
             m = today.month - i
@@ -681,7 +782,7 @@ class ReportService:
         )
 
         data: dict[tuple[int, int], dict[str, Decimal]] = {
-            (y, m): {"income": Decimal("0"), "expenses": Decimal("0")} for y, m in months
+            (y, m): {"income": Decimal("0.00"), "expenses": Decimal("0.00")} for y, m in months
         }
         for row in result:
             key = (int(row.year), int(row.month))
@@ -711,6 +812,20 @@ class ReportService:
 
     # ── Canonical finance reports ────────────────────────────────────────────
 
+    async def periods(self, today: datetime.date) -> ReportPeriods:
+        """The years a report offers: from the first transaction's to the last's.
+
+        This year is always one of them, so an empty ledger still has a year.
+        """
+        result = await self.session.execute(
+            select(func.min(Transaction.date), func.max(Transaction.date))
+        )
+        first, last = result.one()
+        oldest = min(today.year, first.year if first else today.year)
+        newest = max(today.year, last.year if last else today.year)
+        years = range(max(oldest, _FIRST_YEAR), min(newest, _LAST_YEAR) + 1)
+        return ReportPeriods(today=today, years=tuple(years))
+
     async def income_statement(self, year: int, month: int) -> IncomeStatement:
         """Personal P&L for one month, broken out by category."""
         start, end = _month_bounds(year, month)
@@ -735,26 +850,14 @@ class ReportService:
             loans_in=loans_in,
         )
 
-    async def cash_flow_statement(self, year: int, month: int) -> CashFlowStatement:
-        """Operating cash in/out for the month.
-
-        Same underlying query as income statement but framed as cash-flow
-        buckets. Separated so the view can present a standard Cash Flow layout
-        (inflows ↑ / outflows ↓) with its own narrative.
-        """
-        stmt = await self.income_statement(year, month)
-        return CashFlowStatement(
-            year=year,
-            month=month,
-            inflows=stmt.income_by_category,
-            outflows=stmt.expense_by_category,
-        )
-
     async def budget_variance(self, year: int, month: int) -> BudgetVarianceReport:
-        """Plan vs actual per expense category for one month.
+        """Plan vs actual per expense category for one calendar month.
 
         Rows include every category that either had a budget OR had actual
         spending — so the view can surface under-budget AND unbudgeted blow-ups.
+        Spending without a category is a row of its own (``category_id`` None).
+        Categories are told apart by id: two that share a name keep a row and a
+        plan each.
         """
         start, end = _month_bounds(year, month)
 
@@ -763,31 +866,41 @@ class ReportService:
             .options(selectinload(Budget.category))
             .where(Budget.year == year, Budget.month == month)
         )
-        budgets = list(budget_res.scalars().all())
-        planned_by_cat: dict[str, Decimal] = {
-            b.category.name: b.amount for b in budgets if b.category is not None
-        }
+        budgets = [b for b in budget_res.scalars().all() if b.category is not None]
+        planned: dict[int | None, Decimal] = {b.category_id: b.amount for b in budgets}
+        names: dict[int | None, str] = {b.category_id: b.category.name for b in budgets}
 
-        actual_rows = await self._sum_by_category(start, end, only_type=TransactionType.EXPENSE)
-        actual_by_cat: dict[str, Decimal] = {
-            r.name or "—": Decimal(str(r.total)) for r in actual_rows
-        }
+        actual: dict[int | None, Decimal] = {}
+        for row in await self._category_totals(start, end, TransactionType.EXPENSE):
+            actual[row.category_id] = actual.get(row.category_id, Decimal("0")) + Decimal(
+                str(row.total or 0)
+            )
+        names.update(await self._category_names(set(actual) - set(names)))
 
-        all_cats = sorted(set(planned_by_cat) | set(actual_by_cat))
+        def name(category_id: int | None) -> str:
+            return names.get(category_id) or "—"
+
+        ids = sorted(set(planned) | set(actual), key=lambda key: text_key(name(key)))
         rows = [
             BudgetVarianceRow(
-                category=cat,
-                planned=planned_by_cat.get(cat, Decimal("0")),
-                actual=actual_by_cat.get(cat, Decimal("0")),
+                category=name(category_id),
+                planned=planned.get(category_id, Decimal("0")),
+                actual=actual.get(category_id, Decimal("0")),
+                category_id=category_id,
             )
-            for cat in all_cats
+            for category_id in ids
         ]
         rows.sort(key=lambda r: r.actual, reverse=True)
         return BudgetVarianceReport(year=year, month=month, rows=rows)
 
-    async def savings_rate(self, months: int = 12) -> list[SavingsRatePoint]:
-        """One savings-rate data point per month, oldest → newest."""
-        cashflow = await self.cashflow_last_n_months(months)
+    async def savings_rate(
+        self, months: int = 12, today: datetime.date | None = None
+    ) -> list[SavingsRatePoint]:
+        """One savings-rate data point per month, oldest → newest.
+
+        The newest is the month ``today`` falls in, which is not over yet.
+        """
+        cashflow = await self.cashflow_last_n_months(months, today=today)
         return [
             SavingsRatePoint(year=m.year, month=m.month, income=m.income, expenses=m.expenses)
             for m in cashflow
@@ -845,8 +958,14 @@ class ReportService:
         self,
         year: int,
         basis: TransactionType = TransactionType.EXPENSE,
+        today: datetime.date | None = None,
     ) -> YoYComparison:
-        """Monthly totals for `year` vs `year - 1`, for the chosen basis."""
+        """Monthly totals for `year` vs `year - 1`, for the chosen basis.
+
+        For the year ``today`` falls in, the "to date" totals compare its months
+        so far with the same months of the year before, not with a whole year.
+        """
+        today = today or datetime.date.today()
         start = datetime.date(year - 1, 1, 1)
         end = datetime.date(year + 1, 1, 1)
 
@@ -873,16 +992,23 @@ class ReportService:
         rows = [
             YoYRow(
                 month=m,
-                this_year=buckets.get((year, m), Decimal("0")),
-                last_year=buckets.get((year - 1, m), Decimal("0")),
+                this_year=buckets.get((year, m), Decimal("0.00")),
+                last_year=buckets.get((year - 1, m), Decimal("0.00")),
             )
             for m in range(1, 13)
         ]
-        return YoYComparison(year=year, rows=rows, basis=basis.value)
+        return YoYComparison(
+            year=year,
+            rows=rows,
+            basis=basis.value,
+            months_compared=today.month if year == today.year else 12,
+        )
 
-    async def ytd_summary(self, year: int | None = None) -> YTDSummary:
+    async def ytd_summary(
+        self, year: int | None = None, today: datetime.date | None = None
+    ) -> YTDSummary:
         """Year-to-date income, expenses, net and top spending categories."""
-        today = datetime.date.today()
+        today = today or datetime.date.today()
         y = year or today.year
         start = datetime.date(y, 1, 1)
         # End is today (inclusive) for the current year, Jan 1 next year for past years.
@@ -898,8 +1024,8 @@ class ReportService:
             )
             .group_by(Transaction.type)
         )
-        income = Decimal("0")
-        expenses = Decimal("0")
+        income = Decimal("0.00")
+        expenses = Decimal("0.00")
         for row in totals:
             if row.type == TransactionType.INCOME:
                 income = Decimal(str(row.total))
@@ -917,6 +1043,8 @@ class ReportService:
             income=income,
             expenses=expenses,
             top_expense_categories=ranked[:10],
+            start=start,
+            end=end - datetime.timedelta(days=1),
         )
 
     async def largest_transactions(
@@ -928,23 +1056,42 @@ class ReportService:
         """Top-N transactions by absolute amount in the last `days` days."""
         since = datetime.date.today() - datetime.timedelta(days=days)
 
-        stmt = (
-            select(Transaction)
-            .options(
-                selectinload(Transaction.account),
-                selectinload(Transaction.category),
-            )
-            .where(
-                Transaction.date >= since,
-                Transaction.is_internal_transfer == False,  # noqa: E712
-            )
-            .order_by(Transaction.amount.desc())
-            .limit(limit)
+        stmt = select(Transaction).where(
+            Transaction.date >= since,
+            Transaction.is_internal_transfer == False,  # noqa: E712
         )
         if tx_type is not None:
             stmt = stmt.where(Transaction.type == tx_type)
+        return await self._largest(stmt.order_by(Transaction.amount.desc()).limit(limit))
 
-        result = await self.session.execute(stmt)
+    async def largest_expenses(
+        self, days: int, limit: int, today: datetime.date
+    ) -> LargestExpenses:
+        """The *limit* largest expenses from *days* days before *today* up to *today*.
+
+        Only what has happened, and only spending: income, transfers, rows dated
+        after *today* and personal-loan money (neither income nor expense) are left
+        out. Equal amounts come newest first.
+        """
+        since = today - datetime.timedelta(days=days)
+        stmt = (
+            select(Transaction)
+            .where(
+                Transaction.date >= since,
+                Transaction.date <= today,
+                Transaction.type == TransactionType.EXPENSE,
+                Transaction.is_internal_transfer == False,  # noqa: E712
+                Transaction.id.not_in(loan_linked_transaction_ids()),
+            )
+            .order_by(Transaction.amount.desc(), Transaction.date.desc(), Transaction.id.desc())
+            .limit(limit)
+        )
+        return LargestExpenses(start=since, end=today, rows=await self._largest(stmt))
+
+    async def _largest(self, stmt: Select[Transaction]) -> list[LargeTransaction]:
+        result = await self.session.execute(
+            stmt.options(selectinload(Transaction.account), selectinload(Transaction.category))
+        )
         return [
             LargeTransaction(
                 date=tx.date,
@@ -953,6 +1100,8 @@ class ReportService:
                 description=tx.description or "",
                 amount=tx.amount,
                 type=tx.type,
+                id=tx.id,
+                account_id=tx.account_id,
             )
             for tx in result.scalars().all()
         ]
@@ -982,17 +1131,13 @@ class ReportService:
                 loans_out = Decimal(str(row.total))
         return loans_in, loans_out
 
-    async def _sum_by_category(
+    async def _category_totals(
         self,
         start: datetime.date,
         end: datetime.date,
         only_type: TransactionType | None = None,
-    ) -> list[_CategoryTotal]:
-        """Return list of rows with .name (category), .type, .total columns.
-
-        Uncategorised transactions are bucketed under a NULL name row so the
-        caller can label them ("—" in the dataclasses).
-        """
+    ) -> Sequence[Row[int | None, TransactionType, Decimal | None]]:
+        """Totals per (category id, flow type) in ``[start, end)``; id None is uncategorised."""
         flow = categorised_flows_selectable()
         stmt = (
             select(
@@ -1015,15 +1160,30 @@ class ReportService:
             # Skip TRANSFER in category-based reports — transfers are
             # account-to-account movement, not income or expense.
             stmt = stmt.where(flow.c.type.in_([TransactionType.INCOME, TransactionType.EXPENSE]))
+        return (await self.session.execute(stmt)).all()
 
-        grouped = list((await self.session.execute(stmt)).all())
-        ids = {row.category_id for row in grouped if row.category_id is not None}
-        names: dict[int, str] = {}
-        if ids:
-            named = await self.session.execute(
-                select(Category.id, Category.name).where(Category.id.in_(ids))
-            )
-            names = {row.id: row.name for row in named}
+    async def _category_names(self, ids: set[int | None]) -> dict[int | None, str]:
+        wanted = {category_id for category_id in ids if category_id is not None}
+        if not wanted:
+            return {}
+        named = await self.session.execute(
+            select(Category.id, Category.name).where(Category.id.in_(wanted))
+        )
+        return {row.id: row.name for row in named}
+
+    async def _sum_by_category(
+        self,
+        start: datetime.date,
+        end: datetime.date,
+        only_type: TransactionType | None = None,
+    ) -> list[_CategoryTotal]:
+        """Return list of rows with .name (category), .type, .total columns.
+
+        Uncategorised transactions are bucketed under a NULL name row so the
+        caller can label them ("—" in the dataclasses).
+        """
+        grouped = await self._category_totals(start, end, only_type)
+        names = await self._category_names({row.category_id for row in grouped})
         # Grouped by id in SQL (names are ciphertext), merged by name here so
         # two categories that share a name still report as one, as before.
         totals: dict[tuple[str | None, TransactionType], Decimal] = {}

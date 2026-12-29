@@ -53,6 +53,10 @@ class BrowserSessionResponse(BaseModel):
     username: str = Field(description="The name the member signed in with")
     family_id: int = Field(description="The family this session works in")
     language: str = Field(description="Interface language chosen in this browser, e.g. `en`")
+    currency: str = Field(
+        description="The currency Settings chose for this browser's totals, e.g. `PLN`; "
+        "the reports write their amounts in it"
+    )
     dark_mode: bool = Field(description="Whether this browser uses the dark theme")
     sidebar_mini: bool = Field(description="Whether the sidebar is collapsed to icons")
     accounts_group_by: AccountGrouping = Field(description="How the accounts page groups its list")

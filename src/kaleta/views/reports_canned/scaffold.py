@@ -9,7 +9,6 @@ from typing import Any
 from nicegui import ui
 
 from kaleta.i18n import t
-from kaleta.views.reports_canned.formatters import fmt
 from kaleta.views.theme import PAGE_TITLE
 
 
@@ -48,27 +47,6 @@ def kpi(title: str, value: str, icon: str, icon_color: str) -> None:
         with ui.column().classes("gap-0"):
             ui.label(title).classes("text-xs text-slate-500 uppercase tracking-wide")
             ui.label(value).classes("text-xl font-bold")
-
-
-def render_category_table(title: str, rows_data: list[Any], colour: str) -> None:
-    with ui.card().classes("flex-1 min-w-72 p-0"):
-        with ui.row().classes("items-center gap-2 px-4 py-3 border-b"):
-            ui.icon("label", color=colour).classes("text-xl")
-            ui.label(title).classes("text-base font-semibold flex-1")
-        if not rows_data:
-            ui.label(t("common.none")).classes("text-slate-400 text-sm px-4 py-2")
-            return
-        cols = [
-            {
-                "name": "category",
-                "label": t("common.category"),
-                "field": "category",
-                "align": "left",
-            },
-            {"name": "amount", "label": t("common.amount"), "field": "amount", "align": "right"},
-        ]
-        table_rows = [{"category": r.category, "amount": fmt(r.amount)} for r in rows_data]
-        ui.table(columns=cols, rows=table_rows).classes("w-full").props("flat dense")
 
 
 def export_button(on_click: Any) -> None:

@@ -4283,6 +4283,144 @@ Feature: Report Builder
     stable sentinels, and only the report views resolve them through t().
 ```
 
+## Feature: Ready-made reports
+
+The report library and the reports in it. They share one frame: a title, the
+period controls, the figures, a chart and a table, and an export to CSV.
+
+```gherkin
+Feature: Ready-made reports
+  As a user
+  I want reports that are ready to read
+  So that I can see my month or year without building a query
+
+  KAL-RPT-013 @automated
+  Scenario: The library lists the ready-made reports
+    Given I am on Reports
+    Then there is a card for each ready-made report, linked to its page
+      And there is a way to the report builder
+    When I open the "Income Statement" card
+    Then the Income Statement report opens
+
+  KAL-RPT-014 @automated
+  Scenario: The income statement of a month
+    Given in March I earned 5000.00 salary and spent 1800.00 on rent and 420.50 on food
+    When I open the Income Statement for March
+    Then the total income reads 5,000.00, the total expenses 2,220.50 and the net 2,779.50
+      And the income table lists the salary and the expense table the rent and the food
+    When I export it to CSV
+    Then the file has one line per category with its type and amount
+    When I open a month with nothing in it
+    Then the page says there is nothing in this period, and offers no export
+
+  KAL-RPT-015 @automated
+  Scenario: The cash-flow statement is part of the income statement
+    Given I kept a link to the old Cash Flow Statement
+    When I open it
+    Then the Income Statement opens instead
+      And the library has no card for the Cash Flow Statement
+
+  KAL-RPT-016 @automated
+  Scenario: A report refuses a range it cannot draw, under the field
+    Given I open a report over a range of days, such as Money Flow
+    When I pick a range that ends before it starts
+    Then the page says "The end of the period is before its start." under the last day
+      And no figure or chart of the report is shown
+    When I ask for a range of more than 366 days
+    Then the report is refused the same way, at the last day
+      And a range of one day is drawn
+
+  KAL-RPT-301 @automated
+  Scenario: The largest expenses of a window, each one a way to the ledger
+    Given 3 days ago I spent 912,345.67 on a roof, 10 days ago 845,000.00 on a car
+      And 60 days ago 880,000.00 on a boat
+      And 5 days ago I earned 990,000.00 from a sale
+      And an expense of 999,999.00 is dated next week
+    When I open Largest Transactions with a window of 90 days
+    Then the roof comes first at 912,345.67, then the boat, then the car
+      And neither the sale nor next week's expense is listed, because the report
+      lists expenses that have happened
+    When I choose a window of 30 days
+    Then the boat is no longer listed
+    When I export it to CSV
+    Then the file has the roof's line with its date, account, category,
+      description and amount
+    When I open the roof's row
+    Then the ledger opens on its day and account, with the roof in it
+
+  KAL-RPT-302 @automated
+  Scenario: Budget against spending for one calendar month
+    Given for May I budgeted 1,000.00 for "Dom" and 300.00 for "Kino"
+      And in May I spent 1,250.00 on "Dom", 120.00 on "Kino",
+      80.00 on "Prezenty", which has no budget, and 40.00 on no category
+    When I open Budget vs Actual for May
+    Then the total planned reads 1,300.00, the total actual 1,490.00
+      and one category is over budget
+      And "Dom" reads planned 1,000.00, actual 1,250.00 and variance -250.00
+      And "Prezenty" reads planned 0.00 and variance -80.00, without a percentage
+      And the spending without a category has a row of its own
+      And the page says that it counts the calendar month, and how it differs
+      from the Realization tab of Budgets
+    When I export it to CSV
+    Then the file has one line per category with planned, actual, variance
+      and percentage
+    And two categories that share a name keep a row and a plan each
+
+  KAL-RPT-201 @automated
+  Scenario: The savings rate of each month
+    Given 17 months ago I earned 4000.00 and spent 3000.00
+    When I open the Savings Rate for the last 24 months
+    Then that month's row reads income 4,000.00, expenses 3,000.00, savings 1,000.00 and 25.0%
+      And the page says the average counts a month without income as 0%
+      And it says the last month is this one, which is not over yet
+      And the chart draws the 20% target across the rate
+    When I export it to CSV
+    Then the file has that month's line with the same figures
+
+  KAL-RPT-202 @automated
+  Scenario: A year against the year before
+    Given three years ago I spent 1200.00 in March and earned 1500.00 in June
+      And the year before it I spent 1000.00 in March and 500.00 in May, and earned 2000.00 in June
+    When I open Year-over-Year for that year, on expenses
+    Then that year reads 1,200.00, the year before 1,500.00 and the difference -300.00
+      And the difference reads as good news: less was spent
+    When I export it to CSV
+    Then March reads 1200.00 against 1000.00, 200.00 and 20.0%
+    When I compare income instead
+    Then that year reads 1,500.00, the year before 2,000.00 and the difference -500.00
+      And the difference reads as bad news: less was earned
+    When I open the year in progress
+    Then both years are compared over its months so far, and the page says so
+
+  KAL-RPT-203 @automated
+  Scenario: The summary of a year
+    Given five years ago I earned 10000.00 and spent 3000.00 on rent and 1500.00 on food
+    When I open the Year-to-Date Summary for that year
+    Then income reads 10,000.00, expenses 4,500.00, the net 5,500.00 and the savings rate 55.0%
+      And the page says it summed the whole year, from 1 January to 31 December
+      And a category's share in the ring is of all the year's expenses, not of the ten drawn
+    When I export it to CSV
+    Then the file has the totals, the savings rate 55.00 and the categories, rent first
+
+  KAL-RPT-101 @automated
+  Scenario: Spending by category over a range of days
+    Given in October I spent 300.00 on rent on the 31st and 100.00 on a film on the 5th
+      And 50.00 on books on the 1st of November
+    When I open Spending by Category from the 1st to the 31st of October
+    Then the rent reads 300.00 and 75.0%, the film 100.00 and 25.0%
+      And the books are not listed
+    When I export it to CSV
+    Then the file has one line per category with its amount and share
+
+  KAL-RPT-102 @automated
+  Scenario: Money flow shows the loan money beside the net
+    Given in July I earned 6000.00, spent 2500.00 on rent and lent Ola 400.00
+    When I open Money Flow for July
+    Then the surplus reads 3,500.00, as income less expenses
+      And beside it, lent or repaid reads 400.00
+      And the ribbon from the budget to the surplus carries 3,100.00
+```
+
 ## Feature: Money Flow
 
 How income feeds expenses through the budget — a Sankey of the period.

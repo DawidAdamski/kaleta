@@ -3168,6 +3168,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The periods a report offers
+         * @description Where a report's period controls start, and the years they offer: every year with a transaction, and this year.
+         */
+        get: operations["report_period_api_v1_reports_period_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/cashflow": {
         parameters: {
             query?: never;
@@ -3192,7 +3212,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Income statement for a calendar month */
+        /**
+         * Income statement for a calendar month
+         * @description Income and expenses of the month by category, their totals and the net, and the personal-loan money that is neither.
+         */
         get: operations["report_income_statement_api_v1_reports_income_statement_get"];
         put?: never;
         post?: never;
@@ -3209,7 +3232,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Money-flow Sankey graph for a date range */
+        /**
+         * Money-flow Sankey graph for a period
+         * @description The graph of a month (`year` and `month`), a year (`year`), or a range of days (`start` with `end` or `last`). Node labels are in the language of this browser session (English for a bearer token), unique within the graph: they name the nodes in a chart. `net` leaves personal-loan money out; `loans` gives it.
+         */
         get: operations["report_money_flow_api_v1_reports_money_flow_get"];
         put?: never;
         post?: never;
@@ -3228,7 +3254,7 @@ export interface paths {
         };
         /**
          * Spending by category for a date range
-         * @description Expense categories ranked by amount between `start` (inclusive) and `end` (exclusive), each with its share of the total. Transfers and loan-linked rows are left out; split rows count per line.
+         * @description Expense categories ranked by amount from `start` to `last` (both included), or to the day before `end`, each with its share of the total. Transfers and loan-linked rows are left out; split rows count per line.
          */
         get: operations["report_spending_by_category_api_v1_reports_spending_by_category_get"];
         put?: never;
@@ -3248,7 +3274,7 @@ export interface paths {
         };
         /**
          * Top payees by spend for a date range
-         * @description Payees ranked by expense total between `start` (inclusive) and `end` (exclusive). Only expense rows that have a payee count.
+         * @description Payees ranked by expense total from `start` to `last` (both included), or to the day before `end`. Only expense rows that have a payee count.
          */
         get: operations["report_top_merchants_api_v1_reports_top_merchants_get"];
         put?: never;
@@ -3268,9 +3294,29 @@ export interface paths {
         };
         /**
          * Budget vs actual for a calendar month
-         * @description Every expense category with a budget or with spending that month, by actual spend. `variance` is planned minus actual (positive is under budget); a category without a budget has no `variance_pct` or `spent_pct`.
+         * @description Every expense category with a budget or with spending that calendar month, by actual spend; spending without a category is a row with `category_id` null. `variance` is planned minus actual (positive is under budget); a category without a budget has no `variance_pct` or `spent_pct`, and is never over budget.
          */
         get: operations["report_budget_variance_api_v1_reports_budget_variance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/largest-transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The largest expenses of the last N days
+         * @description The `limit` largest expenses dated from `days` days ago up to today. Income, transfers, rows dated after today and personal-loan money are left out.
+         */
+        get: operations["report_largest_transactions_api_v1_reports_largest_transactions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3288,7 +3334,7 @@ export interface paths {
         };
         /**
          * Year-to-date summary
-         * @description Income, expenses, net, savings rate and the ten largest expense categories for the year — up to today for the current year. Without `year`, this year.
+         * @description Income, expenses, net, savings rate and the ten largest expense categories for the year — up to today for the current year. Without `year`, this year. A category's `share_pct` is its share of all the year's expenses.
          */
         get: operations["report_ytd_api_v1_reports_ytd_get"];
         put?: never;
@@ -3311,6 +3357,26 @@ export interface paths {
          * @description Twelve rows, January to December: the year's monthly totals against the previous year's, on the `expense` or `income` basis.
          */
         get: operations["report_yoy_api_v1_reports_yoy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/savings-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Savings rate of the last N months
+         * @description One row per month, oldest first, ending with this month, which is not over yet: income, expenses, what was kept, and the rate. `average_pct` is the mean of the months' rates, where a month without income counts as 0%.
+         */
+        get: operations["report_savings_rate_api_v1_reports_savings_rate_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4086,6 +4152,11 @@ export interface components {
              */
             language: string;
             /**
+             * Currency
+             * @description The currency Settings chose for this browser's totals, e.g. `PLN`; the reports write their amounts in it
+             */
+            currency: string;
+            /**
              * Dark Mode
              * @description Whether this browser uses the dark theme
              */
@@ -4609,11 +4680,21 @@ export interface components {
             total_planned: string;
             /** Total Actual */
             total_actual: string;
+            /**
+             * Over Budget Count
+             * @description How many rows spent past a plan above zero
+             */
+            over_budget_count: number;
         };
         /** BudgetVarianceRowResponse */
         BudgetVarianceRowResponse: {
             /** Category */
             category: string;
+            /**
+             * Category Id
+             * @description The category; null for spending without one
+             */
+            category_id: number | null;
             /** Planned */
             planned: string;
             /** Actual */
@@ -6195,6 +6276,11 @@ export interface components {
             total_expenses: string;
             /** Net */
             net: string;
+            /**
+             * Loans
+             * @description Personal-loan money of the month, which is neither income nor expense: lent first, a direction with none left out
+             */
+            loans?: components["schemas"]["LoanLineResponse"][];
         };
         /** InstitutionCreate */
         InstitutionCreate: {
@@ -6620,6 +6706,52 @@ export interface components {
             /** Category Id */
             category_id?: number | null;
         };
+        /** LargeExpenseResponse */
+        LargeExpenseResponse: {
+            /**
+             * Id
+             * @description The transaction
+             */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Account Id */
+            account_id: number;
+            /** Account */
+            account: string;
+            /**
+             * Category
+             * @description Its name; `—` when the expense has none
+             */
+            category: string;
+            /** Description */
+            description: string;
+            /** Amount */
+            amount: string;
+        };
+        /**
+         * LargestExpensesResponse
+         * @description The largest expenses of a window, largest first; equal amounts newest first.
+         */
+        LargestExpensesResponse: {
+            /**
+             * Start
+             * Format: date
+             * @description The first day of the window
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description The last day of the window: today
+             */
+            end: string;
+            /** Rows */
+            rows: components["schemas"]["LargeExpenseResponse"][];
+        };
         /** LedgerCategory */
         LedgerCategory: {
             /** Id */
@@ -6832,6 +6964,17 @@ export interface components {
          * @enum {string}
          */
         LoanDirection: "outgoing" | "incoming";
+        /** LoanLineResponse */
+        LoanLineResponse: {
+            /**
+             * Direction
+             * @description `out`: lent or repaid; `in`: borrowed or paid back to you
+             * @enum {string}
+             */
+            direction: "out" | "in";
+            /** Amount */
+            amount: string;
+        };
         /**
          * LoanLinkCandidate
          * @description A ledger transaction the loan or repayment dialog may link.
@@ -6976,6 +7119,22 @@ export interface components {
              * @default budget
              */
             mode: string;
+            /**
+             * Outcome
+             * @description `surplus` when `net` is nothing or more, else `deficit` (covered from savings)
+             * @enum {string}
+             */
+            outcome: "surplus" | "deficit";
+            /**
+             * Outcome Amount
+             * @description `net` without its sign
+             */
+            outcome_amount: string;
+            /**
+             * Loans
+             * @description Personal-loan money of the period, which is neither income nor expense and so not in `net`, though it moves the surplus or deficit node: lent first, a direction with none left out
+             */
+            loans: components["schemas"]["LoanLineResponse"][];
         };
         /**
          * MonthlyIncome
@@ -8244,6 +8403,39 @@ export interface components {
             linked_transaction_id?: number | null;
         };
         /**
+         * ReportPeriodResponse
+         * @description What a report's period controls offer, and where they start.
+         */
+        ReportPeriodResponse: {
+            /**
+             * Year
+             * @description This year
+             */
+            year: number;
+            /**
+             * Month
+             * @description This month, 1 to 12
+             */
+            month: number;
+            /**
+             * Start
+             * Format: date
+             * @description The first day of this month
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description Today; with `start`, the range a report opens on
+             */
+            end: string;
+            /**
+             * Years
+             * @description Every year with a transaction, and this year
+             */
+            years: number[];
+        };
+        /**
          * ReserveFundBackingMode
          * @enum {string}
          */
@@ -8637,6 +8829,54 @@ export interface components {
          * @enum {integer}
          */
         SalaryWindow: 6 | 12 | 24;
+        /** SavingsRateMonthResponse */
+        SavingsRateMonthResponse: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Income */
+            income: string;
+            /** Expenses */
+            expenses: string;
+            /** Savings */
+            savings: string;
+            /**
+             * Rate Pct
+             * @description Savings as a share of income, in %; null in a month without income
+             */
+            rate_pct: string | null;
+            /**
+             * Meets Target
+             * @description Kept at least `target_pct` of income
+             */
+            meets_target: boolean;
+            /**
+             * In Progress
+             * @description This month, which is not over yet
+             */
+            in_progress: boolean;
+        };
+        /** SavingsRateResponse */
+        SavingsRateResponse: {
+            /** Months */
+            months: components["schemas"]["SavingsRateMonthResponse"][];
+            /**
+             * Target Pct
+             * @description The share of income a month should keep
+             */
+            target_pct: string;
+            /**
+             * Average Pct
+             * @description The mean of the months' rates; a month without income counts as 0%
+             */
+            average_pct: string;
+            /**
+             * Empty
+             * @description No income and no expense in any of the months
+             */
+            empty: boolean;
+        };
         /**
          * ScenarioDelta
          * @description One change laid over the baseline forecast.
@@ -8803,8 +9043,15 @@ export interface components {
             /**
              * End
              * Format: date
+             * @description The day after the last one (exclusive)
              */
             end: string;
+            /**
+             * Last
+             * Format: date
+             * @description The last day included
+             */
+            last: string;
             /** Rows */
             rows: components["schemas"]["CategoryShareResponse"][];
             /** Total */
@@ -9858,7 +10105,24 @@ export interface components {
             /** Savings Rate Pct */
             savings_rate_pct: string | null;
             /** Top Expense Categories */
-            top_expense_categories: components["schemas"]["CategoryAmountResponse"][];
+            top_expense_categories: components["schemas"]["CategoryShareResponse"][];
+            /**
+             * Start
+             * Format: date
+             * @description The first day summed: 1 January
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description The last day summed: today for this year, 31 December for another
+             */
+            end: string;
+            /**
+             * Empty
+             * @description No income and no expense in the period
+             */
+            empty: boolean;
         };
         /** YearlyPlanApplied */
         YearlyPlanApplied: {
@@ -9926,6 +10190,27 @@ export interface components {
             total_last_year: string;
             /** Total Delta */
             total_delta: string;
+            /**
+             * Months Compared
+             * @description The months the `to date` figures cover, from January: 12 for a past year, up to this month (not over yet) for this year
+             */
+            months_compared: number;
+            /** This Year To Date */
+            this_year_to_date: string;
+            /** Last Year Same Months */
+            last_year_same_months: string;
+            /** Delta To Date */
+            delta_to_date: string;
+            /**
+             * Favourable
+             * @description Whether `delta_to_date` is good news: less spent on the expense basis, more earned on the income basis. Null when nothing changed
+             */
+            favourable: boolean | null;
+            /**
+             * Empty
+             * @description Nothing on this basis in either year
+             */
+            empty: boolean;
         };
         /** YoYRowResponse */
         YoYRowResponse: {
@@ -17793,6 +18078,26 @@ export interface operations {
             };
         };
     };
+    report_period_api_v1_reports_period_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPeriodResponse"];
+                };
+            };
+        };
+    };
     report_cashflow_api_v1_reports_cashflow_get: {
         parameters: {
             query?: {
@@ -17859,11 +18164,17 @@ export interface operations {
     };
     report_money_flow_api_v1_reports_money_flow_get: {
         parameters: {
-            query: {
+            query?: {
+                /** @description The year, or the month's */
+                year?: number | null;
+                /** @description The month of `year` */
+                month?: number | null;
                 /** @description Range start (inclusive) */
-                start: string;
-                /** @description Range end (exclusive) */
-                end: string;
+                start?: string | null;
+                /** @description Range end (exclusive): the day after the last one */
+                end?: string | null;
+                /** @description The last day of the range (inclusive), instead of `end` */
+                last?: string | null;
                 /** @description Max categories per side; 0 keeps all */
                 top_n?: number;
                 /** @description 1=top-level, 2=expand expense children */
@@ -17885,14 +18196,12 @@ export interface operations {
                     "application/json": components["schemas"]["MoneyFlowResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description no one period named, `end` not after `start`, or a range over 366 days */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
@@ -17901,8 +18210,10 @@ export interface operations {
             query: {
                 /** @description Range start (inclusive) */
                 start: string;
-                /** @description Range end (exclusive) */
-                end: string;
+                /** @description Range end (exclusive): the day after the last one */
+                end?: string | null;
+                /** @description The last day of the range (inclusive), instead of `end` */
+                last?: string | null;
             };
             header?: never;
             path?: never;
@@ -17919,7 +18230,7 @@ export interface operations {
                     "application/json": components["schemas"]["SpendingByCategoryResponse"];
                 };
             };
-            /** @description `end` not after `start`, or a range over 366 days */
+            /** @description `end` not after `start`, a range over 366 days, or both `end` and `last` (or neither) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17933,8 +18244,10 @@ export interface operations {
             query: {
                 /** @description Range start (inclusive) */
                 start: string;
-                /** @description Range end (exclusive) */
-                end: string;
+                /** @description Range end (exclusive): the day after the last one */
+                end?: string | null;
+                /** @description The last day of the range (inclusive), instead of `end` */
+                last?: string | null;
                 /** @description How many payees to return */
                 limit?: number;
             };
@@ -17953,7 +18266,7 @@ export interface operations {
                     "application/json": components["schemas"]["MerchantSpendResponse"][];
                 };
             };
-            /** @description `end` not after `start`, or a range over 366 days */
+            /** @description `end` not after `start`, a range over 366 days, or both `end` and `last` (or neither) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17981,6 +18294,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetVarianceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_largest_transactions_api_v1_reports_largest_transactions_get: {
+        parameters: {
+            query?: {
+                /** @description How many days back the window starts */
+                days?: number;
+                /** @description How many expenses to return */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LargestExpensesResponse"];
                 };
             };
             /** @description Validation Error */
@@ -18052,6 +18399,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    report_savings_rate_api_v1_reports_savings_rate_get: {
+        parameters: {
+            query?: {
+                /** @description Number of months including this one */
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsRateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

@@ -50,6 +50,46 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'planned.title',
     load: () => import('./screens/planned/PlannedScreen.vue'),
   },
+  '/reports': {
+    titleKey: 'reports_lib.title',
+    load: () => import('./screens/reports/ReportsScreen.vue'),
+  },
+  '/reports/budget-variance': {
+    titleKey: 'reports_lib.budget_variance',
+    load: () => import('./screens/reports/BudgetVarianceScreen.vue'),
+  },
+  '/reports/income-statement': {
+    titleKey: 'reports_lib.income_statement',
+    load: () => import('./screens/reports/IncomeStatementScreen.vue'),
+  },
+  '/reports/largest-transactions': {
+    titleKey: 'reports_lib.largest_transactions',
+    load: () => import('./screens/reports/LargestTransactionsScreen.vue'),
+  },
+  '/reports/money-flow': {
+    titleKey: 'reports_lib.money_flow',
+    load: () => import('./screens/reports/MoneyFlowScreen.vue'),
+  },
+  '/reports/savings-rate': {
+    titleKey: 'reports_lib.savings_rate',
+    load: () => import('./screens/reports/SavingsRateScreen.vue'),
+  },
+  '/reports/spending-by-category': {
+    titleKey: 'reports_lib.spending_by_category',
+    load: () => import('./screens/reports/SpendingByCategoryScreen.vue'),
+  },
+  '/reports/top-merchants': {
+    titleKey: 'reports_lib.top_merchants',
+    load: () => import('./screens/reports/TopMerchantsScreen.vue'),
+  },
+  '/reports/yoy': {
+    titleKey: 'reports_lib.yoy',
+    load: () => import('./screens/reports/YearOverYearScreen.vue'),
+  },
+  '/reports/ytd-summary': {
+    titleKey: 'reports_lib.ytd_summary',
+    load: () => import('./screens/reports/YtdSummaryScreen.vue'),
+  },
   '/rules': {
     titleKey: 'nav.rules',
     load: () => import('./screens/rules/RulesScreen.vue'),
