@@ -10,10 +10,13 @@
   height: 100%;
   min-width: 0;
 }
-/* The two cards of artboard `1c` set every offset as a margin; and a card is the
-   height of what is in it, not of its taller neighbour. */
+/* The cards of artboard `1c` set every offset as a margin. The two at its top are
+   the height of what is in them, not of their taller neighbour. */
+.dash-card--flush,
 .dash-card--tight {
   gap: 0;
+}
+.dash-card--tight {
   height: auto;
 }
 .dash-card__subtitle {

@@ -77,8 +77,10 @@ function cashflowSeries(
     name: t('dashboard.net'),
     type: 'line',
     data: months.map((m) => Number(m.net)),
-    itemStyle: { color: colours.surface, borderColor: colours.accent, borderWidth: 2.5 },
-    lineStyle: { width: 2.5, color: colours.accent },
+    itemStyle: { color: colours.surface, borderColor: colours.accentLight, borderWidth: 2.5 },
+    lineStyle: { width: 2.5, color: colours.accentLight },
+    // Over the bars: on their level the paper discs were lost behind them.
+    z: 5,
     symbol: 'circle',
     symbolSize: 9,
   };

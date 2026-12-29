@@ -26,7 +26,7 @@ const { items: cards, failed, reload } = useList(() => api.GET('/api/v1/credit/c
     <div v-if="cards !== null && cards.length === 0" class="k-muted spa-text-body credit-empty">
       {{ t('dashboard_widgets.credit_utilization_empty') }}
     </div>
-    <div v-for="card in cards ?? []" v-else :key="card.id" class="credit-card">
+    <template v-for="card in cards ?? []" v-else :key="card.id">
       <div class="credit-row">
         <span class="spa-text-body spa-strong credit-name">{{ card.account_name }}</span>
         <span
@@ -42,18 +42,13 @@ const { items: cards, failed, reload } = useList(() => api.GET('/api/v1/credit/c
         :color="LEVEL_COLOR[card.utilization_level]"
         :aria-label="`${card.account_name}: ${percentText(card.utilization_pct)}`"
       />
-    </div>
+    </template>
   </section-card>
 </template>
 
 <style scoped>
 .credit-empty {
   margin-top: 8px;
-}
-.credit-card {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
 }
 .credit-row {
   display: flex;

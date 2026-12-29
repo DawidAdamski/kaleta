@@ -84,7 +84,7 @@ const build = computed(() => {
   background: var(--k-expense);
 }
 .cashflow-key--net {
-  background: var(--k-accent);
+  background: var(--k-accent-light);
 }
 .cashflow-chart {
   height: 240px;

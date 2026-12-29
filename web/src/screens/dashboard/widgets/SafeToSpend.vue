@@ -73,7 +73,7 @@ const segments = computed(() => {
 <template>
   <component
     :is="narrow ? 'div' : QCard"
-    :class="narrow ? 'sts-ground' : 'k-surface k-dash-card dash-card dash-card--tight sts-card'"
+    :class="narrow ? 'sts-ground' : 'k-surface k-dash-card dash-card dash-card--flush sts-card'"
   >
     <div v-if="stats === null || hero === null">
       <div class="k-eyebrow">{{ t('dashboard_widgets.safe_to_spend') }}</div>
