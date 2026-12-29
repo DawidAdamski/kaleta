@@ -3,7 +3,7 @@ plan_id: spa-insight-wave-b
 title: Port the insight screens, wave B (net worth, investments, credit)
 area: frontend
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
