@@ -412,7 +412,7 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
   border-bottom: none;
 }
 .nw-asset-row :deep(.q-btn) {
-  margin: -6px -6px -6px 0;
+  margin: -8px -3px -4px 0;
 }
 /* A flex row, so that no line box of the page's body text stands round the button,
    which is itself a little taller than 3b's line of 12.5px text. */
