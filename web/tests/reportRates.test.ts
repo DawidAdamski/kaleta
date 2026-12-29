@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { Notify, Quasar } from 'quasar';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { connectApi } from '../src/api/client';
+import type { ChartColours, ChartOption } from '../src/components/charts';
 import { loadLanguage } from '../src/i18n';
 import { reportFailure } from '../src/report';
 import {
@@ -153,10 +154,11 @@ test('the savings rate draws its target inside the series, where ECharts shows i
   const page = await open(SavingsRateScreen);
 
   const build = page.findComponent(ReportChart).props('build') as (
-    colours: Record<string, string>,
-  ) => { series: { markLine: { data: { yAxis: number }[] }; data: unknown[] }[] };
-  const option = build(new Proxy({}, { get: () => '#000000' }));
-  expect(option.series[0]?.markLine.data).toEqual([{ yAxis: 20 }]);
-  expect(option.series[0]?.data).toEqual([null, 20]);
+    colours: ChartColours,
+  ) => ChartOption;
+  const colours = new Proxy({}, { get: () => '#000000' }) as ChartColours;
+  const [line] = build(colours).series as { markLine?: { data?: unknown }; data?: unknown }[];
+  expect(line?.markLine?.data).toEqual([{ yAxis: 20 }]);
+  expect(line?.data).toEqual([null, 20]);
   expect(page.text()).toContain('The average counts a month without income as 0%.');
 });
