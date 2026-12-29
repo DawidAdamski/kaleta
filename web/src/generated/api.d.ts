@@ -4080,6 +4080,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/action-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What needs attention
+         * @description What every wizard section needs, most urgent first, at most twelve, without the suggestions dismissed in this browser. A bearer token has no browser: nothing is dismissed for it.
+         */
+        get: operations["read_action_items_api_v1_dashboard_action_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/budget-variance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The categories past their plan this month
+         * @description This calendar month's expense categories that spent more than their budget, by actual spend, at most five. A row is `severe` from 110 percent of its plan.
+         */
+        get: operations["read_budget_variance_api_v1_dashboard_budget_variance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/top-merchants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The payees paid most lately
+         * @description The five payees with the largest expenses in the 30 days up to yesterday.
+         */
+        get: operations["read_top_merchants_api_v1_dashboard_top_merchants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/largest-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The largest expenses of the last 30 days
+         * @description The five largest, as `/reports/largest-transactions` counts them: income, transfers, future dates and personal-loan money are left out.
+         */
+        get: operations["read_largest_expenses_api_v1_dashboard_largest_expenses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/upcoming-planned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Planned payments of the next 14 days
+         * @description Unposted occurrences of active plans from today to 14 days ahead, by date, at most six. One with `can_post` is posted with `POST /payment-calendar/post`.
+         */
+        get: operations["read_upcoming_planned_api_v1_dashboard_upcoming_planned_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/recent-transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The latest transactions
+         * @description The ten latest, newest first, with the names of their account and category. Paired internal transfers are left out.
+         */
+        get: operations["read_recent_transactions_api_v1_dashboard_recent_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5686,6 +5806,202 @@ export interface components {
             cost_basis: string;
             /** Gain */
             gain: string;
+        };
+        /**
+         * DashboardActionItem
+         * @description One thing that needs attention, as "Needs attention" lists it.
+         */
+        DashboardActionItem: {
+            kind: components["schemas"]["ActionKind"];
+            severity: components["schemas"]["ActionSeverity"];
+            /**
+             * Title Key
+             * @description i18n key of the line, to be filled with `params`
+             */
+            title_key: string;
+            /**
+             * Params
+             * @description Its values, `count` among them
+             */
+            params: {
+                [key: string]: string | number;
+            };
+            /**
+             * Href
+             * @description The page that deals with it
+             */
+            href: string;
+        };
+        /** DashboardActionItemsResponse */
+        DashboardActionItemsResponse: {
+            /**
+             * Total
+             * @description How many items need attention
+             */
+            total: number;
+            /**
+             * More
+             * @description How many of them are not in `items`
+             */
+            more: number;
+            /**
+             * Items
+             * @description The most urgent first, without the suggestions this member dismissed
+             */
+            items: components["schemas"]["DashboardActionItem"][];
+        };
+        /** DashboardBudgetVarianceResponse */
+        DashboardBudgetVarianceResponse: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Has Budgets
+             * @description Whether the month has any budget or spending row
+             */
+            has_budgets: boolean;
+            /**
+             * Rows
+             * @description The categories past their plan, by actual spend, at most five
+             */
+            rows: components["schemas"]["DashboardVarianceRow"][];
+        };
+        /** DashboardLargeExpense */
+        DashboardLargeExpense: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Label
+             * @description The description, or the category when it has none
+             */
+            label: string;
+            /**
+             * Category
+             * @description Its name; `—` when the expense has none
+             */
+            category: string;
+            /** Amount */
+            amount: string;
+        };
+        /** DashboardLargestResponse */
+        DashboardLargestResponse: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Rows */
+            rows: components["schemas"]["DashboardLargeExpense"][];
+        };
+        /** DashboardMerchantsResponse */
+        DashboardMerchantsResponse: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * Last
+             * Format: date
+             * @description The last day counted: yesterday
+             */
+            last: string;
+            /** Rows */
+            rows: components["schemas"]["MerchantSpendResponse"][];
+        };
+        /** DashboardRecentResponse */
+        DashboardRecentResponse: {
+            /**
+             * Rows
+             * @description The ten latest, newest first, without paired internal transfers
+             */
+            rows: components["schemas"]["DashboardRecentRow"][];
+        };
+        /** DashboardRecentRow */
+        DashboardRecentRow: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Account
+             * @description The account's name
+             */
+            account: string | null;
+            /**
+             * Category
+             * @description The category's name; null when it has none
+             */
+            category: string | null;
+            type: components["schemas"]["TransactionType"];
+            /**
+             * Signed Amount
+             * @description Money in plus, money out minus; a transfer leg by its direction
+             */
+            signed_amount: string;
+            /**
+             * Tone
+             * @description Its colour: income `in`, expense `out`; a transfer leg or a zero `flat`
+             * @enum {string}
+             */
+            tone: "in" | "out" | "flat";
+        };
+        /** DashboardUpcomingResponse */
+        DashboardUpcomingResponse: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Rows
+             * @description Unposted occurrences of active plans, by date, at most six
+             */
+            rows: components["schemas"]["CalendarOccurrence"][];
+        };
+        /** DashboardVarianceRow */
+        DashboardVarianceRow: {
+            /** Category */
+            category: string;
+            /** Category Id */
+            category_id: number | null;
+            /** Planned */
+            planned: string;
+            /** Actual */
+            actual: string;
+            /**
+             * Overspend
+             * @description Actual minus planned; positive
+             */
+            overspend: string;
+            /**
+             * Spent Pct
+             * @description Actual as a whole percentage of plan
+             */
+            spent_pct: number;
+            /** @description `severe` from 110 percent of plan */
+            severity: components["schemas"]["VarianceSeverity"];
         };
         /**
          * DerivedFundItem
@@ -10809,6 +11125,12 @@ export interface components {
             /** Category Id */
             category_id: number | null;
         };
+        /**
+         * VarianceSeverity
+         * @description How far past its plan a category went.
+         * @enum {string}
+         */
+        VarianceSeverity: "warning" | "severe";
         /**
          * WeekStartMode
          * @description Where a week begins.
@@ -20451,6 +20773,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_action_items_api_v1_dashboard_action_items_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardActionItemsResponse"];
+                };
+            };
+        };
+    };
+    read_budget_variance_api_v1_dashboard_budget_variance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardBudgetVarianceResponse"];
+                };
+            };
+        };
+    };
+    read_top_merchants_api_v1_dashboard_top_merchants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardMerchantsResponse"];
+                };
+            };
+        };
+    };
+    read_largest_expenses_api_v1_dashboard_largest_expenses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardLargestResponse"];
+                };
+            };
+        };
+    };
+    read_upcoming_planned_api_v1_dashboard_upcoming_planned_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardUpcomingResponse"];
+                };
+            };
+        };
+    };
+    read_recent_transactions_api_v1_dashboard_recent_transactions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardRecentResponse"];
                 };
             };
         };
