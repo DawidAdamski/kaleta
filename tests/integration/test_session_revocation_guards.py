@@ -4,7 +4,7 @@
 The UI guard (``AuthMiddleware``) and the API cookie path, each asked about a
 session after something bumped the user's ``sessions_valid_from``.
 
-Covers: KAL-AUTH-028, KAL-AUTH-030, KAL-AUTH-035
+Covers: KAL-AUTH-028, KAL-AUTH-030, KAL-AUTH-035, KAL-TEN-027
 """
 
 from __future__ import annotations
@@ -137,6 +137,27 @@ async def test_page_load_after_reset_password_goes_to_login_with_reason(
 
     # A browser that signs in after the reset is let in.
     browsers.sign_in("laptop", user, minutes_ago=0)
+    assert (await ui.get("/transactions")).status_code == 200
+
+
+async def test_a_page_load_of_a_family_that_is_gone_goes_to_login(
+    user: User, browsers: Browsers, ui: httpx.AsyncClient
+) -> None:
+    """Covers: KAL-TEN-027 — signed out before anything reads the missing schema."""
+    bucket = browsers.sign_in("laptop", user)
+    bucket[session_mod.SESSION_TENANT_SCHEMA] = "t_0123456789ab"
+
+    resp = await ui.get("/transactions")
+    assert resp.status_code == 307
+    assert resp.headers["location"] == "/login?redirect_to=/transactions"
+    assert session_mod.SESSION_AUTHENTICATED not in bucket
+
+    bucket = browsers.sign_in("phone", user)
+    bucket[session_mod.SESSION_TENANT_ID] = 2**31 - 1
+    resp = await ui.get("/transactions")
+    assert resp.headers["location"] == "/login?redirect_to=/transactions"
+
+    browsers.sign_in("tablet", user)
     assert (await ui.get("/transactions")).status_code == 200
 
 

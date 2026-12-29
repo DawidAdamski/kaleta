@@ -19,6 +19,7 @@ from kaleta.auth.session import (
     password_set_by_admin,
     session_csrf_token,
     session_data_key,
+    session_family_current,
     session_tenant,
     touch_session,
     user_id_from_request,
@@ -90,17 +91,14 @@ async def resolve_request_tenant(
 async def _require_active_session_family(request: Request) -> None:
     """A cookie session is served only while its family is ``ACTIVE``, as a token is.
 
+    And only in the schema the registry has for it now (``session_family_current``).
     Asked after the session's expiry, and before its revocation: that watermark
-    is read from the family's schema, which a deleted family no longer has.
+    is read from the family's schema, which a deleted or moved family no longer has.
     """
     if user_id_from_request(request) is None:
         _unauthorized()
     session_family = session_tenant()
-    if session_family is None:
-        _unauthorized()
-    async with AsyncSessionFactory.public() as public:
-        tenant = await TenantService(public).get_tenant(session_family.tenant_id)
-    if tenant is None or tenant.status is not TenantStatus.ACTIVE:
+    if session_family is None or not await session_family_current(session_family):
         _unauthorized()
 
 
