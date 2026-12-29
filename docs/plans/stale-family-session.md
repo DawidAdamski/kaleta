@@ -55,4 +55,21 @@ already go through the registry).
 
 ## Implementation notes
 
-(filled in as work progresses)
+- **One check, two guards.** `session_family_current` in `auth/session.py` reads
+  the registry row by id and compares status and schema. `AuthMiddleware` asks it
+  right after resolving the session's family and before the expiry, revocation and
+  unlock checks, all of which may read the family's schema. `api/deps.py` already
+  read the registry row (missing or inactive refused); it now uses the same check,
+  which adds the schema comparison. Nothing else in the API path changed.
+- **Why the schema.** The owner's case: the trial database was rebuilt, the new
+  family got the same id 1 in a new schema, so the API's id-and-status check passed
+  and the revocation read hit `<old schema>.users`. Comparing the schema closes it.
+- **Cost.** One primary-key read of `public.tenants` per page load in the UI guard;
+  the API path read it already. Not cached (plan: not in scope).
+- **Open questions** took their defaults: a page goes to `/login?redirect_to=<path>`
+  with no reason text; the API answers 401 `unauthorized`.
+- **Tests.** `test_session_writes.py::test_a_session_whose_family_moved_is_refused`
+  (API reads and a write, 401) and
+  `test_session_revocation_guards.py::test_a_page_load_of_a_family_that_is_gone_goes_to_login`
+  (another schema, then an id the registry lacks; a fresh session still loads). Both
+  failed before the fix with 500 / the missing-table error.
