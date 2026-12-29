@@ -178,3 +178,33 @@ the statement redirect, and the credit page's cards and loans. Each is tagged
   (12px) instead of 10px; the form's Save button has no check icon (FormDialog).
 - Deleting a purchase still happens without a question, as before.
 - New scenario KAL-INV-010 (a holding refused at its field).
+
+### Lane W4 notes
+
+- Open questions of this lane, taken at their defaults: a 0% rate is worked out
+  (12,000 at 0% for 12 months is 1,000.00 a month); the maths is `Decimal` in
+  `LoanSimulationService`, behind `POST /api/v1/credit/simulation` (stateless; it
+  depends on `get_session` like every v1 route); amounts are in the member's currency.
+- The service keeps the old page's rules so that its pinned amounts hold: the balance
+  and interest keep every digit, each month is rounded to the grosz (half up), the
+  totals add up the rounded months (so 30,000 at 9.5% for 36 months costs 34,595.64,
+  not 30,000 + 4,595.58), an overpayment is capped at what is left, a schedule stops
+  under half a grosz.
+- Grosz differences from the float page: 3,000 random loans at rates up to 20% differ
+  in about one shown amount in 2,000, by 0.01. Round numbers in decreasing
+  installments hit exact half-grosz interest, which the floats rounded down at random:
+  300,000 at 7.5% for 600 months shows 563,439.00 of interest instead of 563,436.54.
+  At 40-50% over 500+ months the float page drifted by up to 4.86 zł (its 1,000 at
+  50% for 600 months ended owing 0.01); the `Decimal` schedule ends at 0.00.
+- Request rules (new, the NiceGUI fields only clamped): amount above 0 (the field's
+  minimum of 1,000 is gone), rate 0 to 50 to two places, term 1 to 600, extra 0 or
+  more, all at their field with translated keys; an empty amount is "Write a number".
+- Differences from the old page: a refusal stands at its field and hides the
+  figures; "finish 9y 2m earlier earlier" lost its second "earlier"; on a phone the
+  results go under the form instead of beside it, 118px past the screen; the balance
+  chart draws whole amounts (`300 000`) instead of thousands (`300k`, "tys. PLN");
+  the term and the time saved are translated (`30 l.`); weights follow the
+  `spa-text-*` scale; amounts in the fields show two places.
+- KAL-CRD-001 to 008 rewritten to the page and `@automated` (e2e, with amounts).
+  Not built, for the chore inbox: a loan type select, a comparison summary of equal
+  and decreasing installments, a one-off (lump-sum) overpayment.

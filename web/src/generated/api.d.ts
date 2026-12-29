@@ -3216,6 +3216,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/credit/simulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Work out a loan, month by month
+         * @description The Credit Calculator: equal or decreasing installments, with an optional payment on top of each month. Nothing is read or saved.
+         */
+        post: operations["simulate_loan_api_v1_credit_simulation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/": {
         parameters: {
             query?: never;
@@ -6545,6 +6565,12 @@ export interface components {
              */
             loans?: components["schemas"]["LoanLineResponse"][];
         };
+        /**
+         * InstallmentKind
+         * @description Equal installments (an annuity) or a fixed share of the principal each month.
+         * @enum {string}
+         */
+        InstallmentKind: "equal" | "decreasing";
         /** InstitutionCreate */
         InstitutionCreate: {
             /** Color */
@@ -7293,10 +7319,73 @@ export interface components {
             rows: components["schemas"]["AmortisationRow"][];
         };
         /**
+         * LoanSimulation
+         * @description The loan without the overpayment, and what the overpayment changes.
+         *
+         *     The totals add up the rounded months of the schedule without the overpayment, so
+         *     ``total_cost`` may differ from ``principal + total_interest`` by a few grosz.
+         */
+        LoanSimulation: {
+            kind: components["schemas"]["InstallmentKind"];
+            /**
+             * Monthly Payment
+             * @description Equal installments only.
+             */
+            monthly_payment: string | null;
+            /** First Payment */
+            first_payment: string;
+            /** Last Payment */
+            last_payment: string;
+            /** Total Interest */
+            total_interest: string;
+            /** Total Cost */
+            total_cost: string;
+            term: components["schemas"]["LoanTerm"];
+            /** Schedule */
+            schedule: components["schemas"]["SimulatedMonth"][];
+            /** @description Only when ``extra_payment`` is above 0. */
+            overpayment: components["schemas"]["OverpaymentSavings"] | null;
+        };
+        /**
+         * LoanSimulationRequest
+         * @description A loan to work out. ``start`` is the month of the first payment, this month if left out.
+         */
+        LoanSimulationRequest: {
+            /** @default equal */
+            kind: components["schemas"]["InstallmentKind"];
+            /** Principal */
+            principal: number | string;
+            /**
+             * Annual Rate
+             * @description Per cent a year, from 0 to 50.
+             */
+            annual_rate: number | string;
+            /** Term Months */
+            term_months: number;
+            /**
+             * Extra Payment
+             * @description Paid on top of each installment until nothing is left; 0 for none.
+             * @default 0.00
+             */
+            extra_payment: number | string;
+            /** Start */
+            start?: string | null;
+        };
+        /**
          * LoanStatus
          * @enum {string}
          */
         LoanStatus: "outstanding" | "settled";
+        /**
+         * LoanTerm
+         * @description A number of months as whole years and the months over.
+         */
+        LoanTerm: {
+            /** Years */
+            years: number;
+            /** Months */
+            months: number;
+        };
         /** LoanTotals */
         LoanTotals: {
             /** They Owe You */
@@ -7613,6 +7702,19 @@ export interface components {
              * Format: date
              */
             date: string;
+        };
+        /**
+         * OverpaymentSavings
+         * @description What paying ``extra_payment`` each month saves, and the schedule with it.
+         */
+        OverpaymentSavings: {
+            /** Interest Saved */
+            interest_saved: string;
+            /** Months Saved */
+            months_saved: number;
+            time_saved: components["schemas"]["LoanTerm"];
+            /** Schedule */
+            schedule: components["schemas"]["SimulatedMonth"][];
         };
         /** PagedResponse[TransactionResponse] */
         PagedResponse_TransactionResponse_: {
@@ -9378,6 +9480,33 @@ export interface components {
             key: "institution" | "account" | "categories" | "import";
             /** Done */
             done: boolean;
+        };
+        /**
+         * SimulatedMonth
+         * @description One month of a schedule, every amount rounded to the grosz.
+         */
+        SimulatedMonth: {
+            /** Month */
+            month: number;
+            /**
+             * Date
+             * Format: date
+             * @description The first day of the month.
+             */
+            date: string;
+            /** Payment */
+            payment: string;
+            /** Principal */
+            principal: string;
+            /** Interest */
+            interest: string;
+            /** Extra */
+            extra: string;
+            /**
+             * Balance
+             * @description What is left after this month's payments.
+             */
+            balance: string;
         };
         /** SpendingByCategoryResponse */
         SpendingByCategoryResponse: {
@@ -18530,6 +18659,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_loan_api_v1_credit_simulation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoanSimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanSimulation"];
+                };
             };
             /** @description Validation Error */
             422: {

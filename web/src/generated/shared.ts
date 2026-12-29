@@ -212,6 +212,7 @@ export const portedPaths = [
   "/budgets",
   "/categories",
   "/credit",
+  "/credit-calculator",
   "/forecast",
   "/housekeeping",
   "/institutions",
