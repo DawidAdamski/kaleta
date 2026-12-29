@@ -295,7 +295,11 @@ default below applies and is listed in the Implementation notes.
   read 3,355.00. The month now skips a July. Year over year compared three and four
   years back, and four back is the year of `test_money_flow.py`, `test_reports.py` and
   `test_spending_by_category.py`; it now compares nine and ten back. Assertions are
-  unchanged. Every report e2e now books in a period no other e2e file uses.
+  unchanged. The report e2e that assert a period's totals now book in periods no
+  other e2e file books transactions in, with two exceptions that hold for another
+  reason: the year-to-date summary's year (five back) is the annual review's, which
+  books only budgets there, and KAL-RPT-301 books days before today, which other files
+  use too, with amounts large enough to lead the list and rows found by name.
 - **KAL-RPT-016.** The frame's refusal of a reversed or over-366-day range under
   the last day (an Open-question default) had tests but no page scenario; KAL-API-016
   names only the API's 422. KAL-RPT-016 now says it, covered by the money flow e2e
