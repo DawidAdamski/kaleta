@@ -2298,11 +2298,11 @@
     "payment_type": "Payment Type",
     "equal_installments": "Equal installments (annuity)",
     "decreasing_installments": "Decreasing installments",
-    "loan_amount": "Loan Amount (PLN)",
+    "loan_amount": "Loan Amount ({currency})",
     "annual_rate": "Annual Interest Rate (%)",
     "term_months": "Term (months)",
     "overpayment": "Overpayment",
-    "extra_payment": "Extra Monthly Payment (PLN)",
+    "extra_payment": "Extra Monthly Payment ({currency})",
     "calculate": "Calculate",
     "err_amount_required": "Enter an amount above 0.",
     "err_rate_range": "Enter a rate from 0 to 50.",
@@ -2312,6 +2312,8 @@
     "total_interest": "Total Interest",
     "total_cost": "Total Cost",
     "loan_term": "Loan Term",
+    "term_years": "{years}y",
+    "term_years_months": "{years}y {months}m",
     "overpayment_savings": "Overpayment Savings",
     "save_interest": "Save {amount} in interest · finish {time} earlier",
     "remaining_balance": "Remaining Balance",
@@ -2326,9 +2328,7 @@
     "col_extra": "Extra",
     "col_balance": "Balance",
     "valid_params": "Enter valid loan parameters.",
-    "thousand_pln": "tys. PLN",
-    "time_years_months": "{years}y {months}m earlier",
-    "time_months": "{months} months earlier"
+    "time_months": "{months} months"
   },
   "settings": {
     "title": "Settings",

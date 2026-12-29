@@ -61,6 +61,11 @@ class CalculatorPage:
         """The card that names ``label``, with its figure."""
         return self.page.locator(".q-card").filter(has=self.page.get_by_text(label, exact=True))
 
+    def field_error(self, label: str) -> Locator:
+        """The message under the field ``label``, as Quasar shows a field's error."""
+        field = self.page.locator(".q-field").filter(has=self.page.get_by_label(label))
+        return field.locator(".q-field__messages")
+
     def schedule(self) -> Locator:
         return self.page.locator(".q-table")
 
@@ -152,7 +157,7 @@ def test_a_monthly_overpayment_shortens_the_mortgage(page: Page, base_url: str) 
 
     expect(page.get_by_text("Overpayment Savings")).to_be_visible()
     expect(
-        page.get_by_text("Save 225,191.78 PLN in interest · finish 9y 2m earlier")
+        page.get_by_text("Save 225,191.78 PLN in interest · finish 9y 2m earlier", exact=True)
     ).to_be_visible()
     # The figures above the schedule stay those of the loan without the overpayment.
     expect(calc.figure("Total Interest")).to_contain_text("637,722.28 PLN")
@@ -171,7 +176,7 @@ def test_the_last_overpayment_is_only_what_is_left(page: Page, base_url: str) ->
     calc.calculate()
 
     expect(
-        page.get_by_text("Save 302.50 PLN in interest · finish 10 months earlier")
+        page.get_by_text("Save 302.50 PLN in interest · finish 10 months earlier", exact=True)
     ).to_be_visible()
     expect(calc.rows()).to_have_count(2)
     expect(calc.row(2).locator("td")).to_have_text(
@@ -190,9 +195,11 @@ def test_the_last_overpayment_is_only_what_is_left(page: Page, base_url: str) ->
 def test_a_loan_without_an_amount_is_not_calculated(page: Page, base_url: str) -> None:
     """Covers: KAL-CRD-007"""
     calc = CalculatorPage(page, base_url).open()
+    expect(calc.figure("Monthly Payment")).to_contain_text("2,097.64 PLN")
     calc.fill(AMOUNT, "")
     calc.calculate()
 
+    expect(calc.field_error(AMOUNT)).to_have_text("Write a number, for example 1234.56.")
     expect(page.get_by_text("Enter valid loan parameters.")).to_be_visible()
     expect(calc.figure("Monthly Payment")).to_have_count(0)
     expect(calc.schedule()).to_have_count(0)
@@ -205,8 +212,15 @@ def test_a_loan_at_zero_percent(page: Page, base_url: str) -> None:
     calc.loan("12000", "0", "12")
     calc.calculate()
 
-    # The NiceGUI page refused a rate of 0.
-    expect(page.get_by_text("Enter valid loan parameters.")).to_be_visible()
+    # The NiceGUI page refused a rate of 0, although its formula had a branch for it.
+    expect(calc.figure("Monthly Payment")).to_contain_text("1,000.00 PLN")
+    expect(calc.figure("Total Interest")).to_contain_text("0.00 PLN")
+    expect(calc.figure("Total Cost")).to_contain_text("12,000.00 PLN")
+    expect(calc.figure("Loan Term")).to_contain_text("1y")
+
+    calc.fill(RATE, "50.5")
+    calc.calculate()
+    expect(calc.field_error(RATE)).to_have_text("Enter a rate from 0 to 50.")
 
 
 def _next_month() -> str:

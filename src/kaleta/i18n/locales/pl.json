@@ -2298,11 +2298,11 @@
     "payment_type": "Typ rat",
     "equal_installments": "Raty równe (annuitetowe)",
     "decreasing_installments": "Raty malejące",
-    "loan_amount": "Kwota kredytu (PLN)",
+    "loan_amount": "Kwota kredytu ({currency})",
     "annual_rate": "Oprocentowanie roczne (%)",
     "term_months": "Okres (miesiące)",
     "overpayment": "Nadpłata",
-    "extra_payment": "Dodatkowa wpłata miesięczna (PLN)",
+    "extra_payment": "Dodatkowa wpłata miesięczna ({currency})",
     "calculate": "Oblicz",
     "err_amount_required": "Podaj kwotę większą od 0.",
     "err_rate_range": "Podaj oprocentowanie od 0 do 50.",
@@ -2312,6 +2312,8 @@
     "total_interest": "Łączne odsetki",
     "total_cost": "Łączny koszt",
     "loan_term": "Okres kredytowania",
+    "term_years": "{years} l.",
+    "term_years_months": "{years} l. {months} m.",
     "overpayment_savings": "Oszczędności z nadpłaty",
     "save_interest": "Oszczędzasz {amount} odsetek · spłacasz {time} wcześniej",
     "remaining_balance": "Pozostałe saldo",
@@ -2326,9 +2328,7 @@
     "col_extra": "Nadpłata",
     "col_balance": "Saldo",
     "valid_params": "Podaj prawidłowe parametry kredytu.",
-    "thousand_pln": "tys. PLN",
-    "time_years_months": "{years} l. {months} m. wcześniej",
-    "time_months": "{months} miesięcy wcześniej"
+    "time_months": "{months} mies."
   },
   "settings": {
     "title": "Ustawienia",
