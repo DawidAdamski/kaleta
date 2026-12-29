@@ -234,7 +234,12 @@
       "transaction_pays_another": "Ta transakcja opłaca już inny zakup.",
       "only_outflow_pays": "Zakup można opłacić tylko pieniędzmi, które wyszły z Twoich kont.",
       "transfer_lands_on_tracked_account": "Ten przelew trafił na inne Twoje konto, które już liczy te pieniądze. Powiąż wiersz, który wyszedł z tamtego konta.",
-      "valuation_not_found": "Nie znaleziono ceny {valuation_id}"
+      "valuation_not_found": "Nie znaleziono ceny {valuation_id}",
+      "name_required": "Nadaj pozycji nazwę.",
+      "currency": "Waluta to trzy litery, na przykład PLN.",
+      "units_places": "Jednostki mają najwyżej {places} miejsc po przecinku.",
+      "price_places": "Cena ma najwyżej {places} miejsc po przecinku.",
+      "too_large": "Ta liczba jest za duża."
     },
     "gift": {
       "not_found": "Nie znaleziono prezentu {gift_id}",
@@ -1988,7 +1993,6 @@
     "link_title": "Która płatność opłaciła ten zakup?",
     "link_body": "Wydatek albo przelew na konto, którego nie prowadzisz w Kalecie. Księga oznaczy go jako wpłatę inwestycyjną.",
     "link_pick": "Transakcja",
-    "link_pick_required": "Najpierw wybierz transakcję.",
     "link_no_tx": "Nie ma niepowiązanego wydatku ani przelewu wychodzącego do wyboru.",
     "delete_purchase": "Usuń zakup",
     "archive": "Archiwizuj (już tego nie mam)",
@@ -1996,8 +2000,7 @@
     "archived": "Zarchiwizowana",
     "delete_holding": "Usuń pozycję",
     "delete_confirm": "Usunąć {name}?",
-    "delete_hint": "Zakupy i ceny też znikną. Wiersze w księdze zostają, tylko przestają być powiązane.",
-    "required": "Uzupełnij nazwę, liczbę jednostek i cenę."
+    "delete_hint": "Zakupy i ceny też znikną. Wiersze w księdze zostają, tylko przestają być powiązane."
   },
   "net_worth": {
     "title": "Majątek netto",

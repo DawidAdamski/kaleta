@@ -151,3 +151,30 @@ the statement redirect, and the credit page's cards and loans. Each is tagged
   field instead of falling back to 1/25/60 (the SPA client must send them); refusals
   stand at their field instead of a toast.
 - Scenarios: KAL-CRD-009 and 010 (folded plan), new KAL-CRD-011 to 014.
+
+### Lane W2 notes
+
+- Open questions of this lane, as decided by their defaults: the amounts use the
+  member's currency from `GET /session` (the new holding's currency field starts
+  with it); the link picker shows the 50 newest candidates, read when "Link
+  payment" is pressed, not with the page. With none, a warning says so and no
+  dialog opens, as before.
+- Rules moved into `schemas/holding.py`: the name and symbol are stripped and a
+  blank name is refused (`errors.investment.name_required`); the currency is
+  stripped, upper-cased and must be three ASCII letters (`errors.investment.currency`);
+  units and prices refuse more than 8 and 6 decimal places, and numbers their
+  column cannot hold, with keys of their own (Pydantic's `decimal_max_places` has
+  no message in the member's language); the note is bounded at 2,000 characters;
+  a linked `transaction_id` is an int32 row id. The service no longer repeats the
+  clean-up. Link refusals name `field="transaction_id"`.
+- A blank currency is refused, where the old page fell back to the member's own.
+  The setting is per browser, so a bearer client has none for the server to use;
+  the page fills the field in instead.
+- Differences from the old page: the list of purchases stays open across a save
+  (the old page reloaded and folded it); "Save" of the link dialog waits for a
+  choice instead of a warning toast; a refused save is named at its field instead
+  of the toast "Fill in the name, the units and the price"; only the first refusal
+  of a request is shown, as on every SPA page; the row buttons use `spa-text-small`
+  (12px) instead of 10px; the form's Save button has no check icon (FormDialog).
+- Deleting a purchase still happens without a question, as before.
+- New scenario KAL-INV-010 (a holding refused at its field).

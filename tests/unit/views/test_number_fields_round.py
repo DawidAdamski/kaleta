@@ -81,8 +81,8 @@ def test_the_scan_finds_the_views_number_fields() -> None:
     There were 41; 37 after /transactions moved, 28 after /budgets, /wizard/budget-builder
     and /forecast, 25 after /wizard/pay-yourself and /wizard/subscriptions, 20 after the
     safety funds, 19 after /wizard/gifts, 17 after the loans and scenarios, 15 after the
-    radar and the annual review, 6 after /credit. Each page that moves to the SPA takes its own along: lower
-    the number with it, to the count that is left.
+    radar and the annual review, 6 after /credit. Each page that moves to the SPA takes its
+    own along: lower the number with it, to the count that is left.
     """
     assert len(_formatted_fields()) >= 6
 
