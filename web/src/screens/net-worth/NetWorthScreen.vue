@@ -33,6 +33,7 @@ import {
   plainText,
   sheetCsv,
   sheetMoney,
+  wholeText,
 } from './netWorthText';
 import SheetCard from './SheetCard.vue';
 
@@ -162,7 +163,7 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
             <span v-for="part in segments" :key="part.key" class="nw-legend-item">
               <span class="k-split-dot" :class="part.tone" />
               {{ t(SEGMENT_NAMES[part.key]) }}
-              <span class="k-mono k-ink">{{ sheetMoney(part.amount, currency) }}</span>
+              <span class="k-mono k-ink">{{ wholeText(part.amount) }}</span>
             </span>
           </div>
         </template>
@@ -302,6 +303,7 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
     <div v-if="csv !== null" class="nw-export">
       <q-btn
         outline
+        no-caps
         class="k-accent-text"
         icon="download"
         :label="t('reports_lib.export_csv')"
@@ -400,9 +402,6 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
 }
 .nw-asset-row :deep(.q-btn) {
   margin: -6px -6px -6px 0;
-}
-.nw-add {
-  margin-top: 0;
 }
 .nw-add :deep(.q-btn) {
   padding: 0;

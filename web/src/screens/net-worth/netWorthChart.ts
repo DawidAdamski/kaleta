@@ -44,8 +44,13 @@ function series(
     itemStyle: { color: colour },
     areaStyle: { color: colour, opacity: FILL_OPACITY },
     // Each line says what it ends at, so that nobody has to hover to find out.
+    // Inside the plot, right-aligned over the line's end (artboard `3b`), so the plot
+    // keeps the card's width.
     endLabel: {
       show: end !== null,
+      align: 'right',
+      verticalAlign: 'bottom',
+      offset: [-4, -6],
       formatter: ({ value }) => end?.(Number(value)) ?? '',
       color: colour,
       fontFamily: MONO,
@@ -55,15 +60,16 @@ function series(
 }
 
 /**
- * `narrow`: a phone has no room right of the plot for the two end labels; the
- * tooltip says the same.
+ * `narrow`: on a phone the two end labels would cover the line; the tooltip says
+ * the same.
  */
 export function netWorthChartOption(
   history: readonly Month[],
   colours: ChartColours,
   narrow = false,
 ): ChartOption {
-  const labels = history.map((m, at) => monthLabel(m.year, m.month, at === 0));
+  const last = history.length - 1;
+  const labels = history.map((m, at) => monthLabel(m.year, m.month, at === 0 || at === last));
   return {
     textStyle: { fontFamily: BODY },
     tooltip: {
@@ -72,7 +78,7 @@ export function netWorthChartOption(
       valueFormatter: (value) => grouped(Number(value)),
     },
     // The key is on the card's title line, where the reader already looks.
-    grid: { left: 56, right: narrow ? 16 : 150, top: 12, bottom: 34 },
+    grid: { left: 56, right: 24, top: 16, bottom: 34 },
     xAxis: {
       type: 'category',
       data: labels,

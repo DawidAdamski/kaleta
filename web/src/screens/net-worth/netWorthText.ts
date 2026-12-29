@@ -23,6 +23,13 @@ export function sheetMoney(amount: string, currency: string): string {
   return `${plainText(amount)} ${currency}`;
 }
 
+const WHOLE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+/** `116 218`: a share of the bar in whole units, as artboard `3b` keys it. */
+export function wholeText(amount: string): string {
+  return WHOLE.format(amount as `${number}`).replace(/,/g, ' ');
+}
+
 /** `+2 410.00`, or a dash when there is nothing to compare with. */
 export function deltaText(amount: string | null): string {
   return amount === null ? '—' : signedFiguresText(amount);
@@ -37,10 +44,13 @@ export function headline(amount: string, currency: string): { whole: string; res
   return { whole, rest: `.${cents} ${currency}` };
 }
 
-/** An account row's figure; one in another currency also says what it is worth here. */
+/**
+ * An account row's figure, bare: the card's total names the currency once. One in
+ * another currency says its own and what it is worth here.
+ */
 export function lineText(line: Line, currency: string): string {
-  const own = sheetMoney(line.amount, line.currency);
-  return line.converted ? `${own} ≈ ${sheetMoney(line.amount_in_default, currency)}` : own;
+  if (!line.converted) return plainText(line.amount);
+  return `${sheetMoney(line.amount, line.currency)} ≈ ${sheetMoney(line.amount_in_default, currency)}`;
 }
 
 const ACCOUNT_TYPES: Readonly<Record<AccountType, MessageKey>> = {
@@ -66,13 +76,13 @@ export function assetTypeText(type: AssetType): string {
 }
 
 /**
- * A month on the chart's axis: `Sep 25` where a year starts or the line does, the
- * month alone between them, as artboard `3b` writes them.
+ * A month on the chart's axis: `Sep 25` where a year starts and at both ends of the
+ * line, the month alone between them, as artboard `3b` writes them.
  */
-export function monthLabel(year: number, month: number, first: boolean): string {
+export function monthLabel(year: number, month: number, end: boolean): string {
   const date = new Date(year, month - 1, 1);
   const name = new Intl.DateTimeFormat(currentLanguage(), { month: 'short' }).format(date);
-  return first || month === 1 ? `${name} ${String(year % 100).padStart(2, '0')}` : name;
+  return end || month === 1 ? `${name} ${String(year % 100).padStart(2, '0')}` : name;
 }
 
 /**

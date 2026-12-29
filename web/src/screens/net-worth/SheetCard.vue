@@ -62,13 +62,15 @@ defineProps<{
 .nw-card-head h3 {
   margin: 0;
 }
-/* Artboard `3b`: rows of 11px above and below. A name cut short keeps clear of the kind. */
+/* Artboard `3b` draws 40px rows: 11px of padding round a line box of normal height.
+   The page's line box is taller, so the padding gives a pixel back. A long name
+   keeps clear of the kind. */
 .nw-sheet-head,
 .nw-sheet-row {
   column-gap: 12px;
 }
 .nw-sheet-row {
-  padding: 11px 0;
+  padding: 10px 0;
 }
 .nw-sheet-row:last-child {
   border-bottom: none;

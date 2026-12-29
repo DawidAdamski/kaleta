@@ -174,8 +174,8 @@ def test_the_sides_the_rate_note_and_the_csv(page: Page, base_url: str, accounts
     sheet = NetWorthPage(page, base_url)
     sheet.add_asset(f"{PREFIX}Rower", "Vehicle", "1500")
 
-    expect(sheet.account_row("Assets", f"{PREFIX}Konto bieżące")).to_contain_text("6 000.00 PLN")
-    expect(sheet.account_row("Liabilities", f"{PREFIX}Karta")).to_contain_text("2 000.00 PLN")
+    expect(sheet.account_row("Assets", f"{PREFIX}Konto bieżące")).to_contain_text("6 000.00")
+    expect(sheet.account_row("Liabilities", f"{PREFIX}Karta")).to_contain_text("2 000.00")
     note = page.get_by_role("note").filter(has_text="counted 1:1")
     expect(note).to_contain_text(f"{PREFIX}Krony")
 
