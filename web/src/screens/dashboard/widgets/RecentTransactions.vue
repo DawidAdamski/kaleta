@@ -1,0 +1,183 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script setup lang="ts">
+/**
+ * Recent transactions: the ten latest. A wide window gets artboard `1c`'s five-column
+ * table, dated month-day (KAL-DSH-009); a phone `1f`'s two-line rows on the ground,
+ * dated day.month, with no title and no "View all" (the band's heading is its title).
+ * A transfer leg is signed by its direction and painted neutral (KAL-DSH-011).
+ */
+import type { QTableColumn } from 'quasar';
+import { computed } from 'vue';
+import { api } from '../../../api/client';
+import { useAnswer } from '../../../api/list';
+import type { components } from '../../../generated/api';
+import { t } from '../../../i18n';
+import { signedListText } from '../../../money';
+import { useOpenPage } from '../../../shell/navigation';
+import { useNarrow } from '../narrow';
+import ActivityCard from './ActivityCard.vue';
+
+type Row = components['schemas']['DashboardRecentRow'];
+type Tone = Row['tone'];
+
+defineProps<{ cols: number; rows: number }>();
+
+const TONE: Readonly<Record<Tone, string>> = {
+  in: 'k-amount--in',
+  out: 'k-amount--out',
+  flat: 'k-amount--neutral',
+};
+const ALL_ROWS = { rowsPerPage: 0 };
+
+const answer = useAnswer(() => api.GET('/api/v1/dashboard/recent-transactions'));
+const recent = answer.value;
+const failed = computed(() => answer.failed.value && recent.value === null);
+const narrow = useNarrow();
+const openPage = useOpenPage();
+
+const columns = computed<QTableColumn<Row>[]>(() => [
+  { name: 'date', label: t('common.date'), field: 'date', align: 'left' },
+  { name: 'description', label: t('common.description'), field: 'description', align: 'left' },
+  { name: 'account', label: t('common.account'), field: 'account', align: 'left' },
+  { name: 'category', label: t('common.category'), field: 'category', align: 'left' },
+  { name: 'amount', label: t('common.amount'), field: 'signed_amount', align: 'right' },
+]);
+
+function toneClass(row: Row): string {
+  return TONE[row.tone];
+}
+
+/** `09-26`: ten rows of the same year say nothing; the ledger has the full date. */
+function monthDay(iso: string): string {
+  return iso.slice(5, 10);
+}
+
+/** `03.07 · Żywność`, or the date alone for a row without a category (`1f`). */
+function phoneMeta(row: Row): string {
+  const date = `${row.date.slice(8, 10)}.${row.date.slice(5, 7)}`;
+  return row.category === null ? date : `${date} · ${row.category}`;
+}
+</script>
+
+<template>
+  <div v-if="narrow && recent !== null && !failed" class="recent-phone">
+    <div v-if="!recent.rows.length" class="k-muted spa-text-body">
+      {{ t('dashboard.no_transactions') }}
+    </div>
+    <div v-for="row in recent.rows" :key="row.id" class="k-tx-row">
+      <div class="recent-phone-text">
+        <div class="k-tx-payee recent-line">{{ row.description || '—' }}</div>
+        <div class="k-tx-meta recent-line">{{ phoneMeta(row) }}</div>
+      </div>
+      <span class="k-mono k-tx-amount recent-phone-amount" :class="toneClass(row)">
+        {{ signedListText(row.signed_amount) }}
+      </span>
+    </div>
+  </div>
+
+  <activity-card
+    v-else
+    :title="t('dashboard.recent_transactions')"
+    :loading="recent === null"
+    :failed="failed"
+    @retry="answer.reload"
+  >
+    <!-- "View all" sits on the title's line, as `1c` sets it. -->
+    <template #action>
+      <q-btn
+        flat
+        dense
+        no-caps
+        icon-right="arrow_forward"
+        class="k-accent-text spa-text-small spa-strong"
+        :label="t('dashboard.view_all')"
+        @click="openPage('/transactions')"
+      />
+    </template>
+    <template v-if="recent">
+      <div v-if="!recent.rows.length" class="k-muted spa-text-body">
+        {{ t('dashboard.no_transactions') }}
+      </div>
+      <q-table
+        v-else
+        class="k-table recent-table"
+        flat
+        dense
+        row-key="id"
+        hide-pagination
+        :rows="recent.rows"
+        :columns="columns"
+        :pagination="ALL_ROWS"
+      >
+        <template #body-cell-date="props">
+          <q-td :props="props">
+            <span class="k-cell-date">{{ monthDay(props.row.date) }}</span>
+          </q-td>
+        </template>
+        <template #body-cell-description="props">
+          <q-td :props="props" class="recent-description" :title="props.row.description ?? ''">
+            {{ props.row.description || '—' }}
+          </q-td>
+        </template>
+        <template #body-cell-account="props">
+          <q-td :props="props" class="recent-account" :title="props.row.account ?? ''">
+            {{ props.row.account ?? '—' }}
+          </q-td>
+        </template>
+        <template #body-cell-category="props">
+          <q-td :props="props">
+            <span v-if="props.row.category === null" class="k-muted">—</span>
+            <span v-else class="k-cell-chip recent-chip" :title="props.row.category">{{
+              props.row.category
+            }}</span>
+          </q-td>
+        </template>
+        <template #body-cell-amount="props">
+          <q-td :props="props">
+            <span class="k-amount" :class="toneClass(props.row)">
+              {{ signedListText(props.row.signed_amount) }}
+            </span>
+          </q-td>
+        </template>
+      </q-table>
+    </template>
+  </activity-card>
+</template>
+
+<style scoped>
+.recent-phone {
+  width: 100%;
+}
+.recent-phone-text {
+  flex: 1;
+  min-width: 0;
+}
+.recent-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-phone-amount {
+  flex: none;
+}
+.recent-chip {
+  display: inline-block;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.recent-account {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-description {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

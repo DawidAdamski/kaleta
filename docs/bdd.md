@@ -7340,6 +7340,30 @@ Feature: Dashboard Customization
     Then the bar is 25% spent and 75% free, with 4,500.00 free
     When 5,000.00 more is spent
     Then the bar is all spent and shows 0.00 free, while the hero says 500.00 over
+
+  KAL-DSH-030 @automated
+  Scenario: A due planned payment is posted from the dashboard
+    Given a planned rent of 2345.67 falls today and has not been posted
+    And a planned insurance of 321.00 falls in five days
+    When I open the dashboard
+    Then the Upcoming Planned card lists the rent at -2,345.67 with a Post button
+    And it lists the insurance at -321.00 without one, because it is not due yet
+    When I press Post beside the rent
+    Then I am told that the rent is posted, and it leaves the card
+    And the ledger holds the rent once, dated today, for 2345.67
+
+  KAL-DSH-031 @automated
+  Scenario: The activity cards show what was spent
+    Given I paid one shop 97,531.24 yesterday and another one 96,420.13 today
+    And my holiday category spent 277,951.37 this month against a plan of 200,000.00
+    When I open the dashboard on a wide viewport
+    Then Top merchants lists the first shop at 97,531.24, and not the second,
+      because the card counts the 30 days up to yesterday
+    And Budget variances lists the holiday category at +77,951.37,
+      with 277,951.37 of 200,000.00 spent, 139%
+    And Largest Expenses lists the purchase of 97,531.24 by its description,
+      with its date and category under it
+    And Quick Actions offers six pages, and each of them opens
 ```
 
 ## Feature: Wizard Action Items

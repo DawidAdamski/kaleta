@@ -13,7 +13,7 @@ import type { ChartColours } from '../../../components/charts';
 import { t } from '../../../i18n';
 import WidgetState from '../money/WidgetState.vue';
 import { cashflowOption } from '../money/moneyCharts';
-import { useNarrow } from '../money/moneyText';
+import { useNarrow } from '../narrow';
 
 defineProps<{ cols: number; rows: number }>();
 

@@ -16,7 +16,8 @@ import { t, tPlural } from '../../../i18n';
 import { figuresText, moneyText } from '../../../money';
 import { useSessionStore } from '../../../stores/session';
 import WidgetState from '../money/WidgetState.vue';
-import { heroParts, useNarrow, widthStyle } from '../money/moneyText';
+import { heroParts, widthStyle } from '../money/moneyText';
+import { useNarrow } from '../narrow';
 
 defineProps<{ cols: number; rows: number }>();
 

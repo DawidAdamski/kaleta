@@ -25,13 +25,13 @@ export function isActive(path: string, current: string): boolean {
   return !EXACT.has(path) && current.startsWith(`${path}/`);
 }
 
-/** Opens a path of this app: in place when it is ported, as a page load when not. */
+/** Opens a path of this app, its `#part` kept: in place when it is ported, as a page load when not. */
 export function useOpenPage(): (path: string) => Promise<void> {
   const router = useRouter();
   return async (path) => {
     const url = new URL(path, window.location.origin);
     if (url.origin !== window.location.origin) throw new Error(`Not a page of this app: ${path}`);
-    const target = url.pathname + url.search;
+    const target = url.pathname + url.search + url.hash;
     if (isPorted(router, target)) await router.push(target);
     else leave(target);
   };

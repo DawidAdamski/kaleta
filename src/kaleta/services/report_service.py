@@ -955,6 +955,19 @@ class ReportService:
         )
         return SpendingByCategory(start=start, end=end, rows=ranked)
 
+    #: How many days back the dashboard's top merchants look.
+    RECENT_MERCHANTS_DAYS = 30
+
+    @classmethod
+    def recent_merchants_window(cls, today: datetime.date) -> tuple[datetime.date, datetime.date]:
+        """The dashboard's window for top merchants: ``(start, end)``, ``end`` exclusive.
+
+        The 30 days up to yesterday. Today is left out, so the card does not change
+        while the day's spending is still coming in; ``/reports/top-merchants`` takes
+        its window from the caller.
+        """
+        return today - datetime.timedelta(days=cls.RECENT_MERCHANTS_DAYS), today
+
     async def top_merchants(
         self,
         start: datetime.date,

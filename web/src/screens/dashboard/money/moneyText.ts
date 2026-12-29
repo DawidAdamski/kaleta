@@ -4,7 +4,6 @@
  * did. Nothing is worked out here: the figures, their direction and every rounding come
  * from the API; this only writes them.
  */
-import { onBeforeUnmount, ref, type Ref } from 'vue';
 import type { components } from '../../../generated/api';
 import { t } from '../../../i18n';
 import { figuresText } from '../../../money';
@@ -74,19 +73,4 @@ export function widthStyle(pct: string): { width: string } {
 /** `12.3%` from the API's `12.3`, and a dash for none. */
 export function pctText(pct: string | null): string {
   return pct === null ? '—' : `${pct}%`;
-}
-
-/**
- * The phone's width: below 768px the dashboard is stacked bands (artboard `1f`), and a
- * widget draws its phone version. The breakpoint is the theme's.
- */
-export function useNarrow(): Ref<boolean> {
-  const query = window.matchMedia('(max-width: 767.98px)');
-  const narrow = ref(query.matches);
-  const follow = (event: MediaQueryListEvent): void => {
-    narrow.value = event.matches;
-  };
-  query.addEventListener('change', follow);
-  onBeforeUnmount(() => query.removeEventListener('change', follow));
-  return narrow;
 }

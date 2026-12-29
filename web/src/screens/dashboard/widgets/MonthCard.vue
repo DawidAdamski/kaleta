@@ -17,7 +17,8 @@ import { figuresText } from '../../../money';
 import { useSessionStore } from '../../../stores/session';
 import PredictionFigure from '../money/PredictionFigure.vue';
 import WidgetState from '../money/WidgetState.vue';
-import { pctText, useNarrow, widthStyle } from '../money/moneyText';
+import { pctText, widthStyle } from '../money/moneyText';
+import { useNarrow } from '../narrow';
 
 defineProps<{ cols: number; rows: number }>();
 

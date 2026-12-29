@@ -18,11 +18,18 @@ export type WidgetLoader = () => Promise<{ default: Component }>;
  */
 export const widgets: Partial<Record<WidgetId, WidgetLoader>> = {
   balance_card: () => import('./widgets/BalanceCard.vue'),
+  budget_variance_month: () => import('./widgets/BudgetVarianceMonth.vue'),
   cashflow_chart: () => import('./widgets/CashflowChart.vue'),
   credit_utilization: () => import('./widgets/CreditUtilization.vue'),
+  largest_transactions: () => import('./widgets/LargestTransactions.vue'),
   month_card: () => import('./widgets/MonthCard.vue'),
   net_worth_trend: () => import('./widgets/NetWorthTrend.vue'),
+  quick_actions: () => import('./widgets/QuickActions.vue'),
+  recent_transactions: () => import('./widgets/RecentTransactions.vue'),
   safe_to_spend: () => import('./widgets/SafeToSpend.vue'),
   savings_rate_trend: () => import('./widgets/SavingsRateTrend.vue'),
+  top_merchants: () => import('./widgets/TopMerchants.vue'),
+  upcoming_planned: () => import('./widgets/UpcomingPlanned.vue'),
+  wizard_actions: () => import('./widgets/WizardActions.vue'),
   ytd_summary: () => import('./widgets/YtdSummary.vue'),
 };

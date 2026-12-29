@@ -215,3 +215,31 @@ hold up the others; posting a due occurrence from the dashboard. Each is tagged
 - Scenarios taken: KAL-DSH-020 to 029. KAL-DSH-005 stays `@manual` (its eyebrow and
   budget-variance parts are W1's and W3's); 006 and 015 stay covered by their service
   tests.
+
+### Lane W3 notes
+
+- Data: one GET per card under `/api/v1/dashboard/` (`api/v1/dashboard_activity.py`):
+  `action-items`, `budget-variance`, `top-merchants`, `largest-expenses`,
+  `upcoming-planned`, `recent-transactions`. Windows, limits and the 110 percent
+  severity live in `DashboardActivityService`; the merchants window in
+  `ReportService.recent_merchants_window` (30 days up to yesterday; the report's own
+  endpoint keeps taking its window from the caller).
+- Posting an occurrence reuses `POST /payment-calendar/post`, which already refuses a
+  date that is not due or not the plan's. Dismissing: the dashboard has no dismiss
+  control (the old one had none either); `action-items` filters with the store the
+  wizard hub reads, the same way `wizard_hub.read_hub` does, so W1's move of that store
+  changes both in one place.
+- Largest expenses now count as `/reports/largest-transactions` does: future dates and
+  personal-loan money are left out (the widget used `largest_transactions`, which kept
+  them).
+- A planned transfer reads unsigned and neutral (plan default), an income plus.
+- Recent rows carry `tone` from the server (income in, expense out, a transfer leg or
+  zero flat). Long descriptions, accounts and categories are cut with an ellipsis; the
+  old table cut descriptions at 45 characters and let a long account push Amount off
+  the card.
+- Narrow (phone) rendering of Needs attention and Recent transactions follows
+  `useNarrow()` (`screens/dashboard/narrow.ts`, below 768px), live on resize.
+- After Post the card reads its own list again; the old page reloaded the whole page.
+- Scenarios taken: KAL-DSH-030 (post a due occurrence), KAL-DSH-031 (the activity
+  cards' figures). KAL-DSH-010 is the balance card's (W2), not this lane's.
+
