@@ -323,6 +323,49 @@ async def test_largest_expenses_name_a_row_by_its_description(api_client: AsyncC
     ]
 
 
+async def test_largest_expenses_leave_out_what_has_not_happened_and_money_lent(
+    api_client: AsyncClient,
+) -> None:
+    """Covers: KAL-DSH-031
+
+    As the report counts them: a row dated after today and money lent to a person
+    are not spending, however large.
+    """
+    account = (await create_account(api_client, name="mKonto", balance="0.00"))["id"]
+    category = (await create_category(api_client, name="Wakacje"))["id"]
+    await _book(api_client, account_id=account, category_id=category, amount="120.00")
+    await _book(
+        api_client,
+        account_id=account,
+        category_id=category,
+        amount="88888.00",
+        date=TODAY + DAY,
+        description="Jutro",
+    )
+    lent = await _book(
+        api_client,
+        account_id=account,
+        category_id=category,
+        amount="77777.00",
+        description="Pożyczka dla Oli",
+    )
+    loan = await api_client.post(
+        "/api/v1/personal-loans/",
+        json={
+            "counterparty_name": "Ola",
+            "direction": "outgoing",
+            "principal": "77777.00",
+            "opened_at": TODAY.isoformat(),
+            "transaction_id": lent,
+        },
+    )
+    assert loan.status_code == 201, loan.text
+
+    body = (await api_client.get(f"{D}/largest-expenses")).json()
+
+    assert [(r["label"], r["amount"]) for r in body["rows"]] == [("Wakacje", "120.00")]
+
+
 # ── Upcoming planned ─────────────────────────────────────────────────────────
 
 
