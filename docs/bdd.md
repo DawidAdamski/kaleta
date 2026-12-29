@@ -4142,6 +4142,44 @@ Feature: Net Worth
     Then the list shows the new name with 360 000.00
     When I delete it and confirm
     Then it is no longer listed
+
+  KAL-NWT-002 @planned
+  Scenario: A physical asset without a name or below zero is refused at its field
+    Given I am adding a physical asset on the Net Worth page
+    When I save it with a blank name
+    Then the name field says it must not be blank, and the dialog stays open
+    When I give it a name and a value of -1.00
+    Then the value field says to enter 0 or more, and nothing is added
+
+  KAL-NWT-003 @planned
+  Scenario: The balance sheet is exported as CSV
+    Given accounts, a physical asset and a holding
+    When I export the Net Worth page as CSV
+    Then the file lists every account, physical asset and holding with its side
+    And the amounts of each side add up to that side's total on the page
+
+  KAL-NWT-004 @planned
+  Scenario: Each account is on its side, and a currency without a rate is named
+    Given a checking account with 6000.00 and a credit card owing 2000.00
+      And an account in CHF with no known rate to PLN
+    When I open Net Worth
+    Then the checking account is under Assets with 6 000.00
+    And the card is under Liabilities with 2 000.00 owed
+    And a note says that the CHF account was counted 1:1
+
+  KAL-NWT-005 @planned
+  Scenario: The net-worth statement is part of Net Worth
+    Given I had bookmarked the Net Worth Statement report
+    When I open its old address
+    Then I am on the Net Worth page
+    And the report library no longer lists the statement
+
+  KAL-DSH-014 @planned
+  Scenario: The investments are listed below the chart
+    Given 13 investment holdings
+    When I open Net Worth
+    Then the investments are listed below the chart
+    And the hero row holds only the headline and the physical assets
 ```
 
 ## Feature: AI Insights

@@ -154,6 +154,9 @@
     "yearly_plan": {
       "category_not_expense": "Wybierz kategorię wydatków."
     },
+    "asset": {
+      "not_found": "Tego składnika majątku już nie ma."
+    },
     "tag": {
       "not_found": "Tego tagu już nie ma.",
       "name_taken": "Tag \"{name}\" już istnieje."

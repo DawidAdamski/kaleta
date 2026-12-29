@@ -154,6 +154,9 @@
     "yearly_plan": {
       "category_not_expense": "Choose an expense category."
     },
+    "asset": {
+      "not_found": "This asset no longer exists."
+    },
     "tag": {
       "not_found": "This tag no longer exists.",
       "name_taken": "A tag named \"{name}\" already exists."
