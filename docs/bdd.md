@@ -3980,6 +3980,51 @@ Feature: Credit Calculator
     Then I see a validation error indicating rate must be greater than zero
 ```
 
+## Feature: Credit Cards and Loans
+
+The Credit page keeps a profile beside a CREDIT account: a card's limit and
+due day, or a loan's contract. Amounts owed come from the account's ledger;
+a loan's remaining balance comes from its schedule.
+
+```gherkin
+Feature: Credit Cards and Loans
+  As a user
+  I want to see what I owe on each card and loan
+  So that I know what to pay and when
+
+  KAL-CRD-009 @planned
+  Scenario: Add a card to a credit account that already has transactions
+    Given a credit account with expenses and no card profile
+    When I add a card choosing that account
+    Then the Credit page shows the account's amount owed and utilization
+    And no new account exists
+
+  KAL-CRD-010 @planned
+  Scenario: Move a card's profile to the account with the transactions
+    Given a card whose profile sits on an empty credit account
+    When I move the profile to the credit account with the transactions
+    Then the card shows that account's amount owed
+
+  KAL-CRD-011 @automated
+  Scenario: Add a credit card
+    Given I have no credit cards
+    Then the Credit page says that there are none yet
+    When I add a card "Karta" with limit 5000 and 1250 owed, due on the 25th
+    Then the card shows "1,250.00 / 5,000.00 PLN owed" and 25% utilization
+    And its minimum payment is 30.00 PLN, the floor, because 2% of 1250 is less
+    And it shows the next 25th as its due date, "Due soon" within five days of it
+
+  KAL-CRD-012 @automated
+  Scenario: Add a loan and read its schedule
+    Given I have no loans
+    Then the Loans tab says that there are none yet
+    When I add a loan of 12000 at 6% for 12 months, started three months ago
+    Then the loan shows "1,032.80 PLN / month" and month 3 of 12
+    And its remaining balance by schedule is 9,066.99 PLN
+    When I open its schedule
+    Then I see its first 6 months and "+ 6 more rows"
+```
+
 ## Feature: Debt Tracking
 
 Money lent to people gets lost in general transactions. A dedicated
