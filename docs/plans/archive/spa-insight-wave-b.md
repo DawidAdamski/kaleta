@@ -3,14 +3,15 @@ plan_id: spa-insight-wave-b
 title: Port the insight screens, wave B (net worth, investments, credit)
 area: frontend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-29
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Port the insight screens, wave B
 
-Parent: [spa-screens-insight](spa-screens-insight.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+Parent: [spa-screens-insight](../spa-screens-insight.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md). Method:
 `docs/architecture/porting-a-screen.md`. Inventory:
 `docs/architecture/screens/insight.md`.
 
@@ -271,3 +272,103 @@ the statement redirect, and the credit page's cards and loans. Each is tagged
 - **Gate attempt 2.** The acceptance run of `verify.sh --e2e` failed once with no code
   change after attempt 1 (its log was not kept); the gate's own verify run right after
   it, and a rerun by hand, were both VERIFY OK with 605 e2e.
+
+## Implementation
+
+Landed on 2026-12-29 (PR #591).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `ef780cbe` | Dawid Adamski | 2026-12-29 | Merge pull request #591 from DawidAdamski/plan/spa-insight-wave-b |
+
+**Files changed:**
+- docs/architecture/screen-inventory.md
+- docs/bdd.md
+- docs/design/restyle/fidelity/3b.md
+- docs/harness/runs/spa-insight-wave-b.jsonl
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/credit-card-existing-account.md
+- docs/plans/net-worth-investments-placement.md
+- docs/plans/spa-insight-wave-b.md
+- src/kaleta/api/v1/__init__.py
+- src/kaleta/api/v1/assets.py
+- src/kaleta/api/v1/credit.py
+- src/kaleta/api/v1/net_worth.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/schemas/asset.py
+- src/kaleta/schemas/credit.py
+- src/kaleta/schemas/holding.py
+- src/kaleta/schemas/loan_simulation.py
+- src/kaleta/schemas/net_worth.py
+- src/kaleta/services/asset_service.py
+- src/kaleta/services/credit_service.py
+- src/kaleta/services/investment_service.py
+- src/kaleta/services/loan_simulation_service.py
+- src/kaleta/services/net_worth_service.py
+- src/kaleta/spa.py
+- src/kaleta/views/credit.py
+- src/kaleta/views/credit_calculator.py
+- src/kaleta/views/investments.py
+- src/kaleta/views/net_worth.py
+- src/kaleta/views/reports_canned/__init__.py
+- src/kaleta/views/reports_canned/formatters.py
+- src/kaleta/views/reports_canned/net_worth_statement.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_credit.py
+- tests/e2e/test_credit_calculator.py
+- tests/e2e/test_investments.py
+- tests/e2e/test_navigation.py
+- tests/e2e/test_net_worth.py
+- tests/e2e/test_reports.py
+- tests/integration/test_api_credit.py
+- tests/integration/test_api_credit_simulation.py
+- tests/integration/test_investments_api.py
+- tests/integration/test_net_worth_api.py
+- tests/unit/schemas/test_asset_schema.py
+- tests/unit/services/test_loan_simulation_service.py
+- tests/unit/views/test_net_worth_chart.py
+- tests/unit/views/test_number_fields_round.py
+- web/src/components/charts.ts
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/screens.ts
+- web/src/screens/credit-calculator/CreditCalculatorScreen.vue
+- web/src/screens/credit-calculator/ScheduleTable.vue
+- web/src/screens/credit-calculator/balanceChart.ts
+- web/src/screens/credit-calculator/calculatorText.ts
+- web/src/screens/credit/CardForm.vue
+- web/src/screens/credit/CardItem.vue
+- web/src/screens/credit/CreditScreen.vue
+- web/src/screens/credit/LoanForm.vue
+- web/src/screens/credit/LoanItem.vue
+- web/src/screens/credit/credit.css
+- web/src/screens/credit/creditText.ts
+- web/src/screens/investments/HoldingCard.vue
+- web/src/screens/investments/HoldingForm.vue
+- web/src/screens/investments/InvestmentsScreen.vue
+- web/src/screens/investments/LinkDialog.vue
+- web/src/screens/investments/PriceForm.vue
+- web/src/screens/investments/PurchaseForm.vue
+- web/src/screens/investments/investText.ts
+- web/src/screens/net-worth/AssetForm.vue
+- web/src/screens/net-worth/NetWorthScreen.vue
+- web/src/screens/net-worth/SheetCard.vue
+- web/src/screens/net-worth/netWorthChart.ts
+- web/src/screens/net-worth/netWorthText.ts
+- web/src/screens/reports/catalog.ts
+- web/tests/credit.test.ts
+- web/tests/creditCalculator.test.ts
+- web/tests/investments.test.ts
+- web/tests/netWorth.test.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
