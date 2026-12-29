@@ -4,10 +4,12 @@ import { createPinia, setActivePinia } from 'pinia';
 import { Notify, Quasar } from 'quasar';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { connectApi } from '../src/api/client';
+import type { ChartColours } from '../src/components/charts';
 import { loadLanguage, t } from '../src/i18n';
 import { reportFailure } from '../src/report';
 import MoneyFlowScreen from '../src/screens/reports/MoneyFlowScreen.vue';
 import PeriodControls from '../src/screens/reports/PeriodControls.vue';
+import ReportChart from '../src/screens/reports/ReportChart.vue';
 import SpendingByCategoryScreen from '../src/screens/reports/SpendingByCategoryScreen.vue';
 import TopMerchantsScreen from '../src/screens/reports/TopMerchantsScreen.vue';
 import { useSessionStore } from '../src/stores/session';
@@ -181,6 +183,30 @@ test('spending by category asks for both days and shows each share to one place'
     name: 'spending_by_category_2026-07-01_2026-07-18.csv',
     text: '\uFEFFCategory,Amount,share_pct\nCzynsz,300.00,66.7\nKino,150.00,33.3\n',
   });
+});
+
+test('the spending donut keeps its legend in one row under the ring', async () => {
+  mockFetch({
+    [PERIOD]: Response.json(period),
+    [SPENDING]: Response.json({
+      start: '2026-07-01',
+      end: '2026-07-19',
+      last: '2026-07-18',
+      rows: [{ category: 'Czynsz', amount: '300.00', share_pct: '100.00' }],
+      total: '300.00',
+    }),
+  });
+  const page = await open(SpendingByCategoryScreen);
+
+  // A legend column beside the ring overlapped it on a phone.
+  const build = page.findComponent(ReportChart).props('build') as (
+    colours: ChartColours,
+  ) => Record<string, unknown>;
+  const colours = new Proxy({}, { get: () => '#000000' }) as ChartColours;
+  const option = build(colours);
+  expect(option.legend).toMatchObject({ orient: 'horizontal', left: 'center', bottom: 0 });
+  const [donut] = option.series as { center?: unknown }[];
+  expect(donut?.center).toEqual(['50%', '45%']);
 });
 
 test('top merchants asks for twenty payees and says who is left out', async () => {
