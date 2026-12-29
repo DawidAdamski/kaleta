@@ -407,6 +407,12 @@ def seed_budget(category_id: int, amount: float, month: int, year: int) -> int:
     return resp.json()["id"]
 
 
+def delete_budget(budget_id: int) -> None:
+    """Delete a budget entry via the REST API."""
+    resp = _client.delete(f"{API_BASE}/budgets/{budget_id}")
+    resp.raise_for_status()
+
+
 def list_budgets(year: int, month: int) -> list[dict[str, Any]]:
     """Return the budget entries saved for one month."""
     resp = _client.get(f"{API_BASE}/budgets/", params={"year": year, "month": month})
