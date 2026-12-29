@@ -9,7 +9,7 @@ before and in a ``finally`` (rerun-safe on the shared database).
 
 from __future__ import annotations
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e.seed_helpers import (
     clear_holdings,
@@ -125,3 +125,95 @@ def test_link_a_contribution_to_a_transfer(page: Page, base_url: str) -> None:
         clear_holdings()
         delete_transaction(transfer_id)
         delete_account(account_id)
+
+
+class InvestmentsPage:
+    """The Investments page as a member uses it: its selectors, for the old and the new page."""
+
+    def __init__(self, page: Page, base_url: str) -> None:
+        self.page = page
+        page.goto(f"{base_url}/investments")
+        expect(self.add_button).to_be_visible(timeout=20000)
+
+    @property
+    def add_button(self) -> Locator:
+        return self.page.get_by_test_id("add-holding")
+
+    def card(self, holding_id: int) -> Locator:
+        return self.page.get_by_test_id(f"holding-{holding_id}")
+
+    def dialog(self) -> Locator:
+        return self.page.get_by_role("dialog")
+
+    def open_menu(self, holding_id: int) -> None:
+        self.card(holding_id).get_by_role("button", name="Actions").click()
+
+    def menu_item(self, name: str) -> Locator:
+        return self.page.get_by_role("menuitem", name=name).or_(
+            self.page.locator(".q-menu .q-item").filter(has_text=name)
+        )
+
+
+def test_purchases_archive_and_delete(page: Page, base_url: str) -> None:
+    """Covers: KAL-INV-007, KAL-INV-008, KAL-INV-009
+
+    A purchase of 5 units at 400.00 beside 10 at 420.00 makes a cost basis of
+    6200.00; deleting it leaves the first purchase. An archived holding stays on
+    the page, marked archived, and leaves the totals. A deleted one is gone.
+    """
+    clear_holdings()
+    try:
+        holding_id, _ = seed_holding("Vanguard LifeStrategy 80", "V80A", "10", "420.00")
+        invest = InvestmentsPage(page, base_url)
+        card = invest.card(holding_id)
+
+        card.get_by_test_id(f"purchase-btn-{holding_id}").click()
+        invest.dialog().get_by_label("Units", exact=True).fill("5")
+        invest.dialog().get_by_label("Unit price", exact=True).fill("400.00")
+        page.get_by_test_id("save-purchase").click()
+        expect(card.get_by_test_id(f"cost-{holding_id}")).to_have_text(
+            "6 200.00 PLN", timeout=10000
+        )
+
+        card.get_by_text("Purchases (2)").click()
+        delete = page.get_by_role("button", name="Delete purchase")
+        added = card.locator("div").filter(has_text="5 units at 400.00 PLN").filter(has=delete)
+        added.last.get_by_role("button", name="Delete purchase").click()
+        expect(card.get_by_test_id(f"cost-{holding_id}")).to_have_text(
+            "4 200.00 PLN", timeout=10000
+        )
+        expect(card.get_by_text("Purchases (1)")).to_be_visible()
+
+        expect(page.get_by_test_id("investments-total-PLN")).to_be_visible()
+        invest.open_menu(holding_id)
+        invest.menu_item("Archive (no longer held)").click()
+        expect(card.get_by_text("Archived", exact=True)).to_be_visible(timeout=10000)
+        expect(page.get_by_test_id("investments-total-PLN")).to_have_count(0)
+
+        invest.open_menu(holding_id)
+        invest.menu_item("Delete holding").click()
+        invest.dialog().get_by_role("button", name="Delete").click()
+        expect(card).to_have_count(0, timeout=10000)
+        expect(page.get_by_text("No holdings yet.", exact=False)).to_be_visible()
+    finally:
+        clear_holdings()
+
+
+def test_a_holding_without_a_name_is_not_saved(page: Page, base_url: str) -> None:
+    """Covers: KAL-INV-001
+
+    The refused save: a name of spaces keeps the dialog open and adds nothing.
+    """
+    clear_holdings()
+    try:
+        invest = InvestmentsPage(page, base_url)
+        invest.add_button.click()
+        dialog = invest.dialog()
+        dialog.get_by_label("Name", exact=True).fill("   ")
+        dialog.get_by_label("Units", exact=True).fill("10")
+        dialog.get_by_label("Unit price", exact=True).fill("420.00")
+        page.get_by_test_id("save-holding").click()
+        expect(dialog).to_be_visible()
+        expect(page.locator('[data-testid^="holding-"]')).to_have_count(0)
+    finally:
+        clear_holdings()
