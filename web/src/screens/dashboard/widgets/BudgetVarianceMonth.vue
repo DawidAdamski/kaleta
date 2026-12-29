@@ -7,6 +7,8 @@
  *
  * On a phone (artboard `1f`, KAL-DSH-032) the card is shorter: its title counts the
  * budgets past their plan, and a row is the category, its percentage and a thin bar.
+ * Its rows are `spa-text-small`, 12px, where `1f` draws 12.5px: the type scale steps
+ * from 12 to 13.5 and has no 12.5.
  */
 import { computed } from 'vue';
 import { api } from '../../../api/client';

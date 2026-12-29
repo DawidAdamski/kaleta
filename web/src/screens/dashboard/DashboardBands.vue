@@ -29,7 +29,7 @@ function title(id: WidgetId): string {
 </script>
 
 <template>
-  <div class="dash-bands">
+  <div class="dash-bands k-dash-bands">
     <section
       v-for="band in layout.bands"
       :key="band.band"

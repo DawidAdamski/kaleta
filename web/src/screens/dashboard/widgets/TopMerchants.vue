@@ -30,7 +30,7 @@ const failed = computed(() => answer.failed.value && merchants.value === null);
       <div v-if="!merchants.rows.length" class="k-muted spa-text-body">
         {{ t('dashboard_widgets.no_merchants') }}
       </div>
-      <div v-else class="merchant-rows">
+      <div v-else class="merchant-rows k-dash-tight">
         <div v-for="row in merchants.rows" :key="row.name" class="merchant-row">
           <span class="k-ink spa-text-cell merchant-name">{{ row.name }}</span>
           <span class="k-mono k-ink spa-text-cell spa-strong">{{ figuresText(row.amount) }}</span>

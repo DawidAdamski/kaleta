@@ -134,7 +134,7 @@ function phoneMeta(row: Row): string {
           </template>
           <template #body-cell-amount="props">
             <q-td :props="props">
-              <span class="k-amount" :class="toneClass(props.row)">
+              <span class="k-amount spa-strong" :class="toneClass(props.row)">
                 {{ signedListText(props.row.signed_amount) }}
               </span>
             </q-td>
@@ -168,7 +168,13 @@ function phoneMeta(row: Row): string {
   padding-bottom: 12px;
 }
 .recent-table :deep(.q-table th) {
+  height: auto;
+  padding-top: 0;
+  padding-bottom: 10px;
   letter-spacing: 0.16em;
+}
+.recent-table :deep(.q-table thead tr) {
+  height: auto;
 }
 /* The columns start and end on the card's padding, in line with the title. */
 .recent-table :deep(.q-table th:first-child),

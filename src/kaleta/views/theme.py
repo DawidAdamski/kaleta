@@ -2015,7 +2015,8 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-tx-row{
   display:flex;align-items:center;gap:12px;
   min-height:52px;
-  border-bottom:1px solid var(--k-hairline)
+  /* `1f`'s #E7E0D0: between the hairline and the border, in either theme. */
+  border-bottom:1px solid color-mix(in srgb,var(--k-hairline),var(--k-border))
 }
 .k-tx-row:last-child{border-bottom:none}
 .k-tx-payee{font-size:13.5px;color:var(--k-ink)}
@@ -2403,6 +2404,8 @@ body.k-dragging .k-slot--drop{
 /* The dashboard's lists set their text on a normal line, as `1c`'s `font:`
    shorthands do (budget variances, recent transactions). */
 .k-dash-tight,.k-dash-tight td,.k-dash-tight .k-card-caption{line-height:normal}
+/* The phone's bands set their eyebrows at 9.5px (`1f`), a half step under 10. */
+@media (max-width:767.98px){.k-dash-bands .k-eyebrow{font-size:9.5px}}
 /* Under the safe-to-spend figure the cents are small: 17px on its 46px (`1f`). */
 .k-dash-hero--sts .k-dash-hero__cents{font-size:.37em;letter-spacing:0;margin-left:.45em}
 .k-dash-trend{font-size:13px}

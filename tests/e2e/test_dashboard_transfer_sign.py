@@ -86,7 +86,8 @@ def test_recent_card_signs_a_transfer_leg_by_direction(page: Page, base_url: str
         expect(out_row.locator("span.k-amount")).to_have_text("-500.00", timeout=10000)
         expect(in_row.locator("span.k-amount")).to_have_text("+500.00", timeout=10000)
         # Colour follows the raw type: a transfer leg is neutral either way.
-        expect(in_row.locator("span.k-amount")).to_have_class("k-amount k-amount--neutral")
+        # The tone is the one class that says it (the amount is also weighted 500).
+        expect(in_row.locator("span.k-amount")).to_contain_class("k-amount--neutral")
     finally:
         delete_transaction(out_id)
         delete_transaction(in_id)

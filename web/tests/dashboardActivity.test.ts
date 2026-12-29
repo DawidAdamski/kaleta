@@ -374,7 +374,7 @@ test('recent transactions are a table dated month-day on a wide window', async (
   expect(wrapper.findAll('.k-cell-date').map((cell) => cell.text())).toEqual(['09-26', '09-25']);
   const amounts = wrapper.findAll('span.k-amount');
   expect(amounts.map((amount) => amount.text())).toEqual(['-500.00', '-1,128.74']);
-  expect(amounts[0]?.classes()).toEqual(['k-amount', 'k-amount--neutral']);
+  expect(amounts[0]?.classes()).toEqual(['k-amount', 'spa-strong', 'k-amount--neutral']);
   expect(wrapper.get('.k-cell-chip').text()).toBe('Żywność');
   await wrapper.get('button').trigger('click');
   expect(push).toHaveBeenCalledWith('/transactions');
