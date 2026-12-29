@@ -5259,6 +5259,15 @@ Feature: Hosted accounts (multi-tenant)
     Then a database advisory lock lets only one replica run the migration at a time
     And the others wait for the lock rather than migrating concurrently
     And a migration run that fails releases the lock for the next replica
+
+  KAL-TEN-027 @automated
+  Scenario: A session of a family that is gone or moved signs out
+    Given I am signed in to a family in this browser
+    When the family is deleted, or the registry is rebuilt so that its id names another schema
+    Then the next page I open sends me to the sign-in page, with no error
+      And the API answers 401 to this browser, reads and writes alike
+    When I sign in again
+    Then I am in the family the registry has for me now
 ```
 
 ## Feature: Instance administration

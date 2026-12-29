@@ -24,7 +24,9 @@ from kaleta.auth.revocation_cache import revocation_cache
 from kaleta.config import settings
 from kaleta.core.weeks import WeekStartMode
 from kaleta.crypto import key_ring, tenant_member_ref
+from kaleta.db import AsyncSessionFactory
 from kaleta.db.tenant_context import TenantContext, set_tenant
+from kaleta.models.tenant import TenantStatus
 from kaleta.schemas.account import (
     ACCOUNT_GROUP_KEY,
     DEFAULT_ACCOUNT_CURRENCY,
@@ -35,6 +37,7 @@ from kaleta.schemas.ledger_preferences import LedgerGrouping, LedgerPageSize, Up
 from kaleta.services.dedupe_service import duplicate_window_days, payee_max_distance
 from kaleta.services.planned_transaction_service import overdue_window_days
 from kaleta.services.subscription_service import detector_window_days
+from kaleta.services.tenant_service import TenantService
 
 if TYPE_CHECKING:
     from kaleta.config.settings import Settings
@@ -538,6 +541,23 @@ def session_tenant_context() -> TenantContext | None:
         )
     except (RuntimeError, KeyError, AssertionError, TypeError, ValueError):
         return None
+
+
+async def session_family_current(family: SessionTenant) -> bool:
+    """True while the registry still has ``family`` as the session knew it.
+
+    Present, ``ACTIVE``, and in the schema the session names. A family deleted,
+    suspended, or a registry rebuilt under the cookie (the id now names another
+    schema) fails, so the guards end the session before anything reads a schema
+    that may not exist.
+    """
+    async with AsyncSessionFactory.public() as public:
+        tenant = await TenantService(public).get_tenant(family.tenant_id)
+    return (
+        tenant is not None
+        and tenant.status is TenantStatus.ACTIVE
+        and tenant.schema_name == family.schema
+    )
 
 
 def storage_session_key() -> str | None:

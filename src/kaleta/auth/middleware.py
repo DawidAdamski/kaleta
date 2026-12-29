@@ -21,6 +21,8 @@ from kaleta.auth.session import (
     is_unlocked,
     logout_session,
     session_expiry_reason,
+    session_family_current,
+    session_tenant,
     session_tenant_context,
     touch_session,
 )
@@ -113,6 +115,14 @@ def register_auth_middleware() -> None:
                     # Authenticated but no family: a session from before the
                     # registry layout (ADR-38), or a damaged one. Sign it out
                     # rather than serve a page that cannot find its data.
+                    with suppress(RuntimeError):
+                        logout_session()
+                    return RedirectResponse(f"/login?redirect_to={quote(path, safe='/')}")
+                family = session_tenant()
+                if family is None or not await session_family_current(family):
+                    # The family is gone, suspended, or the registry now has its
+                    # id in another schema: the checks below would read a schema
+                    # that may not exist. A new sign-in finds the right one.
                     with suppress(RuntimeError):
                         logout_session()
                     return RedirectResponse(f"/login?redirect_to={quote(path, safe='/')}")

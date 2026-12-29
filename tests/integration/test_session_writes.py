@@ -6,7 +6,7 @@ itself set (``tests.integration.browser_sessions``). A refusal is three facts:
 the status, the error code, and rows that are as they were.
 
 Covers: KAL-SPA-001, KAL-SPA-002, KAL-SPA-003, KAL-SPA-004, KAL-SPA-011,
-KAL-SPA-012, KAL-SPA-013, KAL-SPA-014
+KAL-SPA-012, KAL-SPA-013, KAL-SPA-014, KAL-TEN-027
 """
 
 from __future__ import annotations
@@ -341,6 +341,24 @@ async def test_a_session_of_a_deleted_family_is_refused(laptop: Browser, family:
     revocation_cache.clear()
 
     for response in (await laptop.http.get(ACCOUNTS), await _post(laptop, proof)):
+        assert (response.status_code, response.json()["error"]["code"]) == (401, "unauthorized")
+
+
+async def test_a_session_whose_family_moved_is_refused(laptop: Browser, family: Family) -> None:
+    """Covers: KAL-TEN-027 — the registry was rebuilt and the id now names another schema.
+
+    Before, the guard read the revocation watermark from the schema the cookie named,
+    which is gone, and every read answered 500.
+    """
+    proof = await laptop.proof()
+    laptop.bucket[session_mod.SESSION_TENANT_SCHEMA] = "t_0123456789ab"
+    revocation_cache.clear()
+
+    for response in (
+        await laptop.http.get(ACCOUNTS),
+        await laptop.http.get(SESSION),
+        await _post(laptop, proof),
+    ):
         assert (response.status_code, response.json()["error"]["code"]) == (401, "unauthorized")
 
 
