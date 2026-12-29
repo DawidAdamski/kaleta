@@ -203,7 +203,7 @@ const csv = computed(() => (sheet.value.value === null ? null : sheetCsv(sheet.v
                 icon="edit"
                 :name="t('common.edit')"
                 :tooltip="false"
-                size="sm"
+                size="9.33px"
                 class="k-muted"
                 @click="openForm(asset)"
               />

@@ -118,3 +118,23 @@ the statement redirect, and the credit page's cards and loans. Each is tagged
 ## Implementation notes
 
 (each lane writes under its own heading)
+
+### Lane W1 notes
+
+- Open questions, defaults taken: the page asks `GET /net-worth/sheet` in the session's
+  currency; a liability row shows the amount owed, unsigned, in the expense colour
+  (3b draws a minus: recorded as a deviation), an overpaid card is on the asset side;
+  the accounts and holdings counted 1:1 are named in a note under the bar; the API
+  returns year and month and the page writes the month in the member's language; the
+  CSV lists accounts, physical assets and holdings with a side column, the amounts of
+  each side adding up to its total.
+- The loans note keeps the old page's words and link. 3b counts the loans and their
+  sum; the sheet does not read personal loans, and adding that is a feature beyond the
+  port (chore inbox candidate).
+- Physical assets: deleted from inside the edit dialog, since 3b gives a row one
+  pencil. A save reads the sheet again, so the totals follow (the old page left them
+  stale). The asset schemas are stricter: a stripped, non-blank name of at most 100,
+  a value of 0 or more, a note of at most 500.
+- The investments are a full-width card under the two sides (KAL-DSH-014, the folded
+  plan); the CSV export sits at the foot of the page. Both are 3b deviations.
+- Scenario ids taken: KAL-NWT-001 to 005 (new prefix), KAL-DSH-014 (folded plan).
