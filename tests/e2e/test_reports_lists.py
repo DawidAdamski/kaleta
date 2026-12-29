@@ -31,8 +31,10 @@ from tests.e2e.seed_helpers import (
 )
 
 TODAY = datetime.date.today()
-#: A month no other test of the suite books in: the suite shares one family.
-YEAR = TODAY.year - 5
+#: A month no other test of the suite books in: the suite shares one family. Five
+#: years back is the annual review's year (budgets in every month) and the year-to-date
+#: summary's (totals of the year), so both would see this month's rows.
+YEAR = TODAY.year - 7
 MONTH = 5
 
 
