@@ -546,7 +546,7 @@
     "empty_size_group": "No widgets here. Open Customize to add one.",
     "saved": "Dashboard updated.",
     "min_one": "Keep at least one widget enabled.",
-    "kpi_vs_date": "vs. {day} {month} {year}",
+    "balance_since": "since {day} {month} {year}",
     "kpi_vs_month": "vs. {month} {year}",
     "kpi_rate_points": "{sign}{value} p.p.",
     "balance_card": "Total balance",

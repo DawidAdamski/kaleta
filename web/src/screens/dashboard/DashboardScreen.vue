@@ -14,10 +14,13 @@
  *
  * What this screen does not take from its artboards, and why:
  * - the header, the sidebar and the phone's tab bar belong to the shell
- *   (`web/src/shell`), drawn the same for every screen and outside this plan; one
- *   artboard does not restyle them. So the sidebar keeps `.spa-nav`'s 16px between
- *   entries where `1c` draws 3px, and the tab bar its flat accent add button where
- *   `1f` draws a raised ink one;
+ *   (`web/src/shell`), drawn the same for every screen. They are outside plan
+ *   `spa-insight-wave-c` by the coordinator's call for this wave, and a change there
+ *   would change every ported screen's picture, not this one's. So the sidebar keeps
+ *   `.spa-nav`'s 16px between entries where `1c` draws 3px;
+ * - the phone tab bar keeps its 44px accent add button, flat in the bar, where `1f`
+ *   draws a raised 52px ink one: `restyle-fidelity-shell-dashboard` (archived) left
+ *   the phone shell out of scope and recorded this for the plan that next opens it;
  * - the title is `spa-text-title`, 32px, where `1c` draws 34px: the type scale has no
  *   34px step.
  */

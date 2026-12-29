@@ -546,7 +546,7 @@
     "empty_size_group": "Brak widżetów. Otwórz Personalizuj, aby dodać.",
     "saved": "Pulpit zaktualizowany.",
     "min_one": "Pozostaw włączony przynajmniej jeden widżet.",
-    "kpi_vs_date": "vs. {day} {month} {year}",
+    "balance_since": "od {day} {month} {year}",
     "kpi_vs_month": "vs. {month} {year}",
     "kpi_rate_points": "{sign}{value} p.p.",
     "balance_card": "Łączne saldo",

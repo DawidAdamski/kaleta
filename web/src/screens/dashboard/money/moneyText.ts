@@ -6,7 +6,7 @@
  */
 import type { components } from '../../../generated/api';
 import { t } from '../../../i18n';
-import { figuresText } from '../../../money';
+import { figuresText, signedListText } from '../../../money';
 import { shortMonth } from '../../reports/rates';
 
 type Delta = components['schemas']['BalanceDeltaResponse'];
@@ -28,22 +28,10 @@ export const TREND_CLASS: Readonly<Record<Trend, string>> = {
   flat: 'k-trend--neutral',
 };
 
-const ARROW: Readonly<Record<Trend, string>> = { up: '▲', down: '▼', flat: '' };
-
-const SIGNED = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  signDisplay: 'exceptZero',
-});
-
-function signed(text: string): string {
-  return /^-?\d+(\.\d+)?$/.test(text) ? SIGNED.format(text as `${number}`) : text;
-}
-
-/** `1 Dec 2026`, as the old card wrote the day it compares with. */
+/** `since 1 Dec 2026`: the day the change is measured from. */
 function referenceText(iso: string): string {
   const [year = '', month = '', day = ''] = iso.split('-');
-  return t('dashboard_widgets.kpi_vs_date', {
+  return t('dashboard_widgets.balance_since', {
     day: Number(day),
     month: shortMonth(Number(month)),
     year,
@@ -51,23 +39,18 @@ function referenceText(iso: string): string {
 }
 
 /**
- * `▲ +1,000.00 PLN (+31.75%)` and `vs. 1 Dec 2026`, apart: artboard `1c` tones and
- * weights the change and mutes the day it is measured from. As the old card wrote it,
- * a fall is its arrow and a figure without a sign (`▼ 250.00 PLN (-3.10%)`), and a
- * change of 0 has no percent. `null` when there is nothing to compare with.
+ * `+1,830.00 PLN` and `since 1 Dec 2026`, apart, as artboard `1c` writes them: the
+ * change signed in the member's currency, toned and weighted, the day it is measured
+ * from muted. A change of nothing has no sign. `null` when there is nothing to
+ * compare with.
  */
 export function deltaParts(
   delta: Delta | null,
   currency: string,
 ): { change: string; reference: string; trend: Trend } | null {
   if (delta === null) return null;
-  const magnitude = figuresText(delta.absolute.replace(/^-/, ''));
-  const plus = delta.trend === 'up' ? '+' : '';
-  const amount = `${ARROW[delta.trend]} ${plus}${magnitude} ${currency}`.trim();
-  const share =
-    delta.percent === null || delta.trend === 'flat' ? '' : ` (${signed(delta.percent)}%)`;
   return {
-    change: `${amount}${share}`,
+    change: `${signedListText(delta.absolute)} ${currency}`,
     reference: referenceText(delta.reference_date),
     trend: delta.trend,
   };

@@ -126,9 +126,9 @@ test('the balance card writes the hero, its change and the tiles', async () => {
   expect(card.find('.k-dash-hero').text()).toBe('64,648.01');
   expect(card.find('.k-dash-hero__cents').text()).toBe('.01');
   const change = card.find('.balance-change');
-  expect(change.text()).toBe('▲ +1,000.00 PLN (+31.75%)');
+  expect(change.text()).toBe('+1,000.00 PLN');
   expect(change.classes()).toContain('k-trend--pos');
-  expect(card.find('.k-dash-trend .k-muted').text()).toBe('vs. 29 lis 2026');
+  expect(card.find('.k-dash-trend .k-muted').text()).toBe('od 29 lis 2026');
   const tiles = card.findAll('.k-account-chip').map((tile) => tile.text());
   expect(tiles).toHaveLength(4);
   expect(tiles[1]).toContain('-4,000.00');
@@ -137,7 +137,7 @@ test('the balance card writes the hero, its change and the tiles', async () => {
   card.unmount();
 });
 
-test('a fall reads as its arrow, and nothing to compare with as a dash', async () => {
+test('a fall reads with its minus sign, and nothing to compare with as a dash', async () => {
   const fall = {
     absolute: '-250.00',
     percent: '-3.10',
@@ -146,9 +146,9 @@ test('a fall reads as its arrow, and nothing to compare with as a dash', async (
   };
   mockFetch({ [`${D}/balance`]: [Response.json({ ...balance, delta: fall })] });
   const card = await show(BalanceCard);
-  expect(card.find('.balance-change').text()).toBe('▼ 250.00 PLN (-3.10%)');
+  expect(card.find('.balance-change').text()).toBe('-250.00 PLN');
   expect(card.find('.balance-change').classes()).toContain('k-trend--neg');
-  expect(card.find('.k-dash-trend .k-muted').text()).toBe('vs. 29 lis 2026');
+  expect(card.find('.k-dash-trend .k-muted').text()).toBe('od 29 lis 2026');
   card.unmount();
 
   mockFetch({ [`${D}/balance`]: Response.json({ ...balance, delta: null, other_count: 0 }) });
