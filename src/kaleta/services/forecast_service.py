@@ -46,6 +46,9 @@ class _ForecastCacheKey:
     #: The family's schema: the cache is process-wide, and two families share
     #: account ids (and "All Accounts"). ``None`` in the single-family layout.
     schema: str | None = None
+    #: The day the history ends. A forecast is kept for the day: tomorrow's starts
+    #: a day later, and yesterday's no longer reaches 30 days ahead.
+    day: datetime.date | None = None
 
 
 _forecast_cache: dict[_ForecastCacheKey, list[ForecastRow]] = {}
@@ -449,6 +452,7 @@ class ForecastService:
             history_days,
             model,
             schema=tenant.schema if tenant is not None else None,
+            day=today,
         )
         forecaster_result = _forecast_cache.get(cache_key)
         if forecaster_result is None:

@@ -16,4 +16,13 @@ export type WidgetLoader = () => Promise<{ default: Component }>;
  * `'balance_card': () => import('./widgets/BalanceCard.vue'),`. A widget without an
  * entry is drawn as an empty card with its title.
  */
-export const widgets: Partial<Record<WidgetId, WidgetLoader>> = {};
+export const widgets: Partial<Record<WidgetId, WidgetLoader>> = {
+  balance_card: () => import('./widgets/BalanceCard.vue'),
+  cashflow_chart: () => import('./widgets/CashflowChart.vue'),
+  credit_utilization: () => import('./widgets/CreditUtilization.vue'),
+  month_card: () => import('./widgets/MonthCard.vue'),
+  net_worth_trend: () => import('./widgets/NetWorthTrend.vue'),
+  safe_to_spend: () => import('./widgets/SafeToSpend.vue'),
+  savings_rate_trend: () => import('./widgets/SavingsRateTrend.vue'),
+  ytd_summary: () => import('./widgets/YtdSummary.vue'),
+};

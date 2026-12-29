@@ -8,9 +8,8 @@ slow one never holds up the others; the page needs only the layout to draw.
 from __future__ import annotations
 
 import datetime
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import get_current_user_id, get_session
@@ -20,7 +19,6 @@ from kaleta.schemas.dashboard import (
     DashboardLayoutReset,
     DashboardLayoutResponse,
     DashboardLayoutUpdate,
-    DashboardWatchResponse,
     DashboardWidgetId,
     DashboardWidgetInfo,
     WidgetSizeResponse,
@@ -32,12 +30,10 @@ from kaleta.services.dashboard_layout_service import (
     DashboardLayoutService,
     LayoutRow,
 )
-from kaleta.services.dashboard_watch_service import DashboardWatchService
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
 #: Three capital letters, such as ``PLN``.
-CurrencyQuery = Annotated[str, Query(pattern=r"^[A-Z]{3}$")]
 
 _BAND_TITLES = dict(BAND_ORDER)
 
@@ -129,26 +125,3 @@ async def reset_layout(
         return _answer(await service.reset_widgets())
     enabled = None if data.enabled is None else [widget.value for widget in data.enabled]
     return _answer(await service.reset_layout(enabled))
-
-
-@router.get(
-    "/watch",
-    response_model=DashboardWatchResponse,
-    summary="Read the Watch band's figures",
-    description=(
-        "Net worth, the savings rate over the last six whole months, all accounts' balance "
-        "30 days from now and how many months the emergency funds cover. The forecast is "
-        "the slow one: it is computed off the event loop, and kept for the family."
-    ),
-)
-async def read_watch(
-    currency: CurrencyQuery = "PLN",
-    session: AsyncSession = Depends(get_session),
-) -> DashboardWatchResponse:
-    figures = await DashboardWatchService(session).figures(currency)
-    return DashboardWatchResponse(
-        net_worth=figures.net_worth,
-        savings_rate_pct=figures.savings_rate_pct,
-        predicted_balance_30d=figures.predicted_balance_30d,
-        emergency_cover_months=figures.emergency_cover_months,
-    )

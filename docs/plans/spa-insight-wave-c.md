@@ -185,3 +185,33 @@ hold up the others; posting a due occurrence from the dashboard. Each is tagged
   cold 0.31 s, warm 0.13 s; the phone with the Watch band's first forecast
   0.63 s, warm 0.12 s. KAL-DSH-013 holds the widgets' data back 3 s and finds
   every cell on the page within 2.5 s.
+
+### Lane W2 notes
+
+- Routes (`api/v1/dashboard_money.py`, `DashboardMoneyService`): `GET /dashboard/balance`,
+  `/dashboard/month`, `/dashboard/watch`, `/dashboard/prediction`,
+  `/dashboard/net-worth-trend`. `month`, `watch` and `net-worth-trend` take `currency`
+  (the member's, `^[A-Z]{3}$`, default PLN) for net worth. Reused as they are:
+  `/reports/cashflow`, `/reports/savings-rate`, `/reports/ytd`, `/credit/cards`;
+  `/reports/safe-to-spend` gains `bar` (the three shares clamped at zero and normalised
+  to 100, and `free_shown`).
+- The Watch band (W1) reads `/dashboard/watch` and `/dashboard/prediction`; the latter
+  is also `money/PredictionFigure.vue`, a figure W1 can mount as it is.
+- Net worth trend: a dashboard route, not `/net-worth/sheet`, which draws 13 months and
+  carries the whole sheet; the widget draws 12, as before.
+- The prediction is cached "for the day" by keying the forecast cache by day
+  (`_ForecastCacheKey.day`). Before, a process kept yesterday's forecast, which ends a
+  day short of 30 days ahead, so the 30-day balance read as a dash from day two on.
+- Total balance still adds balances without conversion, as `ReportService.total_balance`
+  does; net worth converts. Not hidden, not changed.
+- Phone versions (month band, flat hero, 120px cashflow sketch) are chosen in the widget
+  below 768px (`useNarrow`, the theme's breakpoint), not by the page.
+- Old "zł" is now the session currency (`moneyText`): new keys `dashboard.sts_rate_money`,
+  `dashboard.sts_over_money`; `dashboard.widget_failed`, `dashboard.widget_loading` for
+  every widget's state.
+- Type: sizes the old widgets wrote as Tailwind classes are theme classes `k-dash-*`
+  (`views/theme.py`). Measured side by side at 1280x800 and 390x844, light and dark: the
+  same set of text sizes on both pages, no overflow, no console errors.
+- Scenarios taken: KAL-DSH-020 to 029. KAL-DSH-005 stays `@manual` (its eyebrow and
+  budget-variance parts are W1's and W3's); 006 and 015 stay covered by their service
+  tests.

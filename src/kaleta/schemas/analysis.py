@@ -235,6 +235,15 @@ class SavingsRateResponse(BaseModel):
     empty: bool = Field(description="No income and no expense in any of the months")
 
 
+class SafeToSpendBarResponse(BaseModel):
+    """The safe-to-spend bar: three shares in percent that add up to 100."""
+
+    committed_pct: Decimal
+    spent_pct: Decimal
+    free_pct: Decimal
+    free_shown: Decimal = Field(description="The free money the bar shows: 0 when overspent")
+
+
 class SafeToSpendResponse(BaseModel):
     as_of: datetime.date
     income: Decimal
@@ -245,3 +254,6 @@ class SafeToSpendResponse(BaseModel):
     per_day: Decimal
     trailing_avg_per_day: Decimal
     spendable: bool
+    bar: SafeToSpendBarResponse | None = Field(
+        default=None, description="None when nothing came in, is due or was spent"
+    )

@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup lang="ts">
 /**
- * The phone's Watch band: four slow figures in plain type, not cards. It asks for
- * them on its own, so the forecast behind one of them holds up nothing else.
+ * The phone's Watch band: four slow figures in plain type, not cards. The 30-day
+ * balance comes from its own request (`/dashboard/prediction`), so the forecast
+ * behind it holds up neither the other three figures nor anything else.
  */
 import { computed } from 'vue';
 import { api } from '../../api/client';
@@ -16,6 +17,7 @@ const currency = computed(() => session.session?.currency ?? 'PLN');
 const watch = useAnswer(() =>
   api.GET('/api/v1/dashboard/watch', { params: { query: { currency: currency.value } } }),
 );
+const prediction = useAnswer(() => api.GET('/api/v1/dashboard/prediction'));
 
 const figures = computed(() => {
   const answer = watch.value.value;
@@ -34,7 +36,7 @@ const figures = computed(() => {
     {
       key: 'balance_30',
       label: t('dashboard.balance_30'),
-      value: watchMoney(answer.predicted_balance_30d),
+      value: watchMoney(prediction.value.value?.balance_30d ?? null),
     },
     {
       key: 'safety_cover',

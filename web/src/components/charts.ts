@@ -62,6 +62,8 @@ export interface ChartColours {
   readonly ink: string;
   readonly muted: string;
   readonly accent: string;
+  /** The lighter accent the artboards draw a line or a bar in (`--k-accent-light`). */
+  readonly accentLight: string;
   readonly accentText: string;
   readonly band: string;
   readonly hairline: string;
@@ -84,6 +86,7 @@ export function themeColours(element: Element): ChartColours {
     ink: read('--k-ink'),
     muted: read('--k-muted'),
     accent: read('--k-accent'),
+    accentLight: read('--k-accent-light'),
     accentText: read('--k-accent-text'),
     band: read('--k-band'),
     hairline: read('--k-hairline'),

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The dashboard's layout, its widget catalogue and the Watch band's figures.
+"""The dashboard's layout, and its widget catalogue.
 
 The widget ids are the ones the NiceGUI dashboard stored, legacy ones included,
 so a layout saved there reads here; ``DashboardLayout`` in the services keeps
@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import datetime
 import enum
-from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
@@ -23,7 +22,6 @@ __all__ = [
     "DashboardLayoutReset",
     "DashboardLayoutResponse",
     "DashboardLayoutUpdate",
-    "DashboardWatchResponse",
     "DashboardWidgetId",
     "DashboardWidgetInfo",
     "LayoutEntryInput",
@@ -135,18 +133,3 @@ class DashboardLayoutResponse(BaseModel):
         description="The widgets on offer, in the order Customize lists the ones that are off."
     )
     today: datetime.date = Field(description="The day the figures stand at, for the eyebrow.")
-
-
-class DashboardWatchResponse(BaseModel):
-    """The four slow figures of the phone's Watch band, in the member's currency."""
-
-    net_worth: Decimal
-    savings_rate_pct: Decimal | None = Field(
-        description="The mean of the last six whole months that had income; none without one."
-    )
-    predicted_balance_30d: Decimal | None = Field(
-        description="All accounts 30 days from now, as the forecast says; none without one."
-    )
-    emergency_cover_months: Decimal | None = Field(
-        description="How many months of expenses the emergency funds cover; none without one."
-    )

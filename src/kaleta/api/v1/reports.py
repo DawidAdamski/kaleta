@@ -25,6 +25,7 @@ from kaleta.schemas.analysis import (
     MoneyFlowNodeResponse,
     MoneyFlowResponse,
     ReportPeriodResponse,
+    SafeToSpendBarResponse,
     SafeToSpendResponse,
     SavingsRateMonthResponse,
     SavingsRateResponse,
@@ -439,7 +440,8 @@ async def report_savings_rate(
     description=(
         "For the month `as_of` falls in (today by default): posted income, minus "
         "planned expenses and subscription charges still due from `as_of`, minus what "
-        "is already spent — in total and per remaining day, today included."
+        "is already spent — in total and per remaining day, today included. `bar` is "
+        "the three shares the dashboard draws, each clamped at zero."
     ),
 )
 async def report_safe_to_spend(
@@ -457,4 +459,12 @@ async def report_safe_to_spend(
         per_day=report.per_day,
         trailing_avg_per_day=report.trailing_avg_per_day,
         spendable=report.spendable,
+        bar=None
+        if (bar := report.bar) is None
+        else SafeToSpendBarResponse(
+            committed_pct=bar.committed_pct,
+            spent_pct=bar.spent_pct,
+            free_pct=bar.free_pct,
+            free_shown=bar.free_shown,
+        ),
     )

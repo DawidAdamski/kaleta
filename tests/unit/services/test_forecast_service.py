@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import datetime
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
@@ -207,6 +208,32 @@ class TestForecastCache:
             ),
         ):
             await svc.forecast_account(acc_id, horizon_days=10)
+            await svc.forecast_account(acc_id, horizon_days=10)
+            assert forecaster.run.call_count == 2
+
+        clear_forecast_cache()
+
+    async def test_a_forecast_is_kept_for_the_day_only(self, session: AsyncSession) -> None:
+        """Yesterday's forecast ends a day early and no longer reaches 30 days ahead.
+
+        Covers: KAL-DSH-028
+        """
+        clear_forecast_cache()
+        acc_id = await _make_account(session)
+        await _seed_transactions(session, acc_id, n_days=20)
+        svc = ForecastService(session)
+
+        today = datetime.date.today()
+        history_start = today - datetime.timedelta(days=19)
+        mock_result = _make_forecaster_result(history_start, n_history=20, n_forecast=10)
+        forecaster = _mock_forecaster(mock_result)
+
+        with patch("kaleta.services.forecast_service.get_forecaster", return_value=forecaster):
+            await svc.forecast_account(acc_id, horizon_days=10)
+            assert [key.day for key in _forecast_cache] == [today]
+            yesterday = today - datetime.timedelta(days=1)
+            for key in list(_forecast_cache):
+                _forecast_cache[dataclasses.replace(key, day=yesterday)] = _forecast_cache.pop(key)
             await svc.forecast_account(acc_id, horizon_days=10)
             assert forecaster.run.call_count == 2
 
