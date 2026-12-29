@@ -250,3 +250,6 @@ the statement redirect, and the credit page's cards and loans. Each is tagged
   merges (6 after /credit, 2 after /credit-calculator).
 - **Chore inbox.** The calculator's never-built features, `list_loans`' missing type
   filter, net worth's loans note, and the report leftovers went to `chores.md`.
+- **Owner trial.** On 2026-12-29 the owner tried the four pages on the trial app and
+  accepted them ("Jest w porzadku"). They missed the old pages' drawing animations;
+  that went to the chore inbox as a design pass for later.
