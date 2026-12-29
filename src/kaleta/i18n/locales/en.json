@@ -1993,7 +1993,6 @@
     "link_title": "Which payment paid for this purchase?",
     "link_body": "An expense, or a transfer to an account you do not keep in Kaleta. The ledger will mark it as an investment contribution.",
     "link_pick": "Transaction",
-    "link_pick_required": "Pick a transaction first.",
     "link_no_tx": "There is no unlinked expense or outgoing transfer to choose from.",
     "delete_purchase": "Delete purchase",
     "archive": "Archive (no longer held)",
@@ -2001,8 +2000,7 @@
     "archived": "Archived",
     "delete_holding": "Delete holding",
     "delete_confirm": "Delete {name}?",
-    "delete_hint": "Its purchases and prices go too. Ledger rows stay; they are just no longer linked.",
-    "required": "Fill in the name, the units and the price."
+    "delete_hint": "Its purchases and prices go too. Ledger rows stay; they are just no longer linked."
   },
   "net_worth": {
     "title": "Net Worth",
