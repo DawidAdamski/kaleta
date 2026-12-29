@@ -39,10 +39,12 @@ def _months_back(count: int) -> tuple[int, int]:
     return index // 12, index % 12 + 1
 
 
-#: A month inside the 24-month window and outside the last 12, which other tests use.
-RATE_YEAR, RATE_MONTH = _months_back(17)
-#: Year over year compares this year with the one before; nothing else books in either.
-YOY_YEAR = TODAY.year - 3
+#: A month inside the 24-month window and outside the last 12, which other tests use,
+#: and not a July: the budget comparisons e2e books one in July of last year.
+RATE_YEAR, RATE_MONTH = _months_back(17) if _months_back(17)[1] != 7 else _months_back(18)
+#: Year over year compares this year with the one before; nothing else books in either
+#: (four back is the money flow, spending and reports e2e's year).
+YOY_YEAR = TODAY.year - 9
 #: A whole past year for the year-to-date summary.
 YTD_YEAR = TODAY.year - 5
 
