@@ -75,8 +75,9 @@ defineEmits<{ back: []; forward: []; run: [] }>();
 }
 .import-footer__back {
   border-radius: 8px;
-  padding: 0 18px;
-  min-height: 36px;
+  /* The artboard's 10px 18px inside a 1px border; Quasar draws the border on ::before. */
+  padding: 0 19px;
+  min-height: 37px;
   color: var(--k-ink-2);
 }
 .import-footer__back::before {

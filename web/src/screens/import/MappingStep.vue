@@ -344,7 +344,8 @@ function setNegative(value: boolean): void {
   margin-top: 8px;
 }
 .import-mapping__hint {
-  margin: 3px 0 14px;
+  /* The theme's taller line holds 4px the artboard's 5px top margin gives. */
+  margin: 1px 0 18px;
 }
 .import-mapping__fields {
   display: flex;
@@ -367,6 +368,8 @@ function setNegative(value: boolean): void {
 }
 .import-mapping__formats-title {
   letter-spacing: 0.16em;
+  /* The artboard's 10px line, not the eyebrow's taller theme line. */
+  line-height: 12px;
   margin-bottom: 12px;
 }
 .import-mapping__formats {
