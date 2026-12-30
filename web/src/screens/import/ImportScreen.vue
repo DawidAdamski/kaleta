@@ -63,6 +63,32 @@ const accounts = computed(() => accountOptions(accountsByName.items.value ?? [])
 const expenseCategories = computed(() => categoryOptions(categories.items.value ?? [], 'expense'));
 const incomeCategories = computed(() => categoryOptions(categories.items.value ?? [], 'income'));
 const profile = computed(() => active.value?.profile ?? queue.defaultProfile.value);
+/**
+ * The page is drawn once what every step reads is there, so that nothing jumps and a
+ * file is never dropped before the limits it is checked against are known.
+ */
+const ready = computed(
+  () =>
+    limits.value.value !== null &&
+    coverage.items.value !== null &&
+    accountsByName.items.value !== null &&
+    categories.items.value !== null &&
+    runs.items.value !== null,
+);
+const failed = computed(
+  () =>
+    limits.failed.value ||
+    coverage.failed.value ||
+    accountsByName.failed.value ||
+    categories.failed.value ||
+    runs.failed.value,
+);
+
+function retry(): void {
+  for (const answer of [limits, coverage, accountsByName, categories, runs]) {
+    if (answer.failed.value) void answer.reload();
+  }
+}
 
 const input = useTemplateRef('input');
 const accepted = computed(() => limits.value.value?.accepted_extensions.join(',') ?? '');
@@ -214,7 +240,8 @@ function leave(): void {
 </script>
 
 <template>
-  <div class="import-screen">
+  <load-failed v-if="!ready && failed" @retry="retry" />
+  <div v-else-if="ready" class="import-screen">
     <input
       ref="input"
       type="file"
@@ -262,8 +289,6 @@ function leave(): void {
         @click="selectAt(fileIndex + 1)"
       />
     </div>
-
-    <load-failed v-if="limits.failed.value && limits.value.value === null" @retry="limits.reload" />
 
     <!-- Format and Upload stay drawn when another step is on screen: the queue is
          there, and its rows are what the rest of the page counts on. -->
@@ -335,7 +360,7 @@ function leave(): void {
       class="import-screen__panel"
       data-step-panel="5"
     >
-      <preview-step :file="active">
+      <preview-step :file="active" :max-rows="limits.value.value?.max_rows ?? null">
         <wizard-footer
           v-bind="footer"
           @back="queue.goBack()"

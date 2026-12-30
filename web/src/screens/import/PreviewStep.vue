@@ -6,7 +6,14 @@ import { t, type MessageKey } from '../../i18n';
 import { signedFiguresText } from '../../money';
 import type { QueuedFile } from './queue';
 
-const props = defineProps<{ file: QueuedFile }>();
+const props = defineProps<{ file: QueuedFile; maxRows: number | null }>();
+
+/** The import takes at most `maxRows` rows (GET /imports/profiles); say so before it refuses. */
+const tooMany = computed(() => {
+  const rows = props.file.parse?.row_count ?? 0;
+  if (props.maxRows === null || rows <= props.maxRows) return '';
+  return t('import.too_many_rows', { count: rows, limit: props.maxRows });
+});
 
 const counts = computed(() => props.file.parse?.counts ?? { expense: 0, income: 0, transfer: 0 });
 const rows = computed(() => props.file.parse?.preview ?? []);
@@ -22,6 +29,10 @@ const TONE: Readonly<Record<string, string>> = {
   <q-card flat class="k-surface import-card">
     <div class="k-card-title">{{ t('import.preview_section') }}</div>
     <div class="spa-text-body k-muted import-preview__hint">{{ t('import.preview_hint') }}</div>
+    <div v-if="tooMany" class="k-warning-strip import-preview__strip" role="alert">
+      <q-icon name="info" size="17px" />
+      <span class="spa-text-small">{{ tooMany }}</span>
+    </div>
     <div class="import-preview__stats">
       <span class="k-stat-chip k-stat-chip--expense spa-text-small"
         >{{ t('import.stats_expense') }}: {{ counts.expense }}</span
@@ -67,6 +78,14 @@ const TONE: Readonly<Record<string, string>> = {
 }
 .import-preview__hint {
   margin-bottom: 8px;
+}
+.import-preview__strip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  padding: 11px 14px;
+  border-radius: 8px;
 }
 .import-preview__stats {
   display: flex;

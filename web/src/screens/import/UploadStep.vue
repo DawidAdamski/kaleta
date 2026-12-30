@@ -61,19 +61,19 @@ function dropped(event: DragEvent): void {
     </div>
   </q-card>
   <q-card v-if="metadata" flat class="k-info-banner import-card import-meta">
-    <span class="k-eyebrow">{{ t('import.detected_client') }}</span>
+    <span class="k-eyebrow k-ink-2">{{ t('import.detected_client') }}</span>
     <span class="spa-text-body">{{ metadata.client_name }}</span>
-    <span class="k-eyebrow">{{ t('import.detected_account_type') }}</span>
+    <span class="k-eyebrow k-ink-2">{{ t('import.detected_account_type') }}</span>
     <span class="spa-text-body">{{ metadata.account_type }}</span>
-    <span class="k-eyebrow">{{ t('import.detected_currency') }}</span>
+    <span class="k-eyebrow k-ink-2">{{ t('import.detected_currency') }}</span>
     <span class="spa-text-body">{{ metadata.currency }}</span>
-    <span class="k-eyebrow">{{ t('import.detected_account') }}</span>
+    <span class="k-eyebrow k-ink-2">{{ t('import.detected_account') }}</span>
     <span class="spa-text-body">{{ metadata.account_number }}</span>
-    <span class="k-eyebrow">{{ t('import.detected_period') }}</span>
+    <span class="k-eyebrow k-ink-2">{{ t('import.detected_period') }}</span>
     <span class="spa-text-body">{{
       metadata.date_from && metadata.date_to ? `${metadata.date_from} – ${metadata.date_to}` : '—'
     }}</span>
-    <span class="k-eyebrow">{{ t('import.detected_tx_count') }}</span>
+    <span class="k-eyebrow k-ink-2">{{ t('import.detected_tx_count') }}</span>
     <span class="spa-text-body">{{ active?.parse?.row_count ?? 0 }}</span>
   </q-card>
   <q-card flat class="k-surface import-card">
