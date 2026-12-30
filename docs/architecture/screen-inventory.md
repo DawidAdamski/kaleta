@@ -80,7 +80,7 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 
 | Path | Details | Size | Gaps | Rules | Artboard | Verdict | State |
 |---|---|---|---|---|---|---|---|
-| `/import` | [import](screens/import.md#page-import) | XL | 17 | 18 | 2d | port | nicegui |
+| `/import` | [import](screens/import.md#page-import) | XL | 17 | 18 | 2d | port | ported |
 
 ## Sign-in, settings and admin
 

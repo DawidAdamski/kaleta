@@ -7,6 +7,8 @@ Details behind the [screen inventory](../screen-inventory.md). Read from the cod
 
 Six-step wizard (Format, Upload, Mapping, Settings, Preview, Confirm) that imports up to 20 bank statement files (CSV, QIF, MT940, XLSX) from one in-memory queue. It ends with a summary and a review of suggested transfer pairs, and also shows account coverage and recent import history.
 
+**State:** ported in plan `spa-import-wave-b`: `web/src/screens/import/` over `/api/v1/imports`; the view files below are deleted.
+
 **Verdict:** port, size XL. It is the only screen that uploads and maps statements, and it is reached from the sidebar, the setup wizard and the dashboard quick action. No other page duplicates it; saved rules are managed separately in Settings, Import.
 
 **View files**
