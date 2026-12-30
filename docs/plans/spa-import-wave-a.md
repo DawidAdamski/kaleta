@@ -163,3 +163,35 @@ KAL-TRF-004 become `@automated` when their tests pass.
 - Not moved, outside this lane's list: the pattern field's write-back of the
   literal file name (`settings_section.py:62`), the client queue store rules
   (new run on a terminal queue, last settings, Import all, double-click guards).
+
+### Lane W3 notes
+
+- Level per scenario. KAL-CSV-002, 003 and 016 are rules, so they are
+  integration tests on the services (`tests/integration/test_import_scenarios.py`)
+  and survive wave B. KAL-CSV-012 and KAL-TRF-004 are about the page, so they
+  are e2e (`test_import_dark_mode.py`, `test_import_transfer_double_accept.py`).
+  The watch-out items are e2e in `test_import_watch_out.py`, because they are
+  about the order the page calls things in, which W2 moves; the ambiguous
+  number also has an integration test on `ImportPipeline.resolve_account`.
+- Every statement is written by hand in the test (`tests/e2e/import_wizard.py`
+  for e2e), and each e2e test draws its own account number and names, so a
+  rerun on the shared e2e database meets nothing from an earlier attempt.
+- KAL-CSV-012 measures readability: the WCAG contrast of each banner cell and
+  each stat chip against the background actually painted behind it, at least
+  4.5:1, in dark and then light mode, in a browser of its own (the theme is
+  per browser session). Measured: 6.35 or more.
+- KAL-TRF-004 was checked against the bug: with the page's busy guard removed,
+  the test fails. Without the guard the second accept does not raise a
+  `ConflictError`, as the comment in `page.py` says; it succeeds as well, and
+  Quasar folds the two success toasts into one with a "2" badge. The test
+  therefore asserts no negative toast and no badge.
+- Today's behaviour pinned with `# Today: … (chore)`:
+  - an ambiguous mBank number on upload: the `ConflictError` escapes
+    `handle_upload` with no message; the file is queued but not drawn until
+    the next upload redraws the queue, then shows as ready with no account;
+  - settings inherited before the first parse: a second statement with the
+    same mBank number gets the first file's categories but not its account;
+  - a bulk account after a statement-number match: a later batch choice moves
+    the file off the account its own number found;
+  - a format changed by hand to mBank: no account-number match, Remember this
+    mapping stays ticked.
