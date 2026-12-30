@@ -308,7 +308,8 @@ function setNegative(value: boolean): void {
   padding-top: 20px;
 }
 .import-mapping__caption {
-  margin: 3px 0 14px;
+  /* The artboard's 5px 0 16px, less 2px its taller line adds above. */
+  margin: 1px 0 16px;
 }
 .k-sample-table,
 .k-sample-table :deep(table) {
@@ -378,6 +379,8 @@ function setNegative(value: boolean): void {
 }
 .import-mapping__negative {
   margin-top: 14px;
+  /* The checkbox row is 2px taller than the artboard's 16px box. */
+  margin-bottom: -2px;
 }
 .import-mapping__negative :deep(.q-checkbox__label) {
   padding-left: 9px;
@@ -406,5 +409,8 @@ function setNegative(value: boolean): void {
 }
 .k-sample-table th.k-eyebrow {
   letter-spacing: 0.06em;
+  /* 30px as drawn: the theme's 8px sits on a taller line. */
+  padding-top: 7px;
+  padding-bottom: 7px;
 }
 </style>
