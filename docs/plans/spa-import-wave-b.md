@@ -286,3 +286,7 @@ meaning and gets the new control's name.
   - `tests/e2e/test_import_leave_guard.py`: a sidebar link is now a route change, so the
     test asserts the page's own dialog for it and the browser's prompt for a reload; the
     URL and the two queued files are still asserted after Cancel (KAL-CSV-042 reworded).
+- 2026-12-30: the gate failed twice on `test_page_shell`'s language test: Quasar's
+  English pack sets `<html lang="en-US">` on install, over the server's "en", in some
+  runs only. Not import work, but it blocked the plan, so `web/src/app.ts` now tells
+  Quasar to leave the attribute alone (`lang.noHtmlAttrs`), in a commit of its own.
