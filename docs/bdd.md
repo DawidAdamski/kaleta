@@ -1806,6 +1806,17 @@ Feature: mBank CSV Import
     When every file in the queue has been imported
     Then leaving the page asks nothing
 
+  KAL-CSV-044 @automated
+  Scenario: A file already imported into the account is refused until I import it again
+    The import page and POST /api/v1/imports share one rule (spa-import-wave-b).
+
+    Given I have imported "test_import.csv" into "Import Again Account"
+    When I import the same file into the same account
+    Then its summary line says it failed because the file was already imported
+    And nothing is written
+    When I press "Import again" beside it
+    Then the file is imported, with its rows skipped as duplicates
+
   KAL-CSV-017 @automated
   Scenario: Disabled import rule stops matching; delete removes it
     Given a saved import rule "mbank-*.csv" that matches my uploads

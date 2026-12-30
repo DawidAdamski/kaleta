@@ -13,8 +13,9 @@ const props = defineProps<{
   window: components['schemas']['TransferWindow'] | null;
   pairingDays: number;
   tolerance: string;
+  importing: boolean;
 }>();
-defineEmits<{ startNew: [] }>();
+defineEmits<{ startNew: []; again: [id: string] }>();
 
 const totals = computed(() => ({
   imported: props.files.reduce((sum, f) => sum + (f.status === 'done' ? f.imported : 0), 0),
@@ -59,13 +60,27 @@ const totals = computed(() => ({
           </div>
         </q-expansion-item>
       </template>
-      <div v-else-if="file.status === 'failed'" class="spa-text-body text-negative">
-        {{
-          t('import.summary_row_failed', {
-            filename: file.filename,
-            error: file.statusMsg || t('import.queue_status_failed'),
-          })
-        }}
+      <div v-else-if="file.status === 'failed'" class="import-summary__failed">
+        <span class="spa-text-body text-negative">
+          {{
+            t('import.summary_row_failed', {
+              filename: file.filename,
+              error: file.statusMsg || t('import.queue_status_failed'),
+            })
+          }}
+        </span>
+        <q-btn
+          v-if="file.reimport"
+          flat
+          dense
+          no-caps
+          color="primary"
+          icon="replay"
+          class="spa-text-small"
+          :label="t('import.import_again')"
+          :disable="importing"
+          @click="$emit('again', file.id)"
+        />
       </div>
     </template>
     <div class="spa-text-body spa-strong import-summary__totals">
@@ -99,6 +114,12 @@ const totals = computed(() => ({
 }
 .import-summary__title {
   margin-bottom: 8px;
+}
+.import-summary__failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .import-summary__skipped {
   padding-left: 16px;

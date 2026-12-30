@@ -378,7 +378,9 @@ function leave(): void {
         :window="queue.transferWindow.value"
         :pairing-days="session.current().transfer_pairing_days"
         :tolerance="session.current().transfer_amount_tolerance"
+        :importing="queue.importing.value"
         @start-new="queue.startNew()"
+        @again="importAgain"
       >
         <wizard-footer v-bind="footer" @back="queue.goBack()" @forward="queue.goForward()" />
       </confirm-step>

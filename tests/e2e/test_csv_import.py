@@ -549,6 +549,39 @@ def test_skipped_duplicates_listed_with_help(page: Page, base_url: str) -> None:
     )
 
 
+def test_a_file_imported_before_asks_to_import_again(page: Page, base_url: str) -> None:
+    """Covers: KAL-CSV-044"""
+    account_name = "Import Again Account"
+    expense_cat = "Other Expenses Import Again"
+    income_cat = "Other Income Import Again"
+    account_id = seed_account(account_name)
+    seed_category(expense_cat)
+    seed_income_category(income_cat)
+
+    _configure_and_upload(
+        page, base_url, account=account_name, expense=expense_cat, income=income_cat
+    )
+    _import_now(page)
+    summary = _panel(page, STEP_CONFIRM)
+    expect(summary).to_contain_text("test_import.csv: 3 imported", timeout=10000)
+
+    _configure_and_upload(
+        page, base_url, account=account_name, expense=expense_cat, income=income_cat
+    )
+    _import_now(page)
+    expect(summary).to_contain_text(
+        "test_import.csv: failed — This file was already imported into this account",
+        timeout=10000,
+    )
+    assert count_transactions(account_id) == 3
+
+    summary.get_by_role("button", name="Import again").click()
+    expect(summary).to_contain_text(
+        "test_import.csv: 0 imported, 3 duplicates skipped.", timeout=10000
+    )
+    assert count_transactions(account_id) == 3
+
+
 def test_multi_file_queue_keeps_per_file_account(page: Page, base_url: str) -> None:
     """Covers: KAL-CSV-013"""
     mbank = "mBank PLN Memory"

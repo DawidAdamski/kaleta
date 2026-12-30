@@ -251,3 +251,7 @@ meaning and gets the new control's name.
   longer moves a file off the account its number found. Two new chores: the preview
   helper left without a caller, and harness files that still name the deleted view
   (protected, for a maintainer session).
+- 2026-12-30, walking the page on the trial app: a file refused as already imported
+  showed "Import again" only on its queue row in Upload, while the run ends on the
+  summary. The summary now offers it beside the failed file too. The refusal is new on
+  the page (open question 1), so it gets a scenario, KAL-CSV-044, with an e2e test.
