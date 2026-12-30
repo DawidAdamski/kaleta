@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime
 import re
+import uuid
 
 from playwright.sync_api import Locator, Page, expect
 
@@ -194,6 +195,40 @@ def test_the_bar_result_reads_as_rows(page: Page, base_url: str) -> None:
 
     # And the total is on the card's title line, not on a row.
     expect(page.locator(".k-result-total")).to_be_visible()
+
+
+def test_a_run_reads_the_amounts_of_the_ledger(page: Page, base_url: str) -> None:
+    """Covers: KAL-RPT-002
+
+    The figures of a run, not only its shape: one account of its own, filtered
+    to, so that the shared ledger adds nothing to the rows.
+    """
+    tag = uuid.uuid4().hex[:6]
+    account = f"Reports Amounts {tag}"
+    account_id = sh.seed_account(account)
+    rent = sh.seed_category(f"Czynsz {tag}")
+    food = sh.seed_category(f"Jedzenie {tag}")
+    sh.seed_transaction(account_id, rent, 2700.0, description=f"czynsz {tag}")
+    sh.seed_transaction(account_id, food, 200.0, description=f"zakupy {tag} a")
+    sh.seed_transaction(account_id, food, 100.0, description=f"zakupy {tag} b")
+
+    page.goto(f"{base_url}{BUILDER}")
+    expect(_slots(page).first).to_be_visible(timeout=10000)
+    page.get_by_text("Filter by Accounts", exact=True).click()
+    page.locator(".q-menu .q-item").filter(has_text=account).click()
+    page.keyboard.press("Escape")
+    expect(page.get_by_text("1 account", exact=True)).to_be_visible(timeout=5000)
+    page.get_by_role("button", name="Run").click()
+
+    rows = page.locator(".k-report-bar-row")
+    expect(rows).to_have_count(2, timeout=15000)
+    expect(rows.nth(0)).to_contain_text(f"Czynsz {tag}")
+    expect(rows.nth(0)).to_contain_text("2 700.00")
+    expect(rows.nth(0)).to_contain_text("90%")
+    expect(rows.nth(1)).to_contain_text(f"Jedzenie {tag}")
+    expect(rows.nth(1)).to_contain_text("300.00")
+    expect(rows.nth(1)).to_contain_text("10%")
+    expect(page.locator(".k-result-total")).to_contain_text("total 3 000.00")
 
 
 def test_a_total_is_only_shown_where_the_rows_add_up(page: Page, base_url: str) -> None:
