@@ -1608,6 +1608,16 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   margin-top:18px;padding-top:16px;
   border-top:1px solid var(--k-hairline)
 }
+/* Under the rule the pills are the artboard's 12px, 7px 12px: the filters, and
+   the sentence's unused optional parts, which wait there as dashed offers. */
+.k-sentence-foot .k-filter-chip,
+.k-sentence-foot .k-slot{font-size:12px;line-height:normal;padding:7px 12px;border-radius:999px}
+.k-sentence-foot .k-slot{font-weight:400;gap:6px}
+/* The limit is a figure: 500 14px mono on its own line, as the artboard sets it. */
+.k-slot--figure{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;
+  font-size:14px;line-height:normal
+}
 .k-report-bar-row{
   display:grid;grid-template-columns:196px 1fr 108px 62px;
   align-items:center;gap:14px

@@ -41,9 +41,7 @@ const result = computed(() => props.run?.result ?? null);
 const active = computed(() => props.run?.options.active_columns ?? []);
 const window = computed(() => props.run?.config.window ?? 3);
 const headers = computed(() => derivedHeaders(active.value, window.value));
-const title = computed(() =>
-  props.run === null ? '' : resultTitle(props.run.config, active.value),
-);
+const title = computed(() => (props.run === null ? '' : resultTitle(props.run)));
 const total = computed(() => {
   const answer = result.value;
   if (answer === null || answer.rows.length === 0) return null;

@@ -247,7 +247,7 @@ onMounted(() => void edit({}));
             flat
             no-caps
             dense
-            class="k-title-action"
+            class="k-title-action builder-export"
             :label="t('reports_lib.export_csv')"
             :disable="file === null"
             :href="href"
@@ -257,8 +257,8 @@ onMounted(() => void edit({}));
             flat
             no-caps
             dense
-            class="k-title-action k-title-action--ink"
-            icon="bookmark"
+            class="k-title-action k-title-action--ink builder-save"
+            icon="bookmark_border"
             :label="t('reports.save')"
             @click="saveOpen = true"
           />
@@ -326,6 +326,15 @@ onMounted(() => void edit({}));
 }
 .builder-card {
   border-radius: 12px;
+}
+/* As tall as the artboard's pills: 9px above and below their words, and the paper
+   one's 1px rule. */
+.q-btn.builder-export {
+  min-height: 35px;
+}
+.q-btn.builder-save {
+  min-height: 34px;
+  border: 0;
 }
 @media (max-width: 767.98px) {
   .builder-screen {

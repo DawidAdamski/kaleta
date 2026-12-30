@@ -11,6 +11,7 @@ import { builderChartOption } from '../src/screens/reports/builder/builderChart'
 import {
   barWidths,
   changePctText,
+  coveredText,
   labelText,
   NEW_QUERY,
   rampColour,
@@ -131,6 +132,15 @@ test('labels are said in the member language, names as they are', async () => {
   expect(labelText({ kind: 'text', value: '2025-01' })).toBe('2025-01');
 });
 
+test('a run names the months it covered', async () => {
+  expect(coveredText('2026-01-01', '2026-09-30')).toBe('January – September 2026');
+  expect(coveredText('2025-11-01', '2026-02-28')).toBe('November 2025 – February 2026');
+  expect(coveredText('2026-09-01', '2026-09-30')).toBe('September 2026');
+  expect(coveredText(null, null)).toBe('all time');
+  await loadLanguage('pl');
+  expect(coveredText('2026-01-01', '2026-09-30')).toBe('styczeń – wrzesień 2026');
+});
+
 test('the sentence words of types, limits and changes', () => {
   expect(typesText(['expense'])).toBe('expenses');
   expect(typesText(['income', 'expense'])).toBe('expenses + income');
@@ -145,8 +155,10 @@ test('the sentence words of types, limits and changes', () => {
 test('bars are as long as their share of the longest, shaded darkest first', () => {
   expect(barWidths(['900.00', '-450.00', '0.00'])).toEqual([100, 50, 0]);
   expect(barWidths(['0.00'])).toEqual([0]);
-  expect(rampColour(0, 10)).toBe('var(--k-ramp-1)');
-  expect(rampColour(9, 10)).toBe('var(--k-ramp-6)');
+  // Ten bars shaded as artboard 3e shades them.
+  expect(Array.from({ length: 10 }, (_, rank) => rampColour(rank, 10))).toEqual(
+    [1, 2, 3, 3, 4, 4, 5, 5, 6, 6].map((step) => `var(--k-ramp-${step})`),
+  );
   expect(rampColour(0, 1)).toBe('var(--k-ramp-1)');
 });
 
@@ -178,7 +190,7 @@ test('a refused part of the query is said under the sentence, not in a toast', a
   });
   // After mounting: Quasar puts `create` on Notify then.
   const notify = vi.spyOn(Notify, 'create');
-  const types = [...document.querySelectorAll<HTMLElement>('.k-slot')][3];
+  const types = document.querySelector<HTMLElement>('[data-slot="types"]');
   types?.click();
   await flushPromises();
   const expense = [...document.querySelectorAll<HTMLElement>('.q-menu .q-item')].find((item) =>

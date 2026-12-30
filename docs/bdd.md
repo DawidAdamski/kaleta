@@ -4456,12 +4456,12 @@ Feature: Report Builder
 
   KAL-RPT-021 @automated
   Scenario: A result keeps the query that ran
-    Given I ran the report and it is titled "Expense by Category · This Year"
+    Given I ran the report and it is titled "Expenses by category, …" and its months
     When I change the grouping to "Account" without running it
     Then the result keeps its title
       And a line says the query has changed since this run
     When I run the report
-    Then it is titled "Expense by Account · This Year" and the line is gone
+    Then it is titled "Expenses by account, …" and the line is gone
 
   KAL-RPT-022 @automated
   Scenario: A saved report another tab deleted says it is gone

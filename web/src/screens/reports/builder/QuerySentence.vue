@@ -10,7 +10,7 @@
  * allows (`POST /reports/builder/options`). A refusal stands at its part of the
  * sentence and changes nothing.
  */
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import { t, tPlural, translated } from '../../../i18n';
 import {
   CHARTS,
@@ -55,6 +55,14 @@ const props = defineProps<{
   errorProps: (name: SentenceField) => { error: true | null; errorMessage: string };
 }>();
 const emit = defineEmits<{ run: [] }>();
+
+/**
+ * Where the two optional parts stand while unused: beside the filters, as offers
+ * to add a clause. Used, they move into the sentence they then belong to, so the
+ * sentence of a new report fits on its line as the artboard draws it.
+ */
+const addsId = useId();
+const adds = `[data-sentence-adds="${addsId}"]`;
 
 const TYPE_ICONS: Readonly<Record<TypeName, string>> = {
   expense: 'trending_down',
@@ -150,7 +158,12 @@ function setMetric(metric: Metric): void {
   <div class="sentence">
     <div class="k-sentence sentence-line" data-sentence>
       <span>{{ t('reports.sentence_show') }}</span>
-      <sentence-slot :text="metricText(query.metric)" accepts="metric" @drop="dropMetric">
+      <sentence-slot
+        data-slot="metric"
+        :text="metricText(query.metric)"
+        accepts="metric"
+        @drop="dropMetric"
+      >
         <template #default="{ close }">
           <q-list dense>
             <q-item
@@ -167,6 +180,7 @@ function setMetric(metric: Metric): void {
 
       <span>{{ t('reports.sentence_grouped_by') }}</span>
       <sentence-slot
+        data-slot="dimension"
         :text="dimensionText(query.dimension)"
         accepts="dimension"
         @drop="dropDimension"
@@ -186,34 +200,41 @@ function setMetric(metric: Metric): void {
       </sentence-slot>
 
       <span v-if="query.series">{{ t('reports.series_by') }}</span>
-      <sentence-slot
-        :text="query.series ? dimensionText(query.series) : t('reports.series_none')"
-        :empty="!query.series"
-        :invalid="invalid('series')"
-        accepts="dimension"
-        @drop="dropSeries"
-      >
-        <template #default="{ close }">
-          <q-list dense>
-            <q-item clickable @click="(edit({ series: null }), close())">
-              <q-item-section>{{ t('common.none') }}</q-item-section>
-            </q-item>
-            <q-separator />
-            <template v-for="dimension in DIMENSIONS" :key="dimension">
-              <q-item
-                v-if="dimension !== query.dimension"
-                clickable
-                @click="(edit({ series: dimension }), close())"
-              >
-                <q-item-section>{{ dimensionText(dimension) }}</q-item-section>
+      <teleport defer :to="adds" :disabled="!!query.series">
+        <sentence-slot
+          data-slot="series"
+          :text="query.series ? dimensionText(query.series) : t('reports.series_none')"
+          :empty="!query.series"
+          :invalid="invalid('series')"
+          accepts="dimension"
+          @drop="dropSeries"
+        >
+          <template #default="{ close }">
+            <q-list dense>
+              <q-item clickable @click="(edit({ series: null }), close())">
+                <q-item-section>{{ t('common.none') }}</q-item-section>
               </q-item>
-            </template>
-          </q-list>
-        </template>
-      </sentence-slot>
+              <q-separator />
+              <template v-for="dimension in DIMENSIONS" :key="dimension">
+                <q-item
+                  v-if="dimension !== query.dimension"
+                  clickable
+                  @click="(edit({ series: dimension }), close())"
+                >
+                  <q-item-section>{{ dimensionText(dimension) }}</q-item-section>
+                </q-item>
+              </template>
+            </q-list>
+          </template>
+        </sentence-slot>
+      </teleport>
 
       <span>{{ t('reports.sentence_for') }}</span>
-      <sentence-slot :text="typesText(types)" :invalid="invalid('transaction_types')">
+      <sentence-slot
+        data-slot="types"
+        :text="typesText(types)"
+        :invalid="invalid('transaction_types')"
+      >
         <q-list dense>
           <q-item v-for="type in TYPES" :key="type" clickable @click="toggleType(type)">
             <q-item-section side>
@@ -226,6 +247,7 @@ function setMetric(metric: Metric): void {
 
       <span>{{ t('reports.sentence_over') }}</span>
       <sentence-slot
+        data-slot="period"
         :text="periodText(query)"
         :invalid="invalid('date_from') || invalid('date_to')"
       >
@@ -245,10 +267,11 @@ function setMetric(metric: Metric): void {
 
       <span>{{ t('reports.sentence_top') }}</span>
       <sentence-slot
+        data-slot="top_n"
         :text="topNText(query.top_n, topNApplies)"
         :disabled="!topNApplies"
         :invalid="invalid('top_n')"
-        class="k-mono"
+        class="k-slot--figure"
       >
         <template #default="{ close }">
           <q-list dense>
@@ -281,50 +304,53 @@ function setMetric(metric: Metric): void {
       </sentence-slot>
 
       <span v-if="active.length">{{ t('reports.sentence_with_columns') }}</span>
-      <sentence-slot
-        :text="active.length ? columnsText(active, query.window) : t('reports.columns_none')"
-        :empty="!active.length"
-      >
-        <q-list dense>
-          <q-item
-            v-for="column in COLUMNS"
-            :key="column"
-            clickable
-            :disable="columnReason(column) !== null"
-            @click="toggleColumn(column)"
-          >
-            <q-item-section side>
-              <q-icon
-                :name="active.includes(column) ? 'check_box' : 'check_box_outline_blank'"
-                size="16px"
-              />
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>{{ columnText(column, query.window) }}</q-item-label>
-              <q-item-label v-if="columnReason(column)" caption>
-                {{ columnReason(column) }}
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-        </q-list>
-        <q-separator />
-        <div class="sentence-window">
-          <span class="k-muted spa-text-small">{{ t('reports.window_label') }}</span>
-          <q-btn-toggle
-            :model-value="query.window"
-            dense
-            no-caps
-            flat
-            :options="
-              WINDOWS.map((size) => ({
-                value: size,
-                label: t('reports.window_months', { count: size }),
-              }))
-            "
-            @update:model-value="(window: Config['window']) => edit({ window })"
-          />
-        </div>
-      </sentence-slot>
+      <teleport defer :to="adds" :disabled="active.length > 0">
+        <sentence-slot
+          data-slot="columns"
+          :text="active.length ? columnsText(active, query.window) : t('reports.columns_none')"
+          :empty="!active.length"
+        >
+          <q-list dense>
+            <q-item
+              v-for="column in COLUMNS"
+              :key="column"
+              clickable
+              :disable="columnReason(column) !== null"
+              @click="toggleColumn(column)"
+            >
+              <q-item-section side>
+                <q-icon
+                  :name="active.includes(column) ? 'check_box' : 'check_box_outline_blank'"
+                  size="16px"
+                />
+              </q-item-section>
+              <q-item-section>
+                <q-item-label>{{ columnText(column, query.window) }}</q-item-label>
+                <q-item-label v-if="columnReason(column)" caption>
+                  {{ columnReason(column) }}
+                </q-item-label>
+              </q-item-section>
+            </q-item>
+          </q-list>
+          <q-separator />
+          <div class="sentence-window">
+            <span class="k-muted spa-text-small">{{ t('reports.window_label') }}</span>
+            <q-btn-toggle
+              :model-value="query.window"
+              dense
+              no-caps
+              flat
+              :options="
+                WINDOWS.map((size) => ({
+                  value: size,
+                  label: t('reports.window_months', { count: size }),
+                }))
+              "
+              @update:model-value="(window: Config['window']) => edit({ window })"
+            />
+          </div>
+        </sentence-slot>
+      </teleport>
 
       <span v-if="t('reports.sentence_end')">{{ t('reports.sentence_end') }}</span>
     </div>
@@ -391,6 +417,7 @@ function setMetric(metric: Metric): void {
         :picked="query.category_ids ?? []"
         @change="(ids) => edit({ category_ids: ids })"
       />
+      <span class="sentence-adds" :data-sentence-adds="addsId" />
       <q-btn
         flat
         no-caps
@@ -437,6 +464,9 @@ function setMetric(metric: Metric): void {
   width: 1px;
   height: 22px;
   background: var(--k-border);
+}
+.sentence-adds {
+  display: contents;
 }
 .sentence-run {
   margin-left: auto;

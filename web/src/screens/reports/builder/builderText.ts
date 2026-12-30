@@ -5,7 +5,7 @@
  * from the API (`ReportOptions`); here it is only said.
  */
 import type { components } from '../../../generated/api';
-import { t, type MessageKey } from '../../../i18n';
+import { currentLanguage, t, type MessageKey } from '../../../i18n';
 import { figuresText, signedFiguresText } from '../../../money';
 
 export type Config = components['schemas']['ReportConfigSchema'];
@@ -184,21 +184,21 @@ export function columnText(column: Column, window: Window): string {
 }
 
 /** The types a query is for: "expenses", "expenses + income", or "all types". */
-export function typesText(types: readonly TypeName[], key = SENTENCE_TYPE_KEYS): string {
+export function typesText(types: readonly TypeName[]): string {
   const chosen = TYPES.filter((type) => types.includes(type));
   if (chosen.length === TYPES.length) return t('reports.sentence_types_all');
-  return chosen.map((type) => t(key[type])).join(' + ');
+  return chosen.map((type) => t(SENTENCE_TYPE_KEYS[type])).join(' + ');
 }
 
 /** The preset's own name, or the two days of a custom range. */
-export function periodText(config: Config, keys = SENTENCE_PRESET_KEYS): string {
-  if (config.date_preset !== 'custom') return t(keys[config.date_preset]);
+export function periodText(config: Config): string {
+  if (config.date_preset !== 'custom') return t(SENTENCE_PRESET_KEYS[config.date_preset]);
   const from = config.date_from ?? '';
   const to = config.date_to ?? '';
   if (from && to) return `${from} – ${to}`;
   if (from) return t('reports.sentence_from_date', { date: from });
   if (to) return t('reports.sentence_to_date', { date: to });
-  return t(keys.custom);
+  return t(SENTENCE_PRESET_KEYS.custom);
 }
 
 /** "10", "no limit", or "all periods" where the API says a trend draws them all. */
@@ -215,14 +215,59 @@ export function columnsText(columns: readonly Column[], window: Window): string 
   return names.length === 0 ? last : `${names.join(', ')} ${t('reports.sentence_and')} ${last}`;
 }
 
-/** "Expense by Category · This Year": what the result below is of, from the query that ran. */
-export function resultTitle(config: Config, active: readonly Column[]): string {
-  const title = t('reports.chart_title', {
-    types: typesText(config.transaction_types ?? [], TYPE_KEYS),
-    dimension: dimensionText(config.dimension),
-    period: periodText(config, PRESET_KEYS),
+const TITLE_TYPE_KEYS: Readonly<Record<TypeName, MessageKey>> = {
+  expense: 'reports.title_type_expense',
+  income: 'reports.title_type_income',
+  transfer: 'reports.title_type_transfer',
+};
+const TITLE_DIMENSION_KEYS: Readonly<Record<Dimension, MessageKey>> = {
+  category: 'reports.title_dim_category',
+  account: 'reports.title_dim_account',
+  month: 'reports.title_dim_month',
+  year: 'reports.title_dim_year',
+  type: 'reports.title_dim_type',
+  institution: 'reports.title_dim_institution',
+  weekday: 'reports.title_dim_weekday',
+};
+
+/** `2026-09-30` as "September 2026", or "September" where the year is said after it. */
+function monthText(iso: string, withYear: boolean): string {
+  const [year = 1970, month = 1] = iso.split('-').map(Number);
+  return new Intl.DateTimeFormat(currentLanguage(), {
+    month: 'long',
+    ...(withYear ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  }).format(Date.UTC(year, month - 1, 1));
+}
+
+/** "January – September 2026": the months a run covered, from the days the API names. */
+export function coveredText(
+  from: string | null | undefined,
+  to: string | null | undefined,
+): string {
+  if (!from && !to) return t('reports.title_all_time');
+  if (!to) return t('reports.sentence_from_date', { date: monthText(from ?? '', true) });
+  if (!from) return t('reports.sentence_to_date', { date: monthText(to, true) });
+  if (from.slice(0, 7) === to.slice(0, 7)) return monthText(to, true);
+  const sameYear = from.slice(0, 4) === to.slice(0, 4);
+  return `${monthText(from, !sameYear)} – ${monthText(to, true)}`;
+}
+
+/** "Expenses by category, January – September 2026": what the result below is of. */
+export function resultTitle(run: RunAnswer): string {
+  const { config } = run;
+  const types = config.transaction_types ?? [];
+  const title = t('reports.result_title', {
+    types:
+      types.length === TYPES.length
+        ? t('reports.title_types_all')
+        : TYPES.filter((type) => types.includes(type))
+            .map((type) => t(TITLE_TYPE_KEYS[type]))
+            .join(' + '),
+    dimension: t(TITLE_DIMENSION_KEYS[config.dimension]),
+    period: coveredText(run.date_from, run.date_to),
   });
-  return active.includes('moving_avg')
+  return run.options.active_columns.includes('moving_avg')
     ? `${title}, ${columnText('moving_avg', config.window)}`
     : title;
 }
@@ -324,9 +369,13 @@ export function derivedTexts(cell: Derived, columns: readonly Column[]): string[
 /** How many shades the bar ramp has: artboard `3e` shades ten bars with six greens. */
 const RAMP_STEPS = 6;
 
-/** The fill of the bar at `rank` of `count`, darkest first: a ranking read without a legend. */
+/**
+ * The fill of the bar at `rank` of `count`, darkest first: a ranking read without a
+ * legend. The first bar takes the darkest shade and the last the lightest; ten bars
+ * go 1, 2, 3, 3, 4, 4, 5, 5, 6, 6, as the artboard shades them.
+ */
 export function rampColour(rank: number, count: number): string {
-  const step = count <= 1 ? 1 : Math.min(RAMP_STEPS, 1 + Math.floor((rank * RAMP_STEPS) / count));
+  const step = count <= 1 ? 1 : 1 + Math.ceil((rank * (RAMP_STEPS - 1)) / (count - 1));
   return `var(--k-ramp-${step})`;
 }
 
