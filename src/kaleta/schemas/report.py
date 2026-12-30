@@ -375,6 +375,12 @@ class ReportPivotResult(BaseModel):
 class ReportRunResponse(BaseModel):
     config: ReportConfigSchema = Field(description="The query that ran")
     options: ReportOptions
+    date_from: datetime.date | None = Field(
+        None, description="The first day the run covered; null where the query has no start"
+    )
+    date_to: datetime.date | None = Field(
+        None, description="The last day the run covered, included; null where it has no end"
+    )
     result: Annotated[ReportRowsResult | ReportPivotResult, Field(discriminator="shape")]
 
 

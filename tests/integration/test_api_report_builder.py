@@ -9,6 +9,7 @@ Amounts are the literals of the scenarios; names are made up.
 
 from __future__ import annotations
 
+import datetime
 import json
 from typing import Any
 
@@ -85,6 +86,23 @@ async def test_ranked_rows_with_shares_and_a_total(api_client: AsyncClient) -> N
     assert result["total"] == "17500.00"
     assert answer["config"]["dimension"] == "category"
     assert answer["options"]["has_total"] is True
+
+
+async def test_a_run_says_which_days_it_covered(api_client: AsyncClient) -> None:
+    """Covers: KAL-RPT-021
+
+    The days come from the server, so the page names a period without a
+    calendar of its own.
+    """
+    account, _rent, _food = await _ledger(api_client)
+    custom = await _run(api_client, _query(account))
+    assert (custom["date_from"], custom["date_to"]) == ("2025-01-01", "2025-12-31")
+    every = await _run(api_client, _query(account, date_preset="all_time"))
+    assert (every["date_from"], every["date_to"]) == (None, None)
+    year = await _run(api_client, _query(account, date_preset="this_year"))
+    today = datetime.date.today()
+    assert year["date_from"] == f"{today.year}-01-01"
+    assert year["date_to"] == today.isoformat()
 
 
 async def test_the_average_has_no_total(api_client: AsyncClient) -> None:

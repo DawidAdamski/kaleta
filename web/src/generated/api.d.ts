@@ -10253,6 +10253,16 @@ export interface components {
             /** @description The query that ran */
             config: components["schemas"]["ReportConfigSchema"];
             options: components["schemas"]["ReportOptions"];
+            /**
+             * Date From
+             * @description The first day the run covered; null where the query has no start
+             */
+            date_from?: string | null;
+            /**
+             * Date To
+             * @description The last day the run covered, included; null where it has no end
+             */
+            date_to?: string | null;
             /** Result */
             result: components["schemas"]["ReportRowsResult"] | components["schemas"]["ReportPivotResult"];
         };

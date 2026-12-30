@@ -437,9 +437,15 @@ class SavedReportService:
         """Run a query and answer with what ran, what it allows and its typed result."""
         from kaleta.services.report_answer import answer
 
-        result = await self.execute(ReportConfig.from_dict(config.model_dump(mode="json")))
+        query = ReportConfig.from_dict(config.model_dump(mode="json"))
+        result = await self.execute(query)
+        date_from, date_to = self._resolve_dates(query)
         return ReportRunResponse(
-            config=config, options=self.options(config), result=answer(result, config)
+            config=config,
+            options=self.options(config),
+            result=answer(result, config),
+            date_from=date_from,
+            date_to=date_to,
         )
 
     # ── Query execution ────────────────────────────────────────────────────────
