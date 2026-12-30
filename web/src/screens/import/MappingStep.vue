@@ -325,7 +325,7 @@ function setNegative(value: boolean): void {
   color: var(--k-ink-2);
 }
 .import-mapping__strip .q-icon {
-  color: var(--k-accent-text);
+  color: var(--k-banner-btn-ink);
 }
 .import-mapping__errors {
   display: flex;
