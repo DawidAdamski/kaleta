@@ -244,3 +244,10 @@ meaning and gets the new control's name.
   as empty cells (a record without an amount is skipped, like an empty amount cell).
   Their `# Today:` tests now pin the fixed answers; the chores are ticked, with the
   transfer pair one (W1 pinned the idempotent accept).
+- 2026-12-30: both upload routes now declare their raw body (`openapi_extra`, as the
+  institution logo does), so `queuedFile.ts` passes `sendFile` to the typed client
+  without the untyped `object` W2 noted. Two chores of wave A are ticked, as the SPA
+  page fixes them (W2 notes): the ambiguous mBank number warns, and a bulk account no
+  longer moves a file off the account its number found. Two new chores: the preview
+  helper left without a caller, and harness files that still name the deleted view
+  (protected, for a maintainer session).
