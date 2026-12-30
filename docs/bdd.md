@@ -1720,7 +1720,7 @@ Feature: mBank CSV Import
     Then the import summary shows an expandable "Skipped N duplicates" list
     And the list includes the date, amount and description of the skipped row
 
-  KAL-CSV-012 @manual
+  KAL-CSV-012 @automated
   Scenario: Import page is readable in dark mode
     Given I am on the Import page in dark mode
     When I upload a CSV file so the preview chips and metadata banner appear
@@ -2131,7 +2131,7 @@ Feature: Transfer Recognition
     Then this month's income and expense totals exclude the 500.00
     And the transfer is listed in the ledger with neutral colouring
 
-  KAL-TRF-004 @manual
+  KAL-TRF-004 @automated
   Scenario: Double-clicking "accept transfer" does not raise an error
     Given a suggested transfer pair on the import Confirm step
     When I double-click "Accept" on that pair before it finishes
