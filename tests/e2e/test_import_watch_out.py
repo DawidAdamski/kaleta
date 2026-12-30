@@ -51,7 +51,9 @@ def _target_account(page: Page) -> Locator:
 
 
 def test_ambiguous_statement_number_on_upload(page: Page, base_url: str) -> None:
-    """An mBank number two own accounts end in: the file is queued without an account.
+    """Covers: KAL-CSV-046
+
+    An mBank number two own accounts end in: the file is queued without an account.
 
     Decided in wave B: the NiceGUI page let the ``ConflictError`` escape its upload
     handler, so the file joined the queue unseen and nothing was said (a chore).

@@ -1817,6 +1817,28 @@ Feature: mBank CSV Import
     When I press "Import again" beside it
     Then the file is imported, with its rows skipped as duplicates
 
+  KAL-CSV-045 @automated
+  Scenario: A file longer than one import takes is warned about and refused
+    The cap is the server's `max_rows` (GET /api/v1/imports/profiles); the page
+    reads it, so the scenario names no number (spa-import-wave-b).
+
+    Given a CSV file with one row more than the import takes
+    When I upload it and choose its account and categories
+    Then Preview says how many rows the file has and how many one import takes
+    When I press Import
+    Then its summary line says it failed, with the same words
+    And nothing is written
+
+  KAL-CSV-046 @automated
+  Scenario: An mBank statement number that matches two accounts is said, not guessed
+    The account found from the statement number (KAL-CSV-043) needs exactly one
+    match; with two, the page picks neither (spa-import-wave-b).
+
+    Given two of my accounts whose stored numbers both match an mBank statement's number
+    When I upload that statement
+    Then the page warns "More than one account matches that account number."
+    And the file is queued with its rows loaded and no account chosen
+
   KAL-CSV-017 @automated
   Scenario: Disabled import rule stops matching; delete removes it
     Given a saved import rule "mbank-*.csv" that matches my uploads
