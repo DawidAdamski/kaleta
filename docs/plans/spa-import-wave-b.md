@@ -169,7 +169,7 @@ meaning and gets the new control's name.
 - `ImportFileStage` moved to `schemas/imports.py` (the parse response names it);
   `import_service` re-exports it. `preview_parsed_rows` gives the preview typed
   (signed amount, `ImportRowKind`); `build_preview_table_rows` is left for the
-  NiceGUI view and dies with it.
+  NiceGUI view (it outlived the view: a chore, see Coordinator notes).
 - Preview kinds use the accounts' numbers as stored at parse time; the old page also
   learnt numbers saved by earlier files of the same batch (`BatchAccountNumbers`).
   A file parsed before another's import is not re-classified; the import itself
