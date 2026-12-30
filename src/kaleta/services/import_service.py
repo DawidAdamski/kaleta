@@ -1475,6 +1475,94 @@ class ImportResult:
 # ── CSV parser ───────────────────────────────────────────────────────────────
 
 
+def mapping_problems(headers: list[str], mapping: ColumnMapping, *, explicit: bool) -> list[str]:
+    """Why *mapping* cannot read a file with *headers*; empty when it can.
+
+    An explicit mapping (the user's, a rule's) must name a date, a
+    description and an amount mode. The alias guess is looser: the
+    description is optional, and only the first gap is reported.
+    """
+    if explicit:
+        return mapping.validation_errors()
+    if mapping.date is None:
+        return [f"Cannot find a date column. Headers: {headers}"]
+    if mapping.amount is None and mapping.debit is None and mapping.credit is None:
+        return [f"Cannot find an amount/debit/credit column. Headers: {headers}"]
+    return []
+
+
+class CsvRecordReader:
+    """Reads one CSV record into a :class:`ParsedRow` through a column mapping.
+
+    The mapping's column indices become header names once, here, so each
+    record is a set of dictionary lookups.
+    """
+
+    def __init__(self, headers: list[str], mapping: ColumnMapping) -> None:
+        self._mapping = mapping
+        self._date_key = self._key(headers, mapping.date)
+        self._amount_key = self._key(headers, mapping.amount)
+        self._desc_key = self._key(headers, mapping.description)
+        self._notes_key = self._key(headers, mapping.notes)
+        self._payee_key = self._key(headers, mapping.payee)
+        self._counterparty_key = self._key(headers, mapping.counterparty_account)
+        self._debit_key = self._key(headers, mapping.debit)
+        self._credit_key = self._key(headers, mapping.credit)
+
+    @staticmethod
+    def _key(headers: list[str], index: int | None) -> str | None:
+        return headers[index] if index is not None else None
+
+    def read(self, row: dict[str, str]) -> ParsedRow | None:
+        """The record as a row, or ``None`` when its amount cell is empty.
+
+        Raises :class:`ImportError_` for a date or amount it cannot read.
+        """
+        date = _parse_date(row.get(self._date_key or "", ""), self._mapping.date_format)
+        amount = self._amount(row)
+        if amount is None:
+            return None
+
+        description = self._text(row, self._desc_key)
+        notes = self._text(row, self._notes_key)
+        payee = self._text(row, self._payee_key)
+        counterparty = self._text(row, self._counterparty_key)
+        raw = dict(row)
+        if payee:
+            raw["payee"] = payee
+            if not description:
+                description = payee
+        if counterparty:
+            raw["counterparty_account"] = counterparty
+        return ParsedRow(date=date, amount=amount, description=description, raw=raw, notes=notes)
+
+    @staticmethod
+    def _text(row: dict[str, str], key: str | None) -> str:
+        return row.get(key, "").strip() if key else ""
+
+    def _amount(self, row: dict[str, str]) -> Decimal | None:
+        """Signed amount (positive = income); ``None`` for an empty amount cell."""
+        if self._amount_key:
+            raw_amount = row.get(self._amount_key, "").strip()
+            if not raw_amount:
+                return None
+            amount = self._decimal(raw_amount)
+            return amount if self._mapping.amounts_negative_for_expenses else -amount
+        # Separate debit/credit columns
+        raw_debit = self._text(row, self._debit_key)
+        raw_credit = self._text(row, self._credit_key)
+        debit = self._decimal(raw_debit) if raw_debit else Decimal("0")
+        credit = self._decimal(raw_credit) if raw_credit else Decimal("0")
+        return credit - debit
+
+    def _decimal(self, value: str) -> Decimal:
+        return _parse_amount(
+            value,
+            decimal_separator=self._mapping.decimal_separator,
+            thousands_separator=self._mapping.thousands_separator,
+        )
+
+
 class ImportService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -1742,6 +1830,10 @@ class ImportService:
         - Separate debit / credit columns
         - Explicit ``ColumnMapping`` (falls back to header-alias detection)
         - Auto-detects delimiter (comma, semicolon, tab)
+
+        Three steps: read the header, check the mapping against it, then read
+        each record with :class:`CsvRecordReader`. A record that fails is a
+        row error and the parse goes on; a header or mapping problem stops it.
         """
         result = ImportResult()
 
@@ -1753,112 +1845,27 @@ class ImportService:
 
         headers = list(reader.fieldnames)
         effective = mapping if mapping is not None else detect_column_mapping(headers)
-
-        date_col = effective.date
-        amount_col = effective.amount
-        desc_col = effective.description
-        notes_col = effective.notes
-        payee_col = effective.payee
-        counterparty_col = effective.counterparty_account
-        debit_col = effective.debit
-        credit_col = effective.credit
-
-        structural = effective.validation_errors() if mapping is not None else []
-        if mapping is None:
-            # Legacy alias path: description optional; amount OR debit/credit required.
-            if date_col is None:
-                result.errors.append(f"Cannot find a date column. Headers: {headers}")
-                return result
-            if amount_col is None and debit_col is None and credit_col is None:
-                result.errors.append(
-                    f"Cannot find an amount/debit/credit column. Headers: {headers}"
-                )
-                return result
-        elif structural:
-            result.errors.extend(structural)
+        problems = mapping_problems(headers, effective, explicit=mapping is not None)
+        if problems:
+            result.errors.extend(problems)
             return result
 
-        date_key = headers[date_col] if date_col is not None else None
-        amount_key = headers[amount_col] if amount_col is not None else None
-        desc_key = headers[desc_col] if desc_col is not None else None
-        notes_key = headers[notes_col] if notes_col is not None else None
-        payee_key = headers[payee_col] if payee_col is not None else None
-        counterparty_key = headers[counterparty_col] if counterparty_col is not None else None
-        debit_key = headers[debit_col] if debit_col is not None else None
-        credit_key = headers[credit_col] if credit_col is not None else None
-
-        if date_key is None:
-            result.errors.append(f"Cannot find a date column. Headers: {headers}")
-            return result
-
+        record_reader = CsvRecordReader(headers, effective)
         for row in reader:
             # The physical line the record ends on, not its ordinal: a
             # quoted field with a newline inside makes the two disagree,
             # and the warning strip presents these as line numbers.
             line_no = reader.line_num
             try:
-                date = _parse_date(row.get(date_key, ""), effective.date_format)
-
-                if amount_key:
-                    raw_amount = row.get(amount_key, "").strip()
-                    if not raw_amount:
-                        result.skipped += 1
-                        continue
-                    amount = _parse_amount(
-                        raw_amount,
-                        decimal_separator=effective.decimal_separator,
-                        thousands_separator=effective.thousands_separator,
-                    )
-                    if not effective.amounts_negative_for_expenses:
-                        amount = -amount
-                else:
-                    # Separate debit/credit columns
-                    raw_debit = row.get(debit_key or "", "").strip() if debit_key else ""
-                    raw_credit = row.get(credit_key or "", "").strip() if credit_key else ""
-                    debit = (
-                        _parse_amount(
-                            raw_debit,
-                            decimal_separator=effective.decimal_separator,
-                            thousands_separator=effective.thousands_separator,
-                        )
-                        if raw_debit
-                        else Decimal("0")
-                    )
-                    credit = (
-                        _parse_amount(
-                            raw_credit,
-                            decimal_separator=effective.decimal_separator,
-                            thousands_separator=effective.thousands_separator,
-                        )
-                        if raw_credit
-                        else Decimal("0")
-                    )
-                    amount = credit - debit  # positive = income
-
-                description = row.get(desc_key, "").strip() if desc_key else ""
-                notes = row.get(notes_key, "").strip() if notes_key else ""
-                payee = row.get(payee_key, "").strip() if payee_key else ""
-                counterparty = row.get(counterparty_key, "").strip() if counterparty_key else ""
-                raw = dict(row)
-                if payee:
-                    raw["payee"] = payee
-                    if not description:
-                        description = payee
-                if counterparty:
-                    raw["counterparty_account"] = counterparty
-                result.rows.append(
-                    ParsedRow(
-                        date=date,
-                        amount=amount,
-                        description=description,
-                        raw=raw,
-                        notes=notes,
-                    )
-                )
-
+                parsed = record_reader.read(row)
             except (ImportError_, KeyError) as exc:
                 result.errors.append(f"{row_error_prefix(line_no)} {exc}")
                 result.error_rows.append(line_no)
+                continue
+            if parsed is None:
+                result.skipped += 1
+                continue
+            result.rows.append(parsed)
 
         return result
 
