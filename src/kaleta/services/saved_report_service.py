@@ -337,8 +337,9 @@ class SavedReportService:
             series=None if series == dimension else series,
             metric=one_of("metric", get_args(Metric), "sum"),
             chart_type=one_of("chart_type", get_args(ChartType), "bar"),
-            # No type at all was read as no filter: every type.
-            transaction_types=known_types if types else list(get_args(TransactionTypeName)),
+            # No type at all was read as no filter: every type. So is a list of none
+            # this version knows, which the strict schema would refuse.
+            transaction_types=known_types or list(get_args(TransactionTypeName)),
             date_preset=one_of("date_preset", get_args(DatePreset), "this_year"),
             date_from=_stored_date(data.get("date_from")),
             date_to=_stored_date(data.get("date_to")),

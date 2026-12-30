@@ -319,7 +319,12 @@ async def test_a_report_saved_by_an_older_version_still_opens(
         "top_n": None,
     }
     broken = {"dimension": "account", "series": "account", "top_n": 500, "chart_type": "line"}
-    for name, config in (("Stary raport", json.dumps(old)), ("Zepsuty raport", json.dumps(broken))):
+    unknown_types = {"transaction_types": ["loan", "x"]}
+    for name, config in (
+        ("Stary raport", json.dumps(old)),
+        ("Zepsuty raport", json.dumps(broken)),
+        ("Nieznane typy", json.dumps(unknown_types)),
+    ):
         session.add(SavedReport(name=name, config=config))
     session.add(SavedReport(name="Nie JSON", config="{"))
     await session.commit()
@@ -343,6 +348,7 @@ async def test_a_report_saved_by_an_older_version_still_opens(
     assert (listed["Zepsuty raport"]["series"], listed["Zepsuty raport"]["top_n"]) == (None, 100)
     assert listed["Zepsuty raport"]["chart_type"] == "line"
     assert listed["Nie JSON"]["dimension"] == "category"
+    assert listed["Nieznane typy"]["transaction_types"] == ["expense", "income", "transfer"]
     # What it reads as, it runs as: the ranked rows it always was.
     answer = await _run(api_client, listed["Stary raport"])
     assert answer["result"]["shape"] == "rows"
