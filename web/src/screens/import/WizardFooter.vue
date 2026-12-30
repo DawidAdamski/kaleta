@@ -86,7 +86,8 @@ defineEmits<{ back: []; forward: []; run: [] }>();
 .import-footer__go {
   border-radius: 8px;
   padding: 0 20px;
-  min-height: 36px;
+  /* As tall as Back beside it: the artboard's row stretches both to 37px. */
+  min-height: 37px;
   background: var(--k-ink);
   color: var(--k-ground);
 }
