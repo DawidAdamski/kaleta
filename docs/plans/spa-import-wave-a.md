@@ -95,3 +95,42 @@ KAL-TRF-004 become `@automated` when their tests pass.
 ## Implementation notes
 
 (filled in as work progresses)
+
+### Lane W2 notes
+
+- Where the rules live (open question 1): methods on `ImportPipeline` and
+  `ImportService`, as the default says. `import_pipeline.py` grew from about 600
+  to 900 lines; no new service class. `BatchAccountNumbers` is a small class in
+  `import_pipeline.py`, because the batch learns from each `ImportOutcome`.
+- The page uses every moved rule (open question 2): `prepare_file`,
+  `match_statement_account`, `import_file`, `BatchAccountNumbers`,
+  `merge_transfer_windows`, `bulk_account_may_change`, `file_readiness` (through
+  `state.current_step` and `settings_block_reason`), `has_mapping_step` (through
+  `wizard.steps_for` and the mapping card) and `list_with_activity(ACTIVITY)`.
+- The order of a new file is split in two calls on purpose: `prepare_file`
+  (rule, inherited values, bulk account, parse) and `match_statement_account`
+  (statement number, Remember default). The page queues the file between them,
+  as before, so an ambiguous number still raises after the file is in the queue
+  (the "Watch out for" item W3 characterises).
+- The transfer window of a run merges each done file's
+  `ImportOutcome.transfer_window`, not run ids: an `ImportRun` keeps the dates of
+  imported rows only, and today's window also spans skipped duplicates. One
+  difference: each file's window uses the pairing days read when it was imported,
+  where the page used to read them again at each refresh. They differ only if the
+  setting changes in another tab between the import and a refresh.
+- Accounts by activity: the page now takes `AccountOrder.ACTIVITY` from the
+  service. The order is the same, except that accounts with equal dates are
+  ordered by `text_key` (the app's Polish alphabet order) where the page used
+  `str.lower`. Names in plain or Polish letters order the same; a name with a
+  foreign accent (É) can move among accounts with the same last date.
+- `prepare_file` reads the inheritance priors before its one session, where the
+  page read them after the rule lookup. In a multi-file drop the handlers race
+  either way; which earlier file a later one inherits from was not fixed before.
+- `import_file` saves and touches the rule in the same session as the import,
+  after its commit; the page used three sessions. A rule failure rolls the
+  session back and is returned as `rule_error` (the page warns with it, as
+  before); the log gets the exception type only, as the text can quote a pattern
+  with account digits.
+- Not moved, outside this lane's list: the pattern field's write-back of the
+  literal file name (`settings_section.py:62`), the client queue store rules
+  (new run on a terminal queue, last settings, Import all, double-click guards).
