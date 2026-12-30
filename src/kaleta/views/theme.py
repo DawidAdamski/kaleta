@@ -550,21 +550,6 @@ PIVOT_FOOT = "k-pivot-foot"
 #: so the ledger's own figures lead.
 PIVOT_DERIVED = "k-pivot-derived"
 
-#: How many steps the bar ramp has. Artboard `3e` shades ten bars with six
-#: greens, darkest first — a ranking you can read without a legend.
-BAR_RAMP_STEPS = 6
-
-
-def bar_ramp(rank: int, total: int) -> str:
-    """The fill colour for the bar at ``rank`` out of ``total``, darkest first.
-
-    A CSS variable rather than a hex, so the ramp follows the theme: on ink
-    the same six steps run the other way and still read as one series.
-    """
-    step = 1 if total <= 1 else min(BAR_RAMP_STEPS, 1 + rank * BAR_RAMP_STEPS // total)
-    return f"var(--k-ramp-{step})"
-
-
 # ── Net worth (artboard 3b) ──────────────────────────────────────────────────
 #: The hero figure, which on this one screen is 60px and sits on the ground
 #: rather than on paper: it is the page's subject, not a card's.
