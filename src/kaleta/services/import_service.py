@@ -25,6 +25,7 @@ from kaleta.exceptions import ImportError_
 from kaleta.models.import_run import ImportRun
 from kaleta.models.payee import Payee
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
+from kaleta.schemas.imports import ParseStatus
 from kaleta.schemas.transaction import TransactionCreate
 from kaleta.services.import_profiles import (
     GENERIC_PROFILE,
@@ -79,25 +80,30 @@ def auto_decode(raw: bytes) -> str:
     return decode_upload(raw)[0]
 
 
-#: How a parse error names the line it happened on, and how to read it back.
-#: Shared with the mapping step, which uses them to tell a message the warning
-#: strip already summarises from one that stands alone.
-_ROW_ERROR_RE = re.compile(r"^Row (\d+):")
-
-
 def row_error_prefix(line_no: int) -> str:
-    """How a parse error names the line it happened on."""
+    """How a parse error's English text names the line it happened on."""
     return f"Row {line_no}:"
 
 
-def row_error_line(message: str) -> int | None:
-    """The line a parse error names, or ``None`` when it names none.
+#: The key of a row error whose cause names no key of its own.
+ROW_UNREADABLE_KEY = "import.row_unreadable"
 
-    The inverse of :func:`row_error_prefix`. A caller asking "is this message
-    about row 42" reads the number once instead of trying every row it knows.
+
+@dataclass(frozen=True)
+class RowError:
+    """One CSV record that could not be read, and why.
+
+    ``line`` is the file line the record ends on, ``message_key`` and
+    ``params`` say why in a form a client can translate, and ``message`` is
+    the English text that also stands in ``errors``. A client tells a row's
+    error from one that blocks the whole file by the list it comes in, not by
+    reading ``Row N:`` out of the text.
     """
-    match = _ROW_ERROR_RE.match(message)
-    return int(match.group(1)) if match else None
+
+    line: int
+    message_key: str
+    params: dict[str, object] = field(default_factory=dict)
+    message: str = ""
 
 
 def build_known_account_digits(external_numbers: Iterable[str | None]) -> set[str]:
@@ -307,13 +313,39 @@ class ParseQueuedFileResult:
     errors: list[str] = field(default_factory=list)
     #: Line numbers behind ``errors``, for the mapping step's warning strip.
     error_rows: list[int] = field(default_factory=list)
+    #: The errors tied to one record, structured; see :class:`RowError`.
+    row_errors: list[RowError] = field(default_factory=list)
     metadata: MBankFileMetadata | None = None
     ok: bool = False
     needs_mapping: bool = False
     error_key: str | None = None
     error_params: dict[str, Any] = field(default_factory=dict)
     inspection: CsvInspection | None = None
+    #: The mapping the parse used: the caller's, or the detected one.
     column_mapping: ColumnMapping | None = None
+    #: What header detection found, whatever mapping the caller sent. A
+    #: picker is marked auto while it holds this column (``None`` for a bank
+    #: profile, which has no mapping step).
+    detected_mapping: ColumnMapping | None = None
+
+    @property
+    def status(self) -> ParseStatus:
+        """``ok`` when rows were read, ``needs_mapping`` when mapping can help, else ``failed``."""
+        if self.ok:
+            return ParseStatus.OK
+        if self.needs_mapping:
+            return ParseStatus.NEEDS_MAPPING
+        return ParseStatus.FAILED
+
+    @property
+    def file_errors(self) -> list[str]:
+        """The errors not tied to one record: the ones that block the file.
+
+        The rest are in ``row_errors``, and are secondary: the file imports
+        without those rows.
+        """
+        tied = {error.message for error in self.row_errors}
+        return [message for message in self.errors if message not in tied]
 
 
 @dataclass
@@ -326,6 +358,38 @@ class QueueSettingsSnapshot:
     income_cat_id: int | None = None
     skip_duplicates: bool = True
     column_mapping: ColumnMapping | None = None
+
+
+#: The ``ColumnMapping`` fields that name a column, and so can be marked auto.
+MAPPED_COLUMN_FIELDS: tuple[str, ...] = (
+    "date",
+    "amount",
+    "description",
+    "notes",
+    "payee",
+    "counterparty_account",
+    "debit",
+    "credit",
+)
+
+
+def auto_detected_fields(
+    detected: ColumnMapping | None, current: ColumnMapping | None
+) -> frozenset[str]:
+    """Which columns are still the ones the importer filled in by itself.
+
+    ``detected`` is what the importer chose without the user: header
+    detection (``ParseQueuedFileResult.detected_mapping``), a saved import
+    rule, or another file in the queue. A field is auto exactly while
+    ``current`` still names that column; set it by hand and it stops being so.
+    """
+    if detected is None or current is None:
+        return frozenset()
+    return frozenset(
+        name
+        for name in MAPPED_COLUMN_FIELDS
+        if getattr(detected, name) is not None and getattr(detected, name) == getattr(current, name)
+    )
 
 
 def default_remember_mapping(auto_matched: bool) -> bool:
@@ -1300,7 +1364,11 @@ def _parse_date(value: str, fmt: str = "") -> datetime.date:
             return datetime.datetime.strptime(value, candidate).date()
         except ValueError:
             continue
-    raise ImportError_(f"Cannot parse date: {value!r}")
+    raise ImportError_(
+        f"Cannot parse date: {value!r}",
+        message_key="import.row_bad_date",
+        params={"value": value},
+    )
 
 
 def _parse_amount(
@@ -1335,7 +1403,11 @@ def _parse_amount(
     try:
         return Decimal(cleaned)
     except InvalidOperation as exc:
-        raise ImportError_(f"Cannot parse amount: {value!r}") from exc
+        raise ImportError_(
+            f"Cannot parse amount: {value!r}",
+            message_key="import.row_bad_amount",
+            params={"value": value},
+        ) from exc
 
 
 # ── Column name aliases ──────────────────────────────────────────────────────
@@ -1469,10 +1541,100 @@ class ImportResult:
     #: ``errors`` carry them too, but as prose; the mapping step needs them as
     #: numbers to say "3 rows could not be parsed: 17, 42, 88".
     error_rows: list[int] = field(default_factory=list)
+    #: The same failures, structured: one per entry of ``error_rows``.
+    row_errors: list[RowError] = field(default_factory=list)
     skipped: int = 0
 
 
 # ── CSV parser ───────────────────────────────────────────────────────────────
+
+
+def mapping_problems(headers: list[str], mapping: ColumnMapping, *, explicit: bool) -> list[str]:
+    """Why *mapping* cannot read a file with *headers*; empty when it can.
+
+    An explicit mapping (the user's, a rule's) must name a date, a
+    description and an amount mode. The alias guess is looser: the
+    description is optional, and only the first gap is reported.
+    """
+    if explicit:
+        return mapping.validation_errors()
+    if mapping.date is None:
+        return [f"Cannot find a date column. Headers: {headers}"]
+    if mapping.amount is None and mapping.debit is None and mapping.credit is None:
+        return [f"Cannot find an amount/debit/credit column. Headers: {headers}"]
+    return []
+
+
+class CsvRecordReader:
+    """Reads one CSV record into a :class:`ParsedRow` through a column mapping.
+
+    The mapping's column indices become header names once, here, so each
+    record is a set of dictionary lookups.
+    """
+
+    def __init__(self, headers: list[str], mapping: ColumnMapping) -> None:
+        self._mapping = mapping
+        self._date_key = self._key(headers, mapping.date)
+        self._amount_key = self._key(headers, mapping.amount)
+        self._desc_key = self._key(headers, mapping.description)
+        self._notes_key = self._key(headers, mapping.notes)
+        self._payee_key = self._key(headers, mapping.payee)
+        self._counterparty_key = self._key(headers, mapping.counterparty_account)
+        self._debit_key = self._key(headers, mapping.debit)
+        self._credit_key = self._key(headers, mapping.credit)
+
+    @staticmethod
+    def _key(headers: list[str], index: int | None) -> str | None:
+        return headers[index] if index is not None else None
+
+    def read(self, row: dict[str, str]) -> ParsedRow | None:
+        """The record as a row, or ``None`` when its amount cell is empty.
+
+        Raises :class:`ImportError_` for a date or amount it cannot read.
+        """
+        date = _parse_date(row.get(self._date_key or "", ""), self._mapping.date_format)
+        amount = self._amount(row)
+        if amount is None:
+            return None
+
+        description = self._text(row, self._desc_key)
+        notes = self._text(row, self._notes_key)
+        payee = self._text(row, self._payee_key)
+        counterparty = self._text(row, self._counterparty_key)
+        raw = dict(row)
+        if payee:
+            raw["payee"] = payee
+            if not description:
+                description = payee
+        if counterparty:
+            raw["counterparty_account"] = counterparty
+        return ParsedRow(date=date, amount=amount, description=description, raw=raw, notes=notes)
+
+    @staticmethod
+    def _text(row: dict[str, str], key: str | None) -> str:
+        return row.get(key, "").strip() if key else ""
+
+    def _amount(self, row: dict[str, str]) -> Decimal | None:
+        """Signed amount (positive = income); ``None`` for an empty amount cell."""
+        if self._amount_key:
+            raw_amount = row.get(self._amount_key, "").strip()
+            if not raw_amount:
+                return None
+            amount = self._decimal(raw_amount)
+            return amount if self._mapping.amounts_negative_for_expenses else -amount
+        # Separate debit/credit columns
+        raw_debit = self._text(row, self._debit_key)
+        raw_credit = self._text(row, self._credit_key)
+        debit = self._decimal(raw_debit) if raw_debit else Decimal("0")
+        credit = self._decimal(raw_credit) if raw_credit else Decimal("0")
+        return credit - debit
+
+    def _decimal(self, value: str) -> Decimal:
+        return _parse_amount(
+            value,
+            decimal_separator=self._mapping.decimal_separator,
+            thousands_separator=self._mapping.thousands_separator,
+        )
 
 
 class ImportService:
@@ -1550,6 +1712,7 @@ class ImportService:
                 rows=_apply_mbank_descriptions(result.rows),
                 errors=result.errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 metadata=metadata,
                 ok=True,
             )
@@ -1579,6 +1742,7 @@ class ImportService:
                 rows=rows,
                 errors=result.errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 metadata=metadata,
                 ok=True,
             )
@@ -1613,6 +1777,7 @@ class ImportService:
                 profile=WISE_PROFILE,
                 errors=result.errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 error_key="import.xlsx_no_rows",
                 error_params={"skipped": result.skipped},
             )
@@ -1621,6 +1786,7 @@ class ImportService:
             rows=result.rows,
             errors=result.errors,
             error_rows=result.error_rows,
+            row_errors=result.row_errors,
             metadata=WiseXlsxPreprocessor.metadata_from_records(records),
             ok=True,
         )
@@ -1642,6 +1808,7 @@ class ImportService:
                 profile=WISE_PROFILE,
                 errors=result.errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 error_key="import.mt940_no_rows",
                 error_params={"skipped": result.skipped},
             )
@@ -1650,6 +1817,7 @@ class ImportService:
             rows=result.rows,
             errors=result.errors,
             error_rows=result.error_rows,
+            row_errors=result.row_errors,
             metadata=WiseMt940Preprocessor.extract_metadata(content),
             ok=True,
         )
@@ -1670,6 +1838,7 @@ class ImportService:
                 profile=WISE_PROFILE,
                 errors=result.errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 error_key="import.qif_no_rows",
                 error_params={"skipped": result.skipped},
             )
@@ -1678,6 +1847,7 @@ class ImportService:
             rows=result.rows,
             errors=result.errors,
             error_rows=result.error_rows,
+            row_errors=result.row_errors,
             metadata=WiseQifPreprocessor.extract_metadata(content, filename=filename),
             ok=True,
         )
@@ -1699,6 +1869,7 @@ class ImportService:
                 needs_mapping=True,
                 inspection=inspection,
                 column_mapping=effective,
+                detected_mapping=inspection.detected_mapping,
             )
 
         result = self.parse_csv(
@@ -1712,20 +1883,24 @@ class ImportService:
                 rows=result.rows,
                 errors=result.errors or mapping_errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 needs_mapping=True,
                 error_key="import.no_rows" if not result.errors else None,
                 error_params={"skipped": result.skipped} if not result.errors else {},
                 inspection=inspection,
                 column_mapping=effective,
+                detected_mapping=inspection.detected_mapping,
             )
         return ParseQueuedFileResult(
             profile=profile,
             rows=result.rows,
             errors=result.errors,
             error_rows=result.error_rows,
+            row_errors=result.row_errors,
             ok=True,
             inspection=inspection,
             column_mapping=effective,
+            detected_mapping=inspection.detected_mapping,
         )
 
     def parse_csv(
@@ -1742,6 +1917,10 @@ class ImportService:
         - Separate debit / credit columns
         - Explicit ``ColumnMapping`` (falls back to header-alias detection)
         - Auto-detects delimiter (comma, semicolon, tab)
+
+        Three steps: read the header, check the mapping against it, then read
+        each record with :class:`CsvRecordReader`. A record that fails is a
+        row error and the parse goes on; a header or mapping problem stops it.
         """
         result = ImportResult()
 
@@ -1753,114 +1932,37 @@ class ImportService:
 
         headers = list(reader.fieldnames)
         effective = mapping if mapping is not None else detect_column_mapping(headers)
-
-        date_col = effective.date
-        amount_col = effective.amount
-        desc_col = effective.description
-        notes_col = effective.notes
-        payee_col = effective.payee
-        counterparty_col = effective.counterparty_account
-        debit_col = effective.debit
-        credit_col = effective.credit
-
-        structural = effective.validation_errors() if mapping is not None else []
-        if mapping is None:
-            # Legacy alias path: description optional; amount OR debit/credit required.
-            if date_col is None:
-                result.errors.append(f"Cannot find a date column. Headers: {headers}")
-                return result
-            if amount_col is None and debit_col is None and credit_col is None:
-                result.errors.append(
-                    f"Cannot find an amount/debit/credit column. Headers: {headers}"
-                )
-                return result
-        elif structural:
-            result.errors.extend(structural)
+        problems = mapping_problems(headers, effective, explicit=mapping is not None)
+        if problems:
+            result.errors.extend(problems)
             return result
 
-        date_key = headers[date_col] if date_col is not None else None
-        amount_key = headers[amount_col] if amount_col is not None else None
-        desc_key = headers[desc_col] if desc_col is not None else None
-        notes_key = headers[notes_col] if notes_col is not None else None
-        payee_key = headers[payee_col] if payee_col is not None else None
-        counterparty_key = headers[counterparty_col] if counterparty_col is not None else None
-        debit_key = headers[debit_col] if debit_col is not None else None
-        credit_key = headers[credit_col] if credit_col is not None else None
-
-        if date_key is None:
-            result.errors.append(f"Cannot find a date column. Headers: {headers}")
-            return result
-
+        record_reader = CsvRecordReader(headers, effective)
         for row in reader:
             # The physical line the record ends on, not its ordinal: a
             # quoted field with a newline inside makes the two disagree,
             # and the warning strip presents these as line numbers.
             line_no = reader.line_num
             try:
-                date = _parse_date(row.get(date_key, ""), effective.date_format)
-
-                if amount_key:
-                    raw_amount = row.get(amount_key, "").strip()
-                    if not raw_amount:
-                        result.skipped += 1
-                        continue
-                    amount = _parse_amount(
-                        raw_amount,
-                        decimal_separator=effective.decimal_separator,
-                        thousands_separator=effective.thousands_separator,
-                    )
-                    if not effective.amounts_negative_for_expenses:
-                        amount = -amount
-                else:
-                    # Separate debit/credit columns
-                    raw_debit = row.get(debit_key or "", "").strip() if debit_key else ""
-                    raw_credit = row.get(credit_key or "", "").strip() if credit_key else ""
-                    debit = (
-                        _parse_amount(
-                            raw_debit,
-                            decimal_separator=effective.decimal_separator,
-                            thousands_separator=effective.thousands_separator,
-                        )
-                        if raw_debit
-                        else Decimal("0")
-                    )
-                    credit = (
-                        _parse_amount(
-                            raw_credit,
-                            decimal_separator=effective.decimal_separator,
-                            thousands_separator=effective.thousands_separator,
-                        )
-                        if raw_credit
-                        else Decimal("0")
-                    )
-                    amount = credit - debit  # positive = income
-
-                description = row.get(desc_key, "").strip() if desc_key else ""
-                notes = row.get(notes_key, "").strip() if notes_key else ""
-                payee = row.get(payee_key, "").strip() if payee_key else ""
-                counterparty = row.get(counterparty_key, "").strip() if counterparty_key else ""
-                raw = dict(row)
-                if payee:
-                    raw["payee"] = payee
-                    if not description:
-                        description = payee
-                if counterparty:
-                    raw["counterparty_account"] = counterparty
-                result.rows.append(
-                    ParsedRow(
-                        date=date,
-                        amount=amount,
-                        description=description,
-                        raw=raw,
-                        notes=notes,
-                    )
-                )
-
+                parsed = record_reader.read(row)
             except (ImportError_, KeyError) as exc:
-                result.errors.append(f"{row_error_prefix(line_no)} {exc}")
+                message = f"{row_error_prefix(line_no)} {exc}"
+                result.errors.append(message)
                 result.error_rows.append(line_no)
+                result.row_errors.append(self._row_error(line_no, exc, message))
+                continue
+            if parsed is None:
+                result.skipped += 1
+                continue
+            result.rows.append(parsed)
 
         return result
+
+    @staticmethod
+    def _row_error(line_no: int, exc: Exception, message: str) -> RowError:
+        if isinstance(exc, ImportError_) and exc.message_key:
+            return RowError(line_no, exc.message_key, dict(exc.params or {}), message)
+        return RowError(line_no, ROW_UNREADABLE_KEY, {}, message)
 
     def to_transaction_creates(
         self,

@@ -14,6 +14,7 @@ from kaleta.services.import_service import (
     MBankFileMetadata,
     ParsedRow,
     QueueSettingsSnapshot,
+    RowError,
     validate_import_readiness,
 )
 
@@ -31,6 +32,7 @@ class QueuedFile:
     encoding: str = "UTF-8"
     profile: str = "generic"
     parsed_rows: list[ParsedRow] = field(default_factory=list)
+    #: Parse errors that block the file; the ones tied to a row are ``row_errors``.
     parse_errors: list[str] = field(default_factory=list)
     metadata: MBankFileMetadata | None = None
     column_mapping: ColumnMapping | None = None
@@ -53,8 +55,8 @@ class QueuedFile:
     remember_mapping: bool = True
     filename_pattern: str = ""
     from_bulk_default: bool = False
-    #: Line numbers that could not be parsed, for the mapping step's warning.
-    error_rows: list[int] = field(default_factory=list)
+    #: Records that could not be parsed, for the mapping step's warning.
+    row_errors: list[RowError] = field(default_factory=list)
 
 
 TERMINAL_STATUSES = frozenset({"done", "failed"})

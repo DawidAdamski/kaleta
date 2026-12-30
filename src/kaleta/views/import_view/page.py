@@ -12,6 +12,7 @@ from nicegui import events, ui
 from kaleta.config import settings
 from kaleta.exceptions import KaletaError
 from kaleta.i18n import plural_key, t
+from kaleta.schemas.imports import ParseStatus
 from kaleta.services import (
     AccountService,
     CategoryService,
@@ -206,7 +207,7 @@ async def import_page() -> None:
     async def _parse_file(queued_file: QueuedFile) -> None:
         queued_file.parsed_rows = []
         queued_file.parse_errors = []
-        queued_file.error_rows = []
+        queued_file.row_errors = []
         queued_file.metadata = None
         queued_file.status_msg = ""
         mapping = queued_file.column_mapping
@@ -227,21 +228,21 @@ async def import_page() -> None:
         if result.column_mapping is not None:
             queued_file.column_mapping = result.column_mapping
             if mapping is None:
-                # Nothing went in, so what came back is the importer's own
-                # guess. A re-parse after the user moves a picker sends that
-                # picker's value in, and must not claim it as a guess.
-                queued_file.auto_mapping = result.column_mapping
-        queued_file.parse_errors = list(result.errors)
-        queued_file.error_rows = list(result.error_rows)
+                # Nothing went in, so the importer chose every column. A
+                # re-parse after the user moves a picker sends that picker's
+                # value in, and keeps the guess it was compared with.
+                queued_file.auto_mapping = result.detected_mapping
+        queued_file.parse_errors = result.file_errors
+        queued_file.row_errors = list(result.row_errors)
 
-        if result.ok:
+        if result.status is ParseStatus.OK:
             queued_file.parsed_rows = result.rows
             queued_file.metadata = result.metadata
             queued_file.status = "ready"
             queued_file.status_msg = t("import.rows_loaded", count=len(queued_file.parsed_rows))
             return
 
-        if result.needs_mapping:
+        if result.status is ParseStatus.NEEDS_MAPPING:
             queued_file.parsed_rows = result.rows
             queued_file.metadata = result.metadata
             queued_file.status = "needs_mapping"
