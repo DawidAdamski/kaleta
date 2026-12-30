@@ -22,10 +22,12 @@ from __future__ import annotations
 import datetime
 import hashlib
 import hmac
+import logging
 import zlib
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,8 +48,11 @@ from kaleta.services.import_service import (
     ImportService,
     MBankFileMetadata,
     ParseQueuedFileResult,
+    QueueSettingsSnapshot,
     build_known_account_digits,
     decode_upload,
+    default_remember_mapping,
+    inherit_queue_settings,
     validate_import_readiness,
 )
 from kaleta.services.payee_service import PayeeService
@@ -57,6 +62,11 @@ from kaleta.services.transaction_service import (
     DEFAULT_TRANSFER_PAIRING_DAYS,
     TransactionService,
 )
+
+if TYPE_CHECKING:
+    from kaleta.models.import_rule import ImportRule
+
+logger = logging.getLogger(__name__)
 
 #: English text of the readiness keys ``validate_import_readiness`` returns.
 #: The page shows the translated key; the text is what a log or an API reads.
@@ -72,8 +82,8 @@ _READINESS_MESSAGES = {
 #: Why a parsed row was not imported.
 SKIP_DUPLICATE = "duplicate"
 
-#: Mapping fields that make a saved filename rule's mapping worth applying —
-#: the same test the import page uses before it trusts a rule's columns.
+#: Mapping fields that make a saved filename rule's mapping worth applying
+#: (``ImportPipeline.usable_rule_mapping``).
 _MAPPING_FIELDS = ("date", "amount", "description", "payee", "debit", "credit")
 
 #: Domain separation for the file digest: the app secret is used for other
@@ -188,6 +198,87 @@ class PreviewRow:
     duplicate: bool
 
 
+@dataclass(frozen=True, slots=True)
+class RuleSettings:
+    """What a matched filename rule fills in on a new file."""
+
+    rule_id: int
+    pattern: str
+    #: The rule's account, or ``None`` when that account no longer exists.
+    account_id: int | None
+    #: The rule's mapping, or ``None`` when it sets none of the main columns.
+    column_mapping: ColumnMapping | None
+
+
+@dataclass(frozen=True, slots=True)
+class NewQueuedFile:
+    """An upload joining the import queue, before anything is filled in."""
+
+    file_id: str
+    filename: str
+    content: str
+    raw: bytes = b""
+    #: The format chosen on the Format step; a generic one still detects.
+    profile: str = GENERIC_PROFILE
+    #: The user's default for Skip duplicates.
+    skip_duplicates: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedFile:
+    """A new file's settings, filled in order, and its first parse.
+
+    ``settings`` holds what the rule, the inherited values and the bulk account
+    chose before the parse; the profile, metadata and mapping the parse found
+    are on ``parsed``.
+    """
+
+    settings: QueueSettingsSnapshot
+    filename_pattern: str
+    #: The mapping the importer filled in itself (rule or inheritance), for
+    #: the mapping step's "auto" marks; ``None`` when neither gave one.
+    auto_mapping: ColumnMapping | None
+    matched_rule_id: int | None
+    matched_rule_pattern: str | None
+    from_bulk_default: bool
+    rule_applied: bool
+    inherited: bool
+    bulk_applied: bool
+    parsed: ParseQueuedFileResult
+
+
+@dataclass(frozen=True, slots=True)
+class StatementMatch:
+    """A parsed mBank file's account after its statement number was looked up."""
+
+    target_account_id: int | None
+    #: The number points to the very account the file goes to.
+    auto_matched: bool
+    #: Where "Remember this mapping" starts (``default_remember_mapping``).
+    remember_mapping: bool
+
+
+@dataclass(frozen=True, slots=True)
+class RememberRule:
+    """The filename rule to save after an import ("Remember this mapping")."""
+
+    filename_pattern: str | None
+    column_mapping: ColumnMapping | None
+    delimiter: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class FileImportResult:
+    """One file imported, and what became of its filename rule."""
+
+    outcome: ImportOutcome
+    #: The rule saved by "Remember this mapping", when it was saved.
+    saved_rule_id: int | None = None
+    saved_rule_pattern: str | None = None
+    #: Why saving or touching the rule failed; the import itself stands.
+    rule_error: str | None = None
+
+
 class ImportPipeline:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -234,6 +325,149 @@ class ImportPipeline:
         digits = metadata.account_number_digits
         matched = await AccountService(self.session).find_by_external_number(digits[-10:])
         return matched.id if matched is not None else None
+
+    # ── one new file of the import page's queue ─────────────────────────────
+
+    @staticmethod
+    def usable_rule_mapping(saved: Mapping[str, object] | None) -> ColumnMapping | None:
+        """A rule's saved mapping, when it sets at least one main column."""
+        if not saved:
+            return None
+        mapping = ColumnMapping.from_dict(dict(saved))
+        if any(getattr(mapping, name) is not None for name in _MAPPING_FIELDS):
+            return mapping
+        return None
+
+    @classmethod
+    def rule_settings(cls, rule: ImportRule, account_ids: Collection[int]) -> RuleSettings:
+        """Apply a matched rule: its account if it still exists, its usable mapping."""
+        return RuleSettings(
+            rule_id=rule.id,
+            pattern=rule.filename_pattern,
+            account_id=rule.account_id if rule.account_id in account_ids else None,
+            column_mapping=cls.usable_rule_mapping(rule.column_mapping),
+        )
+
+    async def _account_ids(self, account_ids: Collection[int] | None) -> Collection[int]:
+        if account_ids is not None:
+            return account_ids
+        return {account.id for account in await AccountService(self.session).list()}
+
+    async def prepare_file(
+        self,
+        new: NewQueuedFile,
+        *,
+        priors: Sequence[QueueSettingsSnapshot],
+        bulk_account_id: int | None,
+        account_ids: Collection[int] | None = None,
+    ) -> PreparedFile:
+        """Fill a new file's settings in order, then parse it once.
+
+        The order is the import page's: the filename rule; then values
+        inherited from ``priors`` (earlier files of the queue, or the last
+        run's), never over what the rule set; then the bulk account; then the
+        parse. Inheritance runs before the parse, while the file has no
+        metadata, so its mBank and Wise branches cannot fire here.
+
+        ``account_ids`` are the accounts the caller offers (default: all);
+        a rule's or the bulk account outside them is not used. The statement
+        number comes after, in :meth:`match_statement_account`.
+        """
+        ids = await self._account_ids(account_ids)
+        settings = QueueSettingsSnapshot(
+            file_id=new.file_id, profile=new.profile, skip_duplicates=new.skip_duplicates
+        )
+        pattern = ImportRuleService.suggest_filename_pattern(new.filename)
+        auto_mapping: ColumnMapping | None = None
+        rule_id: int | None = None
+        rule_pattern: str | None = None
+
+        rule = await ImportRuleService(self.session).match(new.filename)
+        if rule is not None:
+            applied = self.rule_settings(rule, ids)
+            rule_id, rule_pattern, pattern = applied.rule_id, applied.pattern, applied.pattern
+            settings.target_account_id = applied.account_id
+            if applied.column_mapping is not None:
+                settings.column_mapping = auto_mapping = applied.column_mapping
+
+        own_account, own_mapping = settings.target_account_id, settings.column_mapping
+        inherited = inherit_queue_settings(settings, list(priors))
+        if inherited:
+            if own_account is not None:
+                settings.target_account_id = own_account
+            if own_mapping is not None:
+                settings.column_mapping = own_mapping
+            if settings.column_mapping is not None:
+                # Inherited, not typed: it carries the marks a detection would.
+                auto_mapping = settings.column_mapping
+
+        bulk_applied = (
+            bulk_account_id is not None
+            and bulk_account_id in ids
+            and ImportService.bulk_account_may_change(
+                status="pending",
+                matched_rule_id=rule_id,
+                target_account_id=settings.target_account_id,
+                from_bulk_default=False,
+            )
+        )
+        if bulk_applied:
+            settings.target_account_id = bulk_account_id
+
+        parsed = ImportService(self.session).parse_queued_file(
+            new.content,
+            settings.profile,
+            mapping=settings.column_mapping,
+            filename=new.filename,
+            raw=new.raw,
+        )
+        return PreparedFile(
+            settings=settings,
+            filename_pattern=pattern,
+            auto_mapping=auto_mapping,
+            matched_rule_id=rule_id,
+            matched_rule_pattern=rule_pattern,
+            from_bulk_default=bulk_applied,
+            rule_applied=rule is not None,
+            inherited=inherited,
+            bulk_applied=bulk_applied,
+            parsed=parsed,
+        )
+
+    async def match_statement_account(
+        self,
+        *,
+        filename: str,
+        parsed: ParseQueuedFileResult,
+        target_account_id: int | None,
+        account_ids: Collection[int] | None = None,
+    ) -> StatementMatch | None:
+        """Point a parsed mBank file at the account its statement number names.
+
+        ``None`` for a file that did not parse or is not mBank: nothing to do.
+        A filename rule wins over the number (:meth:`resolve_account`); the
+        number fills in only when no rule's account did. "Remember this
+        mapping" starts unticked when the number finds the chosen account.
+        An ambiguous number raises ``ConflictError``.
+        """
+        if not parsed.ok or parsed.profile != MBANK_PROFILE:
+            return None
+        target = target_account_id
+        auto = False
+        if parsed.metadata is not None:
+            resolution = await self.resolve_account(
+                filename=filename, profile=parsed.profile, metadata=parsed.metadata
+            )
+            ids = await self._account_ids(account_ids)
+            if resolution.source == "number" and resolution.account_id in ids:
+                target = resolution.account_id
+            number_id = resolution.number_account_id
+            auto = number_id is not None and number_id == target
+        return StatementMatch(
+            target_account_id=target,
+            auto_matched=auto,
+            remember_mapping=default_remember_mapping(auto),
+        )
 
     # ── build: read-only ─────────────────────────────────────────────────────
 
@@ -412,6 +646,63 @@ class ImportPipeline:
             subscription_charge_count=matched_charges,
         )
 
+    async def import_file(
+        self,
+        parsed: ParseQueuedFileResult,
+        options: ImportOptions,
+        *,
+        matched_rule_id: int | None = None,
+        remember: RememberRule | None = None,
+    ) -> FileImportResult:
+        """Import one queued file into the account its owner chose.
+
+        The account is required: without one the import is refused, rather
+        than picked by a rule or the statement number behind the user's back.
+        Build and apply commit once; then the remembered rule is saved
+        (``remember``) and the file's rule, saved or matched, has its
+        ``last_used_at`` touched. A failure there only comes back as
+        ``rule_error``: the rows are already in.
+        """
+        if options.account_id is None:
+            raise ValidationError(
+                _READINESS_MESSAGES["import.select_account_hint"],
+                message_key="import.select_account_hint",
+            )
+        outcome = await self.apply(await self.build(parsed, options))
+        rules = ImportRuleService(self.session)
+        saved_id: int | None = None
+        saved_pattern: str | None = None
+        try:
+            if remember is not None:
+                rule = await rules.upsert_from_import(
+                    filename=options.filename,
+                    filename_pattern=remember.filename_pattern or None,
+                    account_id=options.account_id,
+                    column_mapping=(
+                        remember.column_mapping.to_dict()
+                        if remember.column_mapping is not None
+                        else {}
+                    ),
+                    delimiter=remember.delimiter,
+                )
+                saved_id, saved_pattern = rule.id, rule.filename_pattern
+            rule_id = saved_id if saved_id is not None else matched_rule_id
+            if rule_id is not None:
+                await rules.touch_last_used(rule_id)
+        except Exception as exc:  # any failure: the import stands, the page warns
+            await self.session.rollback()
+            # The type only: the text may quote a pattern with account digits.
+            logger.warning("Saving the import rule failed: %s", type(exc).__name__)
+            return FileImportResult(
+                outcome=outcome,
+                saved_rule_id=saved_id,
+                saved_rule_pattern=saved_pattern,
+                rule_error=str(exc),
+            )
+        return FileImportResult(
+            outcome=outcome, saved_rule_id=saved_id, saved_rule_pattern=saved_pattern
+        )
+
     # ── one uploaded file, as the REST API receives it ───────────────────────
 
     async def parse_upload(self, raw: bytes, filename: str) -> ParseQueuedFileResult:
@@ -424,12 +715,8 @@ class ImportPipeline:
         — for a CSV the message lists the headers that were found.
         """
         content, _ = decode_upload(raw)
-        mapping: ColumnMapping | None = None
         rule = await ImportRuleService(self.session).match(filename)
-        if rule is not None and rule.column_mapping:
-            saved = ColumnMapping.from_dict(dict(rule.column_mapping))
-            if any(getattr(saved, name) is not None for name in _MAPPING_FIELDS):
-                mapping = saved
+        mapping = self.usable_rule_mapping(rule.column_mapping) if rule is not None else None
         parsed = ImportService(self.session).parse_queued_file(
             content, GENERIC_PROFILE, mapping=mapping, filename=filename, raw=raw
         )
@@ -593,3 +880,35 @@ class ImportPipeline:
         rows = [_row(r.create, r.row_index, r.new_payee, False) for r in plan.rows]
         rows += [_row(s.create, s.row_index, None, True) for s in plan.skipped]
         return sorted(rows, key=lambda r: r.row_index)
+
+
+class BatchAccountNumbers:
+    """The own accounts' stored numbers, as a batch of imports learns them.
+
+    The preview of an mBank file marks a row whose counterparty is one of
+    these as an own-account transfer. An mBank import saves the statement's
+    number on its account, and files later in the same batch must see it
+    (KAL-CSV-039), so each outcome is learnt as it comes in.
+    """
+
+    def __init__(self, numbers: Mapping[int, str | None]) -> None:
+        self._numbers: dict[int, str | None] = dict(numbers)
+
+    def learn(self, outcome: ImportOutcome) -> None:
+        """Keep the number an import saved on its account."""
+        if outcome.saved_account_number:
+            self._numbers[outcome.account_id] = outcome.saved_account_number
+
+    def known_digits(self) -> set[str]:
+        """Every own account's number that can identify it."""
+        return build_known_account_digits(self._numbers.values())
+
+    def target_digits(
+        self, metadata: MBankFileMetadata | None, target_account_id: int | None
+    ) -> str | None:
+        """The number of the account a file goes into: the statement's own, else stored."""
+        if metadata is not None and metadata.account_number_digits:
+            return metadata.account_number_digits
+        if target_account_id is None:
+            return None
+        return self._numbers.get(target_account_id)
