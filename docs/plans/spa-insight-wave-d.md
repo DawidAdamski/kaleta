@@ -92,3 +92,32 @@ tagged `@automated` when its test passes.
 ## Implementation notes
 
 (each lane writes under its own heading)
+
+### Lane W1 notes
+
+- Routes in `api/v1/report_builder.py`: `POST /reports/builder/run`,
+  `POST /reports/builder/options`, `GET/POST /reports/saved`,
+  `GET/DELETE /reports/saved/{id}` (404 with `reports.err_not_found`).
+- `ReportConfigSchema` (`schemas/report.py`) is the request and the stored form. The
+  engine still runs on the `ReportConfig` dataclass, built from the schema's JSON dump;
+  replacing it would have broken the NiceGUI view and the engine tests that build
+  configs the schema refuses. The chart and column rules and the query's vocabulary
+  now live in `schemas/report.py`; the service re-exports the names its callers read.
+- Options metadata also has its own route, `/builder/options`, because the page must
+  grey out charts and columns, and read "all periods", before a run. It takes a draft:
+  choosing the grouping the second dimension had clears the second dimension there,
+  where run and save refuse it at `series` (`reports.err_series_same`).
+- Labels: kinds as the open question's default. `category` is a category's name;
+  account and institution names, months and years are `text`; a missing account
+  stays `text` "—", a missing weekday `text` "?", as before.
+- Amounts are strings to the grosz (count too, as "3.00"); shares and percent changes
+  are numbers. One-dimensional rows always carry `share`; pivot cells carry share and
+  rank only when the column was asked for.
+- Old stored configs are read leniently (`SavedReportService.stored_config`): unknown
+  values get their defaults, no type means every type (what the engine did), `top_n`
+  null means 0 and above 100 means 100, an invalid date is dropped, the series equal
+  to the grouping is dropped, broken JSON is a new report's query.
+- Not added: a refusal for `date_from` after `date_to` (it runs and finds nothing,
+  as before). The two other gaps of the inventory were closed earlier:
+  `GET /categories/options?type=expense` gives the `Parent → Child` labels, and
+  `GET /transactions/?page_size=1` gives the ledger's count in `total`.
