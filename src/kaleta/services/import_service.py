@@ -25,8 +25,7 @@ from kaleta.exceptions import ImportError_
 from kaleta.models.import_run import ImportRun
 from kaleta.models.payee import Payee
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
-# Re-exported: the stage is the schema's, and the queue rules still name it from here.
-from kaleta.schemas.imports import ImportFileStage as ImportFileStage
+from kaleta.schemas.imports import ImportFileStage as ImportFileStage  # re-exported for callers
 from kaleta.schemas.imports import ImportRowKind, ParseStatus
 from kaleta.schemas.transaction import TransactionCreate
 from kaleta.services.import_profiles import (
