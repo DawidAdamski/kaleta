@@ -121,3 +121,36 @@ tagged `@automated` when its test passes.
   as before). The two other gaps of the inventory were closed earlier:
   `GET /categories/options?type=expense` gives the `Parent → Child` labels, and
   `GET /transactions/?page_size=1` gives the ledger's count in `total`.
+
+### Lane W2 notes
+
+- The page is `web/src/screens/reports/builder/`. The query being edited and the
+  answer are kept apart: each edit asks `POST /builder/options` (the sentence shows the
+  change at once, a refusal takes it back and stands under the sentence at its part);
+  only Run calls `/builder/run`, and the result keeps the query that ran, with a line
+  when the sentence has moved on (KAL-RPT-021). The chart picked redraws the last
+  result when the query that ran allows it, as the old page did.
+- Run stays a button (the plan's default), at the end of the chart row under the rule:
+  the artboard's title row has Export CSV and Save report only. Export CSV writes the
+  last result (KAL-RPT-024); the artboard draws it and the old page had none.
+- Refusals the page can now meet: unticking the only type, a typed limit over 100. The
+  old page kept the last type silently and clamped the limit.
+- API added: the run answers with `date_from`/`date_to` (the days it covered, for the
+  title "Expenses by category, January – December 2026") and `transactions` (how many it
+  took in, for the eyebrow "… transactions in scope"; before the first run the eyebrow
+  still counts the ledger, KAL-RPT-003).
+- Words from the artboard: the sentence reads "Sum of amount", "expenses", "this year";
+  the rail "Sum" and "Type"; the filters "Filter accounts"; "Save report". The two
+  unused optional parts wait beside the filters as "+ Breakdown" and "+ Columns" and move
+  into the sentence once used, so a new report's sentence keeps to one line at 1360px.
+- Type: the sentence (15px/2), the limit (14px mono) and the rail rows set their type in
+  theme classes (`k-sentence`, `k-slot--figure`, `k-rail-row`), beside the builder's
+  other classes in `views/theme.py`; no component sets type.
+- On a phone the rail goes above the sentence, its fields in rows; the old page was
+  318px wider than a 390px screen. Bars keep a narrower track there.
+- A saved report another tab deleted: the 404's message is shown and the rail read
+  again (KAL-RPT-022). A double click deletes once.
+- KAL-RPT-012 is rebuilt on the SPA in a Polish browser (measure header, weekday, type,
+  "Pozostałe"); the uncategorised bucket's word is checked in `web/tests/reportBuilder.test.ts`.
+- The line chart's dashed moving average and the stacked bars are asserted on the chart's
+  options in the web tests; the e2e tests see that a chart is drawn.
