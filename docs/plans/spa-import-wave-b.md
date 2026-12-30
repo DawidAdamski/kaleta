@@ -270,3 +270,19 @@ meaning and gets the new control's name.
   showed "Import again" only on its queue row in Upload, while the run ends on the
   summary. The summary now offers it beside the failed file too. The refusal is new on
   the page (open question 1), so it gets a scenario, KAL-CSV-044, with an e2e test.
+- 2026-12-30, assertions the gate saw removed from existing tests (rule 4), and why:
+  - `tests/unit/views/test_import_mapping_badges.py` tested `mapping_section.py`, deleted
+    with the view. Its claims moved to `web/tests/importColumns.test.ts` against the same
+    rules, now in `web/src/screens/import/columns.ts`: a short cell trimmed, a long one cut
+    to 32 characters with an ellipsis, "1: Data", "3: Column 3" for a blank header, "1
+    row" and "1 245 rows". The picker and the sample share `columnLabel`, which replaces
+    the test that they agree.
+  - `tests/integration/test_upload_byte_cap.py` called the view's `upload_exceeds_cap`
+    through a fake NiceGUI upload. The same five assertions now call the service's
+    `upload_exceeds_limit` with the size, with the same literals.
+  - `tests/e2e/test_csv_import.py`: the check that the format switcher was redrawn waited
+    for a new NiceGUI element id, which a Vue page does not change; the test asserts the
+    switcher's state instead.
+  - `tests/e2e/test_import_leave_guard.py`: a sidebar link is now a route change, so the
+    test asserts the page's own dialog for it and the browser's prompt for a reload; the
+    URL and the two queued files are still asserted after Cancel (KAL-CSV-042 reworded).

@@ -8,6 +8,7 @@
 import { computed } from 'vue';
 import { countText } from '../../money';
 import { t, tPlural, type MessageKey } from '../../i18n';
+import { columnLabel, sampleCell } from './columns';
 import { autoColumns, type Column, type Mapping, type QueuedFile } from './queue';
 
 const props = defineProps<{ file: QueuedFile }>();
@@ -15,8 +16,6 @@ const emit = defineEmits<{ change: [mapping: Mapping] }>();
 
 /** Four rows of the file: enough to know a column, few enough to keep the pickers in view. */
 const SAMPLE_ROWS = 4;
-/** A cell longer than this is cut; the whole of it is on hover. */
-const CELL_CHARS = 32;
 /** Row numbers named in the warning before it says "and N more". */
 const ROWS_LISTED = 8;
 const UNMAPPED = -1;
@@ -64,12 +63,6 @@ const EMPTY: Mapping = {
 const mapping = computed<Mapping>(() => props.file.mapping ?? EMPTY);
 const autoMarks = computed(() => autoColumns(props.file.autoMapping, props.file.mapping));
 
-/** "1: Data": the sample and the pickers name a column the same way. */
-function columnLabel(index: number, header: string): string {
-  const name = header.trim() || t('import.mapping_empty_header', { index: index + 1 });
-  return `${index + 1}: ${name}`;
-}
-
 const columnOptions = computed(() => [
   { value: UNMAPPED, label: t('import.mapping_unmapped') },
   ...(inspection.value?.headers ?? []).map((h, i) => ({ value: i, label: columnLabel(i, h) })),
@@ -89,13 +82,9 @@ const caption = computed(() => {
 });
 
 const sample = computed(() =>
-  (inspection.value?.sample_rows ?? []).slice(0, SAMPLE_ROWS).map((row) =>
-    (inspection.value?.headers ?? []).map((_h, i) => {
-      const whole = (row[i] ?? '').trim();
-      const shown = whole.length <= CELL_CHARS ? whole : `${whole.slice(0, CELL_CHARS - 1)}…`;
-      return { whole, shown };
-    }),
-  ),
+  (inspection.value?.sample_rows ?? [])
+    .slice(0, SAMPLE_ROWS)
+    .map((row) => (inspection.value?.headers ?? []).map((_h, i) => sampleCell(row[i]))),
 );
 
 /** How many fields the importer filled in by itself, when it did. */
