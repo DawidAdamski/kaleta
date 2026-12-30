@@ -105,6 +105,22 @@ async def test_a_run_says_which_days_it_covered(api_client: AsyncClient) -> None
     assert year["date_to"] == today.isoformat()
 
 
+async def test_a_run_counts_the_transactions_in_its_scope(api_client: AsyncClient) -> None:
+    """Covers: KAL-RPT-003
+
+    Four transactions in 2025 on one account; the eyebrow counts those the
+    query took in, a category filter counting a transaction once.
+    """
+    account, rent, _food = await _ledger(api_client)
+    assert (await _run(api_client, _query(account)))["transactions"] == 4
+    april = _query(account, date_from="2025-04-01")
+    assert (await _run(api_client, april))["transactions"] == 2
+    rent_only = _query(account, category_ids=[rent])
+    assert (await _run(api_client, rent_only))["transactions"] == 2
+    incomes = _query(account, transaction_types=["income"])
+    assert (await _run(api_client, incomes))["transactions"] == 0
+
+
 async def test_the_average_has_no_total(api_client: AsyncClient) -> None:
     """Covers: KAL-RPT-004"""
     account, _rent, _food = await _ledger(api_client)

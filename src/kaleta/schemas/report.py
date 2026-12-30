@@ -381,6 +381,9 @@ class ReportRunResponse(BaseModel):
     date_to: datetime.date | None = Field(
         None, description="The last day the run covered, included; null where it has no end"
     )
+    transactions: int = Field(
+        0, description="How many transactions the query took in: its types, days and filters"
+    )
     result: Annotated[ReportRowsResult | ReportPivotResult, Field(discriminator="shape")]
 
 

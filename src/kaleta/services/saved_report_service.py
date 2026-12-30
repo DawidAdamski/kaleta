@@ -446,7 +446,30 @@ class SavedReportService:
             result=answer(result, config),
             date_from=date_from,
             date_to=date_to,
+            transactions=await self._count_in_scope(query, date_from, date_to),
         )
+
+    async def _count_in_scope(
+        self,
+        config: ReportConfig,
+        date_from: datetime.date | None,
+        date_to: datetime.date | None,
+    ) -> int:
+        """How many transactions the query reads, by the filters its run applied.
+
+        A category filter reads split lines, so it counts the transactions
+        whose lines it took, each once.
+        """
+        if config.category_ids:
+            flow = categorised_flows_selectable()
+            stmt = select(func.count(func.distinct(flow.c.transaction_id))).where(
+                *self._flow_filters(config, date_from, date_to, flow)
+            )
+        else:
+            stmt = select(func.count(Transaction.id)).where(
+                *self._transaction_filters(config, date_from, date_to)
+            )
+        return int((await self.session.execute(stmt)).scalar_one())
 
     # ── Query execution ────────────────────────────────────────────────────────
 

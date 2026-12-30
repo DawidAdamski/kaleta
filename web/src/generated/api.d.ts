@@ -10263,6 +10263,12 @@ export interface components {
              * @description The last day the run covered, included; null where it has no end
              */
             date_to?: string | null;
+            /**
+             * Transactions
+             * @description How many transactions the query took in: its types, days and filters
+             * @default 0
+             */
+            transactions: number;
             /** Result */
             result: components["schemas"]["ReportRowsResult"] | components["schemas"]["ReportPivotResult"];
         };
