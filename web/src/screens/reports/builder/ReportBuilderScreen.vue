@@ -96,12 +96,16 @@ const deleting = new Set<number>();
 const sentenceOpen = ref(true);
 const { clear, errorProps } = useFieldErrors(SENTENCE_FIELDS, sentenceOpen);
 
+/** The report in hand, and what it is drawn from: the ledger, then what the last run took in. */
 const eyebrow = computed(() => {
   const which = inHand.value?.name ?? t('reports.unsaved');
+  const ran = answer.value?.transactions;
+  if (ran !== undefined) {
+    return `${which} · ${tPlural('reports.eyebrow_in_scope', ran, { count: countText(ran) })}`;
+  }
   const total = ledger.value.value?.total;
   if (total === undefined) return which;
-  const scope = tPlural('reports.eyebrow_scope', total, { count: countText(total) });
-  return `${which} · ${scope}`;
+  return `${which} · ${tPlural('reports.eyebrow_scope', total, { count: countText(total) })}`;
 });
 
 const stale = computed(() => {
@@ -331,6 +335,7 @@ onMounted(() => void edit({}));
    one's 1px rule. */
 .q-btn.builder-export {
   min-height: 35px;
+  padding: 0 15px;
 }
 .q-btn.builder-save {
   min-height: 34px;

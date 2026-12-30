@@ -1593,14 +1593,16 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   display:flex;align-items:center;gap:8px;
   font-size:12.5px;color:var(--k-ink-2);cursor:pointer
 }
+/* 34px inside a 1px rule, as the artboard draws the outlined ones; the chosen
+   one is ink without a rule, and 34px in all. */
 .k-chart-pick{
-  display:flex;align-items:center;justify-content:center;
+  display:flex;align-items:center;justify-content:center;box-sizing:content-box;
   width:34px;height:34px;min-height:34px;padding:0;
   border:1px solid var(--k-border-strong);border-radius:8px;
   background:transparent;color:var(--k-ink-2)
 }
 .k-chart-pick--on{
-  background:var(--k-ink);border-color:var(--k-ink);color:var(--k-ground)
+  background:var(--k-ink);border:0;color:var(--k-ground)
 }
 /* The query read as prose: 15px on a 30px line, so its parts stand 42px tall. */
 .k-sentence{font-size:15px;line-height:2;color:var(--k-ink-2)}
@@ -1626,6 +1628,8 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   height:22px;border-radius:3px;background:var(--k-hairline);overflow:hidden
 }
 .k-report-bar-fill{display:block;height:100%;border-radius:3px}
+/* The result's title on its own line height, as the artboard sets it beside the total. */
+.k-result-head .k-card-title{line-height:normal}
 .k-result-total{
   font-family:'IBM Plex Mono',ui-monospace,monospace;
   font-variant-numeric:tabular-nums;

@@ -202,7 +202,7 @@ def test_the_bar_result_reads_as_rows(page: Page, base_url: str) -> None:
 
 
 def test_a_run_reads_the_amounts_of_the_ledger(page: Page, base_url: str) -> None:
-    """Covers: KAL-RPT-002
+    """Covers: KAL-RPT-002, KAL-RPT-003
 
     The figures of a run, not only its shape: one account of its own, filtered
     to, so that the shared ledger adds nothing to the rows.
@@ -233,6 +233,8 @@ def test_a_run_reads_the_amounts_of_the_ledger(page: Page, base_url: str) -> Non
     expect(rows.nth(1)).to_contain_text("300.00")
     expect(rows.nth(1)).to_contain_text("10%")
     expect(page.locator(".k-result-total")).to_contain_text("total 3 000.00")
+    # And the eyebrow says what the report was drawn from.
+    expect(page.locator("[data-page-eyebrow]")).to_contain_text("3 transactions in scope")
 
 
 def test_a_total_is_only_shown_where_the_rows_add_up(page: Page, base_url: str) -> None:

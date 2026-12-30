@@ -77,7 +77,7 @@ function build(colours: ChartColours) {
       </span>
     </div>
     <template v-else-if="result !== null">
-      <div class="builder-result-head">
+      <div class="k-result-head builder-result-head">
         <span class="k-card-title">{{ title }}</span>
         <span v-if="total !== null" class="k-result-total">
           {{ t('reports.result_total', { amount: `${figureText(total)} ${currency}` }) }}

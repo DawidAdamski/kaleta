@@ -4318,6 +4318,8 @@ Feature: Report Builder
     Given I am on the report builder
     Then the line above the title says the report is unsaved
       And it says how many transactions are in the ledger
+    When I run the report
+    Then it says how many transactions the report took in
     When I save the report as "Spend by account"
     Then the line above the title names the report instead
 
