@@ -3,14 +3,15 @@ plan_id: spa-insight-wave-d
 title: Port the insight screens, wave D (the report builder)
 area: frontend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-30
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Port the insight screens, wave D (the report builder)
 
-Parent: [spa-screens-insight](spa-screens-insight.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+Parent: [spa-screens-insight](../spa-screens-insight.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md). Method:
 `docs/architecture/porting-a-screen.md`. Inventory:
 `docs/architecture/screens/insight.md#page-reports-builder`.
 
@@ -188,3 +189,75 @@ tagged `@automated` when its test passes.
   the live SPA dashboard made its widgets answer 401 and the page left for
   `/login?redirect_to=/` by itself, aborting the next goto. The test now leaves for
   `about:blank` first.
+
+## Implementation
+
+Landed on 2026-12-30 (PR #595).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `572abcf1` | Dawid Adamski | 2026-12-30 | Merge pull request #595 from DawidAdamski/plan/spa-insight-wave-d |
+
+**Files changed:**
+- docs/architecture/screen-inventory.md
+- docs/bdd.md
+- docs/design/restyle/fidelity/3e.md
+- docs/harness/runs/spa-insight-wave-d.jsonl
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/spa-insight-wave-d.md
+- src/kaleta/api/v1/__init__.py
+- src/kaleta/api/v1/report_builder.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/schemas/report.py
+- src/kaleta/services/report_answer.py
+- src/kaleta/services/saved_report_service.py
+- src/kaleta/spa.py
+- src/kaleta/views/reports/__init__.py
+- src/kaleta/views/reports/chart_options.py
+- src/kaleta/views/reports/chart_zone.py
+- src/kaleta/views/reports/config_zone.py
+- src/kaleta/views/reports/constants.py
+- src/kaleta/views/reports/page.py
+- src/kaleta/views/reports/palette.py
+- src/kaleta/views/reports/sentence.py
+- src/kaleta/views/reports_canned/__init__.py
+- src/kaleta/views/reports_canned/scaffold.py
+- src/kaleta/views/theme.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_mfa.py
+- tests/e2e/test_pointer_only_controls.py
+- tests/e2e/test_reports_builder.py
+- tests/integration/test_api_report_builder.py
+- tests/integration/test_reports_i18n_display.py
+- tests/unit/services/test_report_answer.py
+- tests/unit/services/test_saved_report_service.py
+- tests/unit/views/test_canned_report_dates.py
+- tests/unit/views/test_reports_chart_options.py
+- tests/unit/views/test_reports_sentence.py
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/generated/theme.css
+- web/src/screens.ts
+- web/src/screens/reports/builder/BuilderRail.vue
+- web/src/screens/reports/builder/BuilderResult.vue
+- web/src/screens/reports/builder/ListFilter.vue
+- web/src/screens/reports/builder/QuerySentence.vue
+- web/src/screens/reports/builder/ReportBuilderScreen.vue
+- web/src/screens/reports/builder/SaveReportDialog.vue
+- web/src/screens/reports/builder/SentenceSlot.vue
+- web/src/screens/reports/builder/builderChart.ts
+- web/src/screens/reports/builder/builderText.ts
+- web/src/screens/reports/builder/dragField.ts
+- web/tests/reportBuilder.test.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
