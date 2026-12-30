@@ -3,14 +3,14 @@
 /**
  * The rail beside the sentence (artboard `3e`): what to group by, what to measure,
  * and the saved reports. A field is picked by a click, Enter or Space, or dragged
- * onto its part of the sentence. A saved report opens by its name; its × deletes it
- * at once, as on the old page, and the focus moves to a neighbour.
+ * onto its part of the sentence. A saved report is its name, which opens it, as the
+ * artboard draws it; its × deletes it at once, as on the old page, and the focus moves
+ * to a neighbour. The old page's chart-type icon beside the name is gone.
  */
 import IconButton from '../../../components/IconButton.vue';
 import type { components } from '../../../generated/api';
 import { t } from '../../../i18n';
 import {
-  CHARTS,
   DIMENSIONS,
   METRICS,
   dimensionText,
@@ -42,10 +42,6 @@ function dragStart(event: DragEvent, group: DragGroup, key: string): void {
 
 function dragEnd(): void {
   document.body.classList.remove(DRAGGING);
-}
-
-function chartIcon(report: Saved): string {
-  return CHARTS.find((chart) => chart.type === report.config.chart_type)?.icon ?? 'bar_chart';
 }
 
 /** The next report's name, the one before it, or the first field when none is left. */
@@ -133,7 +129,6 @@ function afterDelete(saved: readonly Saved[], index: number): string {
         >
           {{ report.name }}
         </button>
-        <q-icon :name="chartIcon(report)" size="15px" class="k-muted" />
         <icon-button
           icon="close"
           :name="t('common.delete')"
