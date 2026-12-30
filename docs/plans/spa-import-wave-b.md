@@ -3,7 +3,7 @@ plan_id: spa-import-wave-b
 title: Port the import screen, wave B (the API and the Vue wizard)
 area: frontend
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
