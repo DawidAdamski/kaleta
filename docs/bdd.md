@@ -4412,6 +4412,37 @@ Feature: Report Builder
       And a folded "Other" row reads "Pozostałe", not "Other"
     Because the service emits dimension and metric keys, weekday ordinals and
     stable sentinels, and only the report views resolve them through t().
+
+  KAL-RPT-017 @automated
+  Scenario: A query the builder cannot run is refused at its part
+    Given I build a report query
+    When it has no transaction type
+    Then it is refused at the types, with "Choose at least one type."
+    When its second dimension is the same as its grouping
+    Then it is refused at the second dimension
+    When it keeps more than 100 rows, or a custom date that does not exist
+    Then it is refused at the number of rows, or at that date
+      And a refused report is not saved
+    When I change the grouping to the second dimension while I edit
+    Then the second dimension is cleared instead
+
+  KAL-RPT-018 @automated
+  Scenario: A saved report that is gone says so
+    Given I saved the report "Wydatki według konta"
+    When I delete it
+      And I delete it again, from a tab that still lists it
+    Then I am told the report no longer exists
+      And the other saved reports are still there
+      And nobody of another family can open or delete my reports
+
+  KAL-RPT-019 @automated
+  Scenario: A result comes with the query that ran and what that query allows
+    Given I run a report with a second dimension and a pie chart
+    Then the result names the query that ran, with bars instead of the pie
+      And it says which charts and columns the query allows,
+        whether the number of rows applies, and whether there is a total
+      And each row's label says what it is: a category, a weekday, a type,
+        or the uncategorised bucket
 ```
 
 ## Feature: Ready-made reports

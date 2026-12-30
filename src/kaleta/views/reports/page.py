@@ -90,7 +90,9 @@ async def reports_page() -> None:
 
         async def _create(session: Any) -> Any:
             return await SavedReportService(session).create(
-                SavedReportCreate(name=name.strip(), config=json.dumps(config.to_dict()))
+                SavedReportCreate(
+                    name=name.strip(), config=SavedReportService.readable_config(config.to_dict())
+                )
             )
 
         created = await with_session(_create)
