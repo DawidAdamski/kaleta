@@ -930,8 +930,9 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-mentor-actions .q-btn.k-btn-ink .q-icon{font-size:16px}
 
 /* ── Report builder (artboard 3e) ─────────────────────────────────── */
+/* 214px inside its 18px padding and its 1px rule, as the artboard measures it. */
 .k-report-rail{
-  width:214px;flex:none;align-self:stretch;
+  width:251px;flex:none;align-self:stretch;
   background:var(--k-ground);
   border-right:1px solid var(--k-border);
   padding:26px 18px
@@ -940,10 +941,11 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   font-size:10px;font-weight:600;letter-spacing:.16em;
   text-transform:uppercase;color:var(--k-muted-strong)
 }
+.k-report-rail .k-rail-eyebrow{line-height:normal}
 .k-rail-row{
   display:flex;align-items:center;gap:9px;width:100%;
   padding:7px 10px;border-radius:7px;
-  font-size:12.5px;color:var(--k-ink-2);
+  font-size:12.5px;line-height:normal;color:var(--k-ink-2);
   cursor:pointer;flex-wrap:nowrap
 }
 .k-rail-row:hover{background:var(--k-surface-warm)}
@@ -965,6 +967,8 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-chart-pick--on{
   background:var(--k-ink);border-color:var(--k-ink);color:var(--k-ground)
 }
+/* The query read as prose: 15px on a 30px line, so its parts stand 42px tall. */
+.k-sentence{font-size:15px;line-height:2;color:var(--k-ink-2)}
 .k-sentence-foot{
   margin-top:18px;padding-top:16px;
   border-top:1px solid var(--k-hairline)

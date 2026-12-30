@@ -148,9 +148,7 @@ function setMetric(metric: Metric): void {
 
 <template>
   <div class="sentence">
-    <!-- 14px, the app's body size, where the artboard sets 15px: text sizes come from the
-         type scale only (web/tests/type.test.ts). -->
-    <div class="sentence-line spa-text-body k-ink-2" data-sentence>
+    <div class="k-sentence sentence-line" data-sentence>
       <span>{{ t('reports.sentence_show') }}</span>
       <sentence-slot :text="metricText(query.metric)" accepts="metric" @drop="dropMetric">
         <template #default="{ close }">
@@ -412,9 +410,8 @@ function setMetric(metric: Metric): void {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  /* The artboard's 9px between every word and part, and its 15px/2 line pitch. */
+  /* The artboard's 9px between every word and part. */
   gap: 9px;
-  row-gap: 6px;
 }
 .sentence-refusal {
   margin-top: 10px;
