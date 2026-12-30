@@ -128,6 +128,17 @@ def sign_in_with_password(page: Page, base_url: str) -> None:
     page.get_by_role("button", name="Log in").click()
 
 
+def _leave_and_forget(page: Page) -> None:
+    """Off the page, then drop the cookies.
+
+    The page the last sign-in landed on is the SPA's dashboard, whose widgets
+    still have requests in flight: dropped cookies under it turn them into 401s,
+    and the page leaves for /login?redirect_to=/ by itself, aborting the next goto.
+    """
+    page.goto("about:blank")
+    page.context.clear_cookies()
+
+
 def test_two_factor_authentication(
     page: Page,
     page_no_auth: Page,
@@ -190,7 +201,7 @@ def test_two_factor_authentication(
     assert stale.is_redirect and "/login" in stale.headers["location"]
 
     # KAL-AUTH-015 — a recovery code gets in once, and only once.
-    page_no_auth.context.clear_cookies()
+    _leave_and_forget(page_no_auth)
     sign_in_with_password(page_no_auth, base_url)
     expect(page_no_auth).to_have_url(mfa_url(base_url), timeout=10000)
     page_no_auth.get_by_role("button", name="Use a recovery code").click()
@@ -208,7 +219,7 @@ def test_two_factor_authentication(
     page_no_auth.get_by_role("button", name="Verify").click()
     expect(page_no_auth).to_have_url(f"{base_url}/", timeout=15000)
 
-    page_no_auth.context.clear_cookies()
+    _leave_and_forget(page_no_auth)
     sign_in_with_password(page_no_auth, base_url)
     expect(page_no_auth).to_have_url(mfa_url(base_url), timeout=10000)
     page_no_auth.get_by_role("button", name="Use a recovery code").click()
@@ -229,7 +240,7 @@ def test_two_factor_authentication(
 
     # KAL-AUTH-022 — park a second browser at the code prompt first, so that
     # turning the factor off below happens underneath it.
-    page_no_auth.context.clear_cookies()
+    _leave_and_forget(page_no_auth)
     sign_in_with_password(page_no_auth, base_url)
     expect(page_no_auth).to_have_url(mfa_url(base_url), timeout=10000)
 
@@ -252,7 +263,7 @@ def test_two_factor_authentication(
     expect(page_no_auth).to_have_url(f"{base_url}/login?reason=mfa_gone", timeout=15000)
     expect(page_no_auth.get_by_text("Two-factor authentication was turned off.")).to_be_visible()
 
-    page_no_auth.context.clear_cookies()
+    _leave_and_forget(page_no_auth)
     sign_in_with_password(page_no_auth, base_url)
     expect(page_no_auth).to_have_url(f"{base_url}/", timeout=15000)
 
