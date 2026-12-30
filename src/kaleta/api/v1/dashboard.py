@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The dashboard: a member's layout of it, and the figures of the phone's Watch band.
+"""The dashboard: a member's layout of it, with the widget catalogue and the phone's bands.
 
 Each widget asks for its own data (``dashboard_money``, ``dashboard_activity``), so a
 slow one never holds up the others; the page needs only the layout to draw.

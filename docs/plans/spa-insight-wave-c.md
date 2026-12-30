@@ -305,10 +305,14 @@ hold up the others; posting a due occurrence from the dashboard. Each is tagged
   shared by every SPA page and is in every ported screen's source hash, so changing
   it restales every fidelity report; left for the owner. `1d` cannot be shot: the
   harness finds the dark toggle by an icon text the SPA's outlined icon does not
-  expose (chore; a harness change, maintainer only).
-- **Chores.** The total balance's mixed currencies, ADR-031, the old dashboard's
-  theme classes and the 1d harness gap went to `chores.md`; the largest-transactions
-  chore of wave A is ticked.
+  expose (a harness change, maintainer only; now in `spa-fidelity-dashboard-shell`).
+- **Chores.** The total balance's mixed currencies, ADR-031 and the old dashboard's
+  theme classes went to `chores.md`; the largest-transactions chore of wave A is
+  ticked. The 1d harness gap is not a chore: it is in `spa-fidelity-dashboard-shell`.
+- **Shell changes that `/` in the SPA needed** (W1 and W3): the bell reads its list
+  again after a notification is opened, since the page no longer reloads; tapping
+  the current page's entry closes the overlay drawer, since the route does not
+  change; `useOpenPage` keeps a `#part`, for the banner's `/wizard#attention`.
 - **Owner decisions of 2026-12-30.**
   - `check 1c` and `check 1d` leave this plan's acceptance for
     `spa-fidelity-dashboard-shell` (harness). 1c's last open row is the shared
