@@ -17,6 +17,7 @@ import {
   inherit,
   newQueuedFile,
   parseFile,
+  settled,
   type Carried,
   type FileStatus,
   type Limits,
@@ -112,7 +113,15 @@ export class ImportQueue {
     return walk;
   });
 
-  readonly readyCount = computed(() => this.files.value.filter((f) => f.status === 'ready').length);
+  /** Files Import would take now: ready, with no parse on its way that may change that. */
+  readonly importable = computed(() =>
+    this.files.value.filter((f) => f.status === 'ready' && !f.parsing),
+  );
+
+  readonly readyCount = computed(() => this.importable.value.length);
+
+  /** Files of a drop not parsed yet: they hold a place in the queue already. */
+  private pending = 0;
 
   readonly terminal = computed(
     () => this.files.value.length > 0 && this.files.value.every((f) => TERMINAL.has(f.status)),
@@ -220,7 +229,7 @@ export class ImportQueue {
       this.startNew();
       if (hadFailed) Notify.create({ type: 'info', message: t('import.queue_reset_failed') });
     }
-    const room = Math.max(limits.max_files - this.files.value.length, 0);
+    const room = Math.max(limits.max_files - this.files.value.length - this.pending, 0);
     if (uploads.length > room) {
       Notify.create({
         type: 'warning',
@@ -237,14 +246,23 @@ export class ImportQueue {
       });
     }
     const fitting = taken.filter((u) => u.size <= limits.max_upload_bytes);
-    await Promise.all(fitting.map((u) => this.add(u)));
+    this.pending += fitting.length;
+    // One after another, in the order dropped: a later file inherits from the
+    // earlier ones of the same drop, as on the old page.
+    for (const upload of fitting) {
+      try {
+        await this.add(upload);
+      } finally {
+        this.pending -= 1;
+      }
+    }
   }
 
   /** The format chosen on the Format step: the page default, and the active file's. */
   async chooseProfile(profile: Profile): Promise<void> {
     this.defaultProfile.value = profile;
     const file = this.active.value;
-    if (file === null) return;
+    if (file === null || settled(file)) return;
     file.profile = profile;
     if (profile === 'mbank') {
       file.mapping = null;
@@ -255,6 +273,7 @@ export class ImportQueue {
   }
 
   async changeMapping(file: QueuedFile, mapping: Mapping): Promise<void> {
+    if (settled(file)) return;
     file.mapping = mapping;
     await parseFile(file, false);
     this.sync();
@@ -265,6 +284,7 @@ export class ImportQueue {
    * ready, so the file goes to the server again, and its answer says why not.
    */
   async changeSettings(file: QueuedFile, patch: SettingsPatch): Promise<void> {
+    if (settled(file)) return;
     Object.assign(file, patch);
     file.fromBulk = false;
     const decides = ['accountId', 'expenseId', 'incomeId'].some((name) => name in patch);
@@ -292,7 +312,7 @@ export class ImportQueue {
   /** Every ready file, one after another; one that fails does not stop the rest. */
   async importAll(after: () => Promise<void>): Promise<void> {
     if (this.importing.value) return;
-    const eligible = this.files.value.filter((f) => f.status === 'ready');
+    const eligible = [...this.importable.value];
     if (eligible.length === 0) {
       Notify.create({ type: 'warning', message: t('import.no_files_to_import') });
       return;
