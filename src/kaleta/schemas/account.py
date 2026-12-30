@@ -134,3 +134,7 @@ class AccountActivityResponse(AccountResponse):
     )
     last_import_at: datetime | None = None
     last_import_filename: str | None = None
+    stale: bool = Field(
+        default=False,
+        description="No transaction, or none in the last 35 days: time for a new statement",
+    )

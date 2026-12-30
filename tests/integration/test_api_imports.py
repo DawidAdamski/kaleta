@@ -458,10 +458,10 @@ async def test_concurrent_imports_do_not_double_insert(
         async with factory() as session:
             await session.connection()
             await barrier.wait()
-            outcome = await ImportPipeline(session).import_upload(
+            result = await ImportPipeline(session).import_upload(
                 MBANK_CSV, options, allow_reimport=True
             )
-            return outcome.imported_count
+            return result.outcome.imported_count
 
     counts = await asyncio.gather(*(_one(f) for f in factories))
     assert sorted(counts) == [0, 3]

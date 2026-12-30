@@ -208,6 +208,7 @@ class AccountService:
                     newest_transaction_date=newest_date,
                     last_import_at=last_at,
                     last_import_filename=last_filename,
+                    stale=self.is_stale(newest_date),
                 )
             )
         return rows

@@ -9,6 +9,7 @@ import secrets
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import TYPE_CHECKING, Literal
 from urllib.parse import quote
 from uuid import uuid4
@@ -35,6 +36,7 @@ from kaleta.schemas.account import (
 )
 from kaleta.schemas.ledger_preferences import LedgerGrouping, LedgerPageSize, UpcomingDays
 from kaleta.services.dedupe_service import duplicate_window_days, payee_max_distance
+from kaleta.services.import_preferences import ImportPreferences
 from kaleta.services.planned_transaction_service import overdue_window_days
 from kaleta.services.subscription_service import detector_window_days
 from kaleta.services.tenant_service import TenantService
@@ -607,6 +609,9 @@ class BrowserSession:
     transactions_upcoming_days: UpcomingDays
     week_start_mode: WeekStartMode
     default_account_id: int | None
+    import_skip_duplicates_default: bool
+    transfer_pairing_days: int
+    transfer_amount_tolerance: Decimal
     demo_banner: bool
     locked: bool
     csrf_token: str
@@ -651,6 +656,15 @@ class BrowserSession:
             transactions_upcoming_days=ledger.transactions_upcoming_days,
             week_start_mode=ledger.week_start_mode,
             default_account_id=ledger.default_account_id,
+            import_skip_duplicates_default=ImportPreferences.skip_duplicates_default(
+                app.storage.user.get("import_skip_duplicates_default")
+            ),
+            transfer_pairing_days=ImportPreferences.pairing_days(
+                app.storage.user.get("transfer_pairing_days")
+            ),
+            transfer_amount_tolerance=ImportPreferences.amount_tolerance(
+                app.storage.user.get("transfer_amount_tolerance")
+            ),
             demo_banner=settings.demo
             and not bool(app.storage.user.get(DEMO_BANNER_DISMISSED, False)),
             locked=not is_unlocked(),

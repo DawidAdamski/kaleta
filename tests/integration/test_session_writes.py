@@ -459,6 +459,9 @@ async def test_the_session_says_who_it_is_and_how_to_look(laptop: Browser, famil
         "transactions_upcoming_days": 7,
         "week_start_mode": "iso_monday",
         "default_account_id": None,
+        "import_skip_duplicates_default": True,
+        "transfer_pairing_days": 3,
+        "transfer_amount_tolerance": "0.01",
         "demo_banner": False,
         "locked": False,
     }

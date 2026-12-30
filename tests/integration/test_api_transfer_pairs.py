@@ -70,12 +70,14 @@ class TestSuggest:
         assert pair["outgoing"] == {
             "id": p.out_id,
             "account_id": p.mkonto["id"],
+            "account_name": "mKonto",
             "date": "2026-11-07",
             "amount": "3123.86",
             "description": "test transaction",
         }
         assert pair["incoming"]["id"] == p.in_id
         assert pair["incoming"]["account_id"] == p.savings["id"]
+        assert pair["incoming"]["account_name"] == "Savings"
         assert pair["incoming"]["date"] == "2026-11-09"
 
     async def test_suggest_requires_date_range(self, api_client: AsyncClient) -> None:
@@ -86,13 +88,14 @@ class TestSuggest:
         assert resp.status_code == 422
 
     async def test_suggest_span_capped(self, api_client: AsyncClient) -> None:
-        # 2026-11-01 + 92 days = 2027-02-01: allowed; one day more is not.
+        # A run of the import page: a year's statement and 30 days either side
+        # fits. 2026-11-01 + 800 days = 2029-01-09: allowed; one day more is not.
         ok = await api_client.get(
-            SUGGEST, params={"date_from": "2026-11-01", "date_to": "2027-02-01"}
+            SUGGEST, params={"date_from": "2026-11-01", "date_to": "2029-01-09"}
         )
         assert ok.status_code == 200
         wide = await api_client.get(
-            SUGGEST, params={"date_from": "2026-11-01", "date_to": "2027-02-02"}
+            SUGGEST, params={"date_from": "2026-11-01", "date_to": "2029-01-10"}
         )
         assert wide.status_code == 422
         assert wide.json()["error"]["code"] == "validation_error"
@@ -103,12 +106,20 @@ class TestSuggest:
 
     async def test_suggest_window_bounds(self, api_client: AsyncClient) -> None:
         await _pair(api_client)
-        for bad in ({"max_days_apart": 0}, {"max_days_apart": 15}, {"amount_tolerance": -1}):
+        bad_windows = (
+            {"max_days_apart": -1},
+            {"max_days_apart": 31},
+            {"amount_tolerance": -1},
+            {"amount_tolerance": "100.01"},
+        )
+        for bad in bad_windows:
             resp = await api_client.get(SUGGEST, params={**NOVEMBER, **bad})
             assert resp.status_code == 422, bad
-        # The legs are 2 days apart: a 1-day window finds nothing.
+        # The legs are 2 days apart: a 1-day window finds nothing; Settings' widest finds them.
         narrow = await api_client.get(SUGGEST, params={**NOVEMBER, "max_days_apart": 1})
         assert narrow.json() == []
+        widest = await api_client.get(SUGGEST, params={**NOVEMBER, "max_days_apart": 30})
+        assert [pair["amount"] for pair in widest.json()] == ["3123.86"]
 
 
 class TestAccept:
