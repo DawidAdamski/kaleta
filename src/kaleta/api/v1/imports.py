@@ -297,7 +297,10 @@ async def list_import_runs(
         "is the page's to keep)."
     ),
 )
-async def import_profiles() -> ImportLimitsResponse:
+async def import_profiles(
+    # Reads nothing: taken so the route sits behind the family's session like every other.
+    _session: AsyncSession = Depends(get_session),
+) -> ImportLimitsResponse:
     return ImportLimitsResponse(
         profiles=[
             ImportProfileResponse(
