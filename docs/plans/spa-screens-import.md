@@ -64,4 +64,8 @@ ported.
 
 ## Implementation notes
 
-(filled in as work progresses)
+- 2026-12-30: two waves. [spa-import-wave-a](spa-import-wave-a.md) adds the tests
+  and moves the rules into services with no screen change; wave B ports the page.
+- 2026-12-30, the owner: the queue of files stays in the browser. The server parses
+  an upload and keeps nothing, as KAL-CSV-042 says, because a server-side queue
+  would hold plain-text statements.
