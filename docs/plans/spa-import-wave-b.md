@@ -175,6 +175,67 @@ meaning and gets the new control's name.
   A file parsed before another's import is not re-classified; the import itself
   reads the numbers again (KAL-CSV-039 holds for what is stored).
 
+### Lane W2 notes
+
+- The page: `web/src/screens/import/` (`ImportScreen.vue`, one component per step,
+  `StepLine`, `WizardFooter`, `TransferReview`, `CoveragePanel`, `QueueRow`). The
+  queue is the class `ImportQueue` in `queue.ts`, with one file's calls in
+  `queuedFile.ts` and the step rules (`wizard.py` ported) in `wizard.ts`. It lives in
+  the screen, not in Pinia: leaving the page drops it (KAL-CSV-042).
+- Every change that decides readiness sends the file to `POST /imports/parse` again:
+  format, mapping, account and both categories (Skip duplicates, Remember and the
+  pattern stay local). The readiness, its reason and the currency warning are the
+  server's, so no `validate_import_readiness` in TypeScript. An older answer that
+  arrives after a newer one is dropped. A 50 MB statement is sent once per change.
+- Inheritance (open question 3, default kept): the client copies an earlier file's
+  categories, Skip duplicates and mapping before the first parse, the third branch of
+  `inherit_queue_settings`; the account is never inherited, as today. The bulk
+  account goes as `account_id` on the upload, and the rule or the statement number
+  win over it on the server. A file counts as bulk-filled only when its answer kept
+  the bulk account, so a later batch choice no longer moves a file off the account
+  its number found (watch-out item; `test_import_watch_out.py` now pins the new
+  behaviour).
+- An ambiguous mBank number: a warning toast ("More than one account matches that
+  account number.") and the file queued without an account (watch-out item; pinned).
+- Row cap and 409 (open question 1): Preview shows `import.too_many_rows` when
+  `row_count` passes `max_rows`; a `409 duplicate_file` fails the file with the
+  server's message and an "Import again" button on its queue row, which sends it with
+  `allow_reimport=true`. Any other refusal fails the file with the server's words.
+- KAL-TRF-004: `TransferReview.vue` runs one accept, dismiss or accept-all at a time;
+  the e2e test of the double click passes against it.
+- The transfer review window of a run is the earliest start and the latest end of
+  the done files' `transfer_window` (ISO dates compared as text), as
+  `merge_transfer_windows` did.
+- What the pattern field shows is what Remember saves: the suggestion, else the
+  file's own name (the old page wrote the name back on the next settings change).
+- The page is drawn once its five lists are in. Before, a file dropped while the
+  limits were still loading was lost, and axe saw the coverage panel half drawn.
+- The upload routes read a raw body their OpenAPI document does not declare, so
+  `queuedFile.ts` hands `sendFile(file)` to the typed client as an untyped `object`.
+  Declaring the body (`openapi_extra`, as the institution logo does) would remove it.
+- Leaving: a sidebar link is a route change in the SPA, so `onBeforeRouteLeave` asks
+  with the page's own dialog; reload and close keep the browser's `beforeunload`
+  prompt, armed as `window.__kaletaImportLeaveGuard`. KAL-CSV-042 reworded for the
+  two questions.
+- Artboard `2d`: the step on screen is the accent disc and the rules behind it are
+  ink; the step the work waits on, when the reader stands behind it, keeps the
+  `k-step--now` class but is drawn as a step ahead. The last step is named Confirm
+  (`import.step_confirm`, was Import). Unset pickers read "Not mapped", the checkbox
+  "Negative amounts are expenses", the hint counts the detected fields, the chips
+  name their kind. The 12.5px, 11.5px and 12px sizes the artboard draws are theme
+  classes (`k-import-text`, `k-import-caption`, `k-field-select--chip`), as the other
+  artboard screens' sizes are. The per-row parse messages under the strip are gone
+  (the strip counts and names the rows); file errors stay. `check 2d` passes.
+- Ported tests, assertions that changed: the switcher no longer waits for a new
+  NiceGUI element id; the banner's cells are its spans; the leave guard and the two
+  watch-out items above; `Not mapped` as the unset option. `test_navigation` and
+  `test_spa_shell` take `/settings` as the page NiceGUI still draws. The view's unit
+  tests moved to `web/tests/importQueue.test.ts`; `test_upload_byte_cap` tests
+  `upload_exceeds_limit` directly (the view's `upload_guard` is gone). `/import` is in
+  the accessibility check at phone width too.
+- Preview kinds and KAL-CSV-039: the ported `test_transfer_detection.py` passes with
+  the numbers stored at parse time; no test depends on a batch learning a number.
+
 ### Coordinator notes
 
 - 2026-12-30: the API makes two parse crashes of wave A reachable from any upload, as a

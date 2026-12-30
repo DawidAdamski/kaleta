@@ -266,7 +266,8 @@ def _shows_focus(control: Locator) -> None:
 
 def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
     """Covers: KAL-NAV-010"""
-    _goto_desktop(page, base_url, "/import")
+    # A NiceGUI page: Settings is the last one left, and its drawer has every entry.
+    _goto_desktop(page, base_url, "/settings")
     nav = page.get_by_role("navigation", name="Navigation", exact=True)
 
     entries = PINNED + [item for _group, items in GROUPS for item in items]
@@ -279,12 +280,12 @@ def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
 
     current = nav.locator('[aria-current="page"]')
     expect(current).to_have_count(1)
-    expect(current).to_have_attribute("href", "/import")
+    expect(current).to_have_attribute("href", "/settings")
 
 
 def test_the_api_docs_entry_opens_a_new_tab(page: Page, base_url: str) -> None:
     """Covers: KAL-NAV-010"""
-    _goto_desktop(page, base_url, "/import")
+    _goto_desktop(page, base_url, "/settings")
     entry = _drawer(page).get_by_role("link", name="API Docs", exact=True)
     expect(entry).to_have_attribute("href", "/api-docs")
     expect(entry).to_have_attribute("target", "_blank")

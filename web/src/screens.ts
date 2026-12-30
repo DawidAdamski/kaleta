@@ -46,6 +46,10 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'nav.housekeeping',
     load: () => import('./screens/housekeeping/HousekeepingScreen.vue'),
   },
+  '/import': {
+    titleKey: 'import.title',
+    load: () => import('./screens/import/ImportScreen.vue'),
+  },
   '/institutions': {
     titleKey: 'nav.institutions',
     load: () => import('./screens/institutions/InstitutionsScreen.vue'),

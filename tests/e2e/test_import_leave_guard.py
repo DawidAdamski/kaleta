@@ -3,10 +3,11 @@
 
 Covers: KAL-CSV-042
 
-The queue lives only in the page's memory, so any full navigation away drops
-it. While a file still waits to be imported, the page arms the browser's own
-"leave this page?" prompt; a sidebar link is a full page load, so it raises
-that prompt too. Once every file has finished, the prompt is gone.
+The queue lives only in the page's memory, so leaving drops it. While a file
+still waits to be imported, the page asks first: a sidebar link moves within
+the app, so the page asks with a dialog of its own; a reload or a closed tab
+raises the browser's "leave this page?" prompt. Once every file has finished,
+neither asks.
 Page URL: /import
 """
 
@@ -53,8 +54,8 @@ def _sidebar_dashboard(page: Page) -> None:
 def test_leave_guard_active_with_queued_file(page: Page, base_url: str) -> None:
     """Covers: KAL-CSV-042
 
-    With two files queued, the guard is armed; a sidebar click raises the
-    browser's prompt, and cancelling it keeps the page and both files.
+    With two files queued, a sidebar click asks first, and cancelling keeps the
+    page and both files. A reload raises the browser's own prompt.
     """
     page.goto(f"{base_url}/import")
     on_import_page(page)
@@ -64,24 +65,37 @@ def test_leave_guard_active_with_queued_file(page: Page, base_url: str) -> None:
     expect(page.locator("[data-queue-row]")).to_have_count(2, timeout=10000)
     assert page.evaluate(GUARD) == "function"
 
+    _sidebar_dashboard(page)
+    dialog = page.get_by_role("dialog")
+    expect(dialog).to_contain_text("Leave the import?", timeout=5000)
+    dialog.get_by_role("button", name="Cancel").click()
+    expect(dialog).to_have_count(0, timeout=5000)
+    assert page.url.rstrip("/").endswith("/import")
+    on_import_page(page)
+    expect(page.locator("[data-queue-row]")).to_have_count(2)
+
     prompts: list[str] = []
 
-    def _cancel(dialog: Dialog) -> None:
-        prompts.append(dialog.type)
-        dialog.dismiss()
+    def _cancel(prompt: Dialog) -> None:
+        prompts.append(prompt.type)
+        prompt.dismiss()
 
     page.on("dialog", _cancel)
-    _sidebar_dashboard(page)
+    page.evaluate("window.location.reload()")
     for _ in range(50):
         if prompts:
             break
         page.wait_for_timeout(100)
     assert prompts == ["beforeunload"]
-
     page.wait_for_timeout(1000)
-    assert page.url.rstrip("/").endswith("/import")
-    on_import_page(page)
     expect(page.locator("[data-queue-row]")).to_have_count(2)
+
+    # Leaving on purpose drops the queue, and nothing asks twice.
+    page.remove_listener("dialog", _cancel)
+    _sidebar_dashboard(page)
+    page.get_by_role("dialog").get_by_role("button", name="Leave").click()
+    page.wait_for_url(lambda url: "/import" not in url, timeout=10000)
+    assert prompts == ["beforeunload"]
 
 
 def test_leave_guard_cleared_after_import(page: Page, base_url: str) -> None:

@@ -102,6 +102,7 @@ PAGES: list[tuple[str, int, str]] = [
     ("/tags", DESKTOP, f'main >> text="{TAG}"'),
     ("/settings", DESKTOP, "main .q-tab-panel"),
     ("/import", DESKTOP, '[data-step-panel="1"]'),
+    ("/import", PHONE, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),
     ("/wizard/annual-review", DESKTOP, 'main >> text="3 · Commitments"'),
     ("/wizard/budget-builder", DESKTOP, f'main >> text="{PLAN}"'),
@@ -641,7 +642,7 @@ def test_the_stale_account_badge_has_enough_contrast(page: Page, base_url: str) 
         page.set_viewport_size({"width": DESKTOP, "height": 900})
         page.goto(f"{base_url}/import")
         _wait_until_finished(page, page.locator('[data-step-panel="1"]'))
-        row = page.locator(".nicegui-row").filter(
+        row = page.locator(".import-coverage__row").filter(
             has=page.get_by_text("Konto Bez Ruchu Axe E2E", exact=True)
         )
         expect(row.get_by_text("Needs attention", exact=True).first).to_be_visible(timeout=10000)
