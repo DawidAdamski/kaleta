@@ -12,26 +12,26 @@ from nicegui import events, ui
 from kaleta.config import settings
 from kaleta.exceptions import KaletaError
 from kaleta.i18n import plural_key, t
+from kaleta.schemas.account import AccountOrder
 from kaleta.services import (
     AccountService,
     CategoryService,
-    ImportRuleService,
     with_session,
 )
 from kaleta.services.import_pipeline import (
-    AccountResolution,
+    BatchAccountNumbers,
+    FileImportResult,
     ImportOptions,
-    ImportOutcome,
     ImportPipeline,
+    NewQueuedFile,
+    PreparedFile,
+    RememberRule,
+    StatementMatch,
 )
 from kaleta.services.import_service import (
-    ColumnMapping,
     ImportService,
     ParseQueuedFileResult,
-    build_known_account_digits,
     decode_upload,
-    default_remember_mapping,
-    inherit_queue_settings,
 )
 from kaleta.services.transaction_service import TransferPairSuggestion
 from kaleta.views.components.amount_label import spaced_thousands
@@ -53,7 +53,6 @@ from kaleta.views.import_view.state import (
     STEP_SETTINGS,
     STEP_UPLOAD,
     QueuedFile,
-    apply_settings_snapshot,
     current_step,
     import_button_label,
     leave_guard_active,
@@ -110,7 +109,7 @@ async def import_page() -> None:
     async def _load_reference(session: Any) -> tuple[Any, Any, Any, Any]:
         accounts = await AccountService(session).list()
         categories = await CategoryService(session).list()
-        activity = await AccountService(session).list_with_activity()
+        activity = await AccountService(session).list_with_activity(AccountOrder.ACTIVITY)
         runs = await ImportService(session).list_recent_runs(limit=20)
         return accounts, categories, activity, runs
 
@@ -127,18 +126,7 @@ async def import_page() -> None:
     # Own accounts' stored numbers, kept current while the page lives: an mBank
     # import saves the statement's number, and files later in the same batch
     # must see it (KAL-CSV-039).
-    external_numbers: dict[int, str | None] = {a.id: a.external_account_number for a in accounts}
-
-    def _known_digits() -> set[str]:
-        return build_known_account_digits(external_numbers.values())
-
-    def _target_digits(queued_file: QueuedFile) -> str | None:
-        """The number of the account a file goes into: the statement's own, else stored."""
-        if queued_file.metadata is not None and queued_file.metadata.account_number_digits:
-            return queued_file.metadata.account_number_digits
-        if queued_file.target_account_id is None:
-            return None
-        return external_numbers.get(queued_file.target_account_id)
+    batch_numbers = BatchAccountNumbers({a.id: a.external_account_number for a in accounts})
 
     def _history_tuples(runs: list[Any]) -> list[tuple[str, str, str, int, int]]:
         rows: list[tuple[str, str, str, int, int]] = []
@@ -203,7 +191,10 @@ async def import_page() -> None:
             return [state["last_settings"]]
         return priors
 
-    async def _parse_file(queued_file: QueuedFile) -> None:
+    async def _parse_file(
+        queued_file: QueuedFile, parsed: ParseQueuedFileResult | None = None
+    ) -> None:
+        """Parse the file again, or take ``parsed`` when the caller already has it."""
         queued_file.parsed_rows = []
         queued_file.parse_errors = []
         queued_file.error_rows = []
@@ -221,7 +212,7 @@ async def import_page() -> None:
                 raw=queued_file.raw,
             )
 
-        result = await with_session(_run_parse)
+        result = parsed if parsed is not None else await with_session(_run_parse)
         queued_file.profile = result.profile
         queued_file.inspection = result.inspection
         if result.column_mapping is not None:
@@ -302,7 +293,7 @@ async def import_page() -> None:
         else:
             metadata_section.hide()
 
-        show_mapping = active.profile == "generic" and active.status in {
+        show_mapping = ImportService.has_mapping_step(active.profile) and active.status in {
             "ready",
             "needs_mapping",
             "done",
@@ -314,9 +305,9 @@ async def import_page() -> None:
         settings_section.load_file(active, accounts)
         preview_section.render(
             active.parsed_rows,
-            _known_digits(),
+            batch_numbers.known_digits(),
             profile=active.profile,
-            target_digits=_target_digits(active),
+            target_digits=batch_numbers.target_digits(active.metadata, active.target_account_id),
         )
 
         show_settings = active.status in {"ready", "done"}
@@ -403,65 +394,6 @@ async def import_page() -> None:
         # have just stopped existing.
         _sync_step()
 
-    async def _auto_match_account(queued_file: QueuedFile) -> bool:
-        """Point an mBank file at its account; True when its own number found it.
-
-        The order is the pipeline's (``ImportPipeline.resolve_account``): a
-        filename rule wins over the statement number. A rule's account was
-        already set on upload; the number fills in when no rule matched.
-        """
-        if queued_file.profile != "mbank" or not queued_file.metadata:
-            return False
-
-        async def _resolve(session: Any) -> AccountResolution:
-            return await ImportPipeline(session).resolve_account(
-                filename=queued_file.filename,
-                profile=queued_file.profile,
-                metadata=queued_file.metadata,
-            )
-
-        resolution = await with_session(_resolve)
-        if resolution.source == "number" and resolution.account_id in account_options:
-            queued_file.target_account_id = resolution.account_id
-        number_id = resolution.number_account_id
-        return number_id is not None and number_id == queued_file.target_account_id
-
-    async def _apply_import_rule(queued_file: QueuedFile) -> bool:
-        async def _match(session: Any) -> Any:
-            return await ImportRuleService(session).match(queued_file.filename)
-
-        rule = await with_session(_match)
-        if rule is None:
-            return False
-        queued_file.matched_rule_id = rule.id
-        queued_file.matched_rule_pattern = rule.filename_pattern
-        queued_file.filename_pattern = rule.filename_pattern
-        if rule.account_id in account_options:
-            queued_file.target_account_id = rule.account_id
-        mapping = ColumnMapping.from_dict(dict(rule.column_mapping or {}))
-        if mapping.is_complete() or any(
-            getattr(mapping, field) is not None
-            for field in ("date", "amount", "description", "payee", "debit", "credit")
-        ):
-            queued_file.column_mapping = mapping
-            queued_file.auto_mapping = mapping
-        if rule.delimiter and queued_file.inspection is None:
-            # Delimiter is re-detected on parse; stored for future use.
-            pass
-        return True
-
-    def _apply_bulk_default(queued_file: QueuedFile) -> bool:
-        bulk_id = state["bulk_account_id"]
-        if bulk_id is None or queued_file.matched_rule_id is not None:
-            return False
-        if queued_file.target_account_id is not None:
-            return False
-        if bulk_id not in account_options:
-            return False
-        queued_file.target_account_id = bulk_id
-        queued_file.from_bulk_default = True
-        return True
-
     async def handle_upload(e: events.UploadEventArguments) -> None:
         # A finished run is cleared before the new file joins the queue, so the
         # user never sees stale done-rows next to it. Checked before the first
@@ -485,38 +417,55 @@ async def import_page() -> None:
 
         raw = await e.file.read()
         content, encoding = decode_upload(raw)
-        suggested = ImportRuleService.suggest_filename_pattern(e.file.name)
-        queued_file = QueuedFile(
-            id=str(uuid.uuid4()),
+        new_file = NewQueuedFile(
+            file_id=str(uuid.uuid4()),
             filename=e.file.name,
             content=content,
             raw=raw,
-            encoding=encoding,
-            filename_pattern=suggested,
-            skip_duplicates=get_import_skip_duplicates_default(),
             # Start on the format chosen on the Format step. A ``generic``
             # default still auto-detects on parse (unchanged); an explicit bank
             # applies that profile, degrading gracefully to generic if the file
             # turns out not to match it.
             profile=state["default_profile"],
+            skip_duplicates=get_import_skip_duplicates_default(),
         )
+        priors = _inheritance_priors(new_file.file_id)
+        bulk_account_id = state["bulk_account_id"]
 
-        rule_applied = await _apply_import_rule(queued_file)
+        # Rule, inherited values, bulk account, parse: the pipeline's order.
+        async def _prepare(session: Any) -> PreparedFile:
+            return await ImportPipeline(session).prepare_file(
+                new_file,
+                priors=priors,
+                bulk_account_id=bulk_account_id,
+                account_ids=account_options.keys(),
+            )
 
-        # Inherit settings (including column mapping) before the first parse,
-        # but never overwrite fields already filled from a matched rule.
-        snapshot = settings_snapshot(queued_file)
-        inherited = inherit_queue_settings(snapshot, _inheritance_priors(queued_file.id))
-        if inherited:
-            if queued_file.target_account_id is not None:
-                snapshot.target_account_id = queued_file.target_account_id
-            if queued_file.column_mapping is not None:
-                snapshot.column_mapping = queued_file.column_mapping
-            apply_settings_snapshot(queued_file, snapshot)
+        prepared = await with_session(_prepare)
+        filled = prepared.settings
+        queued_file = QueuedFile(
+            id=new_file.file_id,
+            filename=new_file.filename,
+            content=content,
+            raw=raw,
+            encoding=encoding,
+            filename_pattern=prepared.filename_pattern,
+            skip_duplicates=filled.skip_duplicates,
+            profile=filled.profile,
+            target_account_id=filled.target_account_id,
+            expense_cat_id=filled.expense_cat_id,
+            income_cat_id=filled.income_cat_id,
+            column_mapping=filled.column_mapping,
+            auto_mapping=prepared.auto_mapping,
+            matched_rule_id=prepared.matched_rule_id,
+            matched_rule_pattern=prepared.matched_rule_pattern,
+            from_bulk_default=prepared.from_bulk_default,
+        )
+        rule_applied = prepared.rule_applied
+        inherited = prepared.inherited
+        bulk_applied = prepared.bulk_applied
 
-        bulk_applied = _apply_bulk_default(queued_file)
-
-        await _parse_file(queued_file)
+        await _parse_file(queued_file, prepared.parsed)
         state["queue"].append(queued_file)
 
         if rule_applied:
@@ -529,10 +478,20 @@ async def import_page() -> None:
         elif bulk_applied:
             ui.notify(t("import.bulk_applied"), type="info")
 
-        if queued_file.status == "ready" and queued_file.profile == "mbank":
-            auto = await _auto_match_account(queued_file)
-            queued_file.remember_mapping = default_remember_mapping(auto)
-            if auto and not rule_applied:
+        # After the file joined the queue: an ambiguous number raises here.
+        async def _match(session: Any) -> StatementMatch | None:
+            return await ImportPipeline(session).match_statement_account(
+                filename=queued_file.filename,
+                parsed=prepared.parsed,
+                target_account_id=queued_file.target_account_id,
+                account_ids=account_options.keys(),
+            )
+
+        match = await with_session(_match)
+        if match is not None:
+            queued_file.target_account_id = match.target_account_id
+            queued_file.remember_mapping = match.remember_mapping
+            if match.auto_matched and not rule_applied:
                 ui.notify(t("import.queue_inherited"), type="info")
 
         # A fresh file moves the reader to whatever it needs — the whole
@@ -566,47 +525,17 @@ async def import_page() -> None:
 
     async def _on_mapping_change() -> None:
         active = _active()
-        if active is None or active.profile != "generic":
+        if active is None or not ImportService.has_mapping_step(active.profile):
             return
         mapping_section.sync_to_file(active)
         await _parse_file(active)
         _repaint_active()
         _render_queue()
 
-    async def _save_remembered_rule(queued_file: QueuedFile) -> None:
-        if not queued_file.remember_mapping:
-            return
-        if queued_file.target_account_id is None:
-            return
-        mapping = queued_file.column_mapping
-        mapping_dict = mapping.to_dict() if mapping is not None else {}
-        delimiter = queued_file.inspection.delimiter if queued_file.inspection else None
-
-        async def _upsert(session: Any) -> None:
-            svc = ImportRuleService(session)
-            rule = await svc.upsert_from_import(
-                filename=queued_file.filename,
-                filename_pattern=queued_file.filename_pattern or None,
-                account_id=queued_file.target_account_id,  # type: ignore[arg-type]
-                column_mapping=mapping_dict,
-                delimiter=delimiter,
-            )
-            queued_file.matched_rule_id = rule.id
-            queued_file.matched_rule_pattern = rule.filename_pattern
-
-        await with_session(_upsert)
-
     async def _import_one(queued_file: QueuedFile) -> None:
         queued_file.status = "importing"
         queued_file.status_msg = ""
         _render_queue()
-
-        if queued_file.target_account_id is None:
-            # The reader cleared the account: ask for one, as before, rather
-            # than let the pipeline pick one by rule or number behind their back.
-            queued_file.status = "failed"
-            queued_file.status_msg = t("import.select_account_hint")
-            return
 
         parsed = ParseQueuedFileResult(
             profile=queued_file.profile,
@@ -622,13 +551,26 @@ async def import_page() -> None:
             skip_duplicates=queued_file.skip_duplicates,
             pairing_days=get_transfer_pairing_days(),
         )
+        remember = (
+            RememberRule(
+                filename_pattern=queued_file.filename_pattern,
+                column_mapping=queued_file.column_mapping,
+                delimiter=queued_file.inspection.delimiter if queued_file.inspection else None,
+            )
+            if queued_file.remember_mapping
+            else None
+        )
+        rule_id = queued_file.matched_rule_id
 
-        async def _persist(session: Any) -> ImportOutcome:
-            pipeline = ImportPipeline(session)
-            return await pipeline.apply(await pipeline.build(parsed, options))
+        # No account: the pipeline refuses (the reader cleared it), rather
+        # than pick one by rule or number behind their back.
+        async def _persist(session: Any) -> FileImportResult:
+            return await ImportPipeline(session).import_file(
+                parsed, options, matched_rule_id=rule_id, remember=remember
+            )
 
         try:
-            outcome = await with_session(_persist)
+            result = await with_session(_persist)
         except KaletaError as exc:
             queued_file.status = "failed"
             queued_file.status_msg = resolve_toast_text(exc)
@@ -638,28 +580,23 @@ async def import_page() -> None:
             queued_file.status_msg = str(exc)
             return
 
-        if outcome.saved_account_number:
-            # Files later in this batch classify rows against it (KAL-CSV-039).
-            external_numbers[outcome.account_id] = outcome.saved_account_number
+        outcome = result.outcome
+        # Files later in this batch classify rows against it (KAL-CSV-039).
+        batch_numbers.learn(outcome)
         count = outcome.imported_count
         skipped_rows = [skip.create for skip in outcome.skipped]
         queued_file.imported_count = count
         queued_file.skipped_rows = skipped_rows
         queued_file.skipped_dupes = len(skipped_rows)
+        queued_file.transfer_window = outcome.transfer_window
         queued_file.status = "done"
         queued_file.status_msg = t("import.done", count=count)
 
-        try:
-            await _save_remembered_rule(queued_file)
-            rule_id = queued_file.matched_rule_id
-            if rule_id is not None:
-
-                async def _touch(session: Any, rid: int = rule_id) -> None:
-                    await ImportRuleService(session).touch_last_used(rid)
-
-                await with_session(_touch)
-        except Exception as exc:
-            ui.notify(t("import.rule_save_failed", error=str(exc)), type="warning")
+        if result.saved_rule_id is not None:
+            queued_file.matched_rule_id = result.saved_rule_id
+            queued_file.matched_rule_pattern = result.saved_rule_pattern
+        if result.rule_error is not None:
+            ui.notify(t("import.rule_save_failed", error=result.rule_error), type="warning")
 
     async def do_import_all() -> None:
         if state["importing"]:
@@ -709,7 +646,7 @@ async def import_page() -> None:
 
     async def _refresh_coverage() -> None:
         async def _load(session: Any) -> tuple[Any, Any]:
-            activity = await AccountService(session).list_with_activity()
+            activity = await AccountService(session).list_with_activity(AccountOrder.ACTIVITY)
             runs = await ImportService(session).list_recent_runs(limit=20)
             return activity, runs
 
@@ -719,14 +656,10 @@ async def import_page() -> None:
         coverage_section.render(state["activity_rows"], recent_runs=state["history_rows"])
 
     def _transfer_window() -> tuple[datetime.date, datetime.date] | None:
-        return ImportService.transfer_review_window(
-            (
-                row.date
-                for queued_file in state["queue"]
-                if queued_file.status == "done"
-                for row in queued_file.parsed_rows
-            ),
-            max_days_apart=get_transfer_pairing_days(),
+        return ImportService.merge_transfer_windows(
+            queued_file.transfer_window
+            for queued_file in state["queue"]
+            if queued_file.status == "done"
         )
 
     async def _refresh_transfer_pairs() -> None:
@@ -843,11 +776,12 @@ async def import_page() -> None:
         if state["bulk_account_id"] is None:
             return
         for queued_file in state["queue"]:
-            if queued_file.matched_rule_id is not None:
-                continue
-            if queued_file.status in {"done", "failed", "importing"}:
-                continue
-            if queued_file.target_account_id is None or queued_file.from_bulk_default:
+            if ImportService.bulk_account_may_change(
+                status=queued_file.status,
+                matched_rule_id=queued_file.matched_rule_id,
+                target_account_id=queued_file.target_account_id,
+                from_bulk_default=queued_file.from_bulk_default,
+            ):
                 queued_file.target_account_id = state["bulk_account_id"]
                 queued_file.from_bulk_default = True
         _render_queue()
