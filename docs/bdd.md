@@ -1622,7 +1622,7 @@ Feature: mBank CSV Import
     Then I see a success message with the count of imported transactions
     And the transactions appear on the Transactions page
 
-  KAL-CSV-002 @manual
+  KAL-CSV-002 @automated
   Scenario: Duplicate transactions are skipped when the option is checked
     Given I have already imported an mBank CSV file
     And I am on the Import page
@@ -1631,7 +1631,7 @@ Feature: mBank CSV Import
     And I click "Import"
     Then I see a message showing 0 new and N skipped transactions
 
-  KAL-CSV-003 @manual
+  KAL-CSV-003 @automated
   Scenario: Import blocked when file currency differs from account currency
     Given there is a PLN account "mBank PLN"
     And I am on the Import page
@@ -1770,7 +1770,7 @@ Feature: mBank CSV Import
     Then the account is "Savings", from its number
     And importing a file whose rows are all duplicates creates no payees for them
 
-  KAL-CSV-016 @planned
+  KAL-CSV-016 @automated
   Scenario: More specific filename pattern wins on match
     Given saved rules "mbank-*.csv" and "mbank-2025-*.csv" for different accounts
     When I upload "mbank-2025-11.csv"
