@@ -14,6 +14,7 @@ import zipfile
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import select
@@ -510,6 +511,36 @@ def currency_mismatch_warning(
         and bool(account_currency)
         and file_currency.upper() != account_currency.upper()
     )
+
+
+# ── One file of the import queue ─────────────────────────────────────────────
+
+
+class ImportFileStage(StrEnum):
+    """The step a queued file is waiting on; the page draws it as its wizard step."""
+
+    UPLOAD = "upload"
+    MAPPING = "mapping"
+    SETTINGS = "settings"
+    PREVIEW = "preview"
+    CONFIRM = "confirm"
+
+
+@dataclass(frozen=True, slots=True)
+class FileReadiness:
+    """Where a queued file waits, and why its settings still refuse an import.
+
+    ``reason_key`` is the readiness check's i18n key whatever the stage, as the
+    settings step shows it; ``None`` when the settings are complete.
+    """
+
+    stage: ImportFileStage
+    reason_key: str | None = None
+    reason_params: dict[str, Any] = field(default_factory=dict)
+
+
+#: Statuses of a queued file the bulk account may no longer change.
+_BULK_LOCKED_STATUSES = frozenset({"done", "failed", "importing"})
 
 
 # ── mBank preprocessor ───────────────────────────────────────────────────────
@@ -2246,6 +2277,68 @@ class ImportService:
             return None
         margin = datetime.timedelta(days=max_days_apart)
         return min(days) - margin, max(days) + margin
+
+    @staticmethod
+    def merge_transfer_windows(
+        windows: Iterable[tuple[datetime.date, datetime.date] | None],
+    ) -> tuple[datetime.date, datetime.date] | None:
+        """The review window of a run of several files: the span of their own.
+
+        Each window is one imported file's (``ImportOutcome.transfer_window``):
+        every parsed row, duplicates skipped included, widened by the pairing
+        days. A file with no rows has none, and a run where no file has one
+        has no review. ``None`` then.
+        """
+        present = [window for window in windows if window is not None]
+        if not present:
+            return None
+        return min(start for start, _ in present), max(end for _, end in present)
+
+    # ── One file of the import queue ─────────────────────────────────────────
+
+    @staticmethod
+    def has_mapping_step(profile: str) -> bool:
+        """Only a generic file has its columns mapped by hand; a bank profile maps its own."""
+        return profile == GENERIC_PROFILE
+
+    @staticmethod
+    def file_readiness(status: str, check: ImportReadinessCheck) -> FileReadiness:
+        """The step a queued file waits on, from its status and its settings.
+
+        A ready file waits on its settings until the readiness check passes
+        (account, both default categories, a currency the account agrees
+        with), then on its preview. A failed or not yet parsed file stands on
+        the upload, a file that needs its columns on the mapping.
+        """
+        reason_key, reason_params = validate_import_readiness(check)
+        if status == "done":
+            stage = ImportFileStage.CONFIRM
+        elif status == "importing":
+            stage = ImportFileStage.PREVIEW
+        elif status == "needs_mapping":
+            stage = ImportFileStage.MAPPING
+        elif status == "ready":
+            stage = ImportFileStage.PREVIEW if reason_key is None else ImportFileStage.SETTINGS
+        else:
+            stage = ImportFileStage.UPLOAD
+        return FileReadiness(stage=stage, reason_key=reason_key, reason_params=reason_params)
+
+    @staticmethod
+    def bulk_account_may_change(
+        *,
+        status: str,
+        matched_rule_id: int | None,
+        target_account_id: int | None,
+        from_bulk_default: bool,
+    ) -> bool:
+        """Whether the queue's bulk account may set this file's account.
+
+        Only a file without a filename rule, whose account is unset or was set
+        by an earlier bulk choice, and that is not done, failed or importing.
+        """
+        if matched_rule_id is not None or status in _BULK_LOCKED_STATUSES:
+            return False
+        return target_account_id is None or from_bulk_default
 
     async def detect_and_link_transfers(
         self,

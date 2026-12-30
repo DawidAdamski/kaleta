@@ -15,6 +15,7 @@ there is a finished step in front of you.
 from __future__ import annotations
 
 from kaleta.i18n import t
+from kaleta.services.import_service import ImportService
 from kaleta.views.import_view.state import (
     STEP_CONFIRM,
     STEP_FORMAT,
@@ -55,7 +56,7 @@ def steps_for(active: QueuedFile | None) -> tuple[int, ...]:
     ticked, which is what ``current_step`` already claims for it: the
     columns *were* mapped, by the profile rather than by hand.
     """
-    if active is None or active.profile == "generic":
+    if active is None or ImportService.has_mapping_step(active.profile):
         return ALL_STEPS
     return tuple(step for step in ALL_STEPS if step != STEP_MAPPING)
 

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import datetime
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -10,12 +11,14 @@ from kaleta.schemas.transaction import TransactionCreate
 from kaleta.services.import_service import (
     ColumnMapping,
     CsvInspection,
+    FileReadiness,
+    ImportFileStage,
     ImportReadinessCheck,
+    ImportService,
     MBankFileMetadata,
     ParsedRow,
     QueueSettingsSnapshot,
     RowError,
-    validate_import_readiness,
 )
 
 
@@ -57,6 +60,8 @@ class QueuedFile:
     from_bulk_default: bool = False
     #: Records that could not be parsed, for the mapping step's warning.
     row_errors: list[RowError] = field(default_factory=list)
+    #: The transfer review window of the file's import, once it is done.
+    transfer_window: tuple[datetime.date, datetime.date] | None = None
 
 
 TERMINAL_STATUSES = frozenset({"done", "failed"})
@@ -69,6 +74,15 @@ STEP_MAPPING = 3
 STEP_SETTINGS = 4
 STEP_PREVIEW = 5
 STEP_CONFIRM = 6
+
+#: The wizard step each stage of a file's readiness is drawn as.
+_STAGE_STEPS: dict[ImportFileStage, int] = {
+    ImportFileStage.UPLOAD: STEP_UPLOAD,
+    ImportFileStage.MAPPING: STEP_MAPPING,
+    ImportFileStage.SETTINGS: STEP_SETTINGS,
+    ImportFileStage.PREVIEW: STEP_PREVIEW,
+    ImportFileStage.CONFIRM: STEP_CONFIRM,
+}
 
 
 def current_step(active: QueuedFile | None, *, account_currency: str | None = None) -> int:
@@ -85,33 +99,16 @@ def current_step(active: QueuedFile | None, *, account_currency: str | None = No
     node still reads as done once the file is parsed. That is not a lie: the
     columns *were* mapped — by the profile rather than by hand — so the step
     is behind the user, which is what a done node means.
+
+    The stage itself is the service's (``ImportService.file_readiness``):
+    done is Confirm; importing is Preview, so the line does not drop back to
+    upload while a bulk import repaints; a file that needs its columns is on
+    Mapping; a failed one shows no card past the upload; a ready file is on
+    Settings until the Import button would stop refusing, then on Preview.
     """
     if active is None:
         return STEP_UPLOAD
-    if active.status == "done":
-        return STEP_CONFIRM
-    if active.status == "importing":
-        # The rows are going in: the preview is behind the user and the
-        # confirmation is not there yet. Without this the line would drop
-        # back to upload the moment a bulk import repaints — clicking another
-        # queue file mid-import does exactly that.
-        return STEP_PREVIEW
-    if active.status == "needs_mapping":
-        return STEP_MAPPING
-    if active.status == "failed":
-        # A failed file shows no mapping, settings or preview card — the page
-        # hides all three — so the only place left to stand is the upload.
-        return STEP_UPLOAD
-    if active.status == "ready":
-        # Ready means parsed, and both cards are on screen. The step is what
-        # the user still has to *do*: say where the rows go, then look at
-        # them. An account alone is not "where they go" — the import is
-        # blocked until both default categories are chosen too, and ticking
-        # settings while the Import button refuses is the line lying about
-        # the page under it.
-        complete = settings_are_complete(active, account_currency=account_currency)
-        return STEP_PREVIEW if complete else STEP_SETTINGS
-    return STEP_UPLOAD
+    return _STAGE_STEPS[_readiness(active, account_currency).stage]
 
 
 def settings_are_complete(file: QueuedFile, *, account_currency: str | None = None) -> bool:
@@ -139,7 +136,15 @@ def settings_block_reason(
     refusing ``Continue``: "Choose an account", not the file's last piece of
     news ("Loaded 2 rows."), which answers a question nobody asked.
     """
-    error_key, params = validate_import_readiness(
+    readiness = _readiness(file, account_currency)
+    if readiness.reason_key is None:
+        return None
+    return readiness.reason_key, readiness.reason_params
+
+
+def _readiness(file: QueuedFile, account_currency: str | None) -> FileReadiness:
+    return ImportService.file_readiness(
+        file.status,
         ImportReadinessCheck(
             target_account_id=file.target_account_id,
             expense_cat_id=file.expense_cat_id,
@@ -147,9 +152,8 @@ def settings_block_reason(
             profile=file.profile,
             metadata=file.metadata,
             account_currency=account_currency,
-        )
+        ),
     )
-    return None if error_key is None else (error_key, params)
 
 
 def queue_is_terminal(queue: list[QueuedFile]) -> bool:
