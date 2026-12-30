@@ -322,3 +322,16 @@ hold up the others; posting a due occurrence from the dashboard. Each is tagged
     committed as they are.
   - Owner trial: the owner tried the dashboard on the trial app, wide and on a
     phone, with Customize and Edit layout, and accepted it ("Jest w porządku").
+- **Rewritten dashboard e2e assertions** (the gate's warning on
+  `test_dashboard_customize.py`, `test_dashboard_desktop.py`, `test_dashboard_mobile.py`).
+  W1 moved them onto the SPA's `tests/e2e/dashboard.py` helper; none was dropped for
+  a page that still behaves so:
+  - NiceGUI-only steps went with the NiceGUI page: the resize hook reaching a cell,
+    `POST /_dashboard/layout` being ok and the `body.dash-editing` class. In their
+    place the SPA's own: `PUT /api/v1/dashboard/layout` answers 200, the editing
+    banner shows, and every cell has a handle and a resize button.
+  - The legacy KPI test now checks the exact order (`cashflow_chart`, `balance_card`,
+    `month_card`) on two loads, which also proves one copy of each card, where the old
+    one counted the cards and checked the order on one load.
+  - The Customize dialog's title check lives in the helper that opens the dialog.
+  - The phone tests read the Vue page's figure, band figure and chart classes.
