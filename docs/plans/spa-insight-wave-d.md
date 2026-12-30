@@ -172,3 +172,19 @@ tagged `@automated` when its test passes.
 - **Chores.** The builder's theme constants, a stale docstring and two calibration
   cases under `tests/harness/` that name the deleted view (protected), and the
   unrefused `date_from` after `date_to`.
+- **Rewritten e2e assertions.** `tests/e2e/test_reports_builder.py` lost its
+  NiceGUI checks: `_slot_text` against the old copy ("Total Amount", "by …",
+  "Expense", "This Year", "with …"), `.nicegui-echart`, and `_slots(...).nth()`.
+  Each one has a successor on the SPA, found by `data-slot`: the artboard's copy
+  ("Sum of amount", "Breakdown", "expenses", "this year", "Columns"), `.spa-chart`
+  for the chart (absent before a run, visible after; the moving average named in
+  its `aria-label`), and new checks on the result rows, the total and the eyebrow.
+  The chart's options (dashed average, stacked bars) are asserted in vitest.
+- **KAL-RPT-012.** Its coverage moved from the deleted
+  `tests/integration/test_reports_i18n_display.py`, which read labels out of the
+  NiceGUI view, to the SPA test in `test_reports_builder.py` (the section "The page
+  on the API"), which reads them on the page.
+- **MFA test.** The gate's first run failed `test_mfa.py`: clearing cookies under
+  the live SPA dashboard made its widgets answer 401 and the page left for
+  `/login?redirect_to=/` by itself, aborting the next goto. The test now leaves for
+  `about:blank` first.
