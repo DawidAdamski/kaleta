@@ -18,6 +18,7 @@ from tests.integration.conftest import create_account, create_category, transact
 SUGGEST = "/api/v1/transfer-pairs/suggestions"
 PAIR = "/api/v1/transfer-pairs/"
 DISMISS = "/api/v1/transfer-pairs/dismiss"
+ACCEPT_ALL = "/api/v1/transfer-pairs/accept-all"
 NOVEMBER = {"date_from": "2026-11-01", "date_to": "2026-11-30"}
 
 
@@ -70,12 +71,14 @@ class TestSuggest:
         assert pair["outgoing"] == {
             "id": p.out_id,
             "account_id": p.mkonto["id"],
+            "account_name": "mKonto",
             "date": "2026-11-07",
             "amount": "3123.86",
             "description": "test transaction",
         }
         assert pair["incoming"]["id"] == p.in_id
         assert pair["incoming"]["account_id"] == p.savings["id"]
+        assert pair["incoming"]["account_name"] == "Savings"
         assert pair["incoming"]["date"] == "2026-11-09"
 
     async def test_suggest_requires_date_range(self, api_client: AsyncClient) -> None:
@@ -86,13 +89,14 @@ class TestSuggest:
         assert resp.status_code == 422
 
     async def test_suggest_span_capped(self, api_client: AsyncClient) -> None:
-        # 2026-11-01 + 92 days = 2027-02-01: allowed; one day more is not.
+        # A run of the import page: a year's statement and 30 days either side
+        # fits. 2026-11-01 + 800 days = 2029-01-09: allowed; one day more is not.
         ok = await api_client.get(
-            SUGGEST, params={"date_from": "2026-11-01", "date_to": "2027-02-01"}
+            SUGGEST, params={"date_from": "2026-11-01", "date_to": "2029-01-09"}
         )
         assert ok.status_code == 200
         wide = await api_client.get(
-            SUGGEST, params={"date_from": "2026-11-01", "date_to": "2027-02-02"}
+            SUGGEST, params={"date_from": "2026-11-01", "date_to": "2029-01-10"}
         )
         assert wide.status_code == 422
         assert wide.json()["error"]["code"] == "validation_error"
@@ -103,12 +107,20 @@ class TestSuggest:
 
     async def test_suggest_window_bounds(self, api_client: AsyncClient) -> None:
         await _pair(api_client)
-        for bad in ({"max_days_apart": 0}, {"max_days_apart": 15}, {"amount_tolerance": -1}):
+        bad_windows = (
+            {"max_days_apart": -1},
+            {"max_days_apart": 31},
+            {"amount_tolerance": -1},
+            {"amount_tolerance": "100.01"},
+        )
+        for bad in bad_windows:
             resp = await api_client.get(SUGGEST, params={**NOVEMBER, **bad})
             assert resp.status_code == 422, bad
-        # The legs are 2 days apart: a 1-day window finds nothing.
+        # The legs are 2 days apart: a 1-day window finds nothing; Settings' widest finds them.
         narrow = await api_client.get(SUGGEST, params={**NOVEMBER, "max_days_apart": 1})
         assert narrow.json() == []
+        widest = await api_client.get(SUGGEST, params={**NOVEMBER, "max_days_apart": 30})
+        assert [pair["amount"] for pair in widest.json()] == ["3123.86"]
 
 
 class TestAccept:
@@ -178,6 +190,78 @@ class TestAccept:
         for ids in ([p.out_id], [p.out_id, p.in_id, p.in_id], [p.out_id, p.out_id]):
             resp = await api_client.post(PAIR, json={"transaction_ids": ids})
             assert resp.status_code == 422, ids
+
+
+class TestAcceptOnTheImportPage:
+    """What the import review sends: the user's tolerance, a double click, accept-all."""
+
+    async def test_accept_with_the_users_amount_tolerance(self, api_client: AsyncClient) -> None:
+        p = await _pair(api_client)
+        near = await p.row(p.savings["id"], "income", "2026-11-20", amount="3124.36")
+        far_out = await p.row(p.mkonto["id"], "expense", "2026-11-20")
+        default = await api_client.post(PAIR, json={"transaction_ids": [far_out, near]})
+        assert default.status_code == 422
+        assert default.json()["error"]["message_key"] == (
+            "errors.transaction.transfer_amount_mismatch"
+        )
+        tolerant = await api_client.post(
+            PAIR, json={"transaction_ids": [far_out, near], "amount_tolerance": "0.50"}
+        )
+        assert tolerant.status_code == 200, tolerant.text
+        assert (await p.get(near))["linked_transaction_id"] == far_out
+        too_wide = await api_client.post(
+            PAIR, json={"transaction_ids": [p.out_id, p.in_id], "amount_tolerance": "100.01"}
+        )
+        assert too_wide.status_code == 422
+
+    async def test_a_second_accept_of_the_same_pair_answers_the_pair_again(
+        self, api_client: AsyncClient
+    ) -> None:
+        """Covers: KAL-TRF-004
+
+        A double click on Accept sends the same request twice. The second
+        finds the rows linked to each other and answers them as they are: 200,
+        the same legs, nothing written, no conflict to show.
+        """
+        p = await _pair(api_client)
+        body = {"transaction_ids": [p.out_id, p.in_id], "amount_tolerance": "1.00"}
+        first = await api_client.post(PAIR, json=body)
+        assert first.status_code == 200, first.text
+        legs = await p.get(p.out_id), await p.get(p.in_id)
+        second = await api_client.post(PAIR, json=body)
+        assert second.status_code == 200, second.text
+        assert second.json() == first.json()
+        assert (await p.get(p.out_id), await p.get(p.in_id)) == legs
+        assert legs[0]["linked_transaction_id"] == p.in_id
+        assert legs[1]["linked_transaction_id"] == p.out_id
+
+    async def test_accept_all_links_every_suggestion_of_the_window(
+        self, api_client: AsyncClient
+    ) -> None:
+        """Covers: KAL-TRF-002"""
+        p = await _pair(api_client)
+        second_out = await p.row(p.mkonto["id"], "expense", "2026-11-20", amount="250.00")
+        second_in = await p.row(p.savings["id"], "income", "2026-11-21", amount="250.00")
+        window = {**NOVEMBER, "max_days_apart": 3, "amount_tolerance": "0.01"}
+        resp = await api_client.post(ACCEPT_ALL, json=window)
+        assert resp.status_code == 200, resp.text
+        assert resp.json() == {"linked_count": 2}
+        assert (await p.get(p.out_id))["linked_transaction_id"] == p.in_id
+        assert (await p.get(second_out))["linked_transaction_id"] == second_in
+        assert (await api_client.get(SUGGEST, params=NOVEMBER)).json() == []
+        again = await api_client.post(ACCEPT_ALL, json=window)
+        assert again.json() == {"linked_count": 0}
+
+    async def test_accept_all_refuses_a_bad_window(self, api_client: AsyncClient) -> None:
+        for bad in (
+            {"date_from": "2026-11-30", "date_to": "2026-11-01"},
+            {"date_from": "2026-11-01", "date_to": "2029-01-10"},
+            {**NOVEMBER, "max_days_apart": 31},
+            {**NOVEMBER, "amount_tolerance": "100.01"},
+        ):
+            body = {"max_days_apart": 3, "amount_tolerance": "0.01", **bad}
+            resp = await api_client.post(ACCEPT_ALL, json=body)
+            assert resp.status_code == 422, bad
 
 
 class TestDismiss:

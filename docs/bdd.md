@@ -6665,7 +6665,7 @@ Feature: Public API
     And a pair across currencies is refused with 422, a leg linked elsewhere with 409, an unknown id with 404
     When I POST a suggested pair to /api/v1/transfer-pairs/dismiss
     Then that pair is not suggested again
-    And a suggestion request without dates, or spanning more than 92 days, is refused with 422
+    And a suggestion request without dates, or spanning more than 800 days, is refused with 422
     And a PUT that sets linked_transaction_id is checked the same way and writes both legs
 
   KAL-API-010 @automated

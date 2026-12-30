@@ -33,6 +33,19 @@ WISE_PROFILE = "wise"
 
 METADATA_PROFILES: frozenset[str] = frozenset({MBANK_PROFILE, WISE_PROFILE})
 
+#: The file names an upload may have: what the parsers read (CSV, QIF, MT940, XLSX).
+ACCEPTED_EXTENSIONS: tuple[str, ...] = (".csv", ".qif", ".mt940", ".940", ".sta", ".xlsx")
+
+#: Most files one queue of the import page holds. The queue lives in the
+#: browser, so the server sees one file per request and cannot count them.
+MAX_QUEUE_FILES = 20
+
+
+def has_accepted_extension(filename: str) -> bool:
+    """Whether the name ends in an extension the import reads, in any case."""
+    return filename.lower().endswith(ACCEPTED_EXTENSIONS)
+
+
 DetectFn = Callable[[str], bool]
 
 

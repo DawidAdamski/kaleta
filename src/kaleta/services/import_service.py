@@ -14,7 +14,6 @@ import zipfile
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
-from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import select
@@ -26,7 +25,8 @@ from kaleta.exceptions import ImportError_
 from kaleta.models.import_run import ImportRun
 from kaleta.models.payee import Payee
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
-from kaleta.schemas.imports import ParseStatus
+from kaleta.schemas.imports import ImportFileStage as ImportFileStage  # re-exported for callers
+from kaleta.schemas.imports import ImportRowKind, ParseStatus
 from kaleta.schemas.transaction import TransactionCreate
 from kaleta.services.import_profiles import (
     GENERIC_PROFILE,
@@ -178,6 +178,42 @@ def count_row_types(
         else:
             counts.expense += 1
     return counts
+
+
+@dataclass(frozen=True, slots=True)
+class ParsedRowPreview:
+    """One parsed row as the preview shows it: signed, before any account."""
+
+    row_index: int
+    date: datetime.date
+    amount: Decimal
+    description: str
+    kind: ImportRowKind
+
+
+def preview_parsed_rows(
+    rows: list[ParsedRow],
+    known_digits: set[str],
+    *,
+    profile: str,
+    target_digits: str | None = None,
+    limit: int = 20,
+) -> list[ParsedRowPreview]:
+    """The first ``limit`` rows of a parse, each with its preview kind."""
+    return [
+        ParsedRowPreview(
+            row_index=index,
+            date=row.date,
+            amount=row.amount,
+            description=row.description,
+            kind=ImportRowKind(
+                classify_row_preview_type(
+                    row, known_digits, profile=profile, target_digits=target_digits
+                )
+            ),
+        )
+        for index, row in enumerate(rows[:limit])
+    ]
 
 
 def build_preview_table_rows(
@@ -514,16 +550,6 @@ def currency_mismatch_warning(
 
 
 # ── One file of the import queue ─────────────────────────────────────────────
-
-
-class ImportFileStage(StrEnum):
-    """The step a queued file is waiting on; the page draws it as its wizard step."""
-
-    UPLOAD = "upload"
-    MAPPING = "mapping"
-    SETTINGS = "settings"
-    PREVIEW = "preview"
-    CONFIRM = "confirm"
 
 
 @dataclass(frozen=True, slots=True)

@@ -515,6 +515,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parse a statement for the import page
+         * @description Reads one statement file and says what the import page needs to show it: the parse (status, headers and sample rows, the mapping used and the one detected, the encoding, the statement's own details, row and file errors), the first rows with their kinds and the counts, the filename rule that matched and the pattern Remember would save, the account found by the statement's number, where Remember starts, the file's readiness and the currency warning.
+         *
+         *     Nothing is written and nothing is kept: a change of format or mapping sends the file again. Send the file itself as the body, not multipart. Bodies over `KALETA_MAX_UPLOAD_BYTES` get `413`; a name without one of the accepted extensions (`GET /imports/profiles`) gets `422`.
+         *
+         *     With `new_file=true` (the upload) the filename rule's account and mapping win over the ones sent, and an mBank statement's number may name the account; with `new_file=false` (a re-parse) the settings sent are taken as they are. A mapping is sent when its query parameters name at least one column.
+         */
+        post: operations["parse_import_api_v1_imports_parse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The latest imports
+         * @description The import history, newest first.
+         */
+        get: operations["list_import_runs_api_v1_imports_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Statement formats and upload limits
+         * @description The formats the import reads, the file extensions it accepts, and the limits every upload is checked against on the server: bytes per file, rows per import, and files per queue of the import page (the queue is the browser's, so that one is the page's to keep).
+         */
+        get: operations["import_profiles_api_v1_imports_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/": {
         parameters: {
             query?: never;
@@ -526,14 +590,16 @@ export interface paths {
         put?: never;
         /**
          * Import a bank statement
-         * @description Imports one bank statement the way the import page does: the bank profile is detected, the account is resolved (`account_id`, else a saved filename rule, else the mBank statement's account number), descriptions take the importer's format, own-account transfers are detected, duplicates are skipped and categorisation rules are applied. Everything is written in one transaction, with an import run that shows in *Account coverage and recent imports*.
+         * @description Imports one bank statement the way the import page does: the bank profile is detected (or `profile` is taken), the account is resolved (`account_id`, else a saved filename rule, else the mBank statement's account number), descriptions take the importer's format, own-account transfers are detected, duplicates are skipped and categorisation rules are applied. Everything is written in one transaction, with an import run that shows in *Account coverage and recent imports*.
          *
-         *     Send the file itself as the body (`Content-Type: text/csv` or `application/octet-stream`), not multipart. Bodies over `KALETA_MAX_UPLOAD_BYTES` and files with more rows than `KALETA_API_IMPORT_MAX_ROWS` get `413`.
+         *     Send the file itself as the body (`Content-Type: text/csv` or `application/octet-stream`), not multipart. Bodies over `KALETA_MAX_UPLOAD_BYTES` and files with more rows than `KALETA_API_IMPORT_MAX_ROWS` get `413`; a name without an accepted extension gets `422`.
          *
          *     - `dry_run=true` returns the rows as they would be stored and writes nothing (`200`).
          *     - An `Idempotency-Key` header makes a repeat return the first result (`200`, `replayed: true`) without importing again.
          *     - The same file again for the same account is refused with `409` naming the earlier import run, unless `allow_reimport=true`.
-         *     - A generic CSV needs a column mapping saved for its filename on the import page; without one the `422` lists the headers found.
+         *     - A generic CSV is read with the mapping in the query when it names a column, else with one saved for its filename, else by its headers; without any the `422` lists the headers found.
+         *     - `remember=true` saves a filename rule for `filename_pattern` (or a suggested one) with the account and the mapping used, replacing a rule with the same pattern. The rule the name matches, or the one saved, is marked used. A failure there leaves the import standing and comes back as `rule_error`.
+         *     - `pairing_days` widens the returned `transfer_window`.
          *
          *     With encryption enabled, a bearer token imports only while its owner has an unlocked browser session; otherwise `423`.
          */
@@ -821,7 +887,7 @@ export interface paths {
         };
         /**
          * Suggest transfer pairs
-         * @description Pairs of unlinked rows on two of your accounts, in the same currency, with the same amount (within `amount_tolerance`) at most `max_days_apart` days apart, one leaving and one arriving. Nothing is written. Dismissed pairs are not returned. `date_from` and `date_to` are required and may span at most 92 days.
+         * @description Pairs of unlinked rows on two of your accounts, in the same currency, with the same amount (within `amount_tolerance`) at most `max_days_apart` days apart, one leaving and one arriving. Nothing is written. Dismissed pairs are not returned. `date_from` and `date_to` are required and may span at most 800 days.
          */
         get: operations["suggest_transfer_pairs_api_v1_transfer_pairs_suggestions_get"];
         put?: never;
@@ -843,11 +909,31 @@ export interface paths {
         put?: never;
         /**
          * Pair two rows as one transfer
-         * @description Turns two existing rows into the two legs of one internal transfer: both become `type=transfer`, flagged internal, without a category, linked to each other. The ids may come in either order; the rows' types say which leg is which. Two rows already linked to each other are returned unchanged, so a retry is safe.
+         * @description Turns two existing rows into the two legs of one internal transfer: both become `type=transfer`, flagged internal, without a category, linked to each other. The ids may come in either order; the rows' types say which leg is which. Two rows already linked to each other are returned unchanged, so a retry, or a second accept of the same suggestion, is safe. `amount_tolerance` lets the legs' amounts differ as much as when the pair was suggested.
          *
          *     There is no unpairing yet: a wrong pair is fixed by editing both legs (`PUT /api/v1/transactions/{id}`).
          */
         post: operations["accept_transfer_pair_api_v1_transfer_pairs__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transfer-pairs/accept-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept every suggested pair
+         * @description Makes every pair `GET /transfer-pairs/suggestions` would list for the same window one transfer, dismissed pairs excluded. Each pair is saved on its own: if one fails (a row linked elsewhere since), the error is answered and the pairs before it stay linked. The range may span at most 800 days.
+         */
+        post: operations["accept_all_transfer_pairs_api_v1_transfer_pairs_accept_all_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4467,6 +4553,12 @@ export interface components {
             last_import_at?: string | null;
             /** Last Import Filename */
             last_import_filename?: string | null;
+            /**
+             * Stale
+             * @description No transaction, or none in the last 35 days: time for a new statement
+             * @default false
+             */
+            stale: boolean;
         };
         /** AccountCreate */
         AccountCreate: {
@@ -4901,6 +4993,21 @@ export interface components {
              * @description The account Settings preselects for a new transaction, or null; it may name an account deleted since, so a new transaction asks `GET /session/new-transaction`
              */
             default_account_id: number | null;
+            /**
+             * Import Skip Duplicates Default
+             * @description Whether Skip duplicates starts ticked on a new file of the import page
+             */
+            import_skip_duplicates_default: boolean;
+            /**
+             * Transfer Pairing Days
+             * @description How many days apart the legs of a suggested transfer may be, 0 to 30
+             */
+            transfer_pairing_days: number;
+            /**
+             * Transfer Amount Tolerance
+             * @description How far apart the legs' amounts may be, 0 to 100; for suggesting and accepting transfer pairs
+             */
+            transfer_amount_tolerance: string;
             /**
              * Demo Banner
              * @description Show the demo instance's notice: the instance resets its data daily and this session has not closed the notice
@@ -7221,6 +7328,96 @@ export interface components {
             /** Archived */
             archived?: boolean | null;
         };
+        /**
+         * ImportColumnMapping
+         * @description Which column of a generic CSV holds what (0-based), and how values are written.
+         *
+         *     As query parameters, a mapping counts as sent when it names at least one
+         *     column; empty format fields mean "detect".
+         */
+        ImportColumnMapping: {
+            /**
+             * Date
+             * @description The date column
+             */
+            date?: number | null;
+            /**
+             * Amount
+             * @description The signed amount column
+             */
+            amount?: number | null;
+            /**
+             * Description
+             * @description The description column
+             */
+            description?: number | null;
+            /**
+             * Notes
+             * @description A long note column; never detected
+             */
+            notes?: number | null;
+            /**
+             * Payee
+             * @description The payee column
+             */
+            payee?: number | null;
+            /**
+             * Counterparty Account
+             * @description The counterparty's account number column
+             */
+            counterparty_account?: number | null;
+            /**
+             * Debit
+             * @description Money out, when amounts come in two columns
+             */
+            debit?: number | null;
+            /**
+             * Credit
+             * @description Money in, when amounts come in two columns
+             */
+            credit?: number | null;
+            /**
+             * Date Format
+             * @description e.g. `%d.%m.%Y`
+             * @default
+             */
+            date_format: string;
+            /**
+             * Decimal Separator
+             * @default
+             */
+            decimal_separator: string;
+            /**
+             * Thousands Separator
+             * @default
+             */
+            thousands_separator: string;
+            /**
+             * Amounts Negative For Expenses
+             * @default true
+             */
+            amounts_negative_for_expenses: boolean;
+        };
+        /**
+         * ImportCsvInspection
+         * @description A CSV's structure, for the mapping step.
+         */
+        ImportCsvInspection: {
+            /** Delimiter */
+            delimiter: string;
+            /** Headers */
+            headers: string[];
+            /**
+             * Sample Rows
+             * @description The first data rows, as read
+             */
+            sample_rows: string[][];
+            /**
+             * Total Rows
+             * @description Data rows in the whole file
+             */
+            total_rows: number;
+        };
         /** ImportDryRunResponse */
         ImportDryRunResponse: {
             /** Account Id */
@@ -7235,6 +7432,204 @@ export interface components {
              */
             new_payee_names: string[];
             transfer_window: components["schemas"]["TransferWindow"] | null;
+        };
+        /**
+         * ImportFileReadiness
+         * @description Where the file waits, and why its settings still refuse an import.
+         */
+        ImportFileReadiness: {
+            stage: components["schemas"]["ImportFileStage"];
+            /**
+             * Reason Key
+             * @description i18n key of what is missing; null when ready
+             */
+            reason_key: string | null;
+            /** Reason Params */
+            reason_params: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * ImportFileStage
+         * @description The step a queued file is waiting on; the page draws it as its wizard step.
+         * @enum {string}
+         */
+        ImportFileStage: "upload" | "mapping" | "settings" | "preview" | "confirm";
+        /**
+         * ImportLimitsResponse
+         * @description The formats and the limits an upload is checked against on the server.
+         */
+        ImportLimitsResponse: {
+            /** Profiles */
+            profiles: components["schemas"]["ImportProfileResponse"][];
+            /**
+             * Accepted Extensions
+             * @description Lower-case, with the dot: `.csv`
+             */
+            accepted_extensions: string[];
+            /** Max Upload Bytes */
+            max_upload_bytes: number;
+            /**
+             * Max Rows
+             * @description Most rows one import may carry
+             */
+            max_rows: number;
+            /**
+             * Max Files
+             * @description Most files one queue of the page may hold
+             */
+            max_files: number;
+        };
+        /**
+         * ImportMatchedRule
+         * @description The saved filename rule that matched the file's name.
+         */
+        ImportMatchedRule: {
+            /** Id */
+            id: number;
+            /** Filename Pattern */
+            filename_pattern: string;
+            /**
+             * Account Id
+             * @description The rule's account; null when it is gone
+             */
+            account_id: number | null;
+            /** @description The rule's mapping; null when it names none of the main columns */
+            column_mapping: components["schemas"]["ImportColumnMapping"] | null;
+        };
+        /**
+         * ImportParseResponse
+         * @description One uploaded file, parsed and judged; nothing was written or kept.
+         */
+        ImportParseResponse: {
+            /** Filename */
+            filename: string;
+            /** @description The format the parse used (detection included) */
+            profile: components["schemas"]["ImportProfile"];
+            status: components["schemas"]["ParseStatus"];
+            /**
+             * Encoding
+             * @description The text encoding the file decoded with, e.g. `UTF-8`
+             */
+            encoding: string;
+            /**
+             * Error Key
+             * @description i18n key of why the file did not parse
+             */
+            error_key: string | null;
+            /** Error Params */
+            error_params: {
+                [key: string]: string;
+            };
+            /**
+             * File Errors
+             * @description Errors that block the whole file, in English
+             */
+            file_errors: string[];
+            /** Row Errors */
+            row_errors: components["schemas"]["ImportRowError"][];
+            /**
+             * Has Mapping Step
+             * @description Only a generic file has its columns mapped
+             */
+            has_mapping_step: boolean;
+            inspection: components["schemas"]["ImportCsvInspection"] | null;
+            /** @description The mapping the parse used */
+            column_mapping: components["schemas"]["ImportColumnMapping"] | null;
+            /** @description What header detection found, whatever mapping was sent */
+            detected_mapping: components["schemas"]["ImportColumnMapping"] | null;
+            /** @description The mapping the importer chose itself on this parse: the rule's when it was applied, the detected one when none was sent; null when the sent one was used */
+            auto_mapping: components["schemas"]["ImportColumnMapping"] | null;
+            metadata: components["schemas"]["ImportStatementMetadata"] | null;
+            /** Row Count */
+            row_count: number;
+            /**
+             * Preview
+             * @description The first rows of the file
+             */
+            preview: components["schemas"]["ImportParsedRowPreview"][];
+            counts: components["schemas"]["ImportRowCounts"];
+            /** @description The filename rule that matched; only on a new file (`new_file=true`) */
+            rule: components["schemas"]["ImportMatchedRule"] | null;
+            /**
+             * Filename Pattern
+             * @description The pattern Remember would save: the rule's, else a suggestion; empty when no safe pattern can be suggested
+             */
+            filename_pattern: string;
+            /**
+             * Account Id
+             * @description The account the file goes to: the one sent, or on a new file the rule's, else the statement number's
+             */
+            account_id: number | null;
+            /** @description Only for a parsed mBank file on a new file */
+            statement_match: components["schemas"]["ImportStatementMatch"] | null;
+            /**
+             * Remember Mapping
+             * @description Where Remember this mapping starts
+             */
+            remember_mapping: boolean;
+            readiness: components["schemas"]["ImportFileReadiness"];
+            /**
+             * Currency Warning
+             * @description The statement's currency differs from the account's
+             */
+            currency_warning: boolean;
+        };
+        /**
+         * ImportParsedRowPreview
+         * @description One parsed row, before any account or category is applied.
+         */
+        ImportParsedRowPreview: {
+            /**
+             * Row Index
+             * @description 0-based position of the row in the file
+             */
+            row_index: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Amount
+             * @description Signed: negative leaves the account
+             */
+            amount: string;
+            /** Description */
+            description: string;
+            kind: components["schemas"]["ImportRowKind"];
+        };
+        /**
+         * ImportProfile
+         * @description A statement format; ``generic`` detects a bank's own export by its content.
+         * @enum {string}
+         */
+        ImportProfile: "generic" | "mbank" | "wise";
+        /**
+         * ImportProfileResponse
+         * @description One selectable statement format.
+         */
+        ImportProfileResponse: {
+            key: components["schemas"]["ImportProfile"];
+            /**
+             * Label Key
+             * @description i18n key of its name
+             */
+            label_key: string;
+            /**
+             * Icon
+             * @description Material icon name
+             */
+            icon: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Has Mapping Step */
+            has_mapping_step: boolean;
+            /**
+             * Has Metadata
+             * @description Its exports describe the account they come from
+             */
+            has_metadata: boolean;
         };
         /** ImportResponse */
         ImportResponse: {
@@ -7258,7 +7653,59 @@ export interface components {
              * @default false
              */
             replayed: boolean;
+            /**
+             * Saved Rule Id
+             * @description The filename rule `remember=true` saved, when it was saved
+             */
+            saved_rule_id?: number | null;
+            /** Saved Rule Pattern */
+            saved_rule_pattern?: string | null;
+            /**
+             * Rule Error
+             * @description Why saving or touching the filename rule failed; the import itself stands
+             */
+            rule_error?: string | null;
         };
+        /**
+         * ImportRowCounts
+         * @description The parsed rows by kind, all of them.
+         */
+        ImportRowCounts: {
+            /** Expense */
+            expense: number;
+            /** Income */
+            income: number;
+            /** Transfer */
+            transfer: number;
+        };
+        /**
+         * ImportRowError
+         * @description One record that could not be read; the file imports without it.
+         */
+        ImportRowError: {
+            /**
+             * Line
+             * @description The file line the record ends on
+             */
+            line: number;
+            /** Message Key */
+            message_key: string;
+            /** Params */
+            params: {
+                [key: string]: string;
+            };
+            /**
+             * Message
+             * @description The same in English
+             */
+            message: string;
+        };
+        /**
+         * ImportRowKind
+         * @description How the preview counts a parsed row; only an mBank file has transfers.
+         * @enum {string}
+         */
+        ImportRowKind: "expense" | "income" | "transfer";
         /**
          * ImportRowPreview
          * @description One parsed row as the import would store it.
@@ -7362,12 +7809,90 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /**
+         * ImportRunResponse
+         * @description One import, as the history lists it.
+         */
+        ImportRunResponse: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Filename */
+            filename: string;
+            /** Profile */
+            profile: string;
+            /** Account Id */
+            account_id: number;
+            /** Account Name */
+            account_name: string;
+            /** Imported Count */
+            imported_count: number;
+            /** Skipped Count */
+            skipped_count: number;
+        };
         /** ImportSkippedRow */
         ImportSkippedRow: {
             /** Row Index */
             row_index: number;
             /** Reason */
             reason: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Amount
+             * @description Unsigned, as stored; ``type`` says the direction
+             */
+            amount: string;
+            type: components["schemas"]["TransactionType"];
+            /**
+             * Description
+             * @description The importer's final description
+             */
+            description: string;
+        };
+        /**
+         * ImportStatementMatch
+         * @description What the statement's own account number found (mBank).
+         */
+        ImportStatementMatch: {
+            /**
+             * Auto Matched
+             * @description The number names the very account the file goes to
+             */
+            auto_matched: boolean;
+            /**
+             * Ambiguous
+             * @description More than one account carries the number, so none was chosen
+             */
+            ambiguous: boolean;
+        };
+        /**
+         * ImportStatementMetadata
+         * @description What a bank's export says about itself (mBank, Wise).
+         */
+        ImportStatementMetadata: {
+            /** Client Name */
+            client_name: string;
+            /** Account Type */
+            account_type: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Account Number
+             * @description As the bank writes it; empty when it names none
+             */
+            account_number: string;
+            /** Date From */
+            date_from: string | null;
+            /** Date To */
+            date_to: string | null;
         };
         /**
          * IncomeLine
@@ -8762,6 +9287,17 @@ export interface components {
             /** Pages */
             pages: number;
         };
+        /**
+         * ParseStatus
+         * @description What parsing an uploaded file came to (plan ``spa-import-wave-a``).
+         *
+         *     ``ok``: rows were read and the file can go on to its settings.
+         *     ``needs_mapping``: a CSV whose columns are not all known, or that gave no
+         *     row with the columns it has; the user maps them. ``failed``: anything
+         *     else, such as a QIF or MT940 with no entry; mapping cannot help.
+         * @enum {string}
+         */
+        ParseStatus: "ok" | "needs_mapping" | "failed";
         /**
          * PayeeAutoMergeResponse
          * @description A payee that was merged automatically and can still be brought back.
@@ -11821,6 +12357,40 @@ export interface components {
          */
         TransferDirection: "out" | "in";
         /**
+         * TransferPairAcceptAll
+         * @description Accept every pair the suggestions would show for this window.
+         */
+        TransferPairAcceptAll: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /**
+             * Max Days Apart
+             * @description Most days between the legs
+             */
+            max_days_apart: number;
+            /**
+             * Amount Tolerance
+             * @description Largest amount difference
+             */
+            amount_tolerance: number | string;
+        };
+        /** TransferPairAcceptAllResponse */
+        TransferPairAcceptAllResponse: {
+            /**
+             * Linked Count
+             * @description How many pairs became one transfer each
+             */
+            linked_count: number;
+        };
+        /**
          * TransferPairLeg
          * @description One side of a suggested transfer, as much as a client needs to decide.
          */
@@ -11829,6 +12399,8 @@ export interface components {
             id: number;
             /** Account Id */
             account_id: number;
+            /** Account Name */
+            account_name: string;
             /**
              * Date
              * Format: date
@@ -11846,6 +12418,11 @@ export interface components {
         TransferPairRequest: {
             /** Transaction Ids */
             transaction_ids: number[];
+            /**
+             * Amount Tolerance
+             * @description How far the legs' amounts may differ, as when the pair was suggested; the default 0.01 when left out. Dismissing ignores it.
+             */
+            amount_tolerance?: number | string | null;
         };
         /**
          * TransferPairResponse
@@ -13766,9 +14343,169 @@ export interface operations {
             };
         };
     };
+    parse_import_api_v1_imports_parse_post: {
+        parameters: {
+            query: {
+                /** @description The date column */
+                date?: number | null;
+                /** @description The signed amount column */
+                amount?: number | null;
+                /** @description The description column */
+                description?: number | null;
+                /** @description A long note column; never detected */
+                notes?: number | null;
+                /** @description The payee column */
+                payee?: number | null;
+                /** @description The counterparty's account number column */
+                counterparty_account?: number | null;
+                /** @description Money out, when amounts come in two columns */
+                debit?: number | null;
+                /** @description Money in, when amounts come in two columns */
+                credit?: number | null;
+                /** @description e.g. `%d.%m.%Y` */
+                date_format?: string;
+                decimal_separator?: string;
+                thousands_separator?: string;
+                amounts_negative_for_expenses?: boolean;
+                filename: string;
+                /** @description The format chosen */
+                profile?: components["schemas"]["ImportProfile"];
+                /** @description The account chosen for the file */
+                account_id?: number | null;
+                /** @description For the readiness only */
+                expense_category_id?: number | null;
+                /** @description For the readiness only */
+                income_category_id?: number | null;
+                /** @description The upload itself, not a re-parse */
+                new_file?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportParseResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account is not one of the family's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Body over the byte cap */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Empty body, or a file name the import does not read */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The data is locked */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_import_runs_api_v1_imports_runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRunResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_profiles_api_v1_imports_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportLimitsResponse"];
+                };
+            };
+        };
+    };
     create_import_api_v1_imports__post: {
         parameters: {
             query: {
+                /** @description The date column */
+                date?: number | null;
+                /** @description The signed amount column */
+                amount?: number | null;
+                /** @description The description column */
+                description?: number | null;
+                /** @description A long note column; never detected */
+                notes?: number | null;
+                /** @description The payee column */
+                payee?: number | null;
+                /** @description The counterparty's account number column */
+                counterparty_account?: number | null;
+                /** @description Money out, when amounts come in two columns */
+                debit?: number | null;
+                /** @description Money in, when amounts come in two columns */
+                credit?: number | null;
+                /** @description e.g. `%d.%m.%Y` */
+                date_format?: string;
+                decimal_separator?: string;
+                thousands_separator?: string;
+                amounts_negative_for_expenses?: boolean;
                 /** @description Used for rules and the import run */
                 filename: string;
                 /** @description Target account; resolved when omitted */
@@ -13779,6 +14516,14 @@ export interface operations {
                 dry_run?: boolean;
                 /** @description Import a file already imported here */
                 allow_reimport?: boolean;
+                /** @description The format chosen */
+                profile?: components["schemas"]["ImportProfile"];
+                /** @description Days either side of the file's rows in `transfer_window` */
+                pairing_days?: number;
+                /** @description Save a filename rule for this file */
+                remember?: boolean;
+                /** @description The rule's pattern for `remember` */
+                filename_pattern?: string | null;
             };
             header?: {
                 "Idempotency-Key"?: string | null;
@@ -13804,6 +14549,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The account is not one of the family's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Ambiguous account number, or the same file already imported */
             409: {
                 headers: {
@@ -13818,7 +14570,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not ready: no account, no categories, currency mismatch, unmapped CSV */
+            /** @description Not ready (no account, no categories, currency mismatch, unmapped CSV), or a file name the import does not read */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -14460,6 +15212,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransferPairResponse"];
+                };
+            };
+            /** @description A transaction does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A leg is already linked to another row */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The rows cannot be one transfer (currency, amount, roles) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accept_all_transfer_pairs_api_v1_transfer_pairs_accept_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferPairAcceptAll"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferPairAcceptAllResponse"];
                 };
             };
             /** @description A transaction does not exist */

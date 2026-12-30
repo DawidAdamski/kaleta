@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
@@ -96,6 +97,16 @@ class BrowserSessionResponse(BaseModel):
         description="The account Settings preselects for a new transaction, or null; it may "
         "name an account deleted since, so a new transaction asks "
         "`GET /session/new-transaction`"
+    )
+    import_skip_duplicates_default: bool = Field(
+        description="Whether Skip duplicates starts ticked on a new file of the import page"
+    )
+    transfer_pairing_days: int = Field(
+        description="How many days apart the legs of a suggested transfer may be, 0 to 30"
+    )
+    transfer_amount_tolerance: Decimal = Field(
+        description="How far apart the legs' amounts may be, 0 to 100; for suggesting and "
+        "accepting transfer pairs"
     )
     demo_banner: bool = Field(
         description="Show the demo instance's notice: the instance resets its data daily "
