@@ -368,9 +368,8 @@ function setNegative(value: boolean): void {
 }
 .import-mapping__formats-title {
   letter-spacing: 0.16em;
-  /* The artboard's 10px line, not the eyebrow's taller theme line. */
-  line-height: 12px;
-  margin-bottom: 12px;
+  /* The artboard's 12px below a 10px line, less what the eyebrow's taller line adds. */
+  margin-bottom: 10px;
 }
 .import-mapping__formats {
   display: flex;
