@@ -113,14 +113,6 @@ function failureText(error: Failure | undefined): string {
   return (key === undefined ? undefined : translated(key, error.params)) ?? error.message ?? '';
 }
 
-/**
- * The file as the body of an upload route. Those routes read the raw body, and their
- * OpenAPI document does not declare it, so the typed client does not know of one.
- */
-function upload(file: File): object {
-  return sendFile(file);
-}
-
 export function newQueuedFile(upload: File, profile: Profile, skipDuplicates: boolean): QueuedFile {
   return reactive({
     id: crypto.randomUUID(),
@@ -230,7 +222,7 @@ export async function parseFile(file: QueuedFile, newFile: boolean): Promise<Par
         ...mappingQuery(sent),
       },
     },
-    ...upload(file.file),
+    ...sendFile(file.file),
   });
   if (asked.get(file) !== mine) return null;
   if (data === undefined) return null;
@@ -300,7 +292,7 @@ export async function importFile(file: QueuedFile, choices: ImportChoices): Prom
   let duplicate = false;
   const { data, error } = await api.POST('/api/v1/imports/', {
     params: { query: importQuery(file, choices, expenseId, incomeId) },
-    ...upload(file.file),
+    ...sendFile(file.file),
     middleware: [onRefusal('duplicate_file', () => (duplicate = true))],
   });
   if (data !== undefined && 'import_run_id' in data) {

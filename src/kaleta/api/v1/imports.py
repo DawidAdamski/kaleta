@@ -232,6 +232,12 @@ def _parse_response(filename: str, found: InspectedUpload) -> ImportParseRespons
         "is sent when its query parameters name at least one column."
     ),
     responses=_PARSE_ERRORS,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"text/csv": {}, "application/octet-stream": {}},
+        }
+    },
 )
 async def parse_import(
     request: Request,
@@ -354,6 +360,12 @@ async def import_profiles(
         "browser session; otherwise `423`."
     ),
     responses=_ERRORS,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"text/csv": {}, "application/octet-stream": {}},
+        }
+    },
 )
 async def create_import(
     request: Request,
