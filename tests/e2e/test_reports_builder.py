@@ -85,7 +85,7 @@ def test_sentence_reflects_state_and_a_saved_report_comes_back(page: Page, base_
     expect(_slots(page)).to_have_count(7)
     assert _slot_text(page, 0) == "Sum of amount"
     assert _slot_text(page, 1) == "Category"
-    assert _slot_text(page, 2) == "Second dimension", "the second dimension starts unused"
+    assert _slot_text(page, 2) == "Breakdown", "the second dimension starts unused"
     assert _slot_text(page, 3) == "expenses"
     assert _slot_text(page, 4) == "this year"
     assert _slot_text(page, 5) == "10"
@@ -397,7 +397,7 @@ def test_a_saved_report_without_a_second_dimension_loads_unchanged(
     # and the second dimension still reads as unused.
     expect(page.locator(".k-report-bar-row").first).to_be_visible(timeout=15000)
     expect(page.locator(".k-pivot")).to_have_count(0)
-    assert _slot_text(page, 2) == "Second dimension"
+    assert _slot_text(page, 2) == "Breakdown"
 
 
 # ---------------------------------------------------------------------------
