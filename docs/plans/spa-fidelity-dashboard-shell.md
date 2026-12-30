@@ -10,7 +10,7 @@ roadmap_ref: ../roadmap.md#leave-nicegui
 
 # The dashboard's artboards 1c and 1d pass on the SPA
 
-Split out of [spa-insight-wave-c](spa-insight-wave-c.md) by the owner on 2026-12-30.
+Split out of [spa-insight-wave-c](archive/spa-insight-wave-c.md) by the owner on 2026-12-30.
 Run it in a maintainer session (`KALETA_HARNESS_MAINTAINER=1 claude`).
 
 ## Intent

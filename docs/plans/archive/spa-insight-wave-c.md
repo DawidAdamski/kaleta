@@ -3,14 +3,15 @@ plan_id: spa-insight-wave-c
 title: Port the insight screens, wave C (the dashboard)
 area: frontend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-30
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Port the insight screens, wave C (the dashboard)
 
-Parent: [spa-screens-insight](spa-screens-insight.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+Parent: [spa-screens-insight](../spa-screens-insight.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md). Method:
 `docs/architecture/porting-a-screen.md`. Inventory:
 `docs/architecture/screens/insight.md#page-dashboard`.
 
@@ -102,7 +103,7 @@ files are not changed or deleted (their removal belongs to `nicegui-removal`).
 - `test ! -e src/kaleta/views/dashboard_widgets`
 - `test ! -e docs/plans/dashboard-first-load-speed.md`
 - `uv run python scripts/restyle_fidelity.py check 1f`
-- 1c and 1d moved to [spa-fidelity-dashboard-shell](spa-fidelity-dashboard-shell.md) by
+- 1c and 1d moved to [spa-fidelity-dashboard-shell](../spa-fidelity-dashboard-shell.md) by
   the owner on 2026-12-30 (see Coordinator notes).
 - `uv run python scripts/screen_inventory.py check`
 - `uv run python scripts/spec_coverage.py`
@@ -335,3 +336,176 @@ hold up the others; posting a due occurrence from the dashboard. Each is tagged
     one counted the cards and checked the order on one load.
   - The Customize dialog's title check lives in the helper that opens the dialog.
   - The phone tests read the Vue page's figure, band figure and chart classes.
+
+## Implementation
+
+Landed on 2026-12-30 (PR #593).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `4980e30c` | Dawid Adamski | 2026-12-30 | Merge pull request #593 from DawidAdamski/plan/spa-insight-wave-c |
+
+**Files changed:**
+- alembic/versions/b0c1c0d4432f_member_preferences.py
+- docs/architecture/screen-inventory.md
+- docs/bdd.md
+- docs/design/restyle/fidelity/1c.md
+- docs/design/restyle/fidelity/1f.md
+- docs/harness/runs/spa-insight-wave-c.jsonl
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/dashboard-first-load-speed.md
+- docs/plans/spa-fidelity-dashboard-shell.md
+- docs/plans/spa-insight-wave-c.md
+- src/kaleta/api/v1/__init__.py
+- src/kaleta/api/v1/dashboard.py
+- src/kaleta/api/v1/dashboard_activity.py
+- src/kaleta/api/v1/dashboard_money.py
+- src/kaleta/api/v1/reports.py
+- src/kaleta/api/v1/session.py
+- src/kaleta/api/v1/wizard_hub.py
+- src/kaleta/auth/session.py
+- src/kaleta/auth/wizard_preferences.py
+- src/kaleta/db/audit.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/models/__init__.py
+- src/kaleta/models/member_preference.py
+- src/kaleta/schemas/analysis.py
+- src/kaleta/schemas/auth.py
+- src/kaleta/schemas/dashboard.py
+- src/kaleta/schemas/dashboard_activity.py
+- src/kaleta/schemas/dashboard_money.py
+- src/kaleta/services/dashboard_activity_service.py
+- src/kaleta/services/dashboard_layout_service.py
+- src/kaleta/services/dashboard_money_service.py
+- src/kaleta/services/forecast_service.py
+- src/kaleta/services/member_preference_service.py
+- src/kaleta/services/preference_carry_over.py
+- src/kaleta/services/report_service.py
+- src/kaleta/services/wizard_action_service.py
+- src/kaleta/spa.py
+- src/kaleta/static/vendor/sortable.min.js
+- src/kaleta/views/__init__.py
+- src/kaleta/views/dashboard.py
+- src/kaleta/views/dashboard_widgets/__init__.py
+- src/kaleta/views/dashboard_widgets/balance_card.py
+- src/kaleta/views/dashboard_widgets/budget_variance_month.py
+- src/kaleta/views/dashboard_widgets/cashflow_chart.py
+- src/kaleta/views/dashboard_widgets/constants.py
+- src/kaleta/views/dashboard_widgets/credit_utilization.py
+- src/kaleta/views/dashboard_widgets/helpers.py
+- src/kaleta/views/dashboard_widgets/largest_transactions.py
+- src/kaleta/views/dashboard_widgets/layout.py
+- src/kaleta/views/dashboard_widgets/month_card.py
+- src/kaleta/views/dashboard_widgets/month_expenses.py
+- src/kaleta/views/dashboard_widgets/month_income.py
+- src/kaleta/views/dashboard_widgets/month_net.py
+- src/kaleta/views/dashboard_widgets/net_worth.py
+- src/kaleta/views/dashboard_widgets/net_worth_trend.py
+- src/kaleta/views/dashboard_widgets/predicted_30d.py
+- src/kaleta/views/dashboard_widgets/quick_actions.py
+- src/kaleta/views/dashboard_widgets/recent_transactions.py
+- src/kaleta/views/dashboard_widgets/registry.py
+- src/kaleta/views/dashboard_widgets/safe_to_spend.py
+- src/kaleta/views/dashboard_widgets/savings_rate_kpi.py
+- src/kaleta/views/dashboard_widgets/savings_rate_trend.py
+- src/kaleta/views/dashboard_widgets/top_merchants.py
+- src/kaleta/views/dashboard_widgets/total_balance.py
+- src/kaleta/views/dashboard_widgets/upcoming_planned.py
+- src/kaleta/views/dashboard_widgets/wizard_actions.py
+- src/kaleta/views/dashboard_widgets/ytd_summary.py
+- src/kaleta/views/settings/features_tab.py
+- src/kaleta/views/theme.py
+- tests/backup_helpers.py
+- tests/e2e/dashboard.py
+- tests/e2e/seed_helpers.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_dashboard_account_overflow.py
+- tests/e2e/test_dashboard_activity.py
+- tests/e2e/test_dashboard_customize.py
+- tests/e2e/test_dashboard_desktop.py
+- tests/e2e/test_dashboard_layout.py
+- tests/e2e/test_dashboard_mobile.py
+- tests/e2e/test_dashboard_money.py
+- tests/e2e/test_dashboard_transfer_sign.py
+- tests/e2e/test_mfa.py
+- tests/e2e/test_navigation.py
+- tests/e2e/test_page_shell.py
+- tests/e2e/test_wizard_hub.py
+- tests/integration/test_api_dashboard_money.py
+- tests/integration/test_dashboard_activity_api.py
+- tests/integration/test_dashboard_layout_api.py
+- tests/integration/test_member_preferences.py
+- tests/integration/test_session_shell.py
+- tests/integration/test_session_writes.py
+- tests/integration/test_wizard_hub_api.py
+- tests/unit/services/test_dashboard_layout_rules.py
+- tests/unit/services/test_forecast_service.py
+- tests/unit/views/test_dashboard_bands.py
+- tests/unit/views/test_dashboard_cards.py
+- tests/unit/views/test_dashboard_layout.py
+- tests/unit/views/test_dashboard_phone_widgets.py
+- tests/unit/views/test_wizard_actions_widget.py
+- web/src/browser.ts
+- web/src/components/charts.ts
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/generated/theme.css
+- web/src/money.ts
+- web/src/screens.ts
+- web/src/screens/dashboard/CustomizeDialog.vue
+- web/src/screens/dashboard/DashboardBands.vue
+- web/src/screens/dashboard/DashboardGrid.vue
+- web/src/screens/dashboard/DashboardScreen.vue
+- web/src/screens/dashboard/WatchBand.vue
+- web/src/screens/dashboard/WidgetCell.vue
+- web/src/screens/dashboard/dashboardText.ts
+- web/src/screens/dashboard/gridEditing.ts
+- web/src/screens/dashboard/layoutMoves.ts
+- web/src/screens/dashboard/money/PredictionFigure.vue
+- web/src/screens/dashboard/money/SectionCard.vue
+- web/src/screens/dashboard/money/WidgetState.vue
+- web/src/screens/dashboard/money/money.css
+- web/src/screens/dashboard/money/moneyCharts.ts
+- web/src/screens/dashboard/money/moneyText.ts
+- web/src/screens/dashboard/narrow.ts
+- web/src/screens/dashboard/widgets.ts
+- web/src/screens/dashboard/widgets/ActivityCard.vue
+- web/src/screens/dashboard/widgets/BalanceCard.vue
+- web/src/screens/dashboard/widgets/BudgetVarianceMonth.vue
+- web/src/screens/dashboard/widgets/CashflowChart.vue
+- web/src/screens/dashboard/widgets/CreditUtilization.vue
+- web/src/screens/dashboard/widgets/LargestTransactions.vue
+- web/src/screens/dashboard/widgets/MonthCard.vue
+- web/src/screens/dashboard/widgets/NetWorthTrend.vue
+- web/src/screens/dashboard/widgets/QuickActions.vue
+- web/src/screens/dashboard/widgets/RecentTransactions.vue
+- web/src/screens/dashboard/widgets/SafeToSpend.vue
+- web/src/screens/dashboard/widgets/SavingsRateTrend.vue
+- web/src/screens/dashboard/widgets/TopMerchants.vue
+- web/src/screens/dashboard/widgets/UpcomingPlanned.vue
+- web/src/screens/dashboard/widgets/WizardActions.vue
+- web/src/screens/dashboard/widgets/YtdSummary.vue
+- web/src/shell/AccountMenu.vue
+- web/src/shell/AppShell.vue
+- web/src/shell/DemoBanner.vue
+- web/src/shell/NavEntry.vue
+- web/src/shell/NotificationBell.vue
+- web/src/shell/navigation.ts
+- web/src/stores/session.ts
+- web/tests/app.test.ts
+- web/tests/browser.test.ts
+- web/tests/dashboard.test.ts
+- web/tests/dashboardActivity.test.ts
+- web/tests/dashboardMoney.test.ts
+- web/tests/support.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
+
+**Notes:** Partial coverage: none of the plan's Touchpoints matched the commit's changed files — verify the SHA.
