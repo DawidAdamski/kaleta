@@ -3,7 +3,7 @@ plan_id: spa-import-wave-a
 title: Prepare the import screen for the port, wave A (tests and rules)
 area: backend
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
