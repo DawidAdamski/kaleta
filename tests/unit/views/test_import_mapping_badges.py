@@ -1,55 +1,20 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The "auto" mark on a mapping picker (artboard 2d).
+"""How the mapping step (artboard 2d) names columns and counts rows.
 
-Covers: KAL-CSV-025 — "the fields the importer filled in carry an auto mark,
-and changing one of them by hand takes its mark away". A field is auto
-exactly while the picker still holds what the importer put there, which the
-file records as ``auto_mapping``: header detection, a saved import rule, or
-a mapping inherited from another queued file.
+The "auto" mark's rule (KAL-CSV-025) and the prominence of parse messages
+moved to the service with plan ``spa-import-wave-a``; their tests are in
+``tests/unit/services/test_import_parse_result.py``.
 """
 
 from __future__ import annotations
 
-from kaleta.services.import_service import ColumnMapping, row_error_line, row_error_prefix
 from kaleta.views.import_view.mapping_section import (
     SAMPLE_CELL_CHARS,
     _col_options,
-    auto_detected_fields,
     column_label,
-    message_is_summarised,
     row_count_label,
     truncate_cell,
 )
-
-
-class TestAutoDetectedFields:
-    def test_a_field_holding_the_guess_is_auto(self) -> None:
-        detected = ColumnMapping(date=0, amount=1, description=2)
-
-        assert auto_detected_fields(detected, detected) == frozenset(
-            {"date", "amount", "description"}
-        )
-
-    def test_a_field_changed_by_hand_is_not(self) -> None:
-        detected = ColumnMapping(date=0, amount=1, description=2)
-        current = ColumnMapping(date=0, amount=1, description=5)
-
-        assert auto_detected_fields(detected, current) == frozenset({"date", "amount"})
-
-    def test_a_field_the_importer_never_guessed_is_not_auto(self) -> None:
-        # Detection leaves payee alone; the user picking column 3 for it is a
-        # choice, not a guess to take credit for.
-        detected = ColumnMapping(date=0)
-        current = ColumnMapping(date=0, payee=3)
-
-        assert auto_detected_fields(detected, current) == frozenset({"date"})
-
-    def test_nothing_inspected_means_nothing_to_mark(self) -> None:
-        assert auto_detected_fields(None, ColumnMapping(date=0)) == frozenset()
-        assert auto_detected_fields(ColumnMapping(date=0), None) == frozenset()
-
-    def test_an_unmapped_field_is_never_auto(self) -> None:
-        assert auto_detected_fields(ColumnMapping(), ColumnMapping()) == frozenset()
 
 
 class TestTruncateCell:
@@ -74,34 +39,6 @@ class TestRowCountLabel:
     def test_the_thousands_separator_is_the_app_s(self) -> None:
         # A space, like every other grouped figure on a restyled screen.
         assert row_count_label(1245) == "1 245 rows"
-
-
-class TestMessageProminence:
-    """Which parse messages the warning strip above already speaks for."""
-
-    def test_a_message_naming_a_listed_row_is_detail(self) -> None:
-        msg = f"{row_error_prefix(3)} Invalid amount: NOT_A_NUMBER"
-        assert message_is_summarised(msg, [3, 5]) is True
-
-    def test_a_blocking_message_keeps_its_prominence_beside_row_errors(self) -> None:
-        # The case the old `bool(error_rows)` flag got wrong: one failing row
-        # muted every message, including the one nothing else was saying.
-        assert message_is_summarised("Date column is required", [3, 5]) is False
-
-    def test_a_row_the_strip_does_not_list_is_not_summarised(self) -> None:
-        msg = f"{row_error_prefix(9)} Invalid date"
-        assert message_is_summarised(msg, [3, 5]) is False
-
-    def test_nothing_is_summarised_when_no_row_failed(self) -> None:
-        assert message_is_summarised("Date column is required", []) is False
-
-    def test_a_row_error_reads_back_the_line_it_names(self) -> None:
-        # The pair the prominence rule rests on: what the service writes is
-        # what the view reads, without either side spelling out the format.
-        assert row_error_line(f"{row_error_prefix(42)} Invalid date") == 42
-
-    def test_a_message_naming_no_row_reads_back_as_none(self) -> None:
-        assert row_error_line("Date column is required") is None
 
 
 class TestColumnLabel:

@@ -36,14 +36,6 @@ def _fmt_datetime(value: object | None) -> str:
     return "—"
 
 
-def _coverage_sort_key(row: AccountActivityResponse) -> tuple[int, date, str]:
-    """Unloaded / never-imported first, then oldest activity, then name."""
-    newest = row.newest_transaction_date
-    if newest is None:
-        return (0, date.min, row.name.lower())
-    return (1, newest, row.name.lower())
-
-
 @dataclass
 class CoverageSection:
     container: ui.column
@@ -56,10 +48,12 @@ class CoverageSection:
     ) -> None:
         """Render coverage table and optional recent-imports list.
 
-        ``recent_runs`` items are ``(when, filename, account_name, imported, skipped)``.
+        ``rows`` come in the service's activity order
+        (``AccountService.list_with_activity(AccountOrder.ACTIVITY)``): no
+        activity first, then the oldest, then the name. ``recent_runs`` items
+        are ``(when, filename, account_name, imported, skipped)``.
         """
         self.container.clear()
-        sorted_rows = sorted(rows, key=_coverage_sort_key)
         with self.container:
             with ui.card().classes(f"{SECTION_CARD} w-full"):
                 ui.label(t("import.coverage_heading")).classes(CARD_TITLE)
@@ -70,10 +64,10 @@ class CoverageSection:
                     ui.label(t("import.coverage_last_activity")).classes("w-36")
                     ui.label(t("import.coverage_last_import")).classes("flex-1")
 
-                if not sorted_rows:
+                if not rows:
                     ui.label(t("accounts.no_accounts")).classes(f"{BODY_MUTED} text-sm py-2")
                 else:
-                    for row in sorted_rows:
+                    for row in rows:
                         stale = AccountService.is_stale(row.newest_transaction_date)
                         with ui.row().classes(
                             f"w-full px-2 py-2 items-center gap-2 {HAIRLINE_ROW}"
