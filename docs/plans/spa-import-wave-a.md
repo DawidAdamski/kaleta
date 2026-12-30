@@ -195,3 +195,19 @@ KAL-TRF-004 become `@automated` when their tests pass.
     the file off the account its own number found;
   - a format changed by hand to mBank: no account-number match, Remember this
     mapping stays ticked.
+
+### Coordinator notes
+
+- **Order.** W1, then W2, then W3 merged into the plan branch. W1 and W2 met in
+  `page.py` (one import line each) and `state.py`: `QueuedFile` keeps W1's
+  `row_errors` and W2's `transfer_window`, and W2 had dropped the
+  `validate_import_readiness` import that the merge brought back (ruff removed it).
+  The inventory bullets took each lane's "Moved" text.
+- **Merged checks.** The import e2e files (44 tests, W3's new ones included) pass on
+  the merged code, so W3's characterisation, written before W1 and W2 landed, holds
+  on the moved rules.
+- **Chores.** The three parse crashes W1 pinned, the four watch-out behaviours W3
+  pinned, and W3's finding that a second accept of a linked transfer pair succeeds
+  without the page's guard (to check before wave B drops it).
+- **Inventory.** The scenarios line now says they are automated, and the stale
+  `row_error_line` left the service-call list.
