@@ -281,8 +281,8 @@ meaning and gets the new control's name.
     through a fake NiceGUI upload. The same five assertions now call the service's
     `upload_exceeds_limit` with the size, with the same literals.
   - `tests/e2e/test_csv_import.py`: the check that the format switcher was redrawn waited
-    for a new NiceGUI element id, which a Vue page does not change; the test asserts the
-    switcher's state instead.
+    for a new NiceGUI element id, which a Vue page does not change; the test now waits
+    until the Target account picker holds the account chosen.
   - `tests/e2e/test_import_leave_guard.py`: a sidebar link is now a route change, so the
     test asserts the page's own dialog for it and the browser's prompt for a reload; the
     URL and the two queued files are still asserted after Cancel (KAL-CSV-042 reworded).
