@@ -67,7 +67,8 @@ builds against generated types; the coordinator merges W1, then W2.
   e2e tests ported; the inventory updated.
 - Not in scope: Settings, Import tab and the writing of the import preferences
   (identity group); new features; a new look beyond artboard `2d`; fixing the
-  chores of wave A, except the transfer pair below.
+  chores of wave A, except the transfer pair below and the two parse crashes
+  the new routes would answer with a 500.
 
 ## Acceptance criteria
 
@@ -173,3 +174,12 @@ meaning and gets the new control's name.
   learnt numbers saved by earlier files of the same batch (`BatchAccountNumbers`).
   A file parsed before another's import is not re-classified; the import itself
   reads the numbers again (KAL-CSV-039 holds for what is stored).
+
+### Coordinator notes
+
+- 2026-12-30: the API makes two parse crashes of wave A reachable from any upload, as a
+  500. They are fixed here: a mapping that names a column past the last one is a file
+  error that asks for the mapping again, and the missing fields of a short record read
+  as empty cells (a record without an amount is skipped, like an empty amount cell).
+  Their `# Today:` tests now pin the fixed answers; the chores are ticked, with the
+  transfer pair one (W1 pinned the idempotent accept).

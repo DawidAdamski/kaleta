@@ -216,6 +216,29 @@ async def test_parse_asks_for_a_mapping_then_reads_with_the_one_sent(
     assert [row["amount"] for row in body["preview"]] == ["-12.50", "3000.00"]
 
 
+async def test_parse_answers_a_bad_file_or_mapping_without_a_crash(
+    api_client: AsyncClient,
+) -> None:
+    """A column past the last one and a short record are file and row problems, not a 500."""
+    wide = await _post(
+        api_client,
+        PARSE,
+        UNKNOWN_CSV,
+        {"filename": "revolut.csv", "date": 0, "amount": 5, "description": 2},
+    )
+    assert wide.status_code == 200, wide.text
+    assert wide.json()["status"] == "needs_mapping"
+    assert wide.json()["file_errors"] == [
+        "Column 6 is not in this file. Headers: ['Kiedy', 'Ile', 'Co']"
+    ]
+
+    short = await _post(
+        api_client, PARSE, "date;amount;description\n2026-03-02;-12.50\n", {"filename": "a.csv"}
+    )
+    assert short.status_code == 200, short.text
+    assert [row["amount"] for row in short.json()["preview"]] == ["-12.50"]
+
+
 async def test_parse_takes_the_filename_rule_over_what_was_sent(
     api_client: AsyncClient,
 ) -> None:
