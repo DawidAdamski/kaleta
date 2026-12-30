@@ -173,11 +173,20 @@ class TestBadValues:
 
         assert result.errors == ["Row 2: Cannot parse date: '2026-03-01'"]
 
-    def test_short_row_crashes_the_parse(self) -> None:
-        # Today: a record with fewer fields than the header makes DictReader
-        # fill the rest with None, and ``.strip()`` on it raises (chore).
-        with pytest.raises(AttributeError):
-            _svc().parse_csv("date,amount,description\n2026-03-01\n")
+    def test_short_record_reads_its_missing_fields_as_empty(self) -> None:
+        # DictReader gives None for the fields a short record lacks; they read
+        # as empty cells, so the record keeps its date and amount.
+        result = _svc().parse_csv("date,amount,description\n2026-03-01,-4.20\n")
+
+        assert result.errors == []
+        assert _rows(result) == [(datetime.date(2026, 3, 1), Decimal("-4.20"), "", "")]
+
+    def test_short_record_without_an_amount_is_skipped(self) -> None:
+        result = _svc().parse_csv("date,amount,description\n2026-03-01\n")
+
+        assert result.errors == []
+        assert result.rows == []
+        assert result.skipped == 1
 
 
 # ── Amount modes ─────────────────────────────────────────────────────────────
@@ -288,14 +297,17 @@ class TestMissingColumns:
             "Amount column (or debit/credit columns) is required.",
         ]
 
-    def test_mapping_past_the_last_column_crashes_the_parse(self) -> None:
-        # Today: a mapping naming a column the file does not have (a rule
-        # saved for a wider file) raises IndexError instead of an error (chore).
-        with pytest.raises(IndexError):
-            _svc().parse_csv(
-                "date,amount,description\n2026-03-01,-1.00,A\n",
-                mapping=ColumnMapping(date=0, amount=5, description=2),
-            )
+    def test_mapping_past_the_last_column_asks_for_the_mapping(self) -> None:
+        # A rule saved for a wider file names a column this file does not have.
+        result = _svc().parse_csv(
+            "date,amount,description\n2026-03-01,-1.00,A\n",
+            mapping=ColumnMapping(date=0, amount=5, description=2),
+        )
+
+        assert result.rows == []
+        assert result.errors == [
+            "Column 6 is not in this file. Headers: ['date', 'amount', 'description']"
+        ]
 
 
 # ── Bank CSV exports through the queued parse ────────────────────────────────

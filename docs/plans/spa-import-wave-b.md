@@ -67,7 +67,8 @@ builds against generated types; the coordinator merges W1, then W2.
   e2e tests ported; the inventory updated.
 - Not in scope: Settings, Import tab and the writing of the import preferences
   (identity group); new features; a new look beyond artboard `2d`; fixing the
-  chores of wave A, except the transfer pair below.
+  chores of wave A, except the transfer pair below and the two parse crashes
+  the new routes would answer with a 500.
 
 ## Acceptance criteria
 
@@ -112,3 +113,73 @@ meaning and gets the new control's name.
   `docs/architecture/screens/import.md`, `docs/architecture/screen-inventory.md`
 
 ## Implementation notes
+
+### Lane W1 notes
+
+- Routes: `POST /imports/parse`, `GET /imports/runs`, `GET /imports/profiles`
+  (formats, accepted extensions, byte cap, row cap, `max_files` 20), and on
+  `POST /imports` the query parameters `profile`, the mapping fields, `pairing_days`
+  (0 to 30), `remember` and `filename_pattern`. `POST /transfer-pairs/accept-all`,
+  `amount_tolerance` (0 to 100) on `POST /transfer-pairs`, `account_name` on each leg,
+  suggestions with 0 to 30 days. `stale` on `GET /accounts` (with `order=activity`).
+  `import_skip_duplicates_default`, `transfer_pairing_days` and
+  `transfer_amount_tolerance` in `GET /session`, read through
+  `services/import_preferences.py` with the clamps of `user_prefs.py`.
+- A mapping travels as query parameters of its own (`date=0&amount=1&...`, the
+  `ImportColumnMapping` names), and counts as sent when it names a column; the body
+  stays the raw file, as before. The response names it the same way, so a client
+  spreads `column_mapping` back into the query.
+- Parse, new file vs re-parse: `new_file=true` is the upload. The filename rule's
+  account and usable mapping win over what was sent (the page sends values it
+  inherited from earlier files, or the bulk account: `prepare_file`'s order, with the
+  inheritance itself in the client, open question 3), then the statement number may
+  name the account (`match_statement_account`). `new_file=false` takes the settings
+  sent as they are, as `_parse_file` did. `auto_mapping` is the rule's mapping when it
+  was applied, the detected one when none was sent, null when the sent one was used;
+  a mapping the client inherited is the client's to mark auto.
+- An ambiguous statement number (two accounts carry it) is answered, not raised:
+  `statement_match.ambiguous=true`, `account_id` null, the parse still there. Today's
+  page queued the file and lost the error (wave A watch-out); the answer is the same
+  state, now with a reason the page can show.
+- Row cap and 409 (open question 1): one rule for both, the default. The page imports
+  through `POST /imports`, so the 5000-row cap, the duplicate-file `409` and the
+  account lock now hold for it too. The `409` carries `message_key`
+  `import.duplicate_file` and `params.import_run_id`; the page offers "Import again"
+  with `allow_reimport=true`. The `413` of the cap carries `import.too_many_rows`
+  (`count`, `limit`); the parse does not refuse a long file, it reports `row_count`,
+  and `GET /imports/profiles` gives `max_rows`, so the page can say so before Import.
+- Second accept of a linked pair (open question 2): idempotent, the default.
+  `pair_selected_as_transfer` (now with `amount_tolerance`) returns two rows already
+  linked to each other unchanged. `TestAcceptOnTheImportPage::
+  test_a_second_accept_of_the_same_pair_answers_the_pair_again` pins it with the
+  user's tolerance: 200 twice, the same body, nothing written. The chore in
+  `chores.md` can be ticked (this lane does not edit that file).
+- Upload checks on the server: the name must end in an accepted extension
+  (`unsupported_file_type`, 422, before the body is read), the byte cap (413 with
+  `import.file_too_large` and `limit_mb`), an empty body 422. One file per request is
+  the server's file limit; the queue's 20 is the page's (the server never sees the
+  queue). An `account_id` the family does not have is 404 on parse and import
+  (it was a 422 "select an account" on `POST /imports` before).
+- `POST /imports` now marks the rule its filename matches as used (`last_used_at`),
+  as the page did; `remember=true` upserts by pattern with the account and the
+  mapping the parse used, and the delimiter read. A rule failure is `rule_error`.
+- The suggestion span went from 92 to 800 days (KAL-API-009 reworded): a run of the
+  page spans every done file's rows plus the pairing days, and a year's statement
+  passed 92.
+- `ImportFileStage` moved to `schemas/imports.py` (the parse response names it);
+  `import_service` re-exports it. `preview_parsed_rows` gives the preview typed
+  (signed amount, `ImportRowKind`); `build_preview_table_rows` is left for the
+  NiceGUI view and dies with it.
+- Preview kinds use the accounts' numbers as stored at parse time; the old page also
+  learnt numbers saved by earlier files of the same batch (`BatchAccountNumbers`).
+  A file parsed before another's import is not re-classified; the import itself
+  reads the numbers again (KAL-CSV-039 holds for what is stored).
+
+### Coordinator notes
+
+- 2026-12-30: the API makes two parse crashes of wave A reachable from any upload, as a
+  500. They are fixed here: a mapping that names a column past the last one is a file
+  error that asks for the mapping again, and the missing fields of a short record read
+  as empty cells (a record without an amount is skipped, like an empty amount cell).
+  Their `# Today:` tests now pin the fixed answers; the chores are ticked, with the
+  transfer pair one (W1 pinned the idempotent accept).
