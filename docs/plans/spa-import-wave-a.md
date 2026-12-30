@@ -95,3 +95,32 @@ KAL-TRF-004 become `@automated` when their tests pass.
 ## Implementation notes
 
 (filled in as work progresses)
+
+### Lane W1 notes
+
+- `parse_csv` is three steps: read the header, `mapping_problems` (the alias
+  path reports only its first gap, an explicit mapping all of them), then
+  `CsvRecordReader.read` per record. Pinned first by
+  `tests/unit/services/test_import_parse_csv.py`, unchanged by the split.
+- Row errors: `RowError(line, message_key, params, message)` on `ImportResult`
+  and `ParseQueuedFileResult.row_errors`, beside the old `errors` and
+  `error_rows`, which keep their values. Keys `import.row_bad_date`,
+  `import.row_bad_amount` (raised by `_parse_date`/`_parse_amount`) and
+  `import.row_unreadable`, in en and pl. Only `parse_csv` makes row errors, as
+  only it wrote `Row N:` before: QIF, MT940 and XLSX record errors stay file
+  errors, as they were prominent before. `file_errors` is `errors` minus the
+  row ones. The mapping step renders `file_errors` first, then the row ones
+  muted; the two never come together from one parse, so the order is as before.
+  `row_error_line` and the view's `message_is_summarised` are gone.
+- Status: `ParseQueuedFileResult.status` is a property over `ok` and
+  `needs_mapping` (so the two cannot disagree), typed `schemas.imports.ParseStatus`.
+- Detected mapping: `ParseQueuedFileResult.detected_mapping` is header
+  detection on the generic path, `None` for a bank profile;
+  `auto_detected_fields` moved from `mapping_section.py` to `import_service`.
+  The view still decides when to take it as `auto_mapping` (only when it sent
+  no mapping): that is client state, with rules and inherited mappings.
+- `QueuedFile.error_rows` became `row_errors` (state.py, W2's file, 3 lines).
+- Characterisation found, pinned with `# Today:` and left for chores: a short
+  record raises `AttributeError`; a mapping past the last column (a rule saved
+  for a wider file) raises `IndexError`; a headerless file loses its first
+  record even with every column mapped.
