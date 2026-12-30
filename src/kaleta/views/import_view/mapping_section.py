@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import inspect
-from collections.abc import Callable, Container
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -14,7 +14,8 @@ from kaleta.i18n import plural_key, t
 from kaleta.services.import_service import (
     ColumnMapping,
     CsvInspection,
-    row_error_line,
+    RowError,
+    auto_detected_fields,
 )
 from kaleta.views.components.amount_label import spaced_thousands
 from kaleta.views.import_view.state import QueuedFile
@@ -80,38 +81,6 @@ def _col_options(headers: list[str]) -> dict[int, str]:
 #: Attribute naming the field an ``auto`` pill belongs to.
 _BADGE_FIELD_ATTR = "data-auto-field"
 
-#: The ``ColumnMapping`` fields a picker can carry an ``auto`` pill for.
-_DETECTABLE_FIELDS: tuple[str, ...] = (
-    "date",
-    "amount",
-    "description",
-    "notes",
-    "payee",
-    "counterparty_account",
-    "debit",
-    "credit",
-)
-
-
-def auto_detected_fields(
-    detected: ColumnMapping | None, current: ColumnMapping | None
-) -> frozenset[str]:
-    """Which pickers still hold the column the importer put there.
-
-    ``detected`` is whatever the importer filled in by itself — header
-    detection, a saved import rule, or another file in the queue — recorded
-    on the file as ``auto_mapping``. A field is "auto" exactly while the
-    picker still holds that column; change it by hand and the two stop
-    matching, which is the badge going away.
-    """
-    if detected is None or current is None:
-        return frozenset()
-    return frozenset(
-        name
-        for name in _DETECTABLE_FIELDS
-        if getattr(detected, name) is not None and getattr(detected, name) == getattr(current, name)
-    )
-
 
 def _idx_to_widget(value: int | None) -> int:
     return _UNMAPPED if value is None else value
@@ -138,22 +107,6 @@ def truncate_cell(value: str) -> str:
     if len(value) <= SAMPLE_CELL_CHARS:
         return value
     return value[: SAMPLE_CELL_CHARS - 1] + "…"
-
-
-def message_is_summarised(message: str, error_rows: Container[int]) -> bool:
-    """Is the strip above already saying what this message says?
-
-    A message naming a row the strip lists is detail behind it, and reads as
-    a muted footnote. One with no row behind it — "Date column is required" —
-    is the thing standing between the user and an import, and keeps its
-    prominence even when other rows failed too.
-
-    The message's row is read once, rather than tried against every row the
-    strip knows: a file whose every row fails is exactly the case this
-    screen exists for, and it is the case a per-row scan would choke on.
-    """
-    line = row_error_line(message)
-    return line is not None and line in error_rows
 
 
 def row_count_label(count: int) -> str:
@@ -297,7 +250,7 @@ class MappingSection:
 
         self._paint_unset()
         self._render_badges(file.auto_mapping, mapping)
-        self._render_errors(file.parse_errors, file.error_rows)
+        self._render_errors(file.parse_errors, file.row_errors)
 
     def mapping_from_widgets(self) -> ColumnMapping:
         return ColumnMapping(
@@ -371,12 +324,17 @@ class MappingSection:
         self.sample_table.rows = rows
         self.sample_table.update()
 
-    def _render_errors(self, errors: list[str], error_rows: list[int]) -> None:
+    def _render_errors(self, errors: list[str], row_errors: list[RowError]) -> None:
         """A strip naming the rows that failed, and the messages behind it.
 
         The rows were only ever listed on the Preview step, which is one step
         too late: the columns that caused them are being chosen right here.
+
+        *errors* block the file and keep their prominence; *row_errors* are
+        detail behind the strip, which already counts them, so they read as
+        muted footnotes. The parse result keeps the two apart.
         """
+        error_rows = [error.line for error in row_errors]
         if error_rows:
             shown = ", ".join(str(n) for n in error_rows[:_WARNING_ROWS_LISTED])
             if len(error_rows) > _WARNING_ROWS_LISTED:
@@ -391,20 +349,14 @@ class MappingSection:
         self.warning_strip.set_visibility(bool(error_rows))
 
         self.errors_column.clear()
-        listed = frozenset(error_rows)
         with self.errors_column:
-            shown_detail = 0
             for err in errors:
-                if message_is_summarised(err, listed):
-                    # The strip already counts them all and lists the first
-                    # few. A thousand muted repetitions under it would bury
-                    # the pickers the strip is pointing at.
-                    if shown_detail >= _WARNING_ROWS_LISTED:
-                        continue
-                    shown_detail += 1
-                    ui.label(err).classes(f"text-xs {MUTED}")
-                else:
-                    ui.label(err).classes("text-sm text-negative")
+                ui.label(err).classes("text-sm text-negative")
+            # The strip already counts them all and lists the first few. A
+            # thousand muted repetitions under it would bury the pickers the
+            # strip is pointing at.
+            for row_error in row_errors[:_WARNING_ROWS_LISTED]:
+                ui.label(row_error.message).classes(f"text-xs {MUTED}")
 
 
 def build_mapping_section() -> MappingSection:

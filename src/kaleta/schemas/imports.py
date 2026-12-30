@@ -4,11 +4,26 @@
 from __future__ import annotations
 
 import datetime
+import enum
 from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
 from kaleta.models.transaction import TransactionType
+
+
+class ParseStatus(enum.StrEnum):
+    """What parsing an uploaded file came to (plan ``spa-import-wave-a``).
+
+    ``ok``: rows were read and the file can go on to its settings.
+    ``needs_mapping``: a CSV whose columns are not all known, or that gave no
+    row with the columns it has; the user maps them. ``failed``: anything
+    else, such as a QIF or MT940 with no entry; mapping cannot help.
+    """
+
+    OK = "ok"
+    NEEDS_MAPPING = "needs_mapping"
+    FAILED = "failed"
 
 
 class TransferWindow(BaseModel):

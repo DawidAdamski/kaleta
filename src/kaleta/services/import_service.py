@@ -25,6 +25,7 @@ from kaleta.exceptions import ImportError_
 from kaleta.models.import_run import ImportRun
 from kaleta.models.payee import Payee
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
+from kaleta.schemas.imports import ParseStatus
 from kaleta.schemas.transaction import TransactionCreate
 from kaleta.services.import_profiles import (
     GENERIC_PROFILE,
@@ -79,25 +80,30 @@ def auto_decode(raw: bytes) -> str:
     return decode_upload(raw)[0]
 
 
-#: How a parse error names the line it happened on, and how to read it back.
-#: Shared with the mapping step, which uses them to tell a message the warning
-#: strip already summarises from one that stands alone.
-_ROW_ERROR_RE = re.compile(r"^Row (\d+):")
-
-
 def row_error_prefix(line_no: int) -> str:
-    """How a parse error names the line it happened on."""
+    """How a parse error's English text names the line it happened on."""
     return f"Row {line_no}:"
 
 
-def row_error_line(message: str) -> int | None:
-    """The line a parse error names, or ``None`` when it names none.
+#: The key of a row error whose cause names no key of its own.
+ROW_UNREADABLE_KEY = "import.row_unreadable"
 
-    The inverse of :func:`row_error_prefix`. A caller asking "is this message
-    about row 42" reads the number once instead of trying every row it knows.
+
+@dataclass(frozen=True)
+class RowError:
+    """One CSV record that could not be read, and why.
+
+    ``line`` is the file line the record ends on, ``message_key`` and
+    ``params`` say why in a form a client can translate, and ``message`` is
+    the English text that also stands in ``errors``. A client tells a row's
+    error from one that blocks the whole file by the list it comes in, not by
+    reading ``Row N:`` out of the text.
     """
-    match = _ROW_ERROR_RE.match(message)
-    return int(match.group(1)) if match else None
+
+    line: int
+    message_key: str
+    params: dict[str, object] = field(default_factory=dict)
+    message: str = ""
 
 
 def build_known_account_digits(external_numbers: Iterable[str | None]) -> set[str]:
@@ -307,13 +313,39 @@ class ParseQueuedFileResult:
     errors: list[str] = field(default_factory=list)
     #: Line numbers behind ``errors``, for the mapping step's warning strip.
     error_rows: list[int] = field(default_factory=list)
+    #: The errors tied to one record, structured; see :class:`RowError`.
+    row_errors: list[RowError] = field(default_factory=list)
     metadata: MBankFileMetadata | None = None
     ok: bool = False
     needs_mapping: bool = False
     error_key: str | None = None
     error_params: dict[str, Any] = field(default_factory=dict)
     inspection: CsvInspection | None = None
+    #: The mapping the parse used: the caller's, or the detected one.
     column_mapping: ColumnMapping | None = None
+    #: What header detection found, whatever mapping the caller sent. A
+    #: picker is marked auto while it holds this column (``None`` for a bank
+    #: profile, which has no mapping step).
+    detected_mapping: ColumnMapping | None = None
+
+    @property
+    def status(self) -> ParseStatus:
+        """``ok`` when rows were read, ``needs_mapping`` when mapping can help, else ``failed``."""
+        if self.ok:
+            return ParseStatus.OK
+        if self.needs_mapping:
+            return ParseStatus.NEEDS_MAPPING
+        return ParseStatus.FAILED
+
+    @property
+    def file_errors(self) -> list[str]:
+        """The errors not tied to one record: the ones that block the file.
+
+        The rest are in ``row_errors``, and are secondary: the file imports
+        without those rows.
+        """
+        tied = {error.message for error in self.row_errors}
+        return [message for message in self.errors if message not in tied]
 
 
 @dataclass
@@ -326,6 +358,38 @@ class QueueSettingsSnapshot:
     income_cat_id: int | None = None
     skip_duplicates: bool = True
     column_mapping: ColumnMapping | None = None
+
+
+#: The ``ColumnMapping`` fields that name a column, and so can be marked auto.
+MAPPED_COLUMN_FIELDS: tuple[str, ...] = (
+    "date",
+    "amount",
+    "description",
+    "notes",
+    "payee",
+    "counterparty_account",
+    "debit",
+    "credit",
+)
+
+
+def auto_detected_fields(
+    detected: ColumnMapping | None, current: ColumnMapping | None
+) -> frozenset[str]:
+    """Which columns are still the ones the importer filled in by itself.
+
+    ``detected`` is what the importer chose without the user: header
+    detection (``ParseQueuedFileResult.detected_mapping``), a saved import
+    rule, or another file in the queue. A field is auto exactly while
+    ``current`` still names that column; set it by hand and it stops being so.
+    """
+    if detected is None or current is None:
+        return frozenset()
+    return frozenset(
+        name
+        for name in MAPPED_COLUMN_FIELDS
+        if getattr(detected, name) is not None and getattr(detected, name) == getattr(current, name)
+    )
 
 
 def default_remember_mapping(auto_matched: bool) -> bool:
@@ -1300,7 +1364,11 @@ def _parse_date(value: str, fmt: str = "") -> datetime.date:
             return datetime.datetime.strptime(value, candidate).date()
         except ValueError:
             continue
-    raise ImportError_(f"Cannot parse date: {value!r}")
+    raise ImportError_(
+        f"Cannot parse date: {value!r}",
+        message_key="import.row_bad_date",
+        params={"value": value},
+    )
 
 
 def _parse_amount(
@@ -1335,7 +1403,11 @@ def _parse_amount(
     try:
         return Decimal(cleaned)
     except InvalidOperation as exc:
-        raise ImportError_(f"Cannot parse amount: {value!r}") from exc
+        raise ImportError_(
+            f"Cannot parse amount: {value!r}",
+            message_key="import.row_bad_amount",
+            params={"value": value},
+        ) from exc
 
 
 # ── Column name aliases ──────────────────────────────────────────────────────
@@ -1469,6 +1541,8 @@ class ImportResult:
     #: ``errors`` carry them too, but as prose; the mapping step needs them as
     #: numbers to say "3 rows could not be parsed: 17, 42, 88".
     error_rows: list[int] = field(default_factory=list)
+    #: The same failures, structured: one per entry of ``error_rows``.
+    row_errors: list[RowError] = field(default_factory=list)
     skipped: int = 0
 
 
@@ -1638,6 +1712,7 @@ class ImportService:
                 rows=_apply_mbank_descriptions(result.rows),
                 errors=result.errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 metadata=metadata,
                 ok=True,
             )
@@ -1667,6 +1742,7 @@ class ImportService:
                 rows=rows,
                 errors=result.errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 metadata=metadata,
                 ok=True,
             )
@@ -1701,6 +1777,7 @@ class ImportService:
                 profile=WISE_PROFILE,
                 errors=result.errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 error_key="import.xlsx_no_rows",
                 error_params={"skipped": result.skipped},
             )
@@ -1709,6 +1786,7 @@ class ImportService:
             rows=result.rows,
             errors=result.errors,
             error_rows=result.error_rows,
+            row_errors=result.row_errors,
             metadata=WiseXlsxPreprocessor.metadata_from_records(records),
             ok=True,
         )
@@ -1730,6 +1808,7 @@ class ImportService:
                 profile=WISE_PROFILE,
                 errors=result.errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 error_key="import.mt940_no_rows",
                 error_params={"skipped": result.skipped},
             )
@@ -1738,6 +1817,7 @@ class ImportService:
             rows=result.rows,
             errors=result.errors,
             error_rows=result.error_rows,
+            row_errors=result.row_errors,
             metadata=WiseMt940Preprocessor.extract_metadata(content),
             ok=True,
         )
@@ -1758,6 +1838,7 @@ class ImportService:
                 profile=WISE_PROFILE,
                 errors=result.errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 error_key="import.qif_no_rows",
                 error_params={"skipped": result.skipped},
             )
@@ -1766,6 +1847,7 @@ class ImportService:
             rows=result.rows,
             errors=result.errors,
             error_rows=result.error_rows,
+            row_errors=result.row_errors,
             metadata=WiseQifPreprocessor.extract_metadata(content, filename=filename),
             ok=True,
         )
@@ -1787,6 +1869,7 @@ class ImportService:
                 needs_mapping=True,
                 inspection=inspection,
                 column_mapping=effective,
+                detected_mapping=inspection.detected_mapping,
             )
 
         result = self.parse_csv(
@@ -1800,20 +1883,24 @@ class ImportService:
                 rows=result.rows,
                 errors=result.errors or mapping_errors,
                 error_rows=result.error_rows,
+                row_errors=result.row_errors,
                 needs_mapping=True,
                 error_key="import.no_rows" if not result.errors else None,
                 error_params={"skipped": result.skipped} if not result.errors else {},
                 inspection=inspection,
                 column_mapping=effective,
+                detected_mapping=inspection.detected_mapping,
             )
         return ParseQueuedFileResult(
             profile=profile,
             rows=result.rows,
             errors=result.errors,
             error_rows=result.error_rows,
+            row_errors=result.row_errors,
             ok=True,
             inspection=inspection,
             column_mapping=effective,
+            detected_mapping=inspection.detected_mapping,
         )
 
     def parse_csv(
@@ -1859,8 +1946,10 @@ class ImportService:
             try:
                 parsed = record_reader.read(row)
             except (ImportError_, KeyError) as exc:
-                result.errors.append(f"{row_error_prefix(line_no)} {exc}")
+                message = f"{row_error_prefix(line_no)} {exc}"
+                result.errors.append(message)
                 result.error_rows.append(line_no)
+                result.row_errors.append(self._row_error(line_no, exc, message))
                 continue
             if parsed is None:
                 result.skipped += 1
@@ -1868,6 +1957,12 @@ class ImportService:
             result.rows.append(parsed)
 
         return result
+
+    @staticmethod
+    def _row_error(line_no: int, exc: Exception, message: str) -> RowError:
+        if isinstance(exc, ImportError_) and exc.message_key:
+            return RowError(line_no, exc.message_key, dict(exc.params or {}), message)
+        return RowError(line_no, ROW_UNREADABLE_KEY, {}, message)
 
     def to_transaction_creates(
         self,
