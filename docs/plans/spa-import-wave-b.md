@@ -13,7 +13,7 @@ Parent: [spa-screens-import](spa-screens-import.md). Decision:
 [ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
 `docs/architecture/porting-a-screen.md`. Inventory:
 `docs/architecture/screens/import.md#page-import`. Wave A:
-[spa-import-wave-a](spa-import-wave-a.md).
+[spa-import-wave-a](archive/spa-import-wave-a.md).
 
 ## Intent
 
