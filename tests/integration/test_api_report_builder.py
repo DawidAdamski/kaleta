@@ -128,7 +128,9 @@ async def test_the_average_has_no_total(api_client: AsyncClient) -> None:
     assert answer["result"]["total"] is None
     assert answer["result"]["rows"][0]["value"] == "8000.00"
     assert answer["options"]["has_total"] is False
-    pivot = await _run(api_client, _query(account, metric="avg", series="month", chart_type="table"))
+    pivot = await _run(
+        api_client, _query(account, metric="avg", series="month", chart_type="table")
+    )
     assert pivot["result"]["series_totals"] is None
     assert pivot["result"]["grand_total"] is None
     assert {row["total"] for row in pivot["result"]["rows"]} == {None}
@@ -179,7 +181,9 @@ async def test_the_query_says_what_it_allows(api_client: AsyncClient) -> None:
     by_category = (await api_client.post(OPTIONS, json={})).json()
     assert by_category["config"]["dimension"] == "category"
     assert by_category["config"]["top_n"] == 10
-    columns = {c["column"]: (c["available"], c["reason_key"]) for c in by_category["options"]["columns"]}
+    columns = {
+        c["column"]: (c["available"], c["reason_key"]) for c in by_category["options"]["columns"]
+    }
     assert columns == {
         "share": (True, None),
         "rank": (True, None),
@@ -196,7 +200,9 @@ async def test_the_query_says_what_it_allows(api_client: AsyncClient) -> None:
     assert plain["options"]["top_n_applies"] is True
 
     pivot = (await api_client.post(OPTIONS, json={"series": "weekday"})).json()
-    charts = {c["chart_type"]: (c["available"], c["reason_key"]) for c in pivot["options"]["charts"]}
+    charts = {
+        c["chart_type"]: (c["available"], c["reason_key"]) for c in pivot["options"]["charts"]
+    }
     assert charts == {
         "bar": (True, None),
         "line": (True, None),
@@ -215,7 +221,9 @@ async def test_a_chart_that_cannot_draw_falls_back_to_bars(api_client: AsyncClie
     account, _rent, _food = await _ledger(api_client)
     answer = await _run(api_client, _query(account, series="month", chart_type="pie"))
     assert answer["config"]["chart_type"] == "bar"
-    draft = (await api_client.post(OPTIONS, json={"series": "account", "chart_type": "line"})).json()
+    draft = (
+        await api_client.post(OPTIONS, json={"series": "account", "chart_type": "line"})
+    ).json()
     assert draft["config"]["chart_type"] == "bar"
 
 
