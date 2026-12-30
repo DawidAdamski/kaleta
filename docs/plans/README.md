@@ -159,7 +159,7 @@ reserved: KAL-SPA-001–014.
 | 9 | [spa-screens-insight](spa-screens-insight.md) | draft | large (parent) | 6, insight wave; 7 |
 | 9c | [spa-insight-wave-c](archive/spa-insight-wave-c.md) | archived | large | 9; the dashboard, three lanes; folds in dashboard-first-load-speed |
 | 9d | [spa-fidelity-dashboard-shell](spa-fidelity-dashboard-shell.md) | draft | small (`harness: true`) | 9c; artboards 1c and 1d on the SPA |
-| 9e | [spa-insight-wave-d](spa-insight-wave-d.md) | draft | large | 9c; the report builder, two lanes (API, then page) |
+| 9e | [spa-insight-wave-d](archive/spa-insight-wave-d.md) | archived | large | 9c; the report builder, two lanes (API, then page) |
 | 10 | [spa-screens-import](spa-screens-import.md) | draft | large (parent) | 6, import wave; 7 |
 | 11 | [spa-screens-identity](spa-screens-identity.md) | draft | large (parent) | 6, identity wave; 7–10 |
 | 12 | [spa-session-store](spa-session-store.md) | draft | large | 2, 5 |
