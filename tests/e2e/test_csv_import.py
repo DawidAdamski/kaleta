@@ -319,7 +319,7 @@ def test_invalid_mapping_blocks_import(page: Page, base_url: str) -> None:
     _wait_for_file(page, "test_import.csv")
 
     _step(page, STEP_MAPPING)
-    _select_mapping_column(page, "Date", "— not mapped —")
+    _select_mapping_column(page, "Date", "Not mapped")
 
     # The work fell back to this step, so there is nothing in front of the
     # reader to continue to — and the refusal says which column it wants.

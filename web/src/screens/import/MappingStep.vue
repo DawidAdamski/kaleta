@@ -80,6 +80,9 @@ const caption = computed(() => {
   if (found === null) return '';
   return t('import.mapping_sample_caption', {
     delimiter: found.delimiter.replace('\t', 'TAB'),
+    columns: tPlural('import.columns_count', found.headers.length, {
+      count: countText(found.headers.length),
+    }),
     encoding: parse.value?.encoding ?? '',
     rows: tPlural('import.rows_count', found.total_rows, { count: countText(found.total_rows) }),
   });
@@ -94,6 +97,24 @@ const sample = computed(() =>
     }),
   ),
 );
+
+/** How many fields the importer filled in by itself, when it did. */
+const hint = computed(() => {
+  const found = autoMarks.value.size;
+  return found > 0 ? tPlural('import.mapping_hint_detected', found) : t('import.mapping_hint');
+});
+
+/** A format chip names its kind beside its value: `decimal ,`, `thousands space`. */
+function chipText(
+  kind: 'import.format_date' | 'import.format_decimal' | 'import.format_thousands',
+  options: readonly { value: string; label: string }[],
+  value: string,
+): string {
+  const label = options.find((o) => o.value === value)?.label ?? value;
+  if (kind === 'import.format_date' && value !== '') return label;
+  // Inside the chip the value is part of a phrase: "thousands space".
+  return t(kind, { value: label.toLocaleLowerCase() });
+}
 
 const errorLines = computed(() => (parse.value?.row_errors ?? []).map((e) => e.line));
 const warning = computed(() => {
@@ -130,7 +151,7 @@ function setNegative(value: boolean): void {
   <div class="k-mapping-grid import-mapping">
     <div class="k-surface import-mapping__card">
       <div class="spa-text-subheading k-heading">{{ t('import.mapping_sample') }}</div>
-      <div class="k-mono k-muted spa-text-small import-mapping__caption">{{ caption }}</div>
+      <div class="k-mono k-muted k-import-caption import-mapping__caption">{{ caption }}</div>
       <q-markup-table v-if="inspection" flat dense class="k-table k-sample-table">
         <thead>
           <tr>
@@ -138,7 +159,10 @@ function setNegative(value: boolean): void {
               v-for="(header, index) in inspection.headers"
               :key="index"
               class="k-eyebrow"
-              :class="index === mapping.amount ? 'text-right' : 'text-left'"
+              :class="[
+                index === mapping.amount ? 'text-right' : 'text-left',
+                { 'import-mapping__narrow': index !== mapping.description },
+              ]"
             >
               {{ columnLabel(index, header) }}
             </th>
@@ -150,7 +174,10 @@ function setNegative(value: boolean): void {
               v-for="(cell, index) in row"
               :key="index"
               class="k-mono"
-              :class="index === mapping.amount ? 'text-right' : 'text-left'"
+              :class="[
+                index === mapping.amount ? 'text-right' : 'text-left',
+                { 'import-mapping__narrow': index !== mapping.description },
+              ]"
             >
               {{ cell.shown }}
               <q-tooltip v-if="cell.shown !== cell.whole">{{ cell.whole }}</q-tooltip>
@@ -160,28 +187,20 @@ function setNegative(value: boolean): void {
       </q-markup-table>
       <div v-if="warning" class="k-warning-strip import-mapping__strip">
         <q-icon name="info" size="17px" />
-        <span class="spa-text-small">{{ warning }}</span>
+        <span class="k-import-note">{{ warning }}</span>
       </div>
-      <div
-        v-if="(parse?.file_errors.length ?? 0) > 0 || (parse?.row_errors.length ?? 0) > 0"
-        class="import-mapping__errors"
-      >
+      <!-- The rows that failed are counted and named by the strip; what blocks the
+           whole file is said here. -->
+      <div v-if="(parse?.file_errors.length ?? 0) > 0" class="import-mapping__errors">
         <div v-for="error in parse?.file_errors" :key="error" class="spa-text-body text-negative">
           {{ error }}
-        </div>
-        <div
-          v-for="error in parse?.row_errors.slice(0, ROWS_LISTED)"
-          :key="error.line"
-          class="spa-text-small k-muted"
-        >
-          {{ error.message }}
         </div>
       </div>
     </div>
 
     <div class="k-surface import-mapping__card">
       <div class="spa-text-subheading k-heading">{{ t('import.mapping_section') }}</div>
-      <div class="spa-text-small k-muted import-mapping__hint">{{ t('import.mapping_hint') }}</div>
+      <div class="spa-text-small k-muted import-mapping__hint">{{ hint }}</div>
       <div class="import-mapping__fields">
         <div v-for="field in FIELDS" :key="field.column" class="k-field-row">
           <span class="k-field-label">{{ t(field.label) }}</span>
@@ -218,13 +237,14 @@ function setNegative(value: boolean): void {
         <q-select
           :model-value="mapping.date_format ?? ''"
           :options="DATE_FORMATS"
+          :display-value="chipText('import.format_date', DATE_FORMATS, mapping.date_format ?? '')"
           emit-value
           map-options
           dense
           options-dense
           borderless
           dropdown-icon="expand_more"
-          class="k-field-select"
+          class="k-field-select k-field-select--chip"
           :aria-label="t('import.mapping_date_format')"
           @update:model-value="(value: string) => setFormat('date_format', value)"
         >
@@ -233,13 +253,16 @@ function setNegative(value: boolean): void {
         <q-select
           :model-value="mapping.decimal_separator ?? ''"
           :options="DECIMALS"
+          :display-value="
+            chipText('import.format_decimal', DECIMALS, mapping.decimal_separator ?? '')
+          "
           emit-value
           map-options
           dense
           options-dense
           borderless
           dropdown-icon="expand_more"
-          class="k-field-select"
+          class="k-field-select k-field-select--chip"
           :aria-label="t('import.mapping_decimal')"
           @update:model-value="(value: string) => setFormat('decimal_separator', value)"
         >
@@ -248,13 +271,16 @@ function setNegative(value: boolean): void {
         <q-select
           :model-value="mapping.thousands_separator ?? ''"
           :options="THOUSANDS"
+          :display-value="
+            chipText('import.format_thousands', THOUSANDS, mapping.thousands_separator ?? '')
+          "
           emit-value
           map-options
           dense
           options-dense
           borderless
           dropdown-icon="expand_more"
-          class="k-field-select"
+          class="k-field-select k-field-select--chip"
           :aria-label="t('import.mapping_thousands')"
           @update:model-value="(value: string) => setFormat('thousands_separator', value)"
         >
@@ -263,9 +289,10 @@ function setNegative(value: boolean): void {
       </div>
       <q-checkbox
         dense
+        color="info"
         :model-value="mapping.amounts_negative_for_expenses ?? true"
         :label="t('import.mapping_negative_expenses')"
-        class="spa-text-small import-mapping__negative"
+        class="k-import-text k-ink-2 import-mapping__negative"
         @update:model-value="setNegative"
       />
       <slot />
@@ -277,8 +304,24 @@ function setNegative(value: boolean): void {
 .import-mapping > .import-mapping__card {
   border-radius: 12px;
 }
+.import-mapping > .import-mapping__card {
+  padding-top: 20px;
+}
 .import-mapping__caption {
-  margin: 5px 0 16px;
+  margin: 3px 0 14px;
+}
+.k-sample-table,
+.k-sample-table :deep(table) {
+  background: transparent;
+}
+/* Rows 32px apart, as drawn: the theme's 8px padding sits on a taller line. */
+.k-sample-table :deep(tbody td) {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.import-mapping__narrow {
+  width: 1%;
+  white-space: nowrap;
 }
 .import-mapping__strip {
   display: flex;
@@ -288,6 +331,12 @@ function setNegative(value: boolean): void {
   padding: 11px 14px;
   border-radius: 8px;
 }
+.import-mapping__strip {
+  color: var(--k-ink-2);
+}
+.import-mapping__strip .q-icon {
+  color: var(--k-accent-text);
+}
 .import-mapping__errors {
   display: flex;
   flex-direction: column;
@@ -295,7 +344,7 @@ function setNegative(value: boolean): void {
   margin-top: 8px;
 }
 .import-mapping__hint {
-  margin: 5px 0 18px;
+  margin: 3px 0 14px;
 }
 .import-mapping__fields {
   display: flex;
@@ -305,6 +354,16 @@ function setNegative(value: boolean): void {
 .import-mapping__picker {
   flex: 1;
   min-width: 0;
+}
+/* Artboard `2d` draws a picker 34px tall: 8px round 12.5px text. */
+.import-mapping__fields :deep(.q-field__control),
+.import-mapping__fields :deep(.q-field__native),
+.import-mapping__fields :deep(.q-field__marginal),
+.import-mapping__formats :deep(.q-field__control),
+.import-mapping__formats :deep(.q-field__native),
+.import-mapping__formats :deep(.q-field__marginal) {
+  min-height: 34px;
+  height: 34px;
 }
 .import-mapping__formats-title {
   letter-spacing: 0.16em;
@@ -317,6 +376,31 @@ function setNegative(value: boolean): void {
 }
 .import-mapping__negative {
   margin-top: 14px;
+}
+.import-mapping__negative :deep(.q-checkbox__label) {
+  padding-left: 9px;
+}
+.import-mapping__fields :deep(.k-auto-badge) {
+  margin-right: 4px;
+}
+/* The label and the column it reads share one centre line. */
+.import-mapping__fields .k-field-label {
+  padding-top: 3px;
+}
+.import-mapping__fields .k-field-select:not(.k-field-select--unset) :deep(.q-field__native) {
+  padding-bottom: 3px;
+}
+.import-mapping__negative :deep(.q-checkbox__bg) {
+  top: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+.import-mapping__negative :deep(.q-checkbox__inner) {
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
 }
 .k-sample-table th.k-eyebrow {
   letter-spacing: 0.06em;

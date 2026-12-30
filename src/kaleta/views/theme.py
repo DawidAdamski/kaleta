@@ -1238,18 +1238,28 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   background:var(--k-surface)
 }
 .k-uploader .q-uploader__list{background:var(--k-surface)}
-.k-step-label{font-size:11px;color:var(--k-muted);text-align:center;line-height:1.2}
+.k-step-label{font-size:11.5px;color:var(--k-muted);text-align:center;line-height:1.2}
+/* The import's mapping card (artboard `2d`) sets its notes, the checkbox and
+   the footer buttons in 12.5px, the CSV caption in 11.5px, the format chips in
+   12px mono and Continue in 600. */
+.k-import-note{font-size:12.5px;line-height:1.5}
+.k-import-text{font-size:12.5px}
+.k-import-text--strong{font-weight:600}
+.k-import-caption{font-size:11.5px}
+.k-field-select.k-field-select--chip .q-field__native{font-size:12px}
+.k-field-select.k-field-select--chip .q-field__append{font-size:15px}
 .k-step-label--now{color:var(--k-ink);font-weight:600}
 /* Artboard `2d` writes it as quiet type inside the box, not as a badge on
    its rim: `align-self:flex-start` in Quasar's append slot pushed the pill
-   up onto the field's own border, where it read as a stray chip. */
+   up onto the field's own border, where it read as a stray chip. In the
+   income green: the importer's own guess, and a good one. */
 .k-auto-badge{
   align-self:center;
   font-size:9.5px;
-  font-weight:600;
-  letter-spacing:.06em;
+  font-weight:500;
+  letter-spacing:.1em;
   text-transform:uppercase;
-  color:var(--k-muted-strong);
+  color:var(--k-income);
   padding:0 2px;
   line-height:15px
 }

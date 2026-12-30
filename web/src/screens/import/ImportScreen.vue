@@ -133,7 +133,8 @@ const nextLabel = computed(() => {
   const next = nextStep(viewed.value, walkable.value);
   const step = next === viewed.value ? viewed.value + 1 : next;
   const key = STEP_LABEL_KEYS[step];
-  return key === undefined ? null : t(key);
+  // The step's name stands inside a sentence: "Continue to settings".
+  return key === undefined ? null : t(key).toLocaleLowerCase();
 });
 
 /** Why Continue cannot leave this step, in the page's own words; `null` when it can. */
@@ -254,7 +255,7 @@ function leave(): void {
     <div>
       <div class="k-eyebrow k-page-eyebrow import-screen__eyebrow" data-page-eyebrow>
         <template v-if="active && eyebrow">
-          <span>{{ active.filename }} ·</span> <span class="k-mono">{{ eyebrow }}</span>
+          <span>{{ active.filename }} ·</span> <span>{{ eyebrow }}</span>
         </template>
         <template v-else>{{ t('import.eyebrow_no_file') }}</template>
       </div>
@@ -411,5 +412,12 @@ function leave(): void {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+</style>
+
+<style>
+/* The import takes the wide page of the old one (`page_layout(wide=True)`). */
+.spa-page:has(.import-screen) {
+  max-width: 96rem;
 }
 </style>

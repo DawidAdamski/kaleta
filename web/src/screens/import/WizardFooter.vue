@@ -25,7 +25,7 @@ defineEmits<{ back: []; forward: []; run: [] }>();
     <q-btn
       outline
       no-caps
-      class="import-footer__back spa-text-cell"
+      class="import-footer__back k-import-text spa-strong"
       :label="t('import.back')"
       :disable="backDisabled"
       @click="$emit('back')"
@@ -39,7 +39,7 @@ defineEmits<{ back: []; forward: []; run: [] }>();
       unelevated
       no-caps
       icon="upload"
-      class="import-footer__go spa-text-cell spa-strong"
+      class="import-footer__go k-import-text k-import-text--strong"
       :label="run.label"
       :disable="!run.enabled"
       data-import-run
@@ -51,7 +51,7 @@ defineEmits<{ back: []; forward: []; run: [] }>();
       v-else-if="next !== null"
       unelevated
       no-caps
-      class="import-footer__go spa-text-cell spa-strong"
+      class="import-footer__go k-import-text k-import-text--strong"
       :label="t('import.continue_to', { step: next })"
       :disable="!canContinue"
       data-continue
@@ -75,8 +75,8 @@ defineEmits<{ back: []; forward: []; run: [] }>();
 }
 .import-footer__back {
   border-radius: 8px;
-  padding: 0 8px;
-  min-height: 38px;
+  padding: 0 18px;
+  min-height: 36px;
   color: var(--k-ink-2);
 }
 .import-footer__back::before {
@@ -84,8 +84,8 @@ defineEmits<{ back: []; forward: []; run: [] }>();
 }
 .import-footer__go {
   border-radius: 8px;
-  padding: 0 10px;
-  min-height: 38px;
+  padding: 0 20px;
+  min-height: 36px;
   background: var(--k-ink);
   color: var(--k-ground);
 }

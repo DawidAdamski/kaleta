@@ -29,7 +29,7 @@ function walk(step: number): void {
       <span
         v-if="step !== ALL_STEPS[0]"
         class="import-steps__rule"
-        :class="{ 'import-steps__rule--done': step <= current }"
+        :class="{ 'import-steps__rule--done': step < current || step === viewed }"
       />
       <div
         class="import-steps__step"
@@ -48,10 +48,11 @@ function walk(step: number): void {
             'k-step--done': step < current,
             'k-step--now': step === current,
             'k-step--reading': step === viewed && step !== current,
+            'k-step--waiting': step === current && step !== viewed,
           }"
           :aria-label="t(STEP_LABEL_KEYS[step] ?? 'import.step_format')"
         >
-          <q-icon v-if="step < current" name="check" size="14px" />
+          <q-icon v-if="step < current && step !== viewed" name="check" size="14px" />
           <span v-else class="k-mono">{{ step }}</span>
         </span>
         <span
@@ -88,20 +89,34 @@ function walk(step: number): void {
 .import-steps__rule--done {
   background: var(--k-ink);
 }
+/* An outlined node is 22px inside its border, as drawn; a filled one has none. */
 .k-step {
+  box-sizing: content-box;
   border: 1.5px solid var(--k-border-strong);
   background: transparent;
   color: var(--k-muted);
 }
 .k-step.k-step--done {
+  border-width: 0;
   border-color: var(--k-ink);
   background: var(--k-ink);
   color: var(--k-ground);
 }
+/* The step on screen is the filled accent disc with its number, as the artboard
+   draws it. The step the work waits on, when the reader stands behind it, is
+   drawn as a step ahead: the reader is where the accent is. */
 .k-step.k-step--now {
+  border-color: var(--k-border-strong);
+  background: transparent;
+  color: var(--k-muted);
+}
+.k-step.k-step--reading,
+.k-step.k-step--now:not(.k-step--waiting) {
+  border-width: 0;
   border-color: var(--k-accent);
   background: var(--k-accent);
   color: var(--k-on-accent);
+  box-shadow: none;
 }
 .k-step-label {
   text-align: left;
