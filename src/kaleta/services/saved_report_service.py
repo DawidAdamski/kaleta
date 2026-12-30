@@ -4,8 +4,9 @@ from __future__ import annotations
 import builtins
 import dataclasses
 import datetime
+import json
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal, assert_never, get_args
+from typing import TYPE_CHECKING, Any, assert_never, get_args
 
 from sqlalchemy import Integer, String, cast, extract, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +17,33 @@ from kaleta.models.category import Category
 from kaleta.models.institution import Institution
 from kaleta.models.report import SavedReport
 from kaleta.models.transaction import Transaction, TransactionType
-from kaleta.schemas.report import SavedReportCreate
+from kaleta.schemas.report import (
+    DEFAULT_MOVING_AVG_WINDOW,
+    MOVING_AVG_WINDOWS,
+    REPORT_MAX_IDS,
+    TIME_DIMENSIONS,
+    TOP_N_MAX,
+    TREND_COLUMNS,
+    TREND_DIMENSIONS,
+    ChartType,
+    Column,
+    DatePreset,
+    Dimension,
+    Metric,
+    ReportChartOption,
+    ReportColumnOption,
+    ReportConfigSchema,
+    ReportOptions,
+    ReportRunResponse,
+    SavedReportCreate,
+    SavedReportResponse,
+    TransactionTypeName,
+    Window,
+    answerable_columns,
+    chart_unavailable_reason,
+    column_unavailable_reason,
+    trend_axis,
+)
 from kaleta.services.categorised_flows import categorised_flows_selectable
 from kaleta.services.loan_links import loan_linked_transaction_ids
 from kaleta.services.text_order import by_name, text_key
@@ -26,25 +53,28 @@ if TYPE_CHECKING:  # report_columns imports this module's result types at runtim
 
 # ── Config dataclass ───────────────────────────────────────────────────────────
 
-Dimension = Literal["category", "account", "month", "year", "type", "institution", "weekday"]
-Metric = Literal["sum", "count", "avg"]
-ChartType = Literal["pie", "donut", "bar", "line", "table"]
-DatePreset = Literal[
-    "all_time",
-    "this_month",
-    "last_month",
-    "this_year",
-    "last_year",
-    "last_30",
-    "last_90",
-    "last_12_months",
-    "custom",
+__all__ = [
+    "DEFAULT_MOVING_AVG_WINDOW",
+    "MOVING_AVG_WINDOWS",
+    "NO_INSTITUTION_LABEL",
+    "OTHER_ROW_LABEL",
+    "TIME_DIMENSIONS",
+    "TREND_COLUMNS",
+    "TREND_DIMENSIONS",
+    "TYPE_LABEL_PREFIX",
+    "UNCATEGORISED_LABEL",
+    "WEEKDAY_LABEL_PREFIX",
+    "ChartType",
+    "Column",
+    "DatePreset",
+    "Dimension",
+    "Metric",
+    "PivotResult",
+    "ReportConfig",
+    "ReportResult",
+    "SavedReportService",
+    "weekday_label",
 ]
-#: A column derived from the grouped result rather than queried for it.
-Column = Literal["share", "rank", "change", "moving_avg"]
-#: The moving-average windows the builder offers, in periods.
-MOVING_AVG_WINDOWS: tuple[int, ...] = (3, 6, 12)
-DEFAULT_MOVING_AVG_WINDOW = 3
 
 #: Report labels the views resolve to localized text. The service stays
 #: presentation-free: it emits these identifiers, and only the report views
@@ -68,19 +98,6 @@ def _type_label(raw: Any) -> str:
     value = raw.value if isinstance(raw, TransactionType) else str(raw)
     return f"{TYPE_LABEL_PREFIX}{value}"
 
-
-#: The dimensions that are a sequence rather than a bucket. They are ordered
-#: chronologically on either axis of a pivot, where everything else is
-#: ordered by what it adds up to.
-TIME_DIMENSIONS: frozenset[str] = frozenset({"month", "year", "weekday"})
-
-#: The dimensions a trend runs along. Narrower than ``TIME_DIMENSIONS``: a
-#: weekday is ordered, but Sunday is not "the period after" Saturday, so a
-#: change or a moving average across weekdays measures nothing.
-TREND_DIMENSIONS: frozenset[str] = frozenset({"month", "year"})
-
-#: The derived columns that only mean something along a trend dimension.
-TREND_COLUMNS: frozenset[str] = frozenset({"change", "moving_avg"})
 
 #: What the rows cut off by ``top_n`` are folded into on a pivot. A column
 #: total that counted rows the table does not draw would read as a bug, and
@@ -111,26 +128,12 @@ class ReportConfig:
 
     @property
     def trend_axis(self) -> Dimension:
-        """The axis a change or a moving average runs along.
-
-        The grouping on a one-dimensional report; the series on a pivot, so
-        that *Category by Month* is month-over-month for each category.
-        """
-        return self.series if self.series is not None else self.dimension
+        """The axis a change or a moving average runs along (``schemas.report.trend_axis``)."""
+        return trend_axis(self.dimension, self.series)
 
     def active_columns(self) -> list[Column]:
-        """The picked columns this query can answer, in canonical order.
-
-        A change or a moving average needs a trend axis; picked on a report
-        that has none, they are dropped here rather than refused, so a saved
-        report whose grouping was changed afterwards still runs.
-        """
-        has_trend = self.trend_axis in TREND_DIMENSIONS
-        return [
-            column
-            for column in get_args(Column)
-            if column in self.columns and (has_trend or column not in TREND_COLUMNS)
-        ]
+        """The picked columns this query can answer (``schemas.report.answerable_columns``)."""
+        return answerable_columns(self.columns, self.dimension, self.series)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -176,9 +179,42 @@ def _known_columns(raw: Any) -> list[Column]:
     return known
 
 
-def _known_window(raw: Any) -> int:
+def _known_window(raw: Any) -> Window:
     """A window the builder offers, or the default when it is not one."""
-    return raw if isinstance(raw, int) and raw in MOVING_AVG_WINDOWS else DEFAULT_MOVING_AVG_WINDOW
+    known = (window for window in MOVING_AVG_WINDOWS if type(raw) is int and raw == window)
+    return next(known, DEFAULT_MOVING_AVG_WINDOW)
+
+
+def _stored_date(raw: Any) -> datetime.date | None:
+    """A stored ISO date, or None for anything else (the engine used to fail on it)."""
+    if not isinstance(raw, str):
+        return None
+    try:
+        return datetime.date.fromisoformat(raw)
+    except ValueError:
+        return None
+
+
+def _stored_ids(raw: Any) -> list[int]:
+    """The stored ids that can be ids, as many as a filter takes."""
+    if not isinstance(raw, list):
+        return []
+    ids = [value for value in raw if type(value) is int and 1 <= value <= 2**31 - 1]
+    return ids[:REPORT_MAX_IDS]
+
+
+def _top_n_applies(series: Dimension | None, active: list[Column]) -> bool:
+    """Whether ``top_n`` cuts the result.
+
+    Not on a one-dimensional trend: a sequence cut to its ten biggest months
+    is not a sequence, and the months it dropped would come back from the
+    zero-fill as months of nothing. A pivot cuts its rows, not its series.
+    """
+    return series is not None or not any(column in TREND_COLUMNS for column in active)
+
+
+#: The charts in the order the builder offers them.
+_CHART_ORDER: tuple[ChartType, ...] = ("bar", "line", "pie", "donut", "table")
 
 
 @dataclass
@@ -215,66 +251,6 @@ class PivotResult:
     derived: DerivedResult | None = None
 
 
-@dataclass(frozen=True)
-class ReportTableData:
-    columns: list[dict[str, str]]
-    rows: list[dict[str, str]]
-
-
-_CHART_TYPE_ICONS: dict[str, str] = {
-    "bar": "bar_chart",
-    "line": "show_chart",
-    "pie": "pie_chart",
-    "donut": "donut_large",
-    "table": "table_chart",
-}
-
-
-def chart_type_icon(chart_type: str) -> str:
-    return _CHART_TYPE_ICONS.get(chart_type, "bar_chart")
-
-
-def report_config_from_builder_state(state: dict[str, Any]) -> ReportConfig:
-    """Build a ``ReportConfig`` from the report builder UI state dict."""
-    return ReportConfig(
-        dimension=state["dimension"],
-        series=state["series"],
-        metric=state["metric"],
-        chart_type=state["chart_type"],
-        transaction_types=state["transaction_types"],
-        date_preset=state["date_preset"],
-        date_from=state["date_from"] or None,
-        date_to=state["date_to"] or None,
-        account_ids=state["account_ids"],
-        category_ids=state["category_ids"],
-        top_n=int(state["top_n"] or 0) or None,
-        columns=_known_columns(state["columns"]),
-        window=_known_window(state["window"]),
-    )
-
-
-def build_report_table_data(result: ReportResult) -> ReportTableData:
-    columns = [
-        {
-            "name": "label",
-            "label": result.column_header,
-            "field": "label",
-            "align": "left",
-        },
-        {
-            "name": "value",
-            "label": result.metric_header,
-            "field": "value",
-            "align": "right",
-        },
-    ]
-    rows = [
-        {"label": lbl, "value": f"{v:,.2f}"}
-        for lbl, v in zip(result.labels, result.values, strict=False)
-    ]
-    return ReportTableData(columns=columns, rows=rows)
-
-
 #: Axes grouped by id and named in Python, with the label of their null bucket.
 _NAMED_AXES: dict[str, tuple[type[Category] | type[Account] | type[Institution], str]] = {
     "category": (Category, UNCATEGORISED_LABEL),
@@ -301,17 +277,136 @@ class SavedReportService:
         return result.scalar_one_or_none()
 
     async def create(self, data: SavedReportCreate) -> SavedReport:
-        report = SavedReport(name=data.name, config=data.config)
+        stored = json.dumps(data.config.model_dump(mode="json"))
+        report = SavedReport(name=data.name, config=stored)
         self.session.add(report)
         await self.session.commit()
         await self.session.refresh(report)
         return report
 
-    async def delete(self, report_id: int) -> None:
+    async def delete(self, report_id: int) -> bool:
+        """Delete a saved report; False when there is none with this id."""
         report = await self.get(report_id)
-        if report:
-            await self.session.delete(report)
-            await self.session.commit()
+        if report is None:
+            return False
+        await self.session.delete(report)
+        await self.session.commit()
+        return True
+
+    @classmethod
+    def describe(cls, report: SavedReport) -> SavedReportResponse:
+        return SavedReportResponse(
+            id=report.id, name=report.name, config=cls.stored_config(report.config)
+        )
+
+    # ── The query as a schema ─────────────────────────────────────────────────
+
+    @classmethod
+    def stored_config(cls, raw: str) -> ReportConfigSchema:
+        """A stored query as this version reads it (`KAL-RPT-007`).
+
+        A config is free-form JSON, some of it written before the second
+        dimension, the columns and the window existed, or by a page that kept
+        rules the schema now states. What is missing gets its default; what
+        the schema would refuse is read the way the engine always read it.
+        """
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            data = None
+        return cls.readable_config(data if isinstance(data, dict) else {})
+
+    @staticmethod
+    def readable_config(data: dict[str, Any]) -> ReportConfigSchema:
+        """``ReportConfig.to_dict``'s shape, of any age, as a valid schema."""
+
+        def one_of(key: str, allowed: tuple[Any, ...], default: Any) -> Any:
+            value = data.get(key)
+            return value if value in allowed else default
+
+        dimension = one_of("dimension", get_args(Dimension), "category")
+        series = one_of("series", get_args(Dimension), None)
+        raw_types = data.get("transaction_types", ["expense"])
+        types = raw_types if isinstance(raw_types, builtins.list) else ["expense"]
+        known_types = [t for t in get_args(TransactionTypeName) if t in types]
+        raw_top_n = data.get("top_n", 10)
+        top_n = raw_top_n if type(raw_top_n) is int else 0
+        return ReportConfigSchema(
+            dimension=dimension,
+            # One axis twice asks nothing; the grouping keeps it.
+            series=None if series == dimension else series,
+            metric=one_of("metric", get_args(Metric), "sum"),
+            chart_type=one_of("chart_type", get_args(ChartType), "bar"),
+            # No type at all was read as no filter: every type. So is a list of none
+            # this version knows, which the strict schema would refuse.
+            transaction_types=known_types or list(get_args(TransactionTypeName)),
+            date_preset=one_of("date_preset", get_args(DatePreset), "this_year"),
+            date_from=_stored_date(data.get("date_from")),
+            date_to=_stored_date(data.get("date_to")),
+            account_ids=_stored_ids(data.get("account_ids")),
+            category_ids=_stored_ids(data.get("category_ids")),
+            top_n=min(max(top_n, 0), TOP_N_MAX),
+            columns=_known_columns(data.get("columns", [])),
+            window=_known_window(data.get("window")),
+        )
+
+    @staticmethod
+    def options(config: ReportConfigSchema) -> ReportOptions:
+        """What the query allows: its charts, its columns, its limit and its total."""
+        active = config.active_columns()
+        return ReportOptions(
+            charts=[
+                ReportChartOption(chart_type=chart, available=reason is None, reason_key=reason)
+                for chart in _CHART_ORDER
+                for reason in [chart_unavailable_reason(chart, config.series)]
+            ],
+            columns=[
+                ReportColumnOption(column=column, available=reason is None, reason_key=reason)
+                for column in get_args(Column)
+                for reason in [column_unavailable_reason(column, config.dimension, config.series)]
+            ],
+            active_columns=active,
+            top_n_applies=_top_n_applies(config.series, active),
+            has_total=config.metric != "avg",
+        )
+
+    async def run(self, config: ReportConfigSchema) -> ReportRunResponse:
+        """Run a query and answer with what ran, what it allows and its typed result."""
+        from kaleta.services.report_answer import answer
+
+        query = ReportConfig.from_dict(config.model_dump(mode="json"))
+        result = await self.execute(query)
+        date_from, date_to = self._resolve_dates(query)
+        return ReportRunResponse(
+            config=config,
+            options=self.options(config),
+            result=answer(result, config),
+            date_from=date_from,
+            date_to=date_to,
+            transactions=await self._count_in_scope(query, date_from, date_to),
+        )
+
+    async def _count_in_scope(
+        self,
+        config: ReportConfig,
+        date_from: datetime.date | None,
+        date_to: datetime.date | None,
+    ) -> int:
+        """How many transactions the query reads, by the filters its run applied.
+
+        A category filter reads split lines, so it counts the transactions
+        whose lines it took, each once.
+        """
+        if config.category_ids:
+            flow = categorised_flows_selectable()
+            stmt = select(func.count(func.distinct(flow.c.transaction_id))).where(
+                *self._flow_filters(config, date_from, date_to, flow)
+            )
+        else:
+            stmt = select(func.count(Transaction.id)).where(
+                *self._transaction_filters(config, date_from, date_to)
+            )
+        return int((await self.session.execute(stmt)).scalar_one())
 
     # ── Query execution ────────────────────────────────────────────────────────
 
@@ -364,7 +459,7 @@ class SavedReportService:
         """
         if not config.top_n or config.top_n <= 0:
             return None
-        if any(column in TREND_COLUMNS for column in config.active_columns()):
+        if not _top_n_applies(config.series, config.active_columns()):
             return None
         return config.top_n
 

@@ -70,7 +70,7 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 | `/reports/top-merchants` | [insight](screens/insight.md#page-reports-top-merchants) | S | 1 | 3 | — | port | ported |
 | `/reports/yoy` | [insight](screens/insight.md#page-reports-yoy) | S | 0 | 2 | — | port | ported |
 | `/reports/ytd-summary` | [insight](screens/insight.md#page-reports-ytd-summary) | S | 0 | 2 | — | port | ported |
-| `/reports/builder` | [insight](screens/insight.md#page-reports-builder) | XL | 6 | 14 | 3e | port | nicegui |
+| `/reports/builder` | [insight](screens/insight.md#page-reports-builder) | XL | 6 | 14 | 3e | port | ported |
 | `/net-worth` | [insight](screens/insight.md#page-net-worth) | M | 6 | 5 | 3b | port | ported |
 | `/investments` | [insight](screens/insight.md#page-investments) | M | 0 | 3 | — | port | ported |
 | `/credit` | [insight](screens/insight.md#page-credit) | M | 6 | 8 | — | port | ported |

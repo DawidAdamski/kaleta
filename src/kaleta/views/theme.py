@@ -550,21 +550,6 @@ PIVOT_FOOT = "k-pivot-foot"
 #: so the ledger's own figures lead.
 PIVOT_DERIVED = "k-pivot-derived"
 
-#: How many steps the bar ramp has. Artboard `3e` shades ten bars with six
-#: greens, darkest first — a ranking you can read without a legend.
-BAR_RAMP_STEPS = 6
-
-
-def bar_ramp(rank: int, total: int) -> str:
-    """The fill colour for the bar at ``rank`` out of ``total``, darkest first.
-
-    A CSS variable rather than a hex, so the ramp follows the theme: on ink
-    the same six steps run the other way and still read as one series.
-    """
-    step = 1 if total <= 1 else min(BAR_RAMP_STEPS, 1 + rank * BAR_RAMP_STEPS // total)
-    return f"var(--k-ramp-{step})"
-
-
 # ── Net worth (artboard 3b) ──────────────────────────────────────────────────
 #: The hero figure, which on this one screen is 60px and sits on the ground
 #: rather than on paper: it is the page's subject, not a card's.
@@ -1565,8 +1550,9 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
 .k-mentor-actions .q-btn.k-btn-ink .q-icon{font-size:16px}
 
 /* ── Report builder (artboard 3e) ─────────────────────────────────── */
+/* 214px inside its 18px padding and its 1px rule, as the artboard measures it. */
 .k-report-rail{
-  width:214px;flex:none;align-self:stretch;
+  width:251px;flex:none;align-self:stretch;
   background:var(--k-ground);
   border-right:1px solid var(--k-border);
   padding:26px 18px
@@ -1575,10 +1561,11 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   font-size:10px;font-weight:600;letter-spacing:.16em;
   text-transform:uppercase;color:var(--k-muted-strong)
 }
+.k-report-rail .k-rail-eyebrow{line-height:normal}
 .k-rail-row{
   display:flex;align-items:center;gap:9px;width:100%;
   padding:7px 10px;border-radius:7px;
-  font-size:12.5px;color:var(--k-ink-2);
+  font-size:12.5px;line-height:normal;color:var(--k-ink-2);
   cursor:pointer;flex-wrap:nowrap
 }
 .k-rail-row:hover{background:var(--k-surface-warm)}
@@ -1591,18 +1578,32 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   display:flex;align-items:center;gap:8px;
   font-size:12.5px;color:var(--k-ink-2);cursor:pointer
 }
+/* 34px inside a 1px rule, as the artboard draws the outlined ones; the chosen
+   one is ink without a rule, and 34px in all. */
 .k-chart-pick{
-  display:flex;align-items:center;justify-content:center;
+  display:flex;align-items:center;justify-content:center;box-sizing:content-box;
   width:34px;height:34px;min-height:34px;padding:0;
   border:1px solid var(--k-border-strong);border-radius:8px;
   background:transparent;color:var(--k-ink-2)
 }
 .k-chart-pick--on{
-  background:var(--k-ink);border-color:var(--k-ink);color:var(--k-ground)
+  background:var(--k-ink);border:0;color:var(--k-ground)
 }
+/* The query read as prose: 15px on a 30px line, so its parts stand 42px tall. */
+.k-sentence{font-size:15px;line-height:2;color:var(--k-ink-2)}
 .k-sentence-foot{
   margin-top:18px;padding-top:16px;
   border-top:1px solid var(--k-hairline)
+}
+/* Under the rule the pills are the artboard's 12px, 7px 12px: the filters, and
+   the sentence's unused optional parts, which wait there as dashed offers. */
+.k-sentence-foot .k-filter-chip,
+.k-sentence-foot .k-slot{font-size:12px;line-height:normal;padding:7px 12px;border-radius:999px}
+.k-sentence-foot .k-slot{font-weight:400;gap:6px}
+/* The limit is a figure: 500 14px mono on its own line, as the artboard sets it. */
+.k-slot--figure{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;
+  font-size:14px;line-height:normal
 }
 .k-report-bar-row{
   display:grid;grid-template-columns:196px 1fr 108px 62px;
@@ -1612,6 +1613,8 @@ a.k-card-link:not(.q-btn):not(.q-item){color:var(--k-ink);text-decoration:none}
   height:22px;border-radius:3px;background:var(--k-hairline);overflow:hidden
 }
 .k-report-bar-fill{display:block;height:100%;border-radius:3px}
+/* The result's title on its own line height, as the artboard sets it beside the total. */
+.k-result-head .k-card-title{line-height:normal}
 .k-result-total{
   font-family:'IBM Plex Mono',ui-monospace,monospace;
   font-variant-numeric:tabular-nums;

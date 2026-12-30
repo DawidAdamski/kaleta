@@ -3592,6 +3592,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/builder/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a report builder query
+         * @description Answers with the query that ran (a chart that cannot draw it is replaced by `bar`), what the query allows, and the result: ranked `rows` without a second dimension, a `pivot` with one. Each label has a `kind` to translate; amounts are to the grosz.
+         */
+        post: operations["run_report_api_v1_reports_builder_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/builder/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a query being edited allows
+         * @description The query as it would run, and the charts, columns, row limit and total it allows. Choosing the grouping the second dimension had clears the second dimension. An empty body gives a new report's query. Reads no data.
+         */
+        post: operations["report_options_api_v1_reports_builder_options_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List saved reports
+         * @description By name. Each carries its query as this version reads it.
+         */
+        get: operations["list_saved_reports_api_v1_reports_saved_get"];
+        put?: never;
+        /**
+         * Save a report
+         * @description The name is stripped and must not be blank. Names need not be unique.
+         */
+        post: operations["create_saved_report_api_v1_reports_saved_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/saved/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a saved report */
+        get: operations["get_saved_report_api_v1_reports_saved__report_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete a saved report */
+        delete: operations["delete_saved_report_api_v1_reports_saved__report_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forecast/balance": {
         parameters: {
             query?: never;
@@ -9817,6 +9899,222 @@ export interface components {
             /** Linked Transaction Id */
             linked_transaction_id?: number | null;
         };
+        /** ReportChartOption */
+        ReportChartOption: {
+            /**
+             * Chart Type
+             * @enum {string}
+             */
+            chart_type: "pie" | "donut" | "bar" | "line" | "table";
+            /** Available */
+            available: boolean;
+            /**
+             * Reason Key
+             * @description Why not, as a translation key
+             */
+            reason_key?: string | null;
+        };
+        /** ReportColumnOption */
+        ReportColumnOption: {
+            /**
+             * Column
+             * @enum {string}
+             */
+            column: "share" | "rank" | "change" | "moving_avg";
+            /** Available */
+            available: boolean;
+            /**
+             * Reason Key
+             * @description Why not, as a translation key
+             */
+            reason_key?: string | null;
+        };
+        /**
+         * ReportConfigDraft
+         * @description A query while it is being edited.
+         *
+         *     The same rules, except that choosing the grouping the second dimension
+         *     had clears the second dimension, as the old page did, instead of refusing.
+         */
+        ReportConfigDraft: {
+            /**
+             * Dimension
+             * @default category
+             * @enum {string}
+             */
+            dimension: "category" | "account" | "month" | "year" | "type" | "institution" | "weekday";
+            /**
+             * Series
+             * @description The second dimension, which makes the result a pivot
+             */
+            series?: ("category" | "account" | "month" | "year" | "type" | "institution" | "weekday") | null;
+            /**
+             * Metric
+             * @default sum
+             * @enum {string}
+             */
+            metric: "sum" | "count" | "avg";
+            /**
+             * Chart Type
+             * @description A chart that cannot draw the query is replaced by `bar`
+             * @default bar
+             * @enum {string}
+             */
+            chart_type: "pie" | "donut" | "bar" | "line" | "table";
+            /** Transaction Types */
+            transaction_types?: ("expense" | "income" | "transfer")[];
+            /**
+             * Date Preset
+             * @default this_year
+             * @enum {string}
+             */
+            date_preset: "all_time" | "this_month" | "last_month" | "this_year" | "last_year" | "last_30" | "last_90" | "last_12_months" | "custom";
+            /**
+             * Date From
+             * @description Used by `custom` only
+             */
+            date_from?: string | null;
+            /**
+             * Date To
+             * @description Used by `custom` only, inclusive
+             */
+            date_to?: string | null;
+            /** Account Ids */
+            account_ids?: number[];
+            /** Category Ids */
+            category_ids?: number[];
+            /**
+             * Top N
+             * @description The number of rows kept, largest first; 0 keeps every row
+             * @default 10
+             */
+            top_n: number;
+            /** Columns */
+            columns?: ("share" | "rank" | "change" | "moving_avg")[];
+            /**
+             * Window
+             * @description The moving average's window, in periods
+             * @default 3
+             * @enum {integer}
+             */
+            window: 3 | 6 | 12;
+        };
+        /**
+         * ReportConfigSchema
+         * @description A report builder query. The defaults are a new report's.
+         *
+         *     Expense by category, summed, this year, the ten largest, as bars. A
+         *     ``series`` makes it a pivot; ``top_n`` 0 means every row; ``columns``
+         *     asked for on a query that cannot answer them are kept and not drawn
+         *     (see ``ReportOptions.active_columns``).
+         */
+        ReportConfigSchema: {
+            /**
+             * Dimension
+             * @default category
+             * @enum {string}
+             */
+            dimension: "category" | "account" | "month" | "year" | "type" | "institution" | "weekday";
+            /**
+             * Series
+             * @description The second dimension, which makes the result a pivot
+             */
+            series?: ("category" | "account" | "month" | "year" | "type" | "institution" | "weekday") | null;
+            /**
+             * Metric
+             * @default sum
+             * @enum {string}
+             */
+            metric: "sum" | "count" | "avg";
+            /**
+             * Chart Type
+             * @description A chart that cannot draw the query is replaced by `bar`
+             * @default bar
+             * @enum {string}
+             */
+            chart_type: "pie" | "donut" | "bar" | "line" | "table";
+            /** Transaction Types */
+            transaction_types?: ("expense" | "income" | "transfer")[];
+            /**
+             * Date Preset
+             * @default this_year
+             * @enum {string}
+             */
+            date_preset: "all_time" | "this_month" | "last_month" | "this_year" | "last_year" | "last_30" | "last_90" | "last_12_months" | "custom";
+            /**
+             * Date From
+             * @description Used by `custom` only
+             */
+            date_from?: string | null;
+            /**
+             * Date To
+             * @description Used by `custom` only, inclusive
+             */
+            date_to?: string | null;
+            /** Account Ids */
+            account_ids?: number[];
+            /** Category Ids */
+            category_ids?: number[];
+            /**
+             * Top N
+             * @description The number of rows kept, largest first; 0 keeps every row
+             * @default 10
+             */
+            top_n: number;
+            /** Columns */
+            columns?: ("share" | "rank" | "change" | "moving_avg")[];
+            /**
+             * Window
+             * @description The moving average's window, in periods
+             * @default 3
+             * @enum {integer}
+             */
+            window: 3 | 6 | 12;
+        };
+        /** ReportDraftResponse */
+        ReportDraftResponse: {
+            /** @description The query as it will run */
+            config: components["schemas"]["ReportConfigSchema"];
+            options: components["schemas"]["ReportOptions"];
+        };
+        /** ReportLabel */
+        ReportLabel: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "category" | "uncategorised" | "no_institution" | "other" | "weekday" | "type" | "text";
+            /**
+             * Value
+             * @default
+             */
+            value: string;
+        };
+        /**
+         * ReportOptions
+         * @description What the query allows, so a page draws its controls without a rule of its own.
+         */
+        ReportOptions: {
+            /** Charts */
+            charts: components["schemas"]["ReportChartOption"][];
+            /** Columns */
+            columns: components["schemas"]["ReportColumnOption"][];
+            /**
+             * Active Columns
+             * @description The picked columns the result carries, in table order
+             */
+            active_columns: ("share" | "rank" | "change" | "moving_avg")[];
+            /**
+             * Top N Applies
+             * @description False on a one-dimensional trend: every period is drawn, whatever `top_n` is
+             */
+            top_n_applies: boolean;
+            /**
+             * Has Total
+             * @description False for the average: a sum of averages is not the average of anything
+             */
+            has_total: boolean;
+        };
         /**
          * ReportPeriodResponse
          * @description What a report's period controls offer, and where they start.
@@ -9849,6 +10147,130 @@ export interface components {
              * @description Every year with a transaction, and this year
              */
             years: number[];
+        };
+        /**
+         * ReportPivotCell
+         * @description One cell of a pivot. Share and rank are within its column; change along its row.
+         */
+        ReportPivotCell: {
+            /** Value */
+            value: string;
+            /** Share */
+            share?: number | null;
+            /** Rank */
+            rank?: number | null;
+            /** Change */
+            change?: string | null;
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Moving Avg */
+            moving_avg?: string | null;
+        };
+        /** ReportPivotResult */
+        ReportPivotResult: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            shape: "pivot";
+            /** Series */
+            series: components["schemas"]["ReportLabel"][];
+            /** Rows */
+            rows: components["schemas"]["ReportPivotRow"][];
+            /**
+             * Series Totals
+             * @description The sum of each column; null for the average
+             */
+            series_totals: string[] | null;
+            /**
+             * Grand Total
+             * @description The sum of every cell; null for the average
+             */
+            grand_total: string | null;
+        };
+        /** ReportPivotRow */
+        ReportPivotRow: {
+            label: components["schemas"]["ReportLabel"];
+            /**
+             * Cells
+             * @description One per series value, in its order
+             */
+            cells: components["schemas"]["ReportPivotCell"][];
+            /**
+             * Total
+             * @description The sum of the row; null for the average
+             */
+            total: string | null;
+        };
+        /**
+         * ReportRow
+         * @description One row of a one-dimensional report. A derived column not asked for is null.
+         */
+        ReportRow: {
+            label: components["schemas"]["ReportLabel"];
+            /** Value */
+            value: string;
+            /**
+             * Share
+             * @description Percent of the sum of the rows' sizes; 0 when that is 0
+             */
+            share: number;
+            /** Rank */
+            rank?: number | null;
+            /**
+             * Change
+             * @description Null on the first period
+             */
+            change?: string | null;
+            /**
+             * Change Pct
+             * @description Null on the first period and from 0
+             */
+            change_pct?: number | null;
+            /**
+             * Moving Avg
+             * @description Null until a full window exists
+             */
+            moving_avg?: string | null;
+        };
+        /** ReportRowsResult */
+        ReportRowsResult: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            shape: "rows";
+            /** Rows */
+            rows: components["schemas"]["ReportRow"][];
+            /**
+             * Total
+             * @description The sum of the rows; null for the average
+             */
+            total: string | null;
+        };
+        /** ReportRunResponse */
+        ReportRunResponse: {
+            /** @description The query that ran */
+            config: components["schemas"]["ReportConfigSchema"];
+            options: components["schemas"]["ReportOptions"];
+            /**
+             * Date From
+             * @description The first day the run covered; null where the query has no start
+             */
+            date_from?: string | null;
+            /**
+             * Date To
+             * @description The last day the run covered, included; null where it has no end
+             */
+            date_to?: string | null;
+            /**
+             * Transactions
+             * @description How many transactions the query took in: its types, days and filters
+             * @default 0
+             */
+            transactions: number;
+            /** Result */
+            result: components["schemas"]["ReportRowsResult"] | components["schemas"]["ReportPivotResult"];
         };
         /**
          * ReserveFundBackingMode
@@ -10263,6 +10685,21 @@ export interface components {
          * @enum {integer}
          */
         SalaryWindow: 6 | 12 | 24;
+        /** SavedReportCreate */
+        SavedReportCreate: {
+            /** Name */
+            name: string;
+            config?: components["schemas"]["ReportConfigSchema"];
+        };
+        /** SavedReportResponse */
+        SavedReportResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** @description The stored query, read as this version reads it: an older report gets the defaults of what it lacks */
+            config: components["schemas"]["ReportConfigSchema"];
+        };
         /** SavingsRateMonthResponse */
         SavingsRateMonthResponse: {
             /** Year */
@@ -20373,6 +20810,193 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SafeToSpendResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_report_api_v1_reports_builder_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportConfigSchema"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRunResponse"];
+                };
+            };
+            /** @description A query the builder cannot run, refused at its field: no transaction type, a second dimension equal to the grouping, more than 100 rows, an invalid date */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report_options_api_v1_reports_builder_options_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportConfigDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDraftResponse"];
+                };
+            };
+            /** @description A query the builder cannot run, refused at its field: no transaction type, a second dimension equal to the grouping, more than 100 rows, an invalid date */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_saved_reports_api_v1_reports_saved_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReportResponse"][];
+                };
+            };
+        };
+    };
+    create_saved_report_api_v1_reports_saved_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedReportCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReportResponse"];
+                };
+            };
+            /** @description A query the builder cannot run, refused at its field: no transaction type, a second dimension equal to the grouping, more than 100 rows, an invalid date */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_saved_report_api_v1_reports_saved__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReportResponse"];
+                };
+            };
+            /** @description No saved report with this id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_saved_report_api_v1_reports_saved__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No saved report with this id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

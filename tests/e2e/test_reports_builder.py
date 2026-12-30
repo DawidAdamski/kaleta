@@ -9,24 +9,29 @@ from __future__ import annotations
 
 import datetime
 import re
+import uuid
 
 from playwright.sync_api import Locator, Page, expect
 
 from tests.e2e import seed_helpers as sh
+from tests.e2e.conftest import login
 
 BUILDER = "/reports/builder"
 REPORT_NAME = "Spend by account E2E"
 
 
-def _slots(page: Page) -> Locator:
-    """The seven clickable parts of the sentence, in reading order.
+#: The seven clickable parts of the sentence, in reading order: measure,
+#: grouping, second dimension, types, period, top N, derived columns. The third
+#: and the seventh are optional; unused, they wait beside the filters.
+SLOT_NAMES = ("metric", "dimension", "series", "types", "period", "top_n", "columns")
 
-    Measure, grouping, second dimension, types, period, top N, derived
-    columns. The third and the seventh are the optional ones and are drawn
-    whether or not they have been used, so the indices below are the same in
-    both states.
-    """
+
+def _slots(page: Page) -> Locator:
     return page.locator(".k-slot")
+
+
+def _slot(page: Page, index: int) -> Locator:
+    return page.locator(f'[data-slot="{SLOT_NAMES[index]}"]')
 
 
 #: The glyph names a material icon renders as text, which `inner_text` reads
@@ -39,7 +44,7 @@ def _slot_text(page: Page, index: int) -> str:
     # not the glyph's own name.
     lines = [
         line.strip()
-        for line in _slots(page).nth(index).inner_text().split("\n")
+        for line in _slot(page, index).inner_text().split("\n")
         if line.strip() and line.strip() not in _ICON_WORDS
     ]
     return lines[0] if lines else ""
@@ -54,7 +59,7 @@ def _pick(page: Page, slot_index: int, option: str) -> None:
     inside "This Month".
     """
     expect(page.locator(".q-menu:visible")).to_have_count(0, timeout=5000)
-    _slots(page).nth(slot_index).click()
+    _slot(page, slot_index).click()
     menu = page.locator(".q-menu:visible")
     expect(menu).to_be_visible(timeout=5000)
     menu.get_by_text(option, exact=True).first.click()
@@ -74,26 +79,26 @@ def test_sentence_reflects_state_and_a_saved_report_comes_back(page: Page, base_
     page.goto(f"{base_url}{BUILDER}")
     # The header arrives before the sentence card below it, so wait for the
     # sentence itself rather than for the page around it.
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
 
     # The defaults, read off the page rather than assumed.
     expect(_slots(page)).to_have_count(7)
-    assert _slot_text(page, 0) == "Total Amount"
+    assert _slot_text(page, 0) == "Sum of amount"
     assert _slot_text(page, 1) == "Category"
-    assert _slot_text(page, 2) == "by …", "the second dimension starts unused"
-    assert _slot_text(page, 3) == "Expense"
-    assert _slot_text(page, 4) == "This Year"
+    assert _slot_text(page, 2) == "Breakdown", "the second dimension starts unused"
+    assert _slot_text(page, 3) == "expenses"
+    assert _slot_text(page, 4) == "this year"
     assert _slot_text(page, 5) == "10"
-    assert _slot_text(page, 6) == "with …", "no derived columns to start with"
+    assert _slot_text(page, 6) == "Columns", "no derived columns to start with"
 
     # Editing a slot changes the query it describes.
     _pick(page, 1, "Account")
-    expect(_slots(page).nth(1)).to_contain_text("Account", timeout=5000)
+    expect(_slot(page, 1)).to_contain_text("Account", timeout=5000)
 
     # And so does dragging a field from the rail onto its slot, which is the
     # affordance the old drop zones had.
-    page.get_by_text("Count", exact=True).first.drag_to(_slots(page).nth(0))
-    expect(_slots(page).nth(0)).to_contain_text("Count", timeout=5000)
+    page.get_by_text("Count", exact=True).first.drag_to(_slot(page, 0))
+    expect(_slot(page, 0)).to_contain_text("Count", timeout=5000)
     assert _slot_text(page, 1) == "Account", "the drop leaves the other slots alone"
 
     page.get_by_role("button", name="Run").click()
@@ -108,15 +113,15 @@ def test_sentence_reflects_state_and_a_saved_report_comes_back(page: Page, base_
     expect(page.get_by_text("Report saved", exact=False).first).to_be_visible(timeout=10000)
 
     page.goto(f"{base_url}{BUILDER}")
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
     assert _slot_text(page, 1) == "Category", "a fresh builder starts from the defaults"
-    assert _slot_text(page, 0) == "Total Amount"
+    assert _slot_text(page, 0) == "Sum of amount"
 
     page.get_by_text(REPORT_NAME, exact=True).click()
 
     # The saved state comes back through the same sentence that wrote it.
-    expect(_slots(page).nth(1)).to_contain_text("Account", timeout=10000)
-    expect(_slots(page).nth(0)).to_contain_text("Count")
+    expect(_slot(page, 1)).to_contain_text("Account", timeout=10000)
+    expect(_slot(page, 0)).to_contain_text("Count")
     expect(page.get_by_text(REPORT_NAME, exact=True).first).to_be_visible()
 
 
@@ -167,7 +172,7 @@ def test_the_bar_result_reads_as_rows(page: Page, base_url: str) -> None:
     sh.seed_transaction(account_id, small, 100.0, description="reports bars e2e small")
 
     page.goto(f"{base_url}{BUILDER}")
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
     page.get_by_role("button", name="Run").click()
 
     rows = page.locator(".k-report-bar-row")
@@ -196,6 +201,42 @@ def test_the_bar_result_reads_as_rows(page: Page, base_url: str) -> None:
     expect(page.locator(".k-result-total")).to_be_visible()
 
 
+def test_a_run_reads_the_amounts_of_the_ledger(page: Page, base_url: str) -> None:
+    """Covers: KAL-RPT-002, KAL-RPT-003
+
+    The figures of a run, not only its shape: one account of its own, filtered
+    to, so that the shared ledger adds nothing to the rows.
+    """
+    tag = uuid.uuid4().hex[:6]
+    account = f"Reports Amounts {tag}"
+    account_id = sh.seed_account(account)
+    rent = sh.seed_category(f"Czynsz {tag}")
+    food = sh.seed_category(f"Jedzenie {tag}")
+    sh.seed_transaction(account_id, rent, 2700.0, description=f"czynsz {tag}")
+    sh.seed_transaction(account_id, food, 200.0, description=f"zakupy {tag} a")
+    sh.seed_transaction(account_id, food, 100.0, description=f"zakupy {tag} b")
+
+    page.goto(f"{base_url}{BUILDER}")
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
+    page.get_by_text("Filter accounts", exact=True).click()
+    page.locator(".q-menu .q-item").filter(has_text=account).click()
+    page.keyboard.press("Escape")
+    expect(page.get_by_text("1 account", exact=True)).to_be_visible(timeout=5000)
+    page.get_by_role("button", name="Run").click()
+
+    rows = page.locator(".k-report-bar-row")
+    expect(rows).to_have_count(2, timeout=15000)
+    expect(rows.nth(0)).to_contain_text(f"Czynsz {tag}")
+    expect(rows.nth(0)).to_contain_text("2 700.00")
+    expect(rows.nth(0)).to_contain_text("90%")
+    expect(rows.nth(1)).to_contain_text(f"Jedzenie {tag}")
+    expect(rows.nth(1)).to_contain_text("300.00")
+    expect(rows.nth(1)).to_contain_text("10%")
+    expect(page.locator(".k-result-total")).to_contain_text("total 3 000.00")
+    # And the eyebrow says what the report was drawn from.
+    expect(page.locator("[data-page-eyebrow]")).to_contain_text("3 transactions in scope")
+
+
 def test_a_total_is_only_shown_where_the_rows_add_up(page: Page, base_url: str) -> None:
     """Covers: KAL-RPT-004
 
@@ -210,14 +251,14 @@ def test_a_total_is_only_shown_where_the_rows_add_up(page: Page, base_url: str) 
     sh.seed_transaction(account_id, category_id, 500.0, description="reports total e2e b")
 
     page.goto(f"{base_url}{BUILDER}")
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
 
     page.get_by_role("button", name="Run").click()
     total = page.locator(".k-result-total")
     expect(total).to_be_visible(timeout=15000)
     expect(total).to_contain_text("total")
 
-    _pick(page, 0, "Average")
+    _pick(page, 0, "Average amount")
     page.get_by_role("button", name="Run").click()
     # The rows are still drawn; it is the caption over them that goes.
     expect(page.locator(".k-report-bar-row").first).to_be_visible(timeout=15000)
@@ -261,12 +302,12 @@ def test_a_second_dimension_turns_the_table_into_a_pivot(page: Page, base_url: s
     _seed_two_months("Reports Pivot E2E")
 
     page.goto(f"{base_url}{BUILDER}")
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
 
     # All time, because the seeded months are not this year's.
     _pick(page, 4, "All Time")
     _pick(page, 2, "Month")
-    expect(_slots(page).nth(2)).to_contain_text("Month", timeout=5000)
+    expect(_slot(page, 2)).to_contain_text("Month", timeout=5000)
     _chart_type(page, 4)  # Table
     page.get_by_role("button", name="Run").click()
 
@@ -303,25 +344,25 @@ def test_with_a_second_dimension_the_bars_stack(page: Page, base_url: str) -> No
 
     A ranking of rows cannot show what each row is made of, so with a series
     the rank rows give way to one stacked bar per row. The stacking and the
-    legend entries themselves are asserted on the option dict in
-    ``tests/unit/views/test_reports_chart_options.py``; what the browser can
-    say is which of the two shapes was drawn.
+    legend entries themselves are asserted on the chart's options in
+    ``web/tests/reportBuilder.test.ts``; what the browser can say is which of
+    the two shapes was drawn.
     """
     _seed_two_months("Reports Stack E2E")
 
     page.goto(f"{base_url}{BUILDER}")
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
 
     _pick(page, 4, "All Time")
     page.get_by_role("button", name="Run").click()
     # One dimension: the ranked rows, and no chart canvas at all.
     expect(page.locator(".k-report-bar-row").first).to_be_visible(timeout=15000)
-    expect(page.locator(".nicegui-echart")).to_have_count(0)
+    expect(page.locator(".spa-chart")).to_have_count(0)
 
     _pick(page, 2, "Month")
     page.get_by_role("button", name="Run").click()
 
-    expect(page.locator(".nicegui-echart").first).to_be_visible(timeout=15000)
+    expect(page.locator(".spa-chart").first).to_be_visible(timeout=15000)
     expect(page.locator(".k-report-bar-row")).to_have_count(0)
 
 
@@ -338,7 +379,7 @@ def test_a_saved_report_without_a_second_dimension_loads_unchanged(
     saved = "Legacy One Dimension E2E"
 
     page.goto(f"{base_url}{BUILDER}")
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
     _pick(page, 4, "All Time")
     page.get_by_role("button", name="Run").click()
     expect(page.locator(".k-report-bar-row").first).to_be_visible(timeout=15000)
@@ -351,14 +392,14 @@ def test_a_saved_report_without_a_second_dimension_loads_unchanged(
     expect(page.get_by_text("Report saved", exact=False).first).to_be_visible(timeout=10000)
 
     page.goto(f"{base_url}{BUILDER}")
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
     page.get_by_text(saved, exact=True).click()
 
     # Loading it runs it: the rank rows come back, the pivot grid does not,
     # and the second dimension still reads as unused.
     expect(page.locator(".k-report-bar-row").first).to_be_visible(timeout=15000)
     expect(page.locator(".k-pivot")).to_have_count(0)
-    assert _slot_text(page, 2) == "by …"
+    assert _slot_text(page, 2) == "Breakdown"
 
 
 # ---------------------------------------------------------------------------
@@ -372,7 +413,7 @@ TOP_N_SLOT = 5
 def _open_columns(page: Page) -> Locator:
     """Open the sentence's last clause and return its menu."""
     expect(page.locator(".q-menu:visible")).to_have_count(0, timeout=5000)
-    _slots(page).nth(COLUMNS_SLOT).click()
+    _slot(page, COLUMNS_SLOT).click()
     menu = page.locator(".q-menu:visible")
     expect(menu).to_be_visible(timeout=5000)
     return menu
@@ -380,31 +421,22 @@ def _open_columns(page: Page) -> Locator:
 
 def _toggle_column(page: Page, label: str) -> None:
     _open_columns(page).locator(".q-item", has_text=label).first.click()
-    expect(_slots(page).nth(COLUMNS_SLOT)).to_contain_text(label, timeout=5000)
+    expect(_slot(page, COLUMNS_SLOT)).to_contain_text(label, timeout=5000)
     page.keyboard.press("Escape")
-
-
-def _series_line_styles(page: Page) -> list[str | None]:
-    """The line style of every series the drawn chart holds, read off ECharts."""
-    chart = page.locator(".nicegui-echart").first
-    expect(chart).to_be_visible(timeout=15000)
-    return chart.evaluate(
-        """el => getElement(el).chart.getOption().series
-                 .map(s => (s.lineStyle || {}).type || null)"""
-    )
 
 
 def test_a_moving_average_adds_the_column_and_the_dashed_line(page: Page, base_url: str) -> None:
     """Covers: KAL-RPT-008
 
     The same average twice: as a figure beside each month in the table, and
-    as a dashed line beside the series on the chart. The line's hue is
-    asserted on the option dict in ``tests/unit/views/test_reports_chart_options.py``.
+    as a dashed line beside the series on the chart. A canvas cannot be read
+    here: the dashed line and its hue are asserted on the chart's options in
+    ``web/tests/reportBuilder.test.ts``.
     """
     _seed_two_months("Reports Average E2E")
 
     page.goto(f"{base_url}{BUILDER}")
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
     _pick(page, 1, "Month")
     _pick(page, 4, "All Time")
     _toggle_column(page, "3-month average")
@@ -419,8 +451,9 @@ def test_a_moving_average_adds_the_column_and_the_dashed_line(page: Page, base_u
     assert headers[-1] == "MA(3)", headers
 
     _chart_type(page, 1)  # Line
-    styles = _series_line_styles(page)
-    assert styles == ["solid", "dashed"], styles
+    chart = page.locator(".spa-chart").first
+    expect(chart).to_be_visible(timeout=15000)
+    expect(chart).to_have_attribute("aria-label", re.compile(r", 3-month average$"))
 
 
 def test_change_on_a_pivot_runs_along_each_row(page: Page, base_url: str) -> None:
@@ -434,7 +467,7 @@ def test_change_on_a_pivot_runs_along_each_row(page: Page, base_url: str) -> Non
     _seed_two_months(prefix)
 
     page.goto(f"{base_url}{BUILDER}")
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
     _pick(page, 4, "All Time")
     _pick(page, 5, "no limit")
     _pick(page, 2, "Month")
@@ -463,7 +496,7 @@ def test_columns_needing_a_time_axis_are_unavailable_on_a_category_report(
 ) -> None:
     """Covers: KAL-RPT-010"""
     page.goto(f"{base_url}{BUILDER}")
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
     assert _slot_text(page, 1) == "Category"
 
     menu = _open_columns(page)
@@ -477,7 +510,7 @@ def test_columns_needing_a_time_axis_are_unavailable_on_a_category_report(
         )
 
     menu.locator(".q-item", has_text="share").first.click()
-    expect(_slots(page).nth(COLUMNS_SLOT)).to_contain_text("share", timeout=5000)
+    expect(_slot(page, COLUMNS_SLOT)).to_contain_text("share", timeout=5000)
 
 
 def test_a_trend_on_a_monthly_report_draws_every_period_not_a_top_n(
@@ -491,23 +524,201 @@ def test_a_trend_on_a_monthly_report_draws_every_period_not_a_top_n(
     result will not have — and both come back when the trend is turned off.
     """
     page.goto(f"{base_url}{BUILDER}")
-    expect(_slots(page).first).to_be_visible(timeout=10000)
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
     _pick(page, 1, "Month")
-    expect(_slots(page).nth(TOP_N_SLOT)).to_contain_text("10")
-    expect(_slots(page).nth(TOP_N_SLOT)).not_to_have_class(re.compile(r"k-slot--disabled"))
+    expect(_slot(page, TOP_N_SLOT)).to_contain_text("10")
+    expect(_slot(page, TOP_N_SLOT)).not_to_have_class(re.compile(r"k-slot--disabled"))
 
     _toggle_column(page, "3-month average")
-    # The slot repaints on a NiceGUI round-trip after the toggle, so wait for
-    # the text rather than reading it the instant the click returns.
-    expect(_slots(page).nth(TOP_N_SLOT)).to_contain_text("all periods")
-    limit_slot = _slots(page).nth(TOP_N_SLOT)
+    # The slot follows the API's answer to the toggle, so wait for the text
+    # rather than reading it the instant the click returns.
+    expect(_slot(page, TOP_N_SLOT)).to_contain_text("all periods")
+    limit_slot = _slot(page, TOP_N_SLOT)
     expect(limit_slot).to_have_class(re.compile(r"k-slot--disabled"))
-    # Inert: clicking the greyed slot opens no menu.
-    limit_slot.click()
+    # Inert: it says so, and even a click that reaches it opens no menu.
+    expect(limit_slot).to_be_disabled()
+    limit_slot.click(force=True)
     expect(page.locator(".q-menu:visible")).to_have_count(0, timeout=3000)
 
     _toggle_column(page, "3-month average")
-    expect(_slots(page).nth(TOP_N_SLOT)).to_contain_text("10")
-    expect(_slots(page).nth(TOP_N_SLOT)).not_to_have_class(re.compile(r"k-slot--disabled"))
-    _slots(page).nth(TOP_N_SLOT).click()
+    expect(_slot(page, TOP_N_SLOT)).to_contain_text("10")
+    expect(_slot(page, TOP_N_SLOT)).not_to_have_class(re.compile(r"k-slot--disabled"))
+    # The columns menu fades out first; one menu is the limit's.
+    expect(page.locator(".q-menu:visible")).to_have_count(0, timeout=5000)
+    _slot(page, TOP_N_SLOT).click()
     expect(page.locator(".q-menu:visible")).to_be_visible(timeout=5000)
+
+
+# ---------------------------------------------------------------------------
+# The page on the API (KAL-RPT-012, KAL-RPT-020 .. 024)
+# ---------------------------------------------------------------------------
+
+TYPES_SLOT = 3
+
+
+def _filter_to_account(page: Page, account: str, chip: str = "Filter accounts") -> None:
+    page.get_by_text(chip, exact=True).click()
+    page.locator(".q-menu .q-item").filter(has_text=account).click()
+    page.keyboard.press("Escape")
+
+
+def _result_title(page: Page) -> Locator:
+    return page.locator(".k-card-title").first
+
+
+def test_a_polish_session_reads_the_builder_in_polish(page_no_auth: Page, base_url: str) -> None:
+    """Covers: KAL-RPT-012
+
+    A browser of its own, so that the language it picks stays with it. The
+    buckets no test ledger has (uncategorised) are read in
+    ``web/tests/reportBuilder.test.ts``.
+    """
+    page = page_no_auth
+    tag = uuid.uuid4().hex[:6]
+    account = f"Konto Raport {tag}"
+    account_id = sh.seed_account(account)
+    food = sh.seed_category(f"Jedzenie {tag}")
+    fuel = sh.seed_category(f"Paliwo {tag}")
+    salary = sh.seed_category(f"Pensja {tag}", cat_type="income")
+    monday = datetime.date(2025, 2, 10)
+    sh.seed_transaction(account_id, food, 40.0, date=monday, description=f"pl {tag} a")
+    sh.seed_transaction(account_id, fuel, 25.0, date=monday, description=f"pl {tag} b")
+    sh.seed_transaction(
+        account_id, salary, 900.0, tx_type="income", date=monday, description=f"pl {tag} c"
+    )
+
+    login(page, base_url)
+    page.goto(f"{base_url}/settings")
+    page.get_by_label("Select language", exact=True).click()
+    page.get_by_role("option", name="Polski", exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Ustawienia", timeout=15000)
+
+    page.goto(f"{base_url}{BUILDER}")
+    expect(_slot(page, 0)).to_be_visible(timeout=15000)
+    _filter_to_account(page, account, chip="Filtruj po kontach")
+    _pick(page, 4, "Cały czas")
+    page.locator('[data-rail-row="dimension:weekday"]').click()
+    _chart_type(page, 4)  # Table
+    page.get_by_role("button", name="Uruchom").click()
+    table = page.locator(".q-table")
+    expect(table.locator("th").nth(1)).to_have_text("Suma kwot", timeout=15000)
+    expect(table.get_by_role("cell", name="Poniedziałek", exact=True)).to_be_visible()
+
+    # Both types, grouped by type: each row is named in Polish.
+    _slot(page, TYPES_SLOT).click()
+    page.locator(".q-menu:visible .q-item").filter(has_text="Przychód").click()
+    page.keyboard.press("Escape")
+    page.locator('[data-rail-row="dimension:type"]').click()
+    page.get_by_role("button", name="Uruchom").click()
+    expect(table.get_by_role("cell", name="Wydatek", exact=True)).to_be_visible(timeout=15000)
+    expect(table.get_by_role("cell", name="Przychód", exact=True)).to_be_visible()
+
+    # One category kept by month, the other folded into the row that says so.
+    page.locator('[data-rail-row="dimension:category"]').click()
+    _pick(page, 2, "Miesiąc")
+    expect(page.locator(".q-menu:visible")).to_have_count(0, timeout=5000)
+    _slot(page, 5).click()
+    field = page.locator(".q-menu:visible").get_by_label("Najlepszych N wyników")
+    field.fill("1")
+    field.press("Enter")
+    expect(_slot(page, 5)).to_contain_text("1", timeout=5000)
+    page.get_by_role("button", name="Uruchom").click()
+    grid = page.locator(".k-pivot")
+    expect(grid.locator(".k-pivot-cell", has_text="Pozostałe")).to_be_visible(timeout=15000)
+
+
+def test_a_refused_query_stands_at_its_part_and_a_result_keeps_its_query(
+    page: Page, base_url: str
+) -> None:
+    """Covers: KAL-RPT-020, KAL-RPT-021"""
+    page.goto(f"{base_url}{BUILDER}")
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
+
+    # The one type taken away: the API refuses it, at the types.
+    _slot(page, TYPES_SLOT).click()
+    page.locator(".q-menu:visible .q-item").filter(has_text="Expense").click()
+    refusal = page.locator("[role=alert]").filter(has_text="Choose at least one type.")
+    expect(refusal).to_be_visible(timeout=5000)
+    expect(_slot(page, TYPES_SLOT)).to_have_attribute("aria-invalid", "true")
+    page.keyboard.press("Escape")
+    assert _slot_text(page, TYPES_SLOT) == "expenses", "a refused query changes nothing"
+
+    # More rows than a report keeps: refused at the number.
+    expect(page.locator(".q-menu:visible")).to_have_count(0, timeout=5000)
+    _slot(page, TOP_N_SLOT).click()
+    field = page.locator(".q-menu:visible").get_by_label("Top N results")
+    field.fill("150")
+    field.press("Enter")
+    expect(page.locator(".q-menu:visible")).to_contain_text(
+        "Choose a number from 0 to 100. 0 shows every row.", timeout=5000
+    )
+    page.keyboard.press("Escape")
+    assert _slot_text(page, TOP_N_SLOT) == "10"
+
+    # A result keeps the query that ran until the next run.
+    page.get_by_role("button", name="Run").click()
+    by_category = re.compile(r"^Expenses by category, ")
+    expect(_result_title(page)).to_have_text(by_category, timeout=15000)
+    _pick(page, 1, "Account")
+    expect(page.get_by_text("The query has changed since this run.", exact=False)).to_be_visible(
+        timeout=5000
+    )
+    expect(_result_title(page)).to_have_text(by_category)
+    page.get_by_role("button", name="Run").click()
+    expect(_result_title(page)).to_have_text(re.compile(r"^Expenses by account, "), timeout=15000)
+    expect(page.get_by_text("The query has changed since this run.", exact=False)).to_have_count(0)
+
+
+def test_a_report_another_tab_deleted_is_said_to_be_gone(page: Page, base_url: str) -> None:
+    """Covers: KAL-RPT-022"""
+    name = f"Raport Usunięty {uuid.uuid4().hex[:6]}"
+    report_id = sh.seed_saved_report(name, dimension="month")
+    page.goto(f"{base_url}{BUILDER}")
+    saved = page.locator(f'[data-saved-report="{report_id}"]')
+    expect(saved).to_have_text(name, timeout=10000)
+
+    sh.delete_saved_report(report_id)  # in another tab
+    saved.locator("xpath=..").get_by_role("button", name="Delete").click()
+    expect(page.get_by_text("This report no longer exists.", exact=True)).to_be_visible(
+        timeout=10000
+    )
+    expect(saved).to_have_count(0)
+
+
+def test_a_report_needs_a_name_to_be_saved(page: Page, base_url: str) -> None:
+    """Covers: KAL-RPT-023"""
+    page.goto(f"{base_url}{BUILDER}")
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
+    page.get_by_role("button", name="Save report").click()
+    dialog = page.get_by_role("dialog")
+    name = dialog.get_by_label("Report Name")
+    name.fill("   ")
+    name.press("Enter")
+    expect(dialog.get_by_text("Enter a report name.", exact=True)).to_be_visible(timeout=5000)
+    expect(dialog).to_be_visible()
+    expect(name).to_have_attribute("aria-invalid", "true")
+
+
+def test_the_result_exports_to_csv(page: Page, base_url: str) -> None:
+    """Covers: KAL-RPT-024"""
+    tag = uuid.uuid4().hex[:6]
+    account = f"Reports Csv {tag}"
+    account_id = sh.seed_account(account)
+    rent = sh.seed_category(f"Czynsz Csv {tag}")
+    sh.seed_transaction(account_id, rent, 1250.5, description=f"csv {tag}")
+
+    page.goto(f"{base_url}{BUILDER}")
+    expect(_slot(page, 0)).to_be_visible(timeout=10000)
+    # Before a run there is nothing to export; after one, it is a link to the file.
+    expect(page.get_by_role("button", name="Export CSV")).to_be_disabled()
+    export = page.get_by_role("link", name="Export CSV")
+
+    _filter_to_account(page, account)
+    page.get_by_role("button", name="Run").click()
+    expect(page.locator(".k-report-bar-row")).to_have_count(1, timeout=15000)
+    expect(export).to_be_visible()
+    with page.expect_download() as download:
+        export.click()
+    path = download.value.path()
+    text = path.read_text(encoding="utf-8-sig")
+    assert text.splitlines() == ["Category,Total Amount", f"Czynsz Csv {tag},1250.50"], text

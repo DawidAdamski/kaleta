@@ -49,6 +49,7 @@ PORTED_PATHS: tuple[str, ...] = (
     "/planned",
     "/reports",
     "/reports/budget-variance",
+    "/reports/builder",
     "/reports/income-statement",
     "/reports/largest-transactions",
     "/reports/money-flow",

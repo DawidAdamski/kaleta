@@ -4291,7 +4291,7 @@ Feature: Report Builder
   KAL-RPT-001 @automated
   Scenario: The sentence reflects the state and a saved report comes back
     Given I am on the report builder
-    Then the sentence reads "Total Amount", "Category", "Expense", "This Year", "10"
+    Then the sentence reads "Sum of amount", "Category", "expenses", "this year", "10"
     When I change the grouping to "Account"
       And I drag "Count" from the rail onto the measure slot
     Then the sentence reads "Count" grouped by "Account"
@@ -4318,15 +4318,17 @@ Feature: Report Builder
     Given I am on the report builder
     Then the line above the title says the report is unsaved
       And it says how many transactions are in the ledger
+    When I run the report
+    Then it says how many transactions the report took in
     When I save the report as "Spend by account"
     Then the line above the title names the report instead
 
   KAL-RPT-004 @automated
   Scenario: A total is only shown where the rows add up to something
     Given I am on the report builder
-    When I measure by "Total Amount" and run the report
+    When I measure by "Sum of amount" and run the report
     Then the card's title line carries the total of the rows
-    When I measure by "Average" and run the report
+    When I measure by "Average amount" and run the report
     Then the card's title line carries no total,
       because a sum of averages is not the average of anything
 
@@ -4410,8 +4412,81 @@ Feature: Report Builder
       And an expense row reads "Wydatek", not "expense"
       And the uncategorised bucket reads "Bez kategorii", not "Uncategorised"
       And a folded "Other" row reads "Pozostałe", not "Other"
-    Because the service emits dimension and metric keys, weekday ordinals and
-    stable sentinels, and only the report views resolve them through t().
+    Because the API gives each label a kind (a weekday's number, a type, a
+    bucket) and the page says it in the member's language.
+
+  KAL-RPT-017 @automated
+  Scenario: A query the builder cannot run is refused at its part
+    Given I build a report query
+    When it has no transaction type
+    Then it is refused at the types, with "Choose at least one type."
+    When its second dimension is the same as its grouping
+    Then it is refused at the second dimension
+    When it keeps more than 100 rows, or a custom date that does not exist
+    Then it is refused at the number of rows, or at that date
+      And a refused report is not saved
+    When I change the grouping to the second dimension while I edit
+    Then the second dimension is cleared instead
+
+  KAL-RPT-018 @automated
+  Scenario: A saved report that is gone says so
+    Given I saved the report "Wydatki według konta"
+    When I delete it
+      And I delete it again, from a tab that still lists it
+    Then I am told the report no longer exists
+      And the other saved reports are still there
+      And nobody of another family can open or delete my reports
+
+  KAL-RPT-019 @automated
+  Scenario: A result comes with the query that ran and what that query allows
+    Given I run a report with a second dimension and a pie chart
+    Then the result names the query that ran, with bars instead of the pie
+      And it says which charts and columns the query allows,
+        whether the number of rows applies, and whether there is a total
+      And each row's label says what it is: a category, a weekday, a type,
+        or the uncategorised bucket
+
+  KAL-RPT-020 @automated
+  Scenario: A part of the query the report cannot run is refused where it stands
+    Given I am on the report builder
+    When I untick the only transaction type
+    Then the sentence says "Choose at least one type." under it
+      And the types are marked, and the query keeps "expenses"
+    When I type 150 as the number of rows
+    Then the field says "Choose a number from 0 to 100. 0 shows every row."
+      And the limit still reads "10"
+
+  KAL-RPT-021 @automated
+  Scenario: A result keeps the query that ran
+    Given I ran the report and it is titled "Expenses by category, …" and its months
+    When I change the grouping to "Account" without running it
+    Then the result keeps its title
+      And a line says the query has changed since this run
+    When I run the report
+    Then it is titled "Expenses by account, …" and the line is gone
+
+  KAL-RPT-022 @automated
+  Scenario: A saved report another tab deleted says it is gone
+    Given the rail lists a saved report
+      And another tab deletes it
+    When I delete it from the rail
+    Then I am told "This report no longer exists."
+      And the rail no longer lists it
+
+  KAL-RPT-023 @automated
+  Scenario: A report needs a name to be saved
+    Given I am on the report builder
+    When I save the report with a name of spaces only
+    Then the name field says "Enter a report name."
+      And the dialog stays open
+
+  KAL-RPT-024 @automated
+  Scenario: The result exports to CSV
+    Given I am on the report builder and have not run the report
+    Then "Export CSV" is off
+    When I run the report on an account with 1 250.50 spent on rent
+    Then "Export CSV" gives a file with the line "Czynsz,1250.50" under
+      the header "Category,Total Amount"
 ```
 
 ## Feature: Ready-made reports

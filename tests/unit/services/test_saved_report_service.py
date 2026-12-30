@@ -24,54 +24,8 @@ from kaleta.services.saved_report_service import (
     PivotResult,
     ReportConfig,
     ReportResult,
-    build_report_table_data,
-    chart_type_icon,
-    report_config_from_builder_state,
     weekday_label,
 )
-
-
-class TestSavedReportViewHelpers:
-    def test_chart_type_icon_defaults_to_bar(self) -> None:
-        assert chart_type_icon("unknown") == "bar_chart"
-        assert chart_type_icon("pie") == "pie_chart"
-
-    def test_report_config_from_builder_state(self) -> None:
-        state = {
-            "dimension": "account",
-            "series": None,
-            "metric": "count",
-            "chart_type": "line",
-            "transaction_types": ["expense", "income"],
-            "date_preset": "last_30",
-            "date_from": "",
-            "date_to": "",
-            "account_ids": [1, 2],
-            "category_ids": [],
-            "top_n": 0,
-            "columns": ["moving_avg", "bogus"],
-            "window": 6,
-        }
-        config = report_config_from_builder_state(state)
-        assert config.dimension == "account"
-        assert config.series is None
-        assert config.metric == "count"
-        assert config.transaction_types == ["expense", "income"]
-        assert config.top_n is None
-        assert config.columns == ["moving_avg"]
-        assert config.window == 6
-
-    def test_build_report_table_data(self) -> None:
-        result = ReportResult(
-            labels=["Food", "Transport"],
-            values=[100.5, 50.25],
-            column_header="dim_category",
-            metric_header="metric_sum",
-        )
-        table = build_report_table_data(result)
-        assert len(table.columns) == 2
-        assert table.rows[0]["label"] == "Food"
-        assert table.rows[0]["value"] == "100.50"
 
 
 @pytest.fixture

@@ -800,14 +800,11 @@ def seed_irregular_charges(
 
 def seed_saved_report(name: str, *, dimension: str) -> int:
     """Save a report grouped by ``dimension``, as the builder's Save does; return its ID."""
-    import json
-
     from kaleta.db import AsyncSessionFactory
-    from kaleta.schemas.report import SavedReportCreate
+    from kaleta.schemas.report import ReportConfigSchema, SavedReportCreate
     from kaleta.services import SavedReportService
-    from kaleta.services.saved_report_service import ReportConfig
 
-    config = json.dumps(ReportConfig(dimension=dimension).to_dict())  # type: ignore[arg-type]
+    config = ReportConfigSchema.model_validate({"dimension": dimension})
 
     async def _create() -> int:
         async with AsyncSessionFactory() as session:

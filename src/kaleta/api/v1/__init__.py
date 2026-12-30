@@ -29,6 +29,7 @@ from kaleta.api.v1.payees import router as payees_router
 from kaleta.api.v1.payment_calendar import router as payment_calendar_router
 from kaleta.api.v1.personal_loans import router as personal_loans_router
 from kaleta.api.v1.planned import router as planned_router
+from kaleta.api.v1.report_builder import router as report_builder_router
 from kaleta.api.v1.reports import router as reports_router
 from kaleta.api.v1.reserve_funds import router as reserve_funds_router
 from kaleta.api.v1.salary import router as salary_router
@@ -69,6 +70,7 @@ v1_router.include_router(credit_router)
 v1_router.include_router(assets_router)
 v1_router.include_router(notifications_router)
 v1_router.include_router(reports_router)
+v1_router.include_router(report_builder_router)
 v1_router.include_router(forecast_router)
 v1_router.include_router(monthly_readiness_router)
 v1_router.include_router(salary_router)

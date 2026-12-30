@@ -176,13 +176,13 @@ def test_the_report_rail_works_from_the_keyboard(page: Page, base_url: str) -> N
 
         # A filter is set with the pointer (its chip is not a control yet,
         # chores.md); the keyboard clears it.
-        page.get_by_text("Filter by Accounts", exact=True).click()
+        page.get_by_text("Filter accounts", exact=True).click()
         page.locator(".q-menu .q-item").filter(has_text="Konto Filtr Klawiatura E2E").click()
         page.keyboard.press("Escape")
         clear = page.get_by_role("button", name="Clear this filter")
         _tab_to(page, clear)
         page.keyboard.press("Enter")
-        expect(page.get_by_text("Filter by Accounts", exact=True)).to_be_visible(timeout=10000)
+        expect(page.get_by_text("Filter accounts", exact=True)).to_be_visible(timeout=10000)
         expect(clear).to_have_count(0)
     finally:
         delete_saved_report(report_id)
