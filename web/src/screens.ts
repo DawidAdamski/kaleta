@@ -78,6 +78,10 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'reports_lib.budget_variance',
     load: () => import('./screens/reports/BudgetVarianceScreen.vue'),
   },
+  '/reports/builder': {
+    titleKey: 'reports.title',
+    load: () => import('./screens/reports/builder/ReportBuilderScreen.vue'),
+  },
   '/reports/income-statement': {
     titleKey: 'reports_lib.income_statement',
     load: () => import('./screens/reports/IncomeStatementScreen.vue'),
