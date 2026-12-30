@@ -11,6 +11,7 @@ import { api } from '../../api/client';
 import type { components } from '../../generated/api';
 import { t } from '../../i18n';
 import { moneyText } from '../../money';
+import { failureText } from './queuedFile';
 
 type Suggestion = components['schemas']['TransferPairSuggestionResponse'];
 type Window = components['schemas']['TransferWindow'];
@@ -23,10 +24,16 @@ const props = defineProps<{
 
 const suggestions = ref<Suggestion[] | null>(null);
 const result = ref('');
+/** The server's words when it refused the review; the panel says so, not only a toast. */
+const refused = ref('');
 let busy = false;
 
+function refusal(error: unknown): string {
+  return failureText((error as { error?: Parameters<typeof failureText>[0] } | undefined)?.error);
+}
+
 async function load(): Promise<void> {
-  const { data } = await api.GET('/api/v1/transfer-pairs/suggestions', {
+  const { data, error } = await api.GET('/api/v1/transfer-pairs/suggestions', {
     params: {
       query: {
         date_from: props.window.date_from,
@@ -36,12 +43,18 @@ async function load(): Promise<void> {
       },
     },
   });
-  if (data !== undefined) suggestions.value = data;
+  if (data !== undefined) {
+    suggestions.value = data;
+  } else {
+    suggestions.value = null;
+    refused.value = refusal(error);
+  }
 }
 
 async function once(act: () => Promise<void>): Promise<void> {
   if (busy) return;
   busy = true;
+  refused.value = '';
   try {
     await act();
     await load();
@@ -73,7 +86,7 @@ const dismiss = (pair: Suggestion) =>
 
 const acceptAll = () =>
   once(async () => {
-    const { data } = await api.POST('/api/v1/transfer-pairs/accept-all', {
+    const { data, error } = await api.POST('/api/v1/transfer-pairs/accept-all', {
       body: {
         date_from: props.window.date_from,
         date_to: props.window.date_to,
@@ -81,7 +94,10 @@ const acceptAll = () =>
         amount_tolerance: props.tolerance,
       },
     });
-    if (data === undefined) return;
+    if (data === undefined) {
+      refused.value = refusal(error);
+      return;
+    }
     result.value = t('import.linked_pairs', { count: data.linked_count });
     Notify.create({ type: 'positive', message: result.value });
   });
@@ -90,6 +106,7 @@ watch(
   () => [props.window.date_from, props.window.date_to],
   () => {
     result.value = '';
+    refused.value = '';
     void load();
   },
   { immediate: true },
@@ -101,6 +118,9 @@ watch(
     <div class="k-card-title">{{ t('import.transfer_section') }}</div>
     <div class="spa-text-body k-muted import-transfer__hint">{{ t('import.transfer_hint') }}</div>
     <div class="import-transfer__pairs" data-transfer-pairs>
+      <div v-if="refused" class="spa-text-body k-trend--neg" role="alert" data-transfer-refused>
+        {{ refused }}
+      </div>
       <div v-if="suggestions !== null && suggestions.length === 0" class="spa-text-body k-muted">
         {{ t('import.transfer_pairs_empty') }}
       </div>

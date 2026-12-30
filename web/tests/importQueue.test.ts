@@ -226,3 +226,122 @@ test('an upload is parsed with what the queue holds, and the answer places the r
   expect(sent).toHaveLength(1);
   expect(queue.files.value).toHaveLength(1);
 });
+
+const LIMITS = {
+  profiles: [],
+  accepted_extensions: ['.csv'],
+  max_upload_bytes: 1024,
+  max_rows: 5000,
+  max_files: 2,
+};
+
+/** An answer the test lets out when it chooses. */
+function held(): { answer: Promise<Response>; release: (body: Parse) => void } {
+  let release: (body: Parse) => void = () => undefined;
+  const answer = new Promise<Response>((resolve) => {
+    release = (body) => resolve(Response.json(body));
+  });
+  return { answer, release };
+}
+
+const IMPORTED = {
+  import_run_id: 31,
+  account_id: 4,
+  imported_count: 2,
+  skipped_count: 0,
+  skipped: [],
+  transfer_window: null,
+  replayed: false,
+};
+
+test('a file sent to be imported stays as the run left it: no change parses it again', async () => {
+  const sent = mockFetch({ '/api/v1/imports/parse': Response.json(answer({ account_id: 9 })) });
+  const imported = file('done');
+  imported.accountId = 4;
+  imported.sentToImport = true;
+  const queue = queueOf(imported);
+
+  await queue.changeSettings(imported, { accountId: 9 });
+  await queue.changeMapping(imported, { ...MAPPING, description: 0 });
+  await queue.chooseProfile('mbank');
+
+  expect(sent).toHaveLength(0);
+  expect(imported).toMatchObject({ status: 'done', accountId: 4, profile: 'generic' });
+  expect(imported.mapping).toBeNull();
+  expect(queue.readyCount.value).toBe(0);
+
+  // A file the importer failed to read was never imported: a new format may fix it.
+  const unread = file('failed');
+  await queueOf(unread).chooseProfile('generic');
+  expect(sent).toHaveLength(1);
+  expect(unread.status).toBe('ready');
+});
+
+test('Import waits for a parse on its way, and a late answer never undoes an import', async () => {
+  const late = held();
+  mockFetch({
+    '/api/v1/imports/parse': late.answer,
+    '/api/v1/imports/': Response.json(IMPORTED),
+  });
+  const ready = file('ready');
+  ready.expenseId = 7;
+  ready.incomeId = 8;
+  const queue = queueOf(ready);
+  expect(queue.readyCount.value).toBe(1);
+
+  const changing = queue.changeSettings(ready, { accountId: 4 });
+  expect(ready.parsing).toBe(true);
+  expect(queue.readyCount.value).toBe(0);
+  await queue.importAll(async () => undefined);
+  expect(ready.status).toBe('ready');
+  expect(Notify.create).toHaveBeenCalledWith(
+    expect.objectContaining({ message: 'Add at least one file to the queue.' }),
+  );
+
+  // Imported meanwhile (as Import again does), the parse sent before answers after.
+  await queue.importAgain(ready, async () => undefined);
+  expect(ready.status).toBe('done');
+  late.release(answer({ account_id: 4 }));
+  await changing;
+  expect(ready).toMatchObject({ status: 'done', parsing: false, imported: 2 });
+});
+
+test('a drop is queued in its order, and a later file inherits from an earlier one', async () => {
+  const moved = { ...MAPPING, description: 0, date: 2 };
+  const first = held();
+  const second = held();
+  const sent = mockFetch({ '/api/v1/imports/parse': [first.answer, second.answer] });
+  const queue = queueOf();
+
+  const dropping = queue.addAll(
+    [new File(['a'], 'pierwszy.csv'), new File(['b'], 'drugi.csv')],
+    LIMITS,
+  );
+  // The second file waits for the first one's answer, whose mapping it takes on.
+  await Promise.resolve();
+  expect(sent).toHaveLength(1);
+  first.release(answer({ filename: 'pierwszy.csv', column_mapping: moved, auto_mapping: moved }));
+  await vi.waitFor(() => expect(sent).toHaveLength(2));
+  second.release(answer({ filename: 'drugi.csv', column_mapping: null, auto_mapping: null }));
+  await dropping;
+
+  expect(queue.files.value.map((f) => f.filename)).toEqual(['pierwszy.csv', 'drugi.csv']);
+  expect(queue.files.value[1]?.mapping).toEqual(moved);
+});
+
+test('files still being parsed hold their place against the file cap', async () => {
+  const first = held();
+  const sent = mockFetch({ '/api/v1/imports/parse': [first.answer, Response.json(answer())] });
+  const queue = queueOf();
+
+  const dropping = queue.addAll([new File(['a'], 'a.csv'), new File(['b'], 'b.csv')], LIMITS);
+  await queue.addAll([new File(['c'], 'c.csv')], LIMITS);
+  expect(Notify.create).toHaveBeenCalledWith(
+    expect.objectContaining({ type: 'warning', message: expect.stringContaining('2') }),
+  );
+  first.release(answer());
+  await dropping;
+
+  expect(sent).toHaveLength(2);
+  expect(queue.files.value.map((f) => f.filename)).toEqual(['a.csv', 'b.csv']);
+});

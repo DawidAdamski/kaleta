@@ -49,6 +49,10 @@ export interface QueuedFile {
   transferWindow: Window | null;
   /** Refused as a file imported before; the reader may import it again. */
   reimport: boolean;
+  /** A parse of the file is on its way: its answer may still change where it stands. */
+  parsing: boolean;
+  /** The file was sent to be imported: no later change parses it again. */
+  sentToImport: boolean;
 }
 
 /** What the settings step may change of a file. */
@@ -107,7 +111,8 @@ interface Failure {
   readonly params?: Readonly<Record<string, string | number>>;
 }
 
-function failureText(error: Failure | undefined): string {
+/** A refusal's words, in the reader's language when the server named a key. */
+export function failureText(error: Failure | undefined): string {
   if (error === undefined) return '';
   const key = error.message_key;
   return (key === undefined ? undefined : translated(key, error.params)) ?? error.message ?? '';
@@ -137,6 +142,8 @@ export function newQueuedFile(upload: File, profile: Profile, skipDuplicates: bo
     skipped: [],
     transferWindow: null,
     reimport: false,
+    parsing: false,
+    sentToImport: false,
   });
 }
 
@@ -202,32 +209,52 @@ function take(file: QueuedFile, answer: Parse, sent: Mapping | null): void {
   }
 }
 
-/** The newest question per file; an older answer that arrives later is dropped. */
+/**
+ * The newest question per file; an older answer that arrives later is dropped. An
+ * import is a question too, so a parse sent before it never answers after it.
+ */
 const asked = new WeakMap<QueuedFile, number>();
+
+function ask(file: QueuedFile): number {
+  const mine = (asked.get(file) ?? 0) + 1;
+  asked.set(file, mine);
+  return mine;
+}
+
+/**
+ * A file sent to be imported, or imported, stays as the run left it: a change made
+ * after it would import the same statement once more (into another account, say).
+ */
+export function settled(file: QueuedFile): boolean {
+  return file.sentToImport || file.status === 'importing' || file.status === 'done';
+}
 
 /** Send the file with what it holds; its answer, or `null` when refused or overtaken. */
 export async function parseFile(file: QueuedFile, newFile: boolean): Promise<Parse | null> {
-  const mine = (asked.get(file) ?? 0) + 1;
-  asked.set(file, mine);
+  const mine = ask(file);
+  file.parsing = true;
   const sent = file.mapping;
-  const { data } = await api.POST('/api/v1/imports/parse', {
-    params: {
-      query: {
-        filename: file.filename,
-        profile: file.profile,
-        account_id: file.accountId,
-        expense_category_id: file.expenseId,
-        income_category_id: file.incomeId,
-        new_file: newFile,
-        ...mappingQuery(sent),
+  try {
+    const { data } = await api.POST('/api/v1/imports/parse', {
+      params: {
+        query: {
+          filename: file.filename,
+          profile: file.profile,
+          account_id: file.accountId,
+          expense_category_id: file.expenseId,
+          income_category_id: file.incomeId,
+          new_file: newFile,
+          ...mappingQuery(sent),
+        },
       },
-    },
-    ...sendFile(file.file),
-  });
-  if (asked.get(file) !== mine) return null;
-  if (data === undefined) return null;
-  take(file, data, sent);
-  return data;
+      ...sendFile(file.file),
+    });
+    if (asked.get(file) !== mine || data === undefined) return null;
+    take(file, data, sent);
+    return data;
+  } finally {
+    if (asked.get(file) === mine) file.parsing = false;
+  }
 }
 
 /** What only the upload's answer says: the rule, the pattern, where Remember starts. */
@@ -281,6 +308,9 @@ function importQuery(file: QueuedFile, choices: ImportChoices, expense: number, 
 
 /** Import one file. A refusal fails it with the server's words; it never throws. */
 export async function importFile(file: QueuedFile, choices: ImportChoices): Promise<void> {
+  ask(file);
+  file.parsing = false;
+  file.sentToImport = true;
   file.status = 'importing';
   file.statusMsg = '';
   file.reimport = false;

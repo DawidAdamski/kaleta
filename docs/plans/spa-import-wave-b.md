@@ -236,6 +236,21 @@ meaning and gets the new control's name.
 - Preview kinds and KAL-CSV-039: the ported `test_transfer_detection.py` passes with
   the numbers stored at parse time; no test depends on a batch learning a number.
 
+- Follow-up on the critic's findings: a file sent to be imported (`sentToImport`),
+  importing or done is never parsed again, so a change after a run cannot import
+  it into a second account; a file the importer failed to read still parses again
+  under a new format or mapping. An import bumps the file's question counter, so a
+  parse sent before it is dropped when it answers, and Import is not offered while
+  a parse of a ready file is on its way (`parsing`).
+- A drop is parsed one file after another, in drop order, so a later file inherits
+  from the earlier ones of the same drop; the files still being parsed count
+  against `max_files`. A large drop takes longer than the parallel parse did.
+- The transfer review shows the server's words in the panel when it refuses the
+  suggestions or Link all (the 800-day span).
+- KAL-CSV-045 (row cap, the test reads `max_rows` from GET /imports/profiles) and
+  KAL-CSV-046 (an mBank number two accounts match) are new; the watch-out test
+  covers KAL-CSV-046.
+
 ### Coordinator notes
 
 - 2026-12-30: the API makes two parse crashes of wave A reachable from any upload, as a
