@@ -3,7 +3,7 @@ plan_id: spa-insight-wave-d
 title: Port the insight screens, wave D (the report builder)
 area: frontend
 effort: large
-status: draft
+status: in-progress
 roadmap_ref: ../roadmap.md#leave-nicegui
 ---
 
@@ -154,3 +154,21 @@ tagged `@automated` when its test passes.
   "Pozostałe"); the uncategorised bucket's word is checked in `web/tests/reportBuilder.test.ts`.
 - The line chart's dashed moving average and the stacked bars are asserted on the chart's
   options in the web tests; the e2e tests see that a chart is drawn.
+
+### Coordinator notes
+
+- **Order.** W1 (API) merged first, then W2 (page) on top, both fast-forward; no
+  conflicts. W2 added `date_from`, `date_to` and `transactions` to the run's answer,
+  with integration tests, for the result title and the eyebrow.
+- **Lint.** Four lines of W1's `test_api_report_builder.py` were over 100 characters;
+  `ruff format` wrapped them.
+- **Leftovers removed.** The helpers only the NiceGUI builder used
+  (`chart_type_icon`, `report_config_from_builder_state`, `build_report_table_data`,
+  `ReportTableData`) and their three unit tests went; the engine's own tests stay.
+  `views/reports_canned/` (only `scaffold.py`, read by one unit test of its own
+  helper) went with that test, and three keys nobody reads
+  (`reports_lib.net_worth_statement`, `_desc`, `reports.chart_title`) left both
+  locales; the wave B chore that waited for this wave is ticked.
+- **Chores.** The builder's theme constants, a stale docstring and two calibration
+  cases under `tests/harness/` that name the deleted view (protected), and the
+  unrefused `date_from` after `date_to`.
