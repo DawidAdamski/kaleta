@@ -101,9 +101,9 @@ files are not changed or deleted (their removal belongs to `nicegui-removal`).
 - `test ! -e src/kaleta/views/dashboard.py`
 - `test ! -e src/kaleta/views/dashboard_widgets`
 - `test ! -e docs/plans/dashboard-first-load-speed.md`
-- `uv run python scripts/restyle_fidelity.py check 1c`
-- `uv run python scripts/restyle_fidelity.py check 1d`
 - `uv run python scripts/restyle_fidelity.py check 1f`
+- 1c and 1d moved to [spa-fidelity-dashboard-shell](spa-fidelity-dashboard-shell.md) by
+  the owner on 2026-12-30 (see Coordinator notes).
 - `uv run python scripts/screen_inventory.py check`
 - `uv run python scripts/spec_coverage.py`
 - `./scripts/verify.sh --e2e`
@@ -309,3 +309,12 @@ hold up the others; posting a due occurrence from the dashboard. Each is tagged
 - **Chores.** The total balance's mixed currencies, ADR-031, the old dashboard's
   theme classes and the 1d harness gap went to `chores.md`; the largest-transactions
   chore of wave A is ticked.
+- **Owner decisions of 2026-12-30.**
+  - `check 1c` and `check 1d` leave this plan's acceptance for
+    `spa-fidelity-dashboard-shell` (harness). 1c's last open row is the shared
+    shell's drawer spacing, which every SPA page shares and every ported screen's
+    fidelity hash covers; 1d needs `restyle_fidelity.py` to find the SPA's dark
+    toggle, which only a maintainer session may change. The 1c critiques stay
+    committed as they are.
+  - Owner trial: the owner tried the dashboard on the trial app, wide and on a
+    phone, with Customize and Edit layout, and accepted it ("Jest w porządku").
