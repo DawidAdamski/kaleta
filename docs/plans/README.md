@@ -161,8 +161,8 @@ reserved: KAL-SPA-001–014.
 | 9d | [spa-fidelity-dashboard-shell](spa-fidelity-dashboard-shell.md) | draft | small (`harness: true`) | 9c; artboards 1c and 1d on the SPA |
 | 9e | [spa-insight-wave-d](archive/spa-insight-wave-d.md) | archived | large | 9c; the report builder, two lanes (API, then page) |
 | 10 | [spa-screens-import](spa-screens-import.md) | draft | large (parent) | 6, import wave; 7 |
-| 10a | [spa-import-wave-a](spa-import-wave-a.md) | draft | large | 9e; tests, `parse_csv` split and the rules moved into services, three lanes; no screen change |
-| 10b | [spa-import-wave-b](spa-import-wave-b.md) | draft | large | 10a; the import API and the Vue wizard from artboard `2d`, two lanes (API, then page) |
+| 10a | [spa-import-wave-a](archive/spa-import-wave-a.md) | archived | large | 9e; tests, `parse_csv` split and the rules moved into services, three lanes; no screen change |
+| 10b | [spa-import-wave-b](spa-import-wave-b.md) | in-progress | large | 10a; the import API and the Vue wizard from artboard `2d`, two lanes (API, then page) |
 | 11 | [spa-screens-identity](spa-screens-identity.md) | draft | large (parent) | 6, identity wave; 7–10 |
 | 12 | [spa-session-store](spa-session-store.md) | draft | large | 2, 5 |
 | 13 | [nicegui-removal](nicegui-removal.md) | draft | medium | 7–12 |

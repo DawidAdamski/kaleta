@@ -3,14 +3,15 @@ plan_id: spa-import-wave-a
 title: Prepare the import screen for the port, wave A (tests and rules)
 area: backend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-30
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Prepare the import screen for the port, wave A (tests and rules)
 
-Parent: [spa-screens-import](spa-screens-import.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+Parent: [spa-screens-import](../spa-screens-import.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md). Method:
 `docs/architecture/porting-a-screen.md`. Inventory:
 `docs/architecture/screens/import.md#page-import`.
 
@@ -211,3 +212,45 @@ KAL-TRF-004 become `@automated` when their tests pass.
   without the page's guard (to check before wave B drops it).
 - **Inventory.** The scenarios line now says they are automated, and the stale
   `row_error_line` left the service-call list.
+
+## Implementation
+
+Landed on 2026-12-30 (PR #597).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `abbfb19f` | Dawid Adamski | 2026-12-30 | Merge pull request #597 from DawidAdamski/plan/spa-import-wave-a |
+
+**Files changed:**
+- docs/architecture/screens/import.md
+- docs/bdd.md
+- docs/harness/runs/spa-import-wave-a.jsonl
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/spa-import-wave-a.md
+- docs/plans/spa-screens-import.md
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/schemas/imports.py
+- src/kaleta/services/import_pipeline.py
+- src/kaleta/services/import_service.py
+- src/kaleta/views/import_view/coverage_section.py
+- src/kaleta/views/import_view/mapping_section.py
+- src/kaleta/views/import_view/page.py
+- src/kaleta/views/import_view/state.py
+- src/kaleta/views/import_view/wizard.py
+- tests/e2e/import_wizard.py
+- tests/e2e/test_import_dark_mode.py
+- tests/e2e/test_import_transfer_double_accept.py
+- tests/e2e/test_import_watch_out.py
+- tests/integration/test_import_scenarios.py
+- tests/unit/services/test_import_parse_csv.py
+- tests/unit/services/test_import_parse_result.py
+- tests/unit/services/test_import_queue_rules.py
+- tests/unit/views/test_import_mapping_badges.py
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
