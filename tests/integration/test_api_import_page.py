@@ -333,15 +333,22 @@ async def test_parse_warns_of_a_currency_the_account_does_not_have(
 
 
 async def test_parse_reports_a_number_two_accounts_carry(api_client: AsyncClient) -> None:
-    """Covers: KAL-API-008
+    """Covers: KAL-API-008, KAL-CSV-046
 
-    The file still parsed: the page queues it with no account and says why.
+    The file still parsed: the page queues it with no account and says why. A
+    batch account sent with the upload stays the file's account.
     """
     await _numbered(api_client, "Konto A", MBANK_NUMBER)
     await _numbered(api_client, "Konto B", MBANK_NUMBER)
     body = (await _post(api_client, PARSE, MBANK_CSV, {"filename": "wyciag.csv"})).json()
     assert body["status"] == "ok"
     assert body["account_id"] is None
+    assert body["statement_match"] == {"auto_matched": False, "ambiguous": True}
+
+    batch = await create_account(api_client, name="Gotówka")
+    params = {"filename": "wyciag.csv", "account_id": batch["id"], "new_file": "true"}
+    body = (await _post(api_client, PARSE, MBANK_CSV, params)).json()
+    assert body["account_id"] == batch["id"]
     assert body["statement_match"] == {"auto_matched": False, "ambiguous": True}
 
 

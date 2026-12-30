@@ -1837,7 +1837,8 @@ Feature: mBank CSV Import
     Given two of my accounts whose stored numbers both match an mBank statement's number
     When I upload that statement
     Then the page warns "More than one account matches that account number."
-    And the file is queued with its rows loaded and no account chosen
+    And the file is queued with its rows loaded and no account chosen from the number
+    And a default account for this batch, when one is chosen, stays the file's account
 
   KAL-CSV-047 @automated
   Scenario: A batch account never moves a file off the account its number found
@@ -6632,6 +6633,8 @@ Feature: Public API
     Then the file is rejected before its bytes are read, so it is neither parsed nor queued
     And the reader is told the file is too large
     And an upload at or under the cap is imported as before
+    And a file whose name has none of the accepted extensions (.csv, .qif, .mt940, .940,
+      .sta, .xlsx) is refused before it is parsed, saying which ones are accepted
 
   KAL-SEC-005 @automated
   Scenario: The container runs as a non-root user, so an escape does not start as root

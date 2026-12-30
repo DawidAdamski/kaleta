@@ -295,3 +295,9 @@ meaning and gets the new control's name.
   `noHtmlAttrs` removed (Quasar writes "en-US") and passes with it. The batch-account
   rule W2 changed gets its scenario, KAL-CSV-047, covered by
   `test_bulk_account_change_after_a_statement_number_match`.
+- 2026-12-31: two more scenario lines the critic asked for. KAL-SEC-004 now says a file
+  without an accepted extension is refused before it is parsed (the 422
+  `unsupported_file_type` both upload routes answer, tested in
+  `test_parse_refuses_what_the_server_does_not_read`). KAL-CSV-046 says a batch account
+  sent with an ambiguous statement stays the file's account, pinned in
+  `test_parse_reports_a_number_two_accounts_carry`.
