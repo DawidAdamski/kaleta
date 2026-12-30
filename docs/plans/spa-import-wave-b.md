@@ -290,3 +290,8 @@ meaning and gets the new control's name.
   English pack sets `<html lang="en-US">` on install, over the server's "en", in some
   runs only. Not import work, but it blocked the plan, so `web/src/app.ts` now tells
   Quasar to leave the attribute alone (`lang.noHtmlAttrs`), in a commit of its own.
+- 2026-12-31: `web/tests/app.test.ts` now pins the page-language fix: the app starts
+  on an English session and `<html lang>` stays "en". The test fails with
+  `noHtmlAttrs` removed (Quasar writes "en-US") and passes with it. The batch-account
+  rule W2 changed gets its scenario, KAL-CSV-047, covered by
+  `test_bulk_account_change_after_a_statement_number_match`.

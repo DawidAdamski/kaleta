@@ -1839,6 +1839,18 @@ Feature: mBank CSV Import
     Then the page warns "More than one account matches that account number."
     And the file is queued with its rows loaded and no account chosen
 
+  KAL-CSV-047 @automated
+  Scenario: A batch account never moves a file off the account its number found
+    The batch account fills only files nothing else chose an account for; a file
+    whose mBank statement number found its account keeps it (spa-import-wave-b).
+
+    Given an account "Savings" registered with the number of an mBank statement
+    And "Cash" chosen as the default account for this batch
+    When I upload that statement
+    Then its account is "Savings", from its number
+    When I choose "Other" as the default account for this batch
+    Then the statement's account is still "Savings"
+
   KAL-CSV-017 @automated
   Scenario: Disabled import rule stops matching; delete removes it
     Given a saved import rule "mbank-*.csv" that matches my uploads

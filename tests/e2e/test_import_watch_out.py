@@ -134,6 +134,8 @@ def test_settings_are_inherited_before_the_first_parse(page: Page, base_url: str
 def test_bulk_account_change_after_a_statement_number_match(page: Page, base_url: str) -> None:
     """The number replaces the batch account, and a later batch choice leaves it there.
 
+    Covers: KAL-CSV-047
+
     Decided in wave B: the NiceGUI page kept the file marked as bulk-filled, so a
     later batch choice moved it off the account its own number found (a chore).
     The SPA's queue marks a file bulk-filled only when the account it got is the
