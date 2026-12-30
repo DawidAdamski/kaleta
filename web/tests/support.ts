@@ -23,6 +23,7 @@ export function session(changes: Partial<Session> = {}): Session {
     transactions_upcoming_days: 7,
     week_start_mode: 'iso_monday',
     default_account_id: null,
+    demo_banner: false,
     csrf_token: 'token-1',
     locked: false,
     ...changes,

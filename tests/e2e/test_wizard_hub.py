@@ -66,7 +66,7 @@ def test_the_banner_leads_to_why_a_fund_needs_attention(hub: HubPage) -> None:
     fund = sh.seed_reserve_fund("Cushion WAC6 E2E", 100000.0, account)
     try:
         hub.page.goto(f"{hub.base_url}/")
-        hub.page.get_by_role("button", name="Open financial wizard").click()
+        hub.page.get_by_role("button", name="Open wizard").click()
         expect(hub.page).to_have_url(re.compile(r"/wizard#attention$"), timeout=15000)
 
         own = hub.row("Cushion WAC6 E2E is below target")

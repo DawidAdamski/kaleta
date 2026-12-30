@@ -7222,6 +7222,156 @@ Feature: Dashboard Customization
     Then March's liabilities are 0.00
     And March's assets include the 25.00
     And net worth for March is unchanged
+
+  KAL-DSH-013 @automated
+  Scenario: A slow widget does not hold up the others
+    Given every widget's data takes three seconds to answer
+    When I open the dashboard
+    Then every widget of my layout is on the page before any of them has its data
+    And on a phone the Watch band's figures wait while the bands around them do not
+
+  KAL-DSH-016 @automated
+  Scenario: The layout follows me to another browser
+    Given I moved and resized widgets on my laptop
+    When I sign in on my phone
+    Then the dashboard there has the same widgets, order and sizes
+    And a member of another family still has the default dashboard
+
+  KAL-DSH-017 @automated
+  Scenario: A layout saved before the move to the SPA is still there after it
+    Given my browsers kept dashboard layouts and dismissed suggestions of their own
+    When Kaleta starts
+    Then my newest layout is mine in every browser
+    And every suggestion I dismissed in any of them stays dismissed
+    And a browser that was signed out, or a member who is gone, is skipped
+    And the files are left as they were, and a second start changes nothing
+
+  KAL-DSH-018 @automated
+  Scenario: A dismissed suggestion stays dismissed on another browser
+    Given I dismissed "Plan next month" on my laptop
+    When I open the Financial Wizard on my phone
+    Then the next suggestion is shown there
+    And the dashboard's "Needs attention" leaves the dismissed one out
+
+  KAL-DSH-019 @automated
+  Scenario: A widget moves by dragging and from the keyboard, and keeps its place
+    Given I am signed in on a 1360 pixel wide viewport
+    When I turn Edit layout on and drag the Total balance card down the grid
+    Then the grid shows the new order, and it is there after a reload
+    When I focus a widget and press Alt+ArrowDown
+    Then it moves one place, and Alt+ArrowUp moves it back
+
+  KAL-DSH-020 @automated
+  Scenario: The total balance card counts what was booked today
+    Given an account that opened at 9,000,000.00
+    When I book 4,000.00 of income and 1,500.00 of spending on it today
+    Then the "Total balance" hero is 2,500.00 higher than before
+    And the account's tile reads 9,002,500.00
+
+  KAL-DSH-021 @automated
+  Scenario: The month card adds this month's income and spending
+    When I book 4,000.00 of income and 1,500.00 of spending today
+    Then the "This month" card's In is 4,000.00 higher than before
+    And its Out is 1,500.00 higher
+    And its Net is 2,500.00 higher
+    And its savings bar marks a target of 20%
+
+  KAL-DSH-022 @automated
+  Scenario: The year-to-date card adds them too
+    When I book 4,000.00 of income and 1,500.00 of spending today
+    Then the "Year-to-Date" card's income is 4,000.00 higher than before
+    And its expenses are 1,500.00 higher
+    And its net is 2,500.00 higher
+
+  KAL-DSH-023 @automated
+  Scenario: The phone hero frees what came in less what went out
+    Given I open the dashboard on a 390 pixel wide viewport
+    When I book 4,000.00 of income and 1,500.00 of spending today
+    Then the safe-to-spend hero is 2,500.00 higher than before
+    And its bar names what is committed
+
+  KAL-DSH-024 @automated
+  Scenario: The trend cards draw their charts
+    When I open the dashboard on a wide viewport
+    Then the cashflow, savings-rate trend and net-worth trend cards each show
+      their title over a chart
+    And the net-worth trend covers twelve months, ending with this one
+
+  KAL-DSH-025 @automated
+  Scenario: The total balance card says what its tiles leave out
+    Given accounts of 5,000.00, -4,000.00 on a credit card, 3,000.00, 100.00 and 50.00
+    And 1,000.00 of the 5,000.00 came in today
+    When the dashboard works out the total balance card
+    Then the total reads 4,150.00
+    And the tiles name the 5,000.00 account, the credit card and the 3,000.00 account,
+      because a debt is as large as the same money saved
+    And "Other accounts (2)" carries 150.00
+    And the change over 30 days reads +1,000.00, 31.75% up
+
+  KAL-DSH-026 @automated
+  Scenario: The month card fills its savings bar to the share of income kept
+    Given 5,000.00 of income and 4,000.00 of spending this month
+    When the dashboard works out the month card
+    Then the card keeps 20.0% of income and meets the 20% target
+    And the bar is filled to 20%
+    When 2,000.00 more is spent
+    Then the card keeps -20.0% and its bar is empty, not drawn backwards
+
+  KAL-DSH-027 @automated
+  Scenario: The Watch band's savings rate averages the whole months that had income
+    Given last month kept 20% of its income and the month before 50%
+    And the month before that had spending and no income
+    And this month has spent more than came in
+    When the dashboard works out the Watch figures
+    Then the six-month savings rate reads 35.0%
+    And without any emergency fund the cover reads as no figure
+
+  KAL-DSH-028 @automated
+  Scenario: The 30-day balance is the forecast's, kept for the day
+    Given 10.00 has come in every day for the last 20 days
+    When the dashboard asks for the balance in 30 days
+    Then it reads 500.00
+    And a ledger too short to forecast gives no figure
+    And a forecast made yesterday is not used today
+
+  KAL-DSH-029 @automated
+  Scenario: The safe-to-spend bar never draws less than nothing
+    Given 6,000.00 came in this month and 1,500.00 was spent
+    Then the bar is 25% spent and 75% free, with 4,500.00 free
+    When 5,000.00 more is spent
+    Then the bar is all spent and shows 0.00 free, while the hero says 500.00 over
+
+  KAL-DSH-030 @automated
+  Scenario: A due planned payment is posted from the dashboard
+    Given a planned rent of 2345.67 falls today and has not been posted
+    And a planned insurance of 321.00 falls in five days
+    When I open the dashboard
+    Then the Upcoming Planned card lists the rent at -2,345.67 with a Post button
+    And it lists the insurance at -321.00 without one, because it is not due yet
+    When I press Post beside the rent
+    Then I am told that the rent is posted, and it leaves the card
+    And the ledger holds the rent once, dated today, for 2345.67
+
+  KAL-DSH-031 @automated
+  Scenario: The activity cards show what was spent
+    Given I paid one shop 97,531.24 yesterday and another one 96,420.13 today
+    And my holiday category spent 277,951.37 this month against a plan of 200,000.00
+    When I open the dashboard on a wide viewport
+    Then Top merchants lists the first shop at 97,531.24, and not the second,
+      because the card counts the 30 days up to yesterday
+    And Budget variances lists the holiday category at +77,951.37,
+      with 277,951.37 of 200,000.00 spent, 139%
+    And Largest Expenses lists the purchase of 97,531.24 by its description,
+      with its date and category under it
+    And Quick Actions offers six pages, and each of them opens
+
+  KAL-DSH-032 @automated
+  Scenario: The phone's budgets card counts what went over
+    Given eight categories have a plan this month and two of them spent past it
+    When I open the dashboard on a 390 pixel wide viewport
+    Then the budgets card is titled "Budgets, 2 of 8 over"
+    And each of its rows is the category, its spend as a percentage of plan and a bar,
+      without the amounts the wide card writes under it
 ```
 
 ## Feature: Wizard Action Items

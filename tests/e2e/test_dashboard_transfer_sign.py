@@ -29,11 +29,11 @@ DESKTOP = {"width": 1360, "height": 900}
 def _open_desktop_dashboard(page: Page, base_url: str) -> None:
     page.set_viewport_size(DESKTOP)
     page.goto(f"{base_url}/")
-    page.wait_for_function("() => window.did_handshake === true", timeout=20000)
+    page.wait_for_selector("#dash-grid [data-widget-id]", timeout=20000)
 
 
 def _wait_for_grid_settled(page: Page) -> None:
-    """Block until NiceGUI has finished streaming widgets into ``#dash-grid``."""
+    """Block until ``#dash-grid`` holds the same widgets three polls running."""
     page.wait_for_function(
         """() => {
           const grid = document.getElementById('dash-grid');
@@ -86,7 +86,8 @@ def test_recent_card_signs_a_transfer_leg_by_direction(page: Page, base_url: str
         expect(out_row.locator("span.k-amount")).to_have_text("-500.00", timeout=10000)
         expect(in_row.locator("span.k-amount")).to_have_text("+500.00", timeout=10000)
         # Colour follows the raw type: a transfer leg is neutral either way.
-        expect(in_row.locator("span.k-amount")).to_have_class("k-amount k-amount--neutral")
+        # The tone is the one class that says it (the amount is also weighted 500).
+        expect(in_row.locator("span.k-amount")).to_contain_class("k-amount--neutral")
     finally:
         delete_transaction(out_id)
         delete_transaction(in_id)

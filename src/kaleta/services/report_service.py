@@ -258,6 +258,19 @@ class KpiPeriodDelta:
 
 
 @dataclass(frozen=True)
+class SafeToSpendBar:
+    """The safe-to-spend bar: three shares, in percent, that add up to 100."""
+
+    committed_pct: Decimal
+    spent_pct: Decimal
+    free_pct: Decimal
+    #: What the free segment stands for. Clamped at zero, as the segment is: a
+    #: month already overspent shows no free money, not less than none. How far
+    #: over is the figure above the bar.
+    free_shown: Decimal
+
+
+@dataclass(frozen=True)
 class SafeToSpend:
     """What is left of this month once what is already promised is set aside.
 
@@ -312,6 +325,28 @@ class SafeToSpend:
         worse answer than telling them they have ``0.00 a day``.
         """
         return self.free >= 0
+
+    @property
+    def bar(self) -> SafeToSpendBar | None:
+        """The bar's shares, or ``None`` when there is nothing to draw.
+
+        Each part is clamped at zero, so an overspent month's negative free money
+        does not push the other two segments past the end of the track.
+        """
+        zero = Decimal("0")
+        committed, spent, free = (
+            max(part, zero) for part in (self.committed, self.spent, self.free)
+        )
+        whole = committed + spent + free
+        if whole <= 0:
+            return None
+        place = Decimal("0.0001")
+        return SafeToSpendBar(
+            committed_pct=(committed / whole * 100).quantize(place, rounding=ROUND_HALF_UP),
+            spent_pct=(spent / whole * 100).quantize(place, rounding=ROUND_HALF_UP),
+            free_pct=(free / whole * 100).quantize(place, rounding=ROUND_HALF_UP),
+            free_shown=free.quantize(_CENT),
+        )
 
 
 @dataclass
@@ -919,6 +954,19 @@ class ReportService:
             reverse=True,
         )
         return SpendingByCategory(start=start, end=end, rows=ranked)
+
+    #: How many days back the dashboard's top merchants look.
+    RECENT_MERCHANTS_DAYS = 30
+
+    @classmethod
+    def recent_merchants_window(cls, today: datetime.date) -> tuple[datetime.date, datetime.date]:
+        """The dashboard's window for top merchants: ``(start, end)``, ``end`` exclusive.
+
+        The 30 days up to yesterday. Today is left out, so the card does not change
+        while the day's spending is still coming in; ``/reports/top-merchants`` takes
+        its window from the caller.
+        """
+        return today - datetime.timedelta(days=cls.RECENT_MERCHANTS_DAYS), today
 
     async def top_merchants(
         self,

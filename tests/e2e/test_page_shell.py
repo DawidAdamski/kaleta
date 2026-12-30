@@ -73,6 +73,8 @@ def test_a_dark_page_never_starts_light(browser: Browser, base_url: str) -> None
     context = browser.new_context(service_workers="block")
     page = context.new_page()
     login(page, base_url)
+    # A page NiceGUI still draws: the claim is about its first paint.
+    page.goto(f"{base_url}/settings")
     _ready(page)
     page.locator(".q-btn").filter(has=page.locator("i", has_text="dark_mode")).click()
     expect(page.locator("body.body--dark")).to_have_count(1, timeout=10000)

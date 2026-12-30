@@ -3,11 +3,11 @@
 
 Covers: KAL-SET-001, KAL-SET-002, KAL-SET-005, KAL-SET-007, KAL-SET-008,
 KAL-SET-009, KAL-SET-010, KAL-SET-012, KAL-WAC-006, KAL-WAC-007, KAL-ONB-001,
-KAL-ONB-002
+KAL-ONB-002, KAL-DSH-018
 
-Dismissals and the Setup section's state live in the browser's session storage,
-under the keys the NiceGUI pages read (the dashboard's banner among them), so
-those tests go through real browser sessions (``tests.integration.browser_sessions``).
+Dismissals belong to the member (``member_preferences``), the Setup section's
+state to the browser's session storage; both are written from a browser session
+only, so those tests go through real ones (``tests.integration.browser_sessions``).
 """
 
 from __future__ import annotations
@@ -169,17 +169,34 @@ async def test_dismissing_shows_the_next_and_counts_only_the_waiting(
     after = (await laptop.http.get(HUB)).json()
     assert [after["suggestion"]["key"], after["waiting"]] == ["missing_logos", 1]
     assert {"no_budget", "missing_logos"}.isdisjoint(_attention_keys(after))
-    # The key the dashboard's banner reads (views/dashboard_widgets/wizard_actions.py).
-    assert laptop.bucket["wizard_mentor_dismissed"] == ["no_budget"]
-
-    # Another browser of the same member has dismissed nothing.
-    phone = world.new_browser()
-    await phone.sign_in(world.kowalscy)
-    assert (await phone.http.get(HUB)).json()["waiting"] == 2
 
     restored = await laptop.http.delete(DISMISSALS, headers=await laptop.proof())
     assert restored.status_code == 204
     assert (await laptop.http.get(HUB)).json()["waiting"] == 2
+
+
+async def test_a_dismissal_follows_the_member_to_another_browser(world: World) -> None:
+    """Covers: KAL-DSH-018
+
+    Dismissed on the laptop, gone on the phone too; the other family, whose
+    member has the same suggestion waiting, still sees it.
+    """
+    laptop = await _signed_in(world)
+    await _finish_setup_as(laptop)
+    dismissed = await laptop.http.put(f"{DISMISSALS}/no_budget", headers=await laptop.proof())
+    assert dismissed.status_code == 204
+
+    phone = world.new_browser()
+    await phone.sign_in(world.kowalscy)
+    on_the_phone = (await phone.http.get(HUB)).json()
+    assert [on_the_phone["suggestion"]["key"], on_the_phone["waiting"]] == ["missing_logos", 1]
+    # Nothing of it is kept in the browser any more.
+    assert "wizard_mentor_dismissed" not in laptop.bucket
+
+    neighbour = world.new_browser()
+    await neighbour.sign_in(world.nowakowie)
+    await _finish_setup_as(neighbour)
+    assert (await neighbour.http.get(HUB)).json()["suggestion"]["key"] == "no_budget"
 
 
 async def test_the_setup_section_keeps_my_choice(world: World) -> None:

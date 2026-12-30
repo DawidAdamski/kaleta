@@ -30,6 +30,14 @@ export function signedFiguresText(amount: string): string {
   return isAmount(amount) ? SIGNED.format(amount).replace(/,/g, ' ') : amount;
 }
 
+/**
+ * A signed figure grouped with commas, as the dashboard's cards write it: `+1,234.50`,
+ * `-128.74`, and `0.00` with no sign (`TransactionService.format_net`).
+ */
+export function signedListText(amount: string): string {
+  return isAmount(amount) ? SIGNED.format(amount) : amount;
+}
+
 const COUNT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 /** A count as the ledger writes one: `1 284`, grouped with spaces like its figures. */

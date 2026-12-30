@@ -43,7 +43,7 @@ def test_long_account_names_stay_within_the_card(page: Page, base_url: str) -> N
 
         page.set_viewport_size(DESKTOP)
         page.goto(f"{base_url}/")
-        page.wait_for_function("() => window.did_handshake === true", timeout=20000)
+        page.wait_for_selector("#dash-grid [data-widget-id]", timeout=20000)
 
         card = page.locator('[data-widget-id="balance_card"]')
         expect(card).to_be_visible(timeout=10000)

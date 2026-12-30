@@ -131,7 +131,6 @@ def _register_views() -> None:
         admin,
         change_password,
         create_account,
-        dashboard,
         import_view,
         join,
         login,
@@ -152,7 +151,6 @@ def _register_views() -> None:
     reset_password.register()
     change_password.register()
     admin.register()
-    dashboard.register()
     import_view.register()
     reports.register()
     settings.register()
@@ -166,6 +164,27 @@ def _sweep_nicegui_storage() -> None:
     storage = NiceguiStorageService()
     storage.sweep_stale()
     storage.tighten_permissions()
+
+
+async def _carry_preferences_over() -> None:
+    """Dashboard layouts and dismissals out of the storage files, into the families."""
+    import logging
+
+    from kaleta.services.preference_carry_over import PreferenceCarryOver
+
+    try:
+        await PreferenceCarryOver().run()
+    except Exception:
+        # A carry-over that fails leaves the files for the next start; the app starts.
+        logging.getLogger(__name__).exception(
+            "Could not carry dashboard preferences over from NiceGUI storage"
+        )
+
+
+async def _carry_over_and_sweep() -> None:
+    # One task, in this order: a file the sweep removes takes its layout along.
+    await _carry_preferences_over()
+    _sweep_nicegui_storage()
 
 
 def _register_event_retention_scheduler() -> None:
@@ -202,13 +221,13 @@ def _register_notification_scheduler() -> None:
 
 
 def _register_storage_sweep() -> None:
-    nicegui_app.on_startup(_sweep_nicegui_storage)
+    nicegui_app.on_startup(_carry_over_and_sweep)
 
 
 @asynccontextmanager
 async def _api_lifespan(_app: FastAPI) -> AsyncIterator[None]:
     _warn_repo_root_data_leftovers()
-    _sweep_nicegui_storage()
+    await _carry_over_and_sweep()
     from kaleta.services.event_retention_scheduler import EventRetentionScheduler
     from kaleta.services.nbp_rate_scheduler import NbpRateScheduler
     from kaleta.services.subscription_settlement_scheduler import SubscriptionSettlementScheduler

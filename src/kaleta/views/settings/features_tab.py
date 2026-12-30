@@ -5,8 +5,10 @@ from __future__ import annotations
 
 from nicegui import app, ui
 
-from kaleta.auth.wizard_preferences import WizardPreferenceStore
+from kaleta.auth.session import SESSION_USER_ID
+from kaleta.auth.wizard_preferences import WizardPreferences, WizardPreferenceStore
 from kaleta.i18n import t
+from kaleta.services import with_session
 from kaleta.views.settings.constants import (
     DEFAULT_AUTO_POST_DUE_ON_STARTUP,
     DEFAULT_HOUSEKEEPING_DUPLICATE_DAYS,
@@ -36,8 +38,11 @@ def render_features_tab() -> None:
                 ui.label(t("settings.wizard_title")).classes("text-lg font-semibold")
             ui.label(t("settings.wizard_hint")).classes("text-xs text-slate-500 mb-4")
 
-            def _reset_getting_started() -> None:
-                WizardPreferenceStore.restore_all()
+            async def _reset_getting_started() -> None:
+                user_id = int(app.storage.user[SESSION_USER_ID])
+                await with_session(
+                    lambda session: WizardPreferences(session, user_id).restore_all()
+                )
                 WizardPreferenceStore.keep_setup_open(True)
                 ui.notify(t("settings.wizard_reset_done"), type="positive")
 

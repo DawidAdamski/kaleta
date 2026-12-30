@@ -581,6 +581,10 @@ def session_csrf_token() -> str | None:
     return derive_csrf_token(settings.secret_key, session_id)
 
 
+#: Set once the member closes the demo instance's notice, for the rest of the session.
+DEMO_BANNER_DISMISSED = "demo_banner_dismissed"
+
+
 @dataclass(frozen=True)
 class BrowserSession:
     """What a page needs to know about the session it runs in. None of it needs the data key."""
@@ -603,6 +607,7 @@ class BrowserSession:
     transactions_upcoming_days: UpcomingDays
     week_start_mode: WeekStartMode
     default_account_id: int | None
+    demo_banner: bool
     locked: bool
     csrf_token: str
 
@@ -646,6 +651,8 @@ class BrowserSession:
             transactions_upcoming_days=ledger.transactions_upcoming_days,
             week_start_mode=ledger.week_start_mode,
             default_account_id=ledger.default_account_id,
+            demo_banner=settings.demo
+            and not bool(app.storage.user.get(DEMO_BANNER_DISMISSED, False)),
             locked=not is_unlocked(),
             csrf_token=csrf_token,
         )
@@ -675,6 +682,7 @@ def save_display_preferences(
     sidebar_mini: bool | None = None,
     accounts_group_by: AccountGrouping | None = None,
     accounts_collapsed: list[str] | None = None,
+    demo_banner_dismissed: bool | None = None,
 ) -> None:
     """Keep how this browser shows Kaleta; ``None`` leaves a preference as it is.
 
@@ -686,6 +694,7 @@ def save_display_preferences(
         "sidebar_mini": sidebar_mini,
         "accounts_group_by": accounts_group_by,
         "accounts_collapsed": accounts_collapsed,
+        DEMO_BANNER_DISMISSED: demo_banner_dismissed,
     }
     app.storage.user.update({key: value for key, value in given.items() if value is not None})
 

@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router';
 import { t } from '../i18n';
 import BugReportDialog from './BugReportDialog.vue';
 import CommandPalette from './CommandPalette.vue';
+import DemoBanner from './DemoBanner.vue';
 import NavDrawer from './NavDrawer.vue';
 import ShellHeader from './ShellHeader.vue';
 import ShortcutsDialog from './ShortcutsDialog.vue';
@@ -27,6 +28,7 @@ useShortcuts();
     <nav-drawer />
     <q-page-container>
       <main class="k-page spa-page">
+        <demo-banner />
         <router-view />
         <div class="k-tabbar-spacer" />
       </main>
