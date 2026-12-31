@@ -184,3 +184,32 @@ clear, restore) before their merge.
 ## Implementation notes
 
 (filled in as work progresses)
+
+### Lane L2 notes
+
+- `GET /audit` answers `{entries, household, max_entries}`; each entry carries
+  `member_name` only in a household (a family of one gets `null`), so the rule
+  "say who only when there is more than one" lives in `AuditService.history`.
+- Revert refusals, all with a `message_key` under `errors.audit`: 404
+  `not_found`; 409 `already_reverted`; 409 `not_revertible` for `AUTH` rows
+  (sign-ins, tokens), which the history lists but which record no change; 409
+  `revert_failed` when the database refuses (a foreign key gone, the row's id
+  taken), after a rollback so nothing is half done.
+- Reverting a DELETE or UPDATE wrote the snapshot's JSON strings back into date,
+  numeric and enum columns, which asyncpg refuses (a 500 in the API, a toast in
+  NiceGUI). The revert now gives the values their column types back; columns
+  dropped since are left out.
+- The audit routes accept a bearer token as well as a cookie session: the
+  history is family data like the rest of `/api/v1`, not a browser preference.
+  Cookie writes need the CSRF proof (tested).
+- A bearer request records the token's `last_used_at` as an UPDATE, so the
+  history is never quite empty for an API client after a clear; the test
+  checks that nothing older is left instead.
+- Import tab: `PUT /import-rules/{id}` refused an explicit `null` for a
+  NOT NULL field only at the database (500); it is now a 422 on the field.
+  `GET` and `DELETE` of a missing rule answer `errors.import_rule.not_found`
+  like `PUT`. Deleting asks first (the SPA's `ConfirmDialog`), which the
+  NiceGUI tab did not.
+- `settings.import_rule_pattern_required`, `settings.import_rule_account_required`
+  and the top-level `audit.revert_failed` went with the NiceGUI tabs: the API
+  says what is missing, and a refusal's own message is shown.
