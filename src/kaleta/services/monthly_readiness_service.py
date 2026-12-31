@@ -30,16 +30,10 @@ from kaleta.schemas.monthly_readiness import (
     Stage4AcknowledgeBills,
     Stage4PlannedRow,
 )
-from kaleta.services.budget_service import BudgetService
+from kaleta.services.budget_service import BudgetService, previous_month
 from kaleta.services.loan_links import loan_linked_transaction_ids
 from kaleta.services.member_name_service import MemberNameService
 from kaleta.services.planned_transaction_service import PlannedTransactionService
-
-
-def _prev_month(year: int, month: int) -> tuple[int, int]:
-    if month == 1:
-        return year - 1, 12
-    return year, month - 1
 
 
 def _month_bounds(year: int, month: int) -> tuple[datetime.date, datetime.date]:
@@ -193,7 +187,7 @@ class MonthlyReadinessService:
     # ── Stage evaluators ──────────────────────────────────────────────────────
 
     async def stage_1(self, year: int, month: int) -> Stage1CloseLastMonth:
-        last_year, last_month = _prev_month(year, month)
+        last_year, last_month = previous_month(year, month)
         start, end = _month_bounds(last_year, last_month)
         stmt = select(func.count(Transaction.id)).where(
             Transaction.date >= start,
@@ -260,7 +254,7 @@ class MonthlyReadinessService:
         return Stage2ConfirmIncome(rows=rows)
 
     async def stage_3(self, year: int, month: int) -> Stage3AllocateNewMonth:
-        from_year, from_month = _prev_month(year, month)
+        from_year, from_month = previous_month(year, month)
         bsvc = BudgetService(self.session)
         prev_rows = await bsvc.list_for_month(from_year, from_month)
         cur_rows = await bsvc.list_for_month(year, month)
@@ -293,7 +287,7 @@ class MonthlyReadinessService:
 
     async def apply_stage_3(self, year: int, month: int) -> int:
         """Execute the copy-forward action for stage 3. Returns rows written."""
-        from_year, from_month = _prev_month(year, month)
+        from_year, from_month = previous_month(year, month)
         bsvc = BudgetService(self.session)
         return await bsvc.copy_forward(from_year, from_month, year, month)
 

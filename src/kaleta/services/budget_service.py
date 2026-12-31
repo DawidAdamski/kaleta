@@ -93,12 +93,6 @@ def date_range_for_key(
     return datetime.date(ref.year, ref.month, 1), datetime.date(ref.year, ref.month, last_day)
 
 
-def format_date_range_label(key: str, *, today: datetime.date | None = None) -> str:
-    """Human-readable label for a preset range key."""
-    start, end = date_range_for_key(key, today=today)
-    return f"{start.strftime('%d %b %Y')} – {end.strftime('%d %b %Y')}"
-
-
 def budgets_to_map(budgets: builtins.list[Budget]) -> dict[tuple[int, int], Decimal]:
     """Return ``{(category_id, month): amount}`` from budget rows."""
     return {(b.category_id, b.month): b.amount for b in budgets}
@@ -112,17 +106,6 @@ def uniform_monthly_amount(
     if all(amount is not None for amount in amounts) and len(set(amounts)) == 1:
         return amounts[0]
     return None
-
-
-def category_yearly_total(budget_map: dict[tuple[int, int], Decimal], category_id: int) -> Decimal:
-    """Sum planned amounts for a category across all months in the map."""
-    return sum(
-        (
-            budget_map.get((category_id, month), Decimal("0"))
-            for month in range(1, MONTHS_PER_YEAR + 1)
-        ),
-        Decimal("0"),
-    )
 
 
 _CENT = Decimal("0.01")
