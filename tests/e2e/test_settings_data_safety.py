@@ -3,7 +3,7 @@
 
 Covers: KAL-SET-013
 
-Page URL: /settings (Data tab)
+Page URL: /settings/data (the SPA)
 """
 
 from __future__ import annotations
@@ -22,8 +22,7 @@ def test_wipe_requires_delete_confirmation(page: Page, base_url: str) -> None:
     account_name = "Data Safety E2E"
     seed_account(account_name)
 
-    page.goto(f"{base_url}/settings")
-    page.get_by_role("tab", name="Data").click()
+    page.goto(f"{base_url}/settings/data")
     page.get_by_role("button", name="Clear all data").click()
 
     dialog = page.get_by_role("dialog")

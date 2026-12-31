@@ -4814,7 +4814,7 @@ Feature: Localized error messages
     And the English message reads "NBP Table A response was empty or unexpected."
     And a blank bug-report summary carries the key "errors.bug_report.field_required" reading in English "Summary is required"
     And a too-long family name of 100 reads in Polish "Nazwa rodziny może mieć najwyżej 100 znaków."
-    And a backup-restore raise keeps its English message, as the Data tab renders it inline
+    And a backup-restore refusal keeps its English message and carries the key "errors.data.backup_missing_metadata"
     And every admin and infrastructure error key interpolates its parameters without a missing-placeholder error
 
   KAL-ERR-010 @automated
@@ -5358,7 +5358,7 @@ Feature: Hosted accounts (multi-tenant)
   KAL-TEN-009 @automated
   Scenario: The owner deletes the account from Settings
     Given I am signed in as the owner of a hosted account
-    When I open Settings, Data and choose "Delete my account"
+    When I open Settings, Household and choose "Delete my account"
     Then I see every member who will lose access
     When I confirm, type my data passphrase and confirm a second time
     Then the account's data and every member's identity are deleted

@@ -26,9 +26,11 @@ os.environ.setdefault("KALETA_DEBUG", "true")
 
 from kaleta.api.docs import build_api_spec
 from kaleta.schemas.account import DEFAULT_ACCOUNT_CURRENCY, OFFERED_CURRENCIES
+from kaleta.schemas.data import CLEAR_CONFIRMATION
 from kaleta.schemas.institution import DEFAULT_INSTITUTION_COLOR, InstitutionType
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.services.account_service import STALE_ACTIVITY_DAYS
+from kaleta.services.backup_service import MAX_RESTORE_BYTES
 from kaleta.services.institution_service import LOGO_FORMATS, LOGO_MIME_BY_SUFFIX, MAX_LOGO_BYTES
 from kaleta.spa import PORTED_PATHS, SETTINGS_PORTED_TABS, SETTINGS_TABS
 from kaleta.views.layout import (
@@ -105,6 +107,11 @@ def shared_ts() -> str:
                     "maxBytes": MAX_LOGO_BYTES,
                 },
             ),
+            _const(
+                "backupFile",
+                {"suffixes": [".zip"], "formats": "ZIP", "maxBytes": MAX_RESTORE_BYTES},
+            ),
+            _const("clearConfirmation", CLEAR_CONFIRMATION),
         )
     )
 

@@ -101,6 +101,8 @@ PAGES: list[tuple[str, int, str]] = [
     ("/rules", DESKTOP, f'main td:text-is("{RULE}")'),
     ("/tags", DESKTOP, f'main >> text="{TAG}"'),
     ("/settings", DESKTOP, "main .q-tab-panel"),
+    ("/settings/data", DESKTOP, 'main >> text="Seed everything"'),
+    ("/settings/data", PHONE, 'main >> text="Seed everything"'),
     ("/import", DESKTOP, '[data-step-panel="1"]'),
     ("/import", PHONE, '[data-step-panel="1"]'),
     ("/wizard", DESKTOP, '[data-section="setup"]'),

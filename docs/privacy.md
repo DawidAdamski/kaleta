@@ -195,7 +195,7 @@ Self-hosted installs get the same protection — encryption is always on
 
 ### Deletion and retention
 
-The owner deletes the account from Settings → Data → *Delete my account*
+The owner deletes the account from Settings → Household → *Delete my account*
 (the data passphrase is required, and the members who lose access are shown
 first); the operator can do the same with `kaleta-admin delete`.
 Either way every member's sign-in identity is removed from Supabase Auth,

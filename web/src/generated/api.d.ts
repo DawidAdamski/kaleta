@@ -3441,6 +3441,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/currency-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent exchange rates for the member's currencies
+         * @description Up to five recent rates per pair, newest first: the stored pairs that end in `currency`, and one for each other currency of the family's accounts. The family's own rates are `deletable`; NBP rows are the instance's and are not. Also what the add form offers and preselects.
+         */
+        get: operations["list_rates_api_v1_currency_rates_get"];
+        put?: never;
+        /**
+         * Record an exchange rate
+         * @description 1 `from_currency` is `rate` `to_currency` on `date`. With `also_inverse` (the default) `1 / rate` is stored the other way round as well, in the same commit. Answers the rows stored. The date is required.
+         */
+        post: operations["create_rate_api_v1_currency_rates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currency-rates/{rate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete one of the family's own rates
+         * @description An NBP row's id is not one of the family's rates, so it answers 404.
+         */
+        delete: operations["delete_rate_api_v1_currency_rates__rate_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currency-rates/nbp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch the latest NBP Table A for the instance
+         * @description Stores one mid per currency in the instance's NBP rates, which every family reads. At most once every 15 minutes per instance, counted from the last successful fetch: earlier it answers 409 `nbp_throttled` with the minutes and seconds left. NBP unreachable answers 503.
+         */
+        post: operations["fetch_nbp_rates_api_v1_currency_rates_nbp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the family's backup
+         * @description Every table of the family as JSON in one ZIP, with the schema revision it fits. The values are plain, read with this session's key: keep the file as carefully as the passphrase. The filename is in `Content-Disposition`.
+         */
+        get: operations["download_backup_api_v1_backup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace all of the family's data with a backup
+         * @description Send the ZIP itself as the body, not multipart, at most 100 MB. What it is gets read from its first bytes: a file that is not a ZIP, a backup of another schema revision and a damaged one answer 422 and change nothing. For a browser session only: a bearer token is refused with 401.
+         */
+        post: operations["restore_backup_api_v1_backup_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete all of the family's data
+         * @description Accounts, transactions, budgets, plans and everything else the example data can occupy; members, logins and tokens stay. `confirm` must be the word `DELETE`, or nothing happens (422). For a browser session only: a bearer token is refused with 401.
+         */
+        post: operations["clear_data_api_v1_data_clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/seed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which features hold example data
+         * @description Every feature with example data, in the order its seeder runs, and its rows.
+         */
+        get: operations["seed_status_api_v1_data_seed_get"];
+        put?: never;
+        /**
+         * Add example data to some features
+         * @description Fills in the named features and what they stand on, and leaves alone any that already have example data (`skipped`). Nothing is deleted. A key that names no feature is refused (422) before anything is written. For a browser session only: a bearer token is refused with 401.
+         */
+        post: operations["seed_api_v1_data_seed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/seed/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace all data with a fresh example dataset
+         * @description Deletes what `POST /data/clear` deletes, then seeds every feature and empties the change history. For a browser session only: a bearer token is refused with 401.
+         */
+        post: operations["reset_to_example_data_api_v1_data_seed_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/period": {
         parameters: {
             query?: never;
@@ -6084,6 +6252,14 @@ export interface components {
             parent_id?: number | null;
         };
         /**
+         * ClearDataRequest
+         * @description The typed confirmation, checked here and not only by the page's button.
+         */
+        ClearDataRequest: {
+            /** Confirm */
+            confirm: string;
+        };
+        /**
          * Commitment
          * @description Step 3, one row: a subscription or an irregular-fund item, to keep, adjust or drop.
          */
@@ -6189,6 +6365,110 @@ export interface components {
             currency: string;
             /** Net */
             net: string;
+        };
+        /**
+         * CurrencyRateEntry
+         * @description A rate a member types: 1 ``from_currency`` is ``rate`` ``to_currency`` on ``date``.
+         *
+         *     The date is required and must be a real one; the old form put today in place of a
+         *     date it could not read, without a word.
+         */
+        CurrencyRateEntry: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** From Currency */
+            from_currency: string;
+            /** To Currency */
+            to_currency: string;
+            /** Rate */
+            rate: number | string;
+            /**
+             * Also Inverse
+             * @default true
+             */
+            also_inverse: boolean;
+        };
+        /** CurrencyRateResponse */
+        CurrencyRateResponse: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** From Currency */
+            from_currency: string;
+            /** To Currency */
+            to_currency: string;
+            /** Rate */
+            rate: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** @default family */
+            source: components["schemas"]["RateSource"];
+        };
+        /**
+         * CurrencyRateRow
+         * @description One line of the rate list.
+         */
+        CurrencyRateRow: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** From Currency */
+            from_currency: string;
+            /** To Currency */
+            to_currency: string;
+            /** Rate */
+            rate: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** @default family */
+            source: components["schemas"]["RateSource"];
+            /** Key */
+            key: string;
+            /** Deletable */
+            deletable: boolean;
+        };
+        /**
+         * CurrencyRatesOverview
+         * @description What the rate card shows: recent rates of the pairs that matter to the member.
+         */
+        CurrencyRatesOverview: {
+            /** Default Currency */
+            default_currency: string;
+            /** Foreign Currencies */
+            foreign_currencies: string[];
+            /** Rates */
+            rates: components["schemas"]["CurrencyRateRow"][];
+            /** Form Currencies */
+            form_currencies: string[];
+            /** Form From Currency */
+            form_from_currency: string;
         };
         /**
          * CurrencyTotalsResponse
@@ -9018,6 +9298,29 @@ export interface components {
             bills: components["schemas"]["ReadinessBillsStage"];
         };
         /**
+         * NbpFetchResult
+         * @description Outcome of importing one NBP Table A publication into ``public.nbp_rates``.
+         *
+         *     ``rows_written`` counts the currencies new for that date; a second fetch
+         *     of the same table writes none.
+         */
+        NbpFetchResult: {
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /**
+             * Table No
+             * @default
+             */
+            table_no: string;
+            /** Currencies Stored */
+            currencies_stored: number;
+            /** Rows Written */
+            rows_written: number;
+        };
+        /**
          * NetWorthAccountLine
          * @description One account on its side of the sheet.
          */
@@ -10223,6 +10526,12 @@ export interface components {
             /** Monthly Equivalent */
             monthly_equivalent: string;
         };
+        /**
+         * RateSource
+         * @description Where a rate comes from: the family's own table, or the instance's NBP rates.
+         * @enum {string}
+         */
+        RateSource: "family" | "nbp";
         /** ReadinessAllocateStage */
         ReadinessAllocateStage: {
             /** Done */
@@ -11063,6 +11372,18 @@ export interface components {
          */
         ReservoirState: "unavailable" | "empty" | "partial" | "full" | "overflow";
         /**
+         * RestoreResponse
+         * @description Rows restored per table, and all of them together.
+         */
+        RestoreResponse: {
+            /** Tables */
+            tables: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+        };
+        /**
          * RuleMatchMode
          * @enum {string}
          */
@@ -11404,6 +11725,67 @@ export interface components {
             pulled: string | null;
             /** Total */
             total: string;
+        };
+        /**
+         * SeedFeature
+         * @description One button of the Example data card.
+         */
+        SeedFeature: {
+            /** Key */
+            key: string;
+            /** Label Key */
+            label_key: string;
+            /** Icon */
+            icon: string;
+            /** Rows */
+            rows: number;
+        };
+        /** SeedOutcomeResponse */
+        SeedOutcomeResponse: {
+            /** Key */
+            key: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Skipped */
+            skipped: boolean;
+            /** Total */
+            total: number;
+        };
+        /**
+         * SeedRequest
+         * @description The features to fill in; what they stand on is filled in as well.
+         */
+        SeedRequest: {
+            /** Keys */
+            keys: string[];
+        };
+        /**
+         * SeedResetResponse
+         * @description The demo reset: rows per table after the wipe, and the transactions among them.
+         */
+        SeedResetResponse: {
+            /** Tables */
+            tables: {
+                [key: string]: number;
+            };
+            /** Transactions */
+            transactions: number;
+        };
+        /** SeedResponse */
+        SeedResponse: {
+            /** Outcomes */
+            outcomes: components["schemas"]["SeedOutcomeResponse"][];
+            /** Written */
+            written: number;
+            /** Skipped */
+            skipped: string[];
+        };
+        /** SeedStatusResponse */
+        SeedStatusResponse: {
+            /** Features */
+            features: components["schemas"]["SeedFeature"][];
         };
         /** SetupSectionUpdate */
         SetupSectionUpdate: {
@@ -21238,6 +21620,329 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_rates_api_v1_currency_rates_get: {
+        parameters: {
+            query?: {
+                /** @description The member's default currency, which the listed pairs end in */
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyRatesOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rate_api_v1_currency_rates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CurrencyRateEntry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyRateResponse"][];
+                };
+            };
+            /** @description One currency twice, or a rate that cannot be stored */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_rate_api_v1_currency_rates__rate_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rate_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The family has no rate with this id (NBP rows are never deletable) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_nbp_rates_api_v1_currency_rates_nbp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NbpFetchResult"];
+                };
+            };
+            /** @description Fetched less than 15 minutes ago */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NBP could not be reached or answered something unusable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    download_backup_api_v1_backup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The backup ZIP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                };
+            };
+        };
+    };
+    restore_backup_api_v1_backup_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/zip": unknown;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreResponse"];
+                };
+            };
+            /** @description No browser session, or a bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Larger than 100 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a ZIP, or not a backup this version can restore */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    clear_data_api_v1_data_clear_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearDataRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No browser session, or a bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seed_status_api_v1_data_seed_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedStatusResponse"];
+                };
+            };
+        };
+    };
+    seed_api_v1_data_seed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedResponse"];
+                };
+            };
+            /** @description No browser session, or a bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_to_example_data_api_v1_data_seed_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedResetResponse"];
+                };
+            };
+            /** @description No browser session, or a bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
