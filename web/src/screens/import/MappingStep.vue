@@ -72,7 +72,7 @@ const caption = computed(() => {
   const found = inspection.value;
   if (found === null) return '';
   return t('import.mapping_sample_caption', {
-    delimiter: found.delimiter.replace('\t', 'TAB'),
+    delimiter: found.delimiter === '\t' ? 'TAB' : found.delimiter,
     columns: tPlural('import.columns_count', found.headers.length, {
       count: countText(found.headers.length),
     }),
