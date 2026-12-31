@@ -36,9 +36,8 @@ from kaleta.services.budget_service import (
     YearPlanSlice,
     budget_period_for_date,
     build_category_plan_row,
-    category_yearly_total,
     date_range_for_key,
-    format_date_range_label,
+    previous_month,
     realization_note,
     split_plan_years,
     split_yearly_total,
@@ -606,16 +605,6 @@ class TestUniformMonthlyAmount:
         assert uniform_monthly_amount(budget_map, 1) is None
 
 
-class TestCategoryYearlyTotal:
-    def test_sums_all_months(self) -> None:
-        budget_map = {
-            (3, 1): Decimal("10.00"),
-            (3, 6): Decimal("20.00"),
-            (3, 12): Decimal("30.00"),
-        }
-        assert category_yearly_total(budget_map, 3) == Decimal("60.00")
-
-
 class TestPerMonthFromYearlyTotal:
     def test_divides_and_rounds(self) -> None:
         assert split_yearly_total(Decimal("1200.00")) == (Decimal("100.00"),) * 12
@@ -786,6 +775,16 @@ class TestSplitPlanYears:
             split_plan_years([])
 
 
+class TestPreviousMonth:
+    """Monthly readiness reads its "month before" here, January included."""
+
+    def test_mid_year_steps_back_one_month(self) -> None:
+        assert previous_month(2026, 7) == (2026, 6)
+
+    def test_january_wraps_to_december_of_the_year_before(self) -> None:
+        assert previous_month(2026, 1) == (2025, 12)
+
+
 class TestDateRangeHelpers:
     def test_this_month_range(self):
         today = datetime.date(2026, 7, 15)
@@ -798,10 +797,6 @@ class TestDateRangeHelpers:
         start, end = date_range_for_key("last_30_days", today=today)
         assert start == datetime.date(2026, 6, 15)
         assert end == today
-
-    def test_format_date_range_label(self):
-        label = format_date_range_label("this_month", today=datetime.date(2026, 7, 15))
-        assert label == "01 Jul 2026 – 31 Jul 2026"
 
 
 # ── Split-aware aggregation (KAL-SPL-003) ─────────────────────────────────────

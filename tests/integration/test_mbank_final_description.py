@@ -19,7 +19,7 @@ from kaleta.models.transaction import Transaction
 from kaleta.schemas.account import AccountCreate
 from kaleta.schemas.category import CategoryCreate
 from kaleta.services import AccountService, CategoryService, TransactionService
-from kaleta.services.import_service import ImportService, build_preview_table_rows
+from kaleta.services.import_service import ImportService, preview_parsed_rows
 
 STATEMENT = (
     "#Klient;\n"
@@ -79,8 +79,8 @@ async def test_mbank_preview_and_stored_row_read_the_same_description(
     )
 
     parsed = ImportService(session).parse_queued_file(STATEMENT, "mbank")
-    preview = build_preview_table_rows(parsed.rows, set(), profile="mbank")
-    assert [p["description"] for p in preview] == [
+    preview = preview_parsed_rows(parsed.rows, set(), profile="mbank")
+    assert [p.description for p in preview] == [
         "LIDL KASPROWICZA 01/INOWROCLAW",
         "JAN NOWAK UL. DŁUGA 1 — Czynsz 10/2026",
     ]

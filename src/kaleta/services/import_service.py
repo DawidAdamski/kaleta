@@ -216,33 +216,6 @@ def preview_parsed_rows(
     ]
 
 
-def build_preview_table_rows(
-    rows: list[ParsedRow],
-    known_digits: set[str],
-    *,
-    profile: str,
-    target_digits: str | None = None,
-    limit: int = 20,
-) -> list[dict[str, Any]]:
-    """Build ``ui.table`` row dicts for the import preview."""
-    preview: list[dict[str, Any]] = []
-    for i, row in enumerate(rows[:limit]):
-        row_type = classify_row_preview_type(
-            row, known_digits, profile=profile, target_digits=target_digits
-        )
-        amount_text = f"{'+' if row.amount >= 0 else ''}{row.amount:,.2f}"
-        preview.append(
-            {
-                "idx": i,
-                "date": str(row.date),
-                "amount": amount_text,
-                "description": row.description[:70],
-                "type": row_type,
-            }
-        )
-    return preview
-
-
 # ── Column mapping ────────────────────────────────────────────────────────────
 
 
