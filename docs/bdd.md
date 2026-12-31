@@ -6162,7 +6162,8 @@ Feature: Settings — Data safety
     Then a ZIP file download starts
     And the filename matches the pattern "kaleta_backup_*.zip"
     And the archive metadata records the current alembic revision
-    And every ORM table is included in the archive
+    And every table of the family's data is included in the archive
+    And no login, password hash, API token or second factor is in it
 
   KAL-SET-015 @automated
   Scenario: Restore from a backup file restores the full database
@@ -6172,6 +6173,7 @@ Feature: Settings — Data safety
     When I upload the backup ZIP and confirm restore
     Then every table's row count matches the backup
     And every value reads back as it did before, encrypted columns included
+    And a row that names a member this family does not have comes back without that member
 
   KAL-SET-016 @automated
   Scenario: Restore refuses a backup from a different schema revision
@@ -6183,6 +6185,8 @@ Feature: Settings — Data safety
     When I upload a file that is not a ZIP, or a damaged backup
     Then restore fails with "The file is not a ZIP archive." or "The backup is damaged and cannot be read. Your data is unchanged."
     And my existing data is unchanged
+    When I restore a backup that carries an API token of its own and no second factor
+    Then the family's API tokens, second factors and logins are as they were
 
   KAL-SET-017 @removed
     # Removed by ADR-38 (postgres-only B2b): the SQLite backup scheduler is gone; a PostgreSQL server is backed up by its own tools.

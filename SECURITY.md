@@ -86,14 +86,14 @@ What it does not guard:
 
 - **Using** an API bearer token. A token is a separate credential and a
   request carrying one is never challenged — revoke the token instead.
-- **Restoring a backup.** A restore replaces every table, `user_mfa`
-  included, so restoring a backup taken before you switched the factor on
-  turns it off — and restores that backup's password hash with it. It asks
-  for nothing but a signed-in session. Treat a backup file as equivalent to
-  the password and the factor together: anyone who can upload one to your
-  instance, and anyone who holds one, has both. This is the same trust a
-  backup has always carried in Kaleta; two-factor authentication does not
-  narrow it.
+- **Restoring a backup**, which asks for nothing but a signed-in browser
+  session. A restore replaces the family's financial data only: logins and
+  their password hashes, the session watermark, API tokens, second factors
+  and each member's own settings stay as they are, and a backup does not
+  carry them. An old or doctored file therefore cannot switch a factor off,
+  bring back a revoked token or an old password, or sign anybody in. It can
+  still replace all of the family's data, so treat a backup file, which
+  holds that data in plain form, as carefully as the data passphrase.
 
 **Recovery codes.** Enrolling hands you ten one-time codes, stored as argon2
 hashes. Each works once, anywhere a code is asked for. Asking to see them

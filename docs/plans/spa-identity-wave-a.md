@@ -204,8 +204,8 @@ clear, restore) before their merge.
   read, rows the database refuses) is a `ValidationError` with an `errors.data.*` key,
   and the restore rolls back. Tests remove each of these checks in turn and fail.
 - The backup's download, restore, clear, seed and reset take a browser session only
-  (`get_browser_user_id`): a bearer token is refused with 401. The download holds every
-  member's rows and the family's token hashes. Rates and the NBP fetch take either, like the
+  (`get_browser_user_id`): a bearer token is refused with 401. The download holds all of
+  the family's data in plain form. Rates and the NBP fetch take either, like the
   other data routes. Who may do each is otherwise as before: any member of the family.
 - The NBP throttle refuses with 409 `nbp_throttled` (no 429 error class exists) with
   `minutes` and `seconds`. The interval is taken before the fetch (`allow`) and given
@@ -227,7 +227,18 @@ clear, restore) before their merge.
   decision of `test_error_i18n_admin_infra.py` (made because NiceGUI showed `str(exc)`);
   KAL-ERR-009's wording follows.
 - The ledger CSV answers `Cache-Control: no-store`, as the backup does.
-- Not here: whether a restore should replace the family's logins and tokens too (held
-  for the owner's decision); `hide_parameters` for logged statements (a chores line).
+- A restore keeps the security data (the owner's decision on the review's M2). It
+  writes only `RESTORABLE_TABLES`, an allow-list in `backup_service`; `KEPT_TABLES`
+  says why each other table is left alone (logins with their password hashes and
+  session watermark, tokens, second factors, each member's own settings and channels,
+  error events, problem reports), and a test holds every table of the metadata to one
+  of the two. The file's rows for kept tables are ignored; a row naming a login the
+  family does not have loses that reference, or is left out where it cannot be
+  without one (a reminder's receipt), so a backup still moves between families.
+- The download leaves the kept tables out as well. A file that can no longer restore
+  them gains nothing from carrying password and token hashes and second-factor
+  ciphertext, and a stolen file then holds no credential. KAL-SET-014 says so. Who may
+  restore is unchanged: any member, from a browser session.
+- Not here: `hide_parameters` for logged statements (a chores line).
 - Downloads are plain links to the API (`download` attribute), so the browser keeps the
   server's file name; there is no blob URL, which the page's policy would block.
