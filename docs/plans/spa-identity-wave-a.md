@@ -184,3 +184,35 @@ clear, restore) before their merge.
 ## Implementation notes
 
 (filled in as work progresses)
+
+### Lane L5 notes
+
+- Routes: `GET`/`POST /currency-rates`, `DELETE /currency-rates/{id}`,
+  `POST /currency-rates/nbp`, `GET /backup`, `POST /backup/restore`,
+  `POST /data/clear`, `GET`/`POST /data/seed`, `POST /data/seed/reset`.
+- The ledger CSV already had a route, `GET /transactions/export`; the panel links to
+  it instead of adding `/transactions/export.csv`.
+- Restore takes the ZIP as the raw body (`api/body.read_body`), not multipart as the
+  bullet says: FastAPI parses form data before the auth dependency runs and spools it
+  to disk, which is why every other upload is raw. The type is read from the first
+  bytes; the unpacked size is capped at 1 GB; broken members, broken JSON and rows the
+  database refuses are a `ValidationError` with an `errors.data.*` key, and roll back.
+- Restore, clear, seed and reset take a browser session only (`get_browser_user_id`):
+  a bearer token is refused with 401. Rates and the NBP fetch take either, like the
+  other data routes. Who may do each is otherwise as before: any member of the family.
+- The NBP throttle refuses with 409 `nbp_throttled` (no 429 error class exists) with
+  `minutes` and `seconds`. The fetch writes through the family's session, because
+  `get_public_session` is barred from `api/v1` and `NbpRate` names `public` itself.
+- Open question "an invalid or empty rate date": the request schema refuses it
+  (default taken). Both sides one currency, and a rate whose inverse rounds to 0 at
+  six places, are refused too; a rate and its inverse are one commit now.
+- `GET /currency-rates?currency=` takes the member's currency as a query, like
+  `/dashboard/money`; the rows carry `key` (`source:id`) and `deletable`.
+- Account deletion stays on NiceGUI, under the Household tab, until wave B (the Data
+  tab is the SPA's, and `/settings?tab=data` now redirects there). KAL-TEN-009's
+  wording, its e2e test and `docs/privacy.md` say Household.
+- The backup's refusals now carry keys, which reverses the "backup migrates nothing"
+  decision of `test_error_i18n_admin_infra.py` (made because NiceGUI showed `str(exc)`);
+  KAL-ERR-009's wording follows.
+- Downloads are plain links to the API (`download` attribute), so the browser keeps the
+  server's file name; there is no blob URL, which the page's policy would block.
