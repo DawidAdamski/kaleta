@@ -71,6 +71,19 @@ function kindName(kind: Kind): string {
   return t(`notifications.kind_names.${kind}` as MessageKey);
 }
 
+/** The fields of the member's own channels. An empty port keeps the saved one. */
+function ownChannels() {
+  return {
+    messenger: form.messenger,
+    webhook_url: form.webhook_url,
+    smtp_host: form.smtp_host,
+    smtp_port: form.smtp_port === '' ? null : wholeNumber(form.smtp_port),
+    smtp_username: form.smtp_username,
+    smtp_password: form.smtp_password,
+    smtp_from: form.smtp_from,
+  };
+}
+
 async function save(): Promise<void> {
   if (saving.value) return;
   saving.value = true;
@@ -80,7 +93,6 @@ async function save(): Promise<void> {
     body: {
       in_app: form.in_app,
       email: form.email,
-      messenger: form.messenger,
       muted_kinds: [
         // Kinds this form does not offer stay as they are.
         ...current.value.muted_kinds.filter((kind) => !offered.includes(kind)),
@@ -88,12 +100,8 @@ async function save(): Promise<void> {
       ],
       quiet_start: timeValue(form.quiet_start),
       quiet_end: timeValue(form.quiet_end),
-      webhook_url: form.webhook_url,
-      smtp_host: form.smtp_host,
-      smtp_port: form.smtp_port === '' ? null : wholeNumber(form.smtp_port),
-      smtp_username: form.smtp_username,
-      smtp_password: form.smtp_password,
-      smtp_from: form.smtp_from,
+      // The API refuses these fields while the instance does not offer them.
+      ...(current.value.custom_channels_allowed ? ownChannels() : {}),
     },
   });
   saving.value = false;
@@ -109,7 +117,9 @@ async function save(): Promise<void> {
       {{ t('notifications.settings.member_title') }}
     </h3>
     <div class="spa-text-body k-muted">{{ t('notifications.settings.member_hint') }}</div>
-    <form class="notif-form" @submit.prevent="save">
+    <!-- novalidate: the API judges every field, and a browser check of a folded field would
+         stop the save without a word. -->
+    <form class="notif-form" novalidate @submit.prevent="save">
       <q-checkbox v-model="form.in_app" :label="t('notifications.settings.in_app')" />
       <q-checkbox
         v-model="form.email"

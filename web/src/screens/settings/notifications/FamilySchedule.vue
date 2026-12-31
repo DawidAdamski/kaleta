@@ -50,7 +50,8 @@ async function save(): Promise<void> {
       {{ t('notifications.settings.family_title') }}
     </h3>
     <div class="spa-text-body k-muted">{{ t('notifications.settings.family_hint') }}</div>
-    <form class="notif-form" @submit.prevent="save">
+    <!-- novalidate: the API judges the numbers and shows its refusal at the field. -->
+    <form class="notif-form" novalidate @submit.prevent="save">
       <q-toggle v-model="form.enabled" :label="t('notifications.settings.enabled')" />
       <div class="notif-numbers">
         <q-input
