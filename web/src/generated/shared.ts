@@ -235,6 +235,7 @@ export const portedPaths = [
   "/reports/yoy",
   "/reports/ytd-summary",
   "/rules",
+  "/settings/{tab}",
   "/tags",
   "/transactions",
   "/wizard",
@@ -249,6 +250,75 @@ export const portedPaths = [
   "/wizard/scenarios",
   "/wizard/subscriptions",
   "/wizard/unplanned-radar"
+] as const;
+
+export const settingsTabs = [
+  {
+    "name": "general",
+    "icon": "tune",
+    "labelKey": "settings.tab_general",
+    "ported": true
+  },
+  {
+    "name": "appearance",
+    "icon": "palette",
+    "labelKey": "settings.tab_appearance",
+    "ported": true
+  },
+  {
+    "name": "features",
+    "icon": "toggle_on",
+    "labelKey": "settings.tab_features",
+    "ported": true
+  },
+  {
+    "name": "notifications",
+    "icon": "notifications",
+    "labelKey": "settings.tab_notifications",
+    "ported": false
+  },
+  {
+    "name": "privacy",
+    "icon": "shield",
+    "labelKey": "settings.tab_privacy",
+    "ported": false
+  },
+  {
+    "name": "import",
+    "icon": "upload_file",
+    "labelKey": "settings.tab_import",
+    "ported": false
+  },
+  {
+    "name": "data",
+    "icon": "storage",
+    "labelKey": "settings.tab_data",
+    "ported": false
+  },
+  {
+    "name": "security",
+    "icon": "security",
+    "labelKey": "settings.tab_security",
+    "ported": false
+  },
+  {
+    "name": "household",
+    "icon": "group",
+    "labelKey": "settings.tab_household",
+    "ported": false
+  },
+  {
+    "name": "history",
+    "icon": "history",
+    "labelKey": "settings.tab_history",
+    "ported": false
+  },
+  {
+    "name": "about",
+    "icon": "info",
+    "labelKey": "settings.tab_about",
+    "ported": false
+  }
 ] as const;
 
 export const accountCurrencies = {

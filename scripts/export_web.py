@@ -30,7 +30,7 @@ from kaleta.schemas.institution import DEFAULT_INSTITUTION_COLOR, InstitutionTyp
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.services.account_service import STALE_ACTIVITY_DAYS
 from kaleta.services.institution_service import LOGO_FORMATS, LOGO_MIME_BY_SUFFIX, MAX_LOGO_BYTES
-from kaleta.spa import PORTED_PATHS
+from kaleta.spa import PORTED_PATHS, SETTINGS_PORTED_TABS, SETTINGS_TABS
 from kaleta.views.layout import (
     _DEFAULT_COLLAPSED,
     _NAV_EXACT,
@@ -74,6 +74,18 @@ def shared_ts() -> str:
             _const("navExact", sorted(_NAV_EXACT)),
             _const("tabBar", tabs),
             _const("portedPaths", list(PORTED_PATHS)),
+            _const(
+                "settingsTabs",
+                [
+                    {
+                        "name": name,
+                        "icon": icon,
+                        "labelKey": f"settings.tab_{name}",
+                        "ported": name in SETTINGS_PORTED_TABS,
+                    }
+                    for name, icon in SETTINGS_TABS
+                ],
+            ),
             _const(
                 "accountCurrencies",
                 {"default": DEFAULT_ACCOUNT_CURRENCY, "offered": OFFERED_CURRENCIES},
