@@ -200,7 +200,11 @@ async def _cookie_user_id(request: Request) -> int:
         _require_own_page(request)
     # From here the request's log lines go to this browser's ring buffer, where
     # a problem report it files may attach them (``POST /bug-reports``).
-    bind_session_id(session_log_ref())
+    # Also on the request: NiceGUI's middleware runs the route in a task of its
+    # own, so the handler of an unhandled exception does not see this binding.
+    ref = session_log_ref()
+    bind_session_id(ref)
+    request.state.session_ref = ref
     return user_id
 
 

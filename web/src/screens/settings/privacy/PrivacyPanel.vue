@@ -43,7 +43,11 @@ async function setEventsEnabled(enabled: boolean): Promise<void> {
   const { response } = await api.PUT('/api/v1/session/privacy', {
     body: { events_enabled: enabled },
   });
-  if (!response.ok) privacy.value = before;
+  if (!response.ok) {
+    privacy.value = before;
+    return;
+  }
+  Notify.create({ type: 'positive', message: t('settings.saved') });
 }
 
 async function copySessionRef(): Promise<void> {

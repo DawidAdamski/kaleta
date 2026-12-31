@@ -4611,7 +4611,7 @@ export interface paths {
         put?: never;
         /**
          * File a problem report
-         * @description Stores the report in the family's schema and hands it to the instance's delivery (webhook or e-mail, when configured). With `attach_logs` the last redacted log lines of this browser session go with it. Refused with 403 `bug_reports_disabled` while `KALETA_BUG_REPORTS_ENABLED` is off, and with 422 after five reports from one session in an hour. For cookie sessions only: a bearer token is refused with 401, because a report belongs to the browser session it was filed from.
+         * @description Stores the report in the family's schema and hands it to the instance's delivery (webhook or e-mail, when configured). With `attach_logs` the last redacted log lines of this browser session go with it. Refused with 403 `bug_reports_disabled` while `KALETA_BUG_REPORTS_ENABLED` is off, and with 422 after five reports from one member in an hour (withdrawing one gives no place back). For cookie sessions only: a bearer token is refused with 401, because a report belongs to the browser session it was filed from.
          */
         post: operations["file_report_api_v1_bug_reports_post"];
         delete?: never;

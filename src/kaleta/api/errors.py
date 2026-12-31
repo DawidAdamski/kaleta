@@ -18,6 +18,7 @@ from kaleta.exceptions import (
     KaletaError,
     kaleta_error_http_status,
 )
+from kaleta.observability import bind_session_id
 
 log = logging.getLogger(__name__)
 
@@ -162,6 +163,10 @@ async def kaleta_error_handler(request: Request, exc: KaletaError) -> JSONRespon
 
 
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    # Runs outside the route's task: the browser session it bound comes back
+    # from the request (``api.deps._cookie_user_id``), for the log line and the event.
+    session_ref = getattr(request.state, "session_ref", None)
+    bind_session_id(session_ref)
     log.error("Unhandled exception on %s", request.url.path, exc_info=exc)
     from kaleta.services.event_capture import capture_exception_async
 
@@ -169,6 +174,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
         exc,
         route=str(request.url.path),
         request_id=request.headers.get("x-request-id"),
+        session_id=session_ref,
         user_events_enabled=PrivacyPreferenceStore.events_enabled_if_known(),
     )
     return JSONResponse(

@@ -34,7 +34,12 @@ class BugReportCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    summary: str = Field(max_length=120, description="One line, the member's own; required")
+    # One line: it becomes an e-mail's Subject, where a line break ends the header.
+    summary: str = Field(
+        max_length=120,
+        pattern=r"^[^\r\n]*$",
+        description="One line, the member's own; required",
+    )
     description: str = Field(
         max_length=5000,
         description=(
