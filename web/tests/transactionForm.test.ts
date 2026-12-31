@@ -407,8 +407,7 @@ test('the server says what the split lines leave, and fills the last one', async
     button.textContent.includes('Uzupełnij ostatni'),
   );
   fill?.click();
-  await flushPromises();
-  expect(last.value).toBe('34,50');
+  await vi.waitFor(() => expect(last.value).toBe('34,50'));
   await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
 });
 
