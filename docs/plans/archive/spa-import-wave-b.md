@@ -3,17 +3,18 @@ plan_id: spa-import-wave-b
 title: Port the import screen, wave B (the API and the Vue wizard)
 area: frontend
 effort: large
-status: in-progress
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2026-12-31
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Port the import screen, wave B (the API and the Vue wizard)
 
-Parent: [spa-screens-import](spa-screens-import.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+Parent: [spa-screens-import](../spa-screens-import.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md). Method:
 `docs/architecture/porting-a-screen.md`. Inventory:
 `docs/architecture/screens/import.md#page-import`. Wave A:
-[spa-import-wave-a](archive/spa-import-wave-a.md).
+[spa-import-wave-a](spa-import-wave-a.md).
 
 ## Intent
 
@@ -301,3 +302,111 @@ meaning and gets the new control's name.
   `test_parse_refuses_what_the_server_does_not_read`). KAL-CSV-046 says a batch account
   sent with an ambiguous statement stays the file's account, pinned in
   `test_parse_reports_a_number_two_accounts_carry`.
+
+## Implementation
+
+Landed on 2026-12-31 (PR #599).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `3479d34d` | Dawid Adamski | 2026-12-31 | Merge pull request #599 from DawidAdamski/plan/spa-import-wave-b |
+
+**Files changed:**
+- docs/architecture/screen-inventory.md
+- docs/architecture/screens/import.md
+- docs/bdd.md
+- docs/design/restyle/fidelity/2d.md
+- docs/harness/runs/spa-import-wave-b.jsonl
+- docs/plans/README.md
+- docs/plans/chores.md
+- docs/plans/spa-import-wave-b.md
+- scripts/export_web.py
+- src/kaleta/api/v1/imports.py
+- src/kaleta/api/v1/transfer_pairs.py
+- src/kaleta/auth/session.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/main.py
+- src/kaleta/schemas/account.py
+- src/kaleta/schemas/auth.py
+- src/kaleta/schemas/imports.py
+- src/kaleta/schemas/transfer_pair.py
+- src/kaleta/services/account_service.py
+- src/kaleta/services/import_pipeline.py
+- src/kaleta/services/import_preferences.py
+- src/kaleta/services/import_profiles.py
+- src/kaleta/services/import_service.py
+- src/kaleta/services/transaction_service.py
+- src/kaleta/spa.py
+- src/kaleta/views/__init__.py
+- src/kaleta/views/import_view/__init__.py
+- src/kaleta/views/import_view/constants.py
+- src/kaleta/views/import_view/coverage_section.py
+- src/kaleta/views/import_view/mapping_section.py
+- src/kaleta/views/import_view/metadata_section.py
+- src/kaleta/views/import_view/page.py
+- src/kaleta/views/import_view/preview_section.py
+- src/kaleta/views/import_view/profile_section.py
+- src/kaleta/views/import_view/queue_section.py
+- src/kaleta/views/import_view/settings_section.py
+- src/kaleta/views/import_view/state.py
+- src/kaleta/views/import_view/step_indicator.py
+- src/kaleta/views/import_view/summary_section.py
+- src/kaleta/views/import_view/transfer_section.py
+- src/kaleta/views/import_view/upload_guard.py
+- src/kaleta/views/import_view/upload_section.py
+- src/kaleta/views/import_view/wizard.py
+- src/kaleta/views/theme.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_csv_import.py
+- tests/e2e/test_import_dark_mode.py
+- tests/e2e/test_import_leave_guard.py
+- tests/e2e/test_import_watch_out.py
+- tests/e2e/test_navigation.py
+- tests/e2e/test_spa_shell.py
+- tests/integration/test_api_import_page.py
+- tests/integration/test_api_imports.py
+- tests/integration/test_api_transfer_pairs.py
+- tests/integration/test_session_writes.py
+- tests/integration/test_upload_byte_cap.py
+- tests/unit/schemas/test_import_schemas.py
+- tests/unit/services/test_import_parse_csv.py
+- tests/unit/views/test_import_mapping_badges.py
+- tests/unit/views/test_import_preview_amounts.py
+- tests/unit/views/test_import_queue_state.py
+- tests/unit/views/test_import_wizard_step.py
+- web/src/app.ts
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/generated/theme.css
+- web/src/screens.ts
+- web/src/screens/import/ConfirmStep.vue
+- web/src/screens/import/CoveragePanel.vue
+- web/src/screens/import/FormatStep.vue
+- web/src/screens/import/ImportScreen.vue
+- web/src/screens/import/MappingStep.vue
+- web/src/screens/import/PreviewStep.vue
+- web/src/screens/import/QueueRow.vue
+- web/src/screens/import/SettingsStep.vue
+- web/src/screens/import/StepLine.vue
+- web/src/screens/import/TransferReview.vue
+- web/src/screens/import/UploadStep.vue
+- web/src/screens/import/WizardFooter.vue
+- web/src/screens/import/columns.ts
+- web/src/screens/import/options.ts
+- web/src/screens/import/queue.ts
+- web/src/screens/import/queuedFile.ts
+- web/src/screens/import/wizard.ts
+- web/tests/accounts.test.ts
+- web/tests/app.test.ts
+- web/tests/dashboardActivity.test.ts
+- web/tests/importColumns.test.ts
+- web/tests/importQueue.test.ts
+- web/tests/importTransfers.test.ts
+- web/tests/support.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
