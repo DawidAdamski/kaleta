@@ -250,3 +250,33 @@ clear, restore) before their merge.
 - `settings.import_rule_pattern_required`, `settings.import_rule_account_required`
   and the top-level `audit.revert_failed` went with the NiceGUI tabs: the API
   says what is missing, and a refusal's own message is shown.
+
+### Lane L4 notes
+
+- Routes: `GET`/`PUT /notifications/settings` and `GET`/`PUT /notifications/preferences`.
+  Reads accept a bearer token (the member's own data); writes need the cookie session
+  with its CSRF token (`get_browser_user_id`), so a token is refused with 401.
+- Two forms, two Save buttons: the family's schedule and the member's channels are
+  separate writes, each one commit. `update_preferences` now checks the messenger's
+  webhook before it touches the row, so a refusal keeps nothing.
+- Quiet hours with one end only are refused at the missing field
+  (`errors.notification.quiet_hours_both`); the old tab dropped both without a word.
+  New scenario KAL-NTF-020.
+- An empty number in the family's form is refused at its field; the old tab saved 0
+  for the run hour and 1 for the others. The forms are `novalidate`: the API judges
+  every field, so a browser check of a folded SMTP field cannot stop a save silently,
+  and the SMTP section unfolds when one of its fields is refused.
+- An empty SMTP port keeps the saved one, as the old tab did; the answer shows it.
+- E-mail without an address is saved as off, as the old tab did (the checkbox is
+  disabled); not a refusal.
+- While own channels are not allowed, a value in the messenger, webhook or SMTP fields
+  is refused at its field (`custom_channels_off`), as KAL-NTF-008 says; blank ones pass,
+  and the SPA leaves those fields out then. What is stored stays.
+- The webhook address cannot be cleared from the form (blank keeps it), as before;
+  turning the messenger off stops it.
+- The reminder locale is the session's language, read on the server.
+- A webhook address that does not parse (`https://[abc`, a port past 65535) is the
+  `webhook_https` refusal at `webhook_url`, not a 500.
+- Refusals of a webhook or SMTP host now carry `field` (`webhook_url`, `smtp_host`)
+  through `OutboundHostGuard.check_field`; `check` keeps its signature for the tests
+  that replace it.

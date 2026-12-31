@@ -47,14 +47,44 @@ def test_the_bell_shows_the_reminder_and_leads_to_its_page(page: Page, base_url:
 
 
 def test_reminders_are_turned_on_in_settings(page: Page, base_url: str) -> None:
-    """Covers: KAL-NTF-012"""
+    """Covers: KAL-NTF-012
+
+    The old address leads to the SPA's tab; the family's card saves on its own.
+    """
     clear_notifications()
     try:
         page.goto(f"{base_url}/settings?tab=notifications")
-        page.get_by_test_id("notif-enabled").click()
-        page.get_by_test_id("notif-save").click()
+        expect(page).to_have_url(re.compile(r"/settings/notifications$"), timeout=10000)
+        family = page.get_by_role("region", name="Reminders for the whole household")
+        family.get_by_role("switch", name="Turn reminders on").click()
+        family.get_by_role("button", name="Save").click()
 
         expect(page.get_by_text("Notification settings saved")).to_be_visible(timeout=10000)
         assert reminders_enabled()
     finally:
         clear_notifications()
+
+
+def test_one_end_of_the_quiet_hours_is_refused_at_its_field(page: Page, base_url: str) -> None:
+    """Covers: KAL-NTF-020 — nothing is saved, and the member sees why."""
+    page.goto(f"{base_url}/settings/notifications")
+    member = page.get_by_role("region", name="How you receive them")
+    member.get_by_label("From").fill("22:00")
+    member.get_by_role("button", name="Save").click()
+
+    expect(member.get_by_text("Set both ends of the quiet hours, or neither.")).to_be_visible(
+        timeout=10000
+    )
+
+
+def test_a_schedule_out_of_range_is_refused_at_its_field(page: Page, base_url: str) -> None:
+    """Covers: KAL-NTF-012 — the API judges the number, not the browser."""
+    clear_notifications()
+    page.goto(f"{base_url}/settings/notifications")
+    family = page.get_by_role("region", name="Reminders for the whole household")
+    family.get_by_label("Hour of the daily run (0-23)").fill("24")
+    family.get_by_role("button", name="Save").click()
+
+    expect(family.get_by_role("alert")).to_be_visible(timeout=10000)
+    expect(page.get_by_text("Notification settings saved")).to_be_hidden()
+    assert not reminders_enabled()

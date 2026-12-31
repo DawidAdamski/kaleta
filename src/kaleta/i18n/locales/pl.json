@@ -497,7 +497,8 @@
       "host_private": "Przypomnienia można wysyłać tylko na adres publiczny, nie prywatny ani lokalny.",
       "webhook_https": "Adres webhooka musi zaczynać się od https://.",
       "custom_channels_off": "Ta instancja nie pozwala na własny serwer poczty ani webhook komunikatora.",
-      "webhook_required": "Podaj adres webhooka, żeby włączyć kanał komunikatora."
+      "webhook_required": "Podaj adres webhooka, żeby włączyć kanał komunikatora.",
+      "quiet_hours_both": "Ustaw oba końce godzin ciszy albo żaden."
     },
     "report": {
       "period_unclear": "Wybierz miesiąc, rok albo pierwszy i ostatni dzień.",

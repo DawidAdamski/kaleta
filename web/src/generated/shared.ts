@@ -275,7 +275,7 @@ export const settingsTabs = [
     "name": "notifications",
     "icon": "notifications",
     "labelKey": "settings.tab_notifications",
-    "ported": false
+    "ported": true
   },
   {
     "name": "privacy",

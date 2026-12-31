@@ -14,7 +14,6 @@ from kaleta.views.layout import page_layout
 from kaleta.views.settings.about_tab import render_about_tab
 from kaleta.views.settings.data_tab import render_data_tab
 from kaleta.views.settings.household_tab import render_household_tab
-from kaleta.views.settings.notifications_tab import render_notifications_tab
 from kaleta.views.settings.privacy_tab import render_privacy_tab
 from kaleta.views.settings.security_tab import render_security_tab
 
@@ -56,8 +55,6 @@ async def settings_page(*, tab: str = "") -> None:
         )
 
         with ui.tab_panels(tabs, value=settings_tab(tab)).classes("w-full"):
-            with ui.tab_panel("notifications"):
-                await render_notifications_tab()
             with ui.tab_panel("privacy"):
                 await render_privacy_tab()
             with ui.tab_panel("data"):

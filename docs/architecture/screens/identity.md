@@ -201,6 +201,7 @@ to `/settings/general`. The ported tabs are `SETTINGS_PORTED_TABS` in
 - Moved to the SPA: General, Appearance, Features (with the payee auto-merge
   panel). Dropped: the date format, week start and number format controls.
 - Moved to the SPA: General, Appearance, Features, Import, History.
+- Moved to the SPA: General, Appearance, Features, Notifications.
 
 ## `/login` {#page-login}
 

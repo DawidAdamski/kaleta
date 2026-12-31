@@ -7748,6 +7748,13 @@ Feature: Reminders across the wizard sections
     Given a "loan due soon" reminder is due
     When I turn off "Bell in the app"
     Then my drawer lists nothing and the bell shows no count
+
+  KAL-NTF-020 @automated
+  Scenario: Quiet hours need both ends
+    Given I have no quiet hours
+    When I set quiet hours from 22:00 with no end and save
+    Then I see "Set both ends of the quiet hours, or neither." at the end field
+      And nothing of the form is saved
 ```
 
 ## Feature: Interaction feedback
