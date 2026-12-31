@@ -199,16 +199,27 @@ clear, restore) before their merge.
   numeric and enum columns, which asyncpg refuses (a 500 in the API, a toast in
   NiceGUI). The revert now gives the values their column types back; columns
   dropped since are left out.
-- The audit routes accept a bearer token as well as a cookie session: the
-  history is family data like the rest of `/api/v1`, not a browser preference.
-  Cookie writes need the CSRF proof (tested).
-- A bearer request records the token's `last_used_at` as an UPDATE, so the
-  history is never quite empty for an API client after a clear; the test
-  checks that nothing older is left instead.
+- Revert and clear take the browser session only (`get_browser_user_id`:
+  cookie and CSRF token); a bearer token gets 401, as for every write this plan
+  adds. `GET /audit` reads with either.
+- Only changes to ledger tables are revertible: `REVERTIBLE_TABLES` in
+  `audit_service.py` is an allow-list. Reverting an `api_tokens` UPDATE would
+  have un-revoked a token (also one revoked when its member was removed)
+  without step-up; members, tokens, two-factor, preferences and notification
+  channels answer 409 `not_revertible`. A test fails when any model table is
+  neither on the list nor named as access state. Each entry says `revertible`,
+  so the panel shows Revert only where it can work.
+- An INSERT or UPDATE whose row is gone answers 409 `record_gone` and stays
+  unreverted (it used to be marked reverted with nothing changed). A locked
+  family's revert still answers 423, not 409.
+- A bearer request records the token's `last_used_at` as an UPDATE of
+  `api_tokens`, so an API client always sees fresh entries in the history.
 - Import tab: `PUT /import-rules/{id}` refused an explicit `null` for a
   NOT NULL field only at the database (500); it is now a 422 on the field.
   `GET` and `DELETE` of a missing rule answer `errors.import_rule.not_found`
-  like `PUT`. Deleting asks first (the SPA's `ConfirmDialog`), which the
+  like `PUT`. A blank pattern and a gone account are refused at their field
+  with the service's keys (`pattern_empty`, `account_not_found`), so the edit
+  dialog stays open with the error. Deleting asks first (the SPA's `ConfirmDialog`), which the
   NiceGUI tab did not.
 - `settings.import_rule_pattern_required`, `settings.import_rule_account_required`
   and the top-level `audit.revert_failed` went with the NiceGUI tabs: the API
