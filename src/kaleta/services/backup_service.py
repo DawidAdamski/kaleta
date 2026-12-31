@@ -72,14 +72,125 @@ def _current_alembic_revision() -> str:
     return head
 
 
+#: What a backup carries and a restore writes: the family's own data. An allow-list,
+#: so that a new table is left out until someone decides it belongs here (a test
+#: holds every table of the metadata to this list or to ``KEPT_TABLES``).
+RESTORABLE_TABLES: frozenset[str] = frozenset(
+    {
+        "accounts",
+        "assets",
+        "audit_log",
+        "budgets",
+        "categories",
+        "categorisation_rules",
+        "counterparties",
+        "credit_card_profiles",
+        "currency_rates",
+        "dismissed_candidate_patterns",
+        "dismissed_payee_merges",
+        "dismissed_transfer_pairs",
+        "gift_cells",
+        "gift_occasions",
+        "gift_people",
+        "holding_purchases",
+        "holding_valuations",
+        "holdings",
+        "import_rules",
+        "import_runs",
+        "institutions",
+        "irregular_items",
+        "irregular_suggestion_dismissals",
+        "loan_profiles",
+        "monthly_readiness",
+        "notification_receipts",
+        "notification_settings",
+        "notifications",
+        "payee_auto_merges",
+        "payee_identities",
+        "payees",
+        "personal_loan_repayments",
+        "personal_loans",
+        "planned_occurrence_skips",
+        "planned_transactions",
+        "reserve_funds",
+        "saved_reports",
+        "subscriptions",
+        "tags",
+        "transaction_splits",
+        "transaction_tags",
+        "transactions",
+        "yearly_plans",
+    }
+)
+
+#: What a restore never touches, and why. The owner decided (plan spa-identity-wave-a,
+#: M2) that a restore brings back the family's data and nothing about who may get in:
+#: any member may restore, and an old or doctored file must not bring back a revoked
+#: token, a password hash or a session watermark, nor remove a member's second factor.
+#: The download leaves them out too: a file that cannot restore them gains nothing from
+#: carrying their hashes and ciphertext.
+KEPT_TABLES: dict[str, str] = {
+    "users": "logins: password hashes, e-mail addresses, the session watermark",
+    "api_tokens": "bearer tokens",
+    "user_mfa": "second factors and their recovery codes",
+    "member_preferences": "one member's own settings, not the family's data",
+    "notification_preferences": "one member's channels, with webhook and SMTP secrets",
+    "app_events": "the instance's error events",
+    "bug_reports": "a member's own problem reports",
+}
+
+
 def _backup_tables() -> list[str]:
-    """ORM tables in FK-safe order — single source of truth for export/restore.
+    """Every table of the family's schema, in FK-safe order.
 
     The family's key block is not among them: it is the registry's
     (``public.tenant_members``), and a restore re-encrypts under the key the
     family already has.
     """
     return [table.name for table in Base.metadata.sorted_tables]
+
+
+def _restorable_tables() -> list[str]:
+    """The tables a backup carries and a restore replaces, in FK-safe order."""
+    return [name for name in _backup_tables() if name in RESTORABLE_TABLES]
+
+
+def _user_columns(table: str) -> list[tuple[str, bool]]:
+    """The columns of ``table`` that name a login, and whether they may be empty."""
+    return [
+        (fk.parent.name, bool(fk.parent.nullable))
+        for fk in Base.metadata.tables[table].foreign_keys
+        if fk.column.table.name == "users"
+    ]
+
+
+def _attach_to_known_logins(
+    table: str, rows: list[dict[str, Any]], known: set[int]
+) -> list[dict[str, Any]]:
+    """Rows that name a login this family does not have lose it.
+
+    Logins are not restored, so a backup from another family or install names
+    people who are not here: an optional reference becomes empty, and a row that
+    cannot be without one (a member's receipt of a reminder) is left out.
+    """
+    columns = _user_columns(table)
+    if not columns:
+        return rows
+    kept: list[dict[str, Any]] = []
+    for row in rows:
+        fixed = dict(row)
+        orphan = False
+        for name, nullable in columns:
+            value = fixed.get(name)
+            if value is None or value in known:
+                continue
+            if nullable:
+                fixed[name] = None
+            else:
+                orphan = True
+        if not orphan:
+            kept.append(fixed)
+    return kept
 
 
 def _is_user_text(col_type: TypeEngine[Any]) -> bool:
@@ -317,8 +428,8 @@ class BackupService:
         return f"kaleta_backup_{timestamp}.zip"
 
     async def export(self) -> bytes:
-        """Dump every ORM table to JSON and package as a ZIP archive."""
-        tables = _backup_tables()
+        """Dump the family's data (``RESTORABLE_TABLES``) to JSON and package it as a ZIP."""
+        tables = _restorable_tables()
         buf = io.BytesIO()
         meta: dict[str, Any] = {
             "version": _BACKUP_VERSION,
@@ -348,18 +459,25 @@ class BackupService:
         return buf.getvalue()
 
     async def restore(self, data: bytes) -> dict[str, int]:
-        """Replace all data with the contents of a backup ZIP.
+        """Replace the family's data with the contents of a backup ZIP.
 
+        Only ``RESTORABLE_TABLES``: logins, tokens, second factors and each member's
+        own settings stay as they are, and the file's rows for them are ignored.
         Returns a mapping of table name → number of rows restored.
         Raises ValidationError for invalid/incompatible backups, a file that is not
         a ZIP among them, and leaves the data as it was.
         """
-        tables = _backup_tables()
+        tables = _restorable_tables()
         # Unpacking and parsing take seconds on a large file; the event loop must not wait.
         table_data = await asyncio.to_thread(_read_archive, data, tables)
+        users = Base.metadata.tables["users"]
+        known = set((await self.session.execute(select(users.c.id))).scalars())
+        table_data = {
+            table: _attach_to_known_logins(table, rows, known) for table, rows in table_data.items()
+        }
 
         try:
-            # Clear every ORM table so restore never leaves a hybrid state.
+            # Clear every restorable table so restore never leaves a hybrid state.
             for table in reversed(tables):
                 await self.session.execute(delete(Base.metadata.tables[table]))
 

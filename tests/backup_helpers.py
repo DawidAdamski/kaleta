@@ -78,7 +78,7 @@ from kaleta.models import (
     YearlyPlan,
     transaction_tags,
 )
-from kaleta.services.backup_service import _backup_tables
+from kaleta.services.backup_service import _backup_tables, _restorable_tables
 
 
 async def row_counts(session: AsyncSession) -> dict[str, int]:
@@ -92,8 +92,9 @@ async def row_counts(session: AsyncSession) -> dict[str, int]:
     return counts
 
 
-async def wipe_all(session: AsyncSession) -> None:
-    for table in reversed(_backup_tables()):
+async def wipe_family_data(session: AsyncSession) -> None:
+    """Delete what a restore replaces; logins, tokens and second factors stay."""
+    for table in reversed(_restorable_tables()):
         await session.execute(delete(Base.metadata.tables[table]))
     await session.commit()
 

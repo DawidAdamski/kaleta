@@ -3514,7 +3514,7 @@ export interface paths {
         };
         /**
          * Download the family's backup
-         * @description Every table of the family as JSON in one ZIP, with the schema revision it fits. The values are plain, read with this session's key: keep the file as carefully as the passphrase. The filename is in `Content-Disposition`. For a browser session only: a bearer token is refused with 401, since the file holds every member's rows and the family's token hashes.
+         * @description The family's data as JSON in one ZIP, with the schema revision it fits; logins, tokens, second factors and each member's own settings are not in it. The values are plain, read with this session's key: keep the file as carefully as the passphrase. The filename is in `Content-Disposition`. For a browser session only: a bearer token is refused with 401, since the file holds all of it.
          */
         get: operations["download_backup_api_v1_backup_get"];
         put?: never;
@@ -3535,8 +3535,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Replace all of the family's data with a backup
-         * @description Send the ZIP itself as the body, not multipart, at most 100 MB. What it is gets read from its first bytes: a file that is not a ZIP, a backup of another schema revision and a damaged one answer 422 and change nothing. For a browser session only: a bearer token is refused with 401.
+         * Replace the family's data with a backup
+         * @description Logins, tokens, second factors and each member's own settings stay as they are; rows the file has for them are ignored, and rows that name a login this family does not have lose that reference. Send the ZIP itself as the body, not multipart, at most 100 MB. What it is gets read from its first bytes: a file that is not a ZIP, a backup of another schema revision and a damaged one answer 422 and change nothing. For a browser session only: a bearer token is refused with 401.
          */
         post: operations["restore_backup_api_v1_backup_restore_post"];
         delete?: never;
