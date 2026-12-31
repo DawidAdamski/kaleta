@@ -293,7 +293,7 @@ export const settingsTabs = [
     "name": "data",
     "icon": "storage",
     "labelKey": "settings.tab_data",
-    "ported": false
+    "ported": true
   },
   {
     "name": "security",
@@ -404,3 +404,13 @@ export const logoFile = {
   "formats": "SVG, PNG, JPG, WEBP",
   "maxBytes": 2097152
 } as const;
+
+export const backupFile = {
+  "suffixes": [
+    ".zip"
+  ],
+  "formats": "ZIP",
+  "maxBytes": 104857600
+} as const;
+
+export const clearConfirmation = "DELETE" as const;

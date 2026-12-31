@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Settings → Data: "Delete my account" — the hosted owner's GDPR path.
+"""Settings → Household: "Delete my account" — the hosted owner's GDPR path.
 
 Shown only on a hosted instance and only to the account's owner. Two steps:
 the first lists every member who loses access, the second asks for the data

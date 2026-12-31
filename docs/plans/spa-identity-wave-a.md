@@ -211,7 +211,7 @@ clear, restore) before their merge.
   Currency, weekly grouping and theme read the session again instead.
 - `views/auto_post.py` now reads its switch through `SettingsPreferenceStore` and its
   window through `overdue_window_days` (capped at 180, as the API caps it).
-(filled in as work progresses)
+
 ### Lane L2 notes
 - `GET /audit` answers `{entries, household, max_entries}`; each entry carries
   `member_name` only in a household (a family of one gets `null`), so the rule
@@ -280,3 +280,60 @@ clear, restore) before their merge.
 - Refusals of a webhook or SMTP host now carry `field` (`webhook_url`, `smtp_host`)
   through `OutboundHostGuard.check_field`; `check` keeps its signature for the tests
   that replace it.
+
+### Lane L5 notes
+- Routes: `GET`/`POST /currency-rates`, `DELETE /currency-rates/{id}`,
+  `POST /currency-rates/nbp`, `GET /backup`, `POST /backup/restore`,
+  `POST /data/clear`, `GET`/`POST /data/seed`, `POST /data/seed/reset`.
+- The ledger CSV already had a route, `GET /transactions/export`; the panel links to
+  it instead of adding `/transactions/export.csv`.
+- Restore takes the ZIP as the raw body (`api/body.read_body`), not multipart as the
+  bullet says: FastAPI parses form data before the auth dependency runs and spools it
+  to disk, which is why every other upload is raw. The type is read from the first
+  bytes. Members are unpacked in 1 MB chunks and the real bytes counted against a
+  256 MB cap (a transaction takes about 620 bytes in a backup, measured on the seeded
+  demo, so the cap holds about 400,000), whatever the archive declares; only stored
+  and deflated members are read, `metadata.json` at most 64 kB, and the parsing runs
+  in a thread. Every malformed file (not a ZIP, encrypted or bzip2/lzma members, a
+  broken stream, bad or too deep JSON, rows with other columns, values that do not
+  read, rows the database refuses) is a `ValidationError` with an `errors.data.*` key,
+  and the restore rolls back. Tests remove each of these checks in turn and fail.
+- The backup's download, restore, clear, seed and reset take a browser session only
+  (`get_browser_user_id`): a bearer token is refused with 401. The download holds all of
+  the family's data in plain form. Rates and the NBP fetch take either, like the
+  other data routes. Who may do each is otherwise as before: any member of the family.
+- The NBP throttle refuses with 409 `nbp_throttled` (no 429 error class exists) with
+  `minutes` and `seconds`. The interval is taken before the fetch (`allow`) and given
+  back when it fails (`SendThrottle.release`), so two requests at once fetch once. The fetch writes through the family's session, because
+  `get_public_session` is barred from `api/v1` and `NbpRate` names `public` itself.
+- Open question "an invalid or empty rate date": the request schema refuses it
+  (default taken). Both sides one currency, a rate of a billion or more (the column is
+  `NUMERIC(15, 6)`), one that rounds to 0, and one whose inverse rounds to 0 are
+  refused too. More than six places are rounded half up, as the old field's
+  `precision=6` did; the form reads `4,10` as 4.10. A rate and its inverse are one
+  commit now. KAL-FXR-006 is new for the manual rate and its refusals.
+- `GET /currency-rates?currency=` takes the member's currency as a query, like
+  `/dashboard/money`; the rows carry `key` (`source:id`) and `deletable`.
+- Account deletion stays on NiceGUI, under the Household tab, until wave B (the Data
+  tab is the SPA's, and `/settings?tab=data` now redirects there). KAL-TEN-009's
+  wording, its e2e test, `scripts/hosted_smoke.py`, `docs/privacy.md`,
+  `docs/deployment.md` and the docstrings say Household.
+- The backup's refusals now carry keys, which reverses the "backup migrates nothing"
+  decision of `test_error_i18n_admin_infra.py` (made because NiceGUI showed `str(exc)`);
+  KAL-ERR-009's wording follows.
+- The ledger CSV answers `Cache-Control: no-store`, as the backup does.
+- A restore keeps the security data (the owner's decision on the review's M2). It
+  writes only `RESTORABLE_TABLES`, an allow-list in `backup_service`; `KEPT_TABLES`
+  says why each other table is left alone (logins with their password hashes and
+  session watermark, tokens, second factors, each member's own settings and channels,
+  error events, problem reports), and a test holds every table of the metadata to one
+  of the two. The file's rows for kept tables are ignored; a row naming a login the
+  family does not have loses that reference, or is left out where it cannot be
+  without one (a reminder's receipt), so a backup still moves between families.
+- The download leaves the kept tables out as well. A file that can no longer restore
+  them gains nothing from carrying password and token hashes and second-factor
+  ciphertext, and a stolen file then holds no credential. KAL-SET-014 says so. Who may
+  restore is unchanged: any member, from a browser session.
+- Not here: `hide_parameters` for logged statements (a chores line).
+- Downloads are plain links to the API (`download` attribute), so the browser keeps the
+  server's file name; there is no blob URL, which the page's policy would block.

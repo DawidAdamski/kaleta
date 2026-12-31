@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Deleting an account: its members' identities, its schema, its registry rows.
 
-Two callers: ``kaleta-admin delete`` (the operator) and Settings → Data →
+Two callers: ``kaleta-admin delete`` (the operator) and Settings → Household →
 "Delete my account" (the owner — the GDPR path). Both go through here so the
 order is the same:
 

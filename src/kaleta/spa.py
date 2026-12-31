@@ -112,6 +112,7 @@ SETTINGS_PORTED_TABS: frozenset[str] = frozenset(
         "import",
         "history",
         "notifications",
+        "data",
     }
 )
 

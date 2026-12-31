@@ -15,4 +15,5 @@ export const panels: Readonly<Record<string, () => Promise<Component>>> = {
   import: () => import('./import/ImportPanel.vue'),
   history: () => import('./history/HistoryPanel.vue'),
   notifications: () => import('./notifications/NotificationsPanel.vue'),
+  data: () => import('./data/DataPanel.vue'),
 };

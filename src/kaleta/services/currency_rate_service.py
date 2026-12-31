@@ -16,9 +16,18 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.exceptions import ValidationError
+from kaleta.models.account import Account
 from kaleta.models.currency_rate import CurrencyRate
 from kaleta.models.nbp_rate import NbpRate
-from kaleta.schemas.currency_rate import CurrencyRateCreate, CurrencyRateResponse, RateSource
+from kaleta.schemas.account import OFFERED_CURRENCIES
+from kaleta.schemas.currency_rate import (
+    CurrencyRateCreate,
+    CurrencyRateResponse,
+    CurrencyRateRow,
+    CurrencyRatesOverview,
+    RateSource,
+)
 
 PLN = "PLN"
 #: The scale ``currency_rates.rate`` keeps, so a derived inverse reads as a stored one did.
@@ -300,18 +309,70 @@ class CurrencyRateService:
         data: CurrencyRateCreate,
         *,
         also_inverse: bool = True,
-    ) -> None:
-        """Insert a rate and optionally its inverse for bidirectional lookups."""
-        await self.create(data)
+    ) -> list[CurrencyRate]:
+        """Insert a rate and optionally its inverse for bidirectional lookups, in one commit.
+
+        Refused when both sides are one currency, or when the inverse would be 0 at the
+        six places the table keeps.
+        """
+        if data.from_currency == data.to_currency:
+            raise ValidationError(
+                "A rate needs two different currencies.",
+                message_key="errors.data.rate_same_currency",
+                field="from_currency",
+            )
+        entries = [CurrencyRate(**data.model_dump())]
         if also_inverse:
-            await self.create(
-                CurrencyRateCreate(
+            inverse = (Decimal("1") / data.rate).quantize(_RATE_SCALE)
+            if inverse == 0:
+                raise ValidationError(
+                    "The rate is too large to store its inverse.",
+                    message_key="errors.data.rate_inverse_too_small",
+                    field="rate",
+                )
+            entries.append(
+                CurrencyRate(
                     date=data.date,
                     from_currency=data.to_currency,
                     to_currency=data.from_currency,
-                    rate=Decimal("1") / data.rate,
+                    rate=inverse,
                 )
             )
+        self.session.add_all(entries)
+        await self.session.commit()
+        for entry in entries:
+            await self.session.refresh(entry)
+        return entries
+
+    async def overview(self, default_currency: str) -> CurrencyRatesOverview:
+        """The rate card of Settings → Data for a member who counts in ``default_currency``.
+
+        The pairs are the stored ones that end in the default currency, and one per
+        currency of the family's accounts that differs from it.
+        """
+        account_currencies = set(
+            (await self.session.execute(select(Account.currency).distinct())).scalars()
+        )
+        foreign = sorted(c for c in account_currencies if c != default_currency)
+        pairs = self.build_relevant_pairs(
+            default_currency, account_currencies, await self.list_pairs()
+        )
+        rows = await self.list_recent_for_pairs(pairs)
+        offered = [c for c in OFFERED_CURRENCIES if c != default_currency]
+        return CurrencyRatesOverview(
+            default_currency=default_currency,
+            foreign_currencies=foreign,
+            rates=[
+                CurrencyRateRow(
+                    **row.model_dump(),
+                    key=f"{row.source.value}:{row.id}",
+                    deletable=row.source is RateSource.FAMILY,
+                )
+                for row in rows
+            ],
+            form_currencies=offered,
+            form_from_currency=foreign[0] if foreign else offered[0],
+        )
 
     async def list_for_pair(self, from_currency: str, to_currency: str) -> list[CurrencyRate]:
         result = await self.session.execute(
@@ -332,6 +393,10 @@ class CurrencyRateService:
         return [(r.from_currency, r.to_currency) for r in result.all()]
 
     async def delete(self, rate_id: int) -> bool:
+        """Delete one of the family's own rates; ``False`` when it has none with that id.
+
+        NBP rows live in another table, so their ids never reach one here.
+        """
         result = await self.session.execute(select(CurrencyRate).where(CurrencyRate.id == rate_id))
         row = result.scalars().first()
         if row is None:

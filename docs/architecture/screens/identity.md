@@ -199,9 +199,9 @@ to `/settings/general`. The ported tabs are `SETTINGS_PORTED_TABS` in
 `src/kaleta/spa.py`, their panels `web/src/screens/settings/panels.ts`.
 
 - Moved to the SPA: General, Appearance, Features (with the payee auto-merge
-  panel). Dropped: the date format, week start and number format controls.
-- Moved to the SPA: General, Appearance, Features, Import, History.
-- Moved to the SPA: General, Appearance, Features, Notifications.
+  panel), Import, History, Notifications, Data (without account deletion, which
+  stays on NiceGUI's Household tab until wave B). Dropped: the date format, week
+  start and number format controls.
 
 ## `/login` {#page-login}
 
