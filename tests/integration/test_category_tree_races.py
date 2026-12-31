@@ -134,6 +134,30 @@ async def test_a_parent_deleted_at_once_leaves_no_new_root(
         assert f"Pieczywo {turn}" not in dict(await _tree(connections))
 
 
+async def test_a_parent_deleted_right_after_the_create_commits(
+    connections: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-CAT-013 — the order the race above may hit, driven on purpose.
+
+    The delete waits on the tree lock, so it runs the moment the create commits. The
+    category was created, so the create says so, with its (empty) subcategories loaded.
+    """
+    food = await _add(connections, "Jedzenie")
+    async with connections() as own:
+        commit = own.commit
+
+        async def _commit_then_parent_deleted() -> None:
+            await commit()
+            async with connections() as other:
+                assert await CategoryService(other).delete(food) is True
+
+        monkeypatch.setattr(own, "commit", _commit_then_parent_deleted)
+        data = CategoryCreate(name="Pieczywo", type=CategoryType.EXPENSE, parent_id=food)
+        created = await CategoryService(own).create(data)
+    assert (created.name, created.parent_id, created.children) == ("Pieczywo", food, [])
+    assert "Pieczywo" not in dict(await _tree(connections))
+
+
 async def test_a_delete_takes_only_what_is_still_below(
     connections: async_sessionmaker[AsyncSession],
 ) -> None:
