@@ -278,8 +278,8 @@ reports in its own database; a hosted instance may forward them to the
 maintainer (webhook or e-mail, see below), which is when the words you
 typed leave the instance.
 
-A report is rate-limited to 5 per session per hour. With
-`KALETA_BUG_REPORTS_ENABLED=false` no report can be filed; the reports
+A member may file 5 reports an hour; withdrawing one does not give its
+place back. With `KALETA_BUG_REPORTS_ENABLED=false` no report can be filed; the reports
 already filed can still be listed and withdrawn.
 
 #### Where a report goes
@@ -302,8 +302,9 @@ scripts/bug_reports.py close <report_id> --ref <issue url>
 ```
 
 The confirmation dialog's **Open a GitHub issue** button prefills the
-report ID, version, page and error IDs — never your description and never
-the log excerpt.
+report ID, version, page and error IDs, and puts your summary into the
+issue's title — never your description, your contact address or the log
+excerpt. Nothing is posted until you submit the issue on GitHub yourself.
 
 ### Structured logs
 

@@ -113,7 +113,8 @@ class PlannedPriceDriftService:
             )
         plan.amount = new_amount.quantize(_CENTS, rounding=ROUND_HALF_UP)
         await self.session.commit()
-        logger.info("Planned transaction %s updated to new price %s", planned_id, plan.amount)
+        # No amount: a log line may go with a problem report (docs/privacy.md).
+        logger.info("Planned transaction %s updated to a new price", planned_id)
         return plan
 
 

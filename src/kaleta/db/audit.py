@@ -51,6 +51,8 @@ _SKIP_TABLES: frozenset[str] = frozenset(
         "notification_preferences",
         "notifications",
         "notification_receipts",
+        # A withdrawn report must be gone for good, its words with it (docs/privacy.md).
+        "bug_reports",
     }
 )
 
