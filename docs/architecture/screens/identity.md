@@ -16,8 +16,6 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 - `src/kaleta/views/settings/appearance_tab.py`
 - `src/kaleta/views/settings/features_tab.py`
 - `src/kaleta/views/settings/payee_automerge.py`
-- `src/kaleta/views/settings/import_tab.py`
-- `src/kaleta/views/settings/history_tab.py`
 - `src/kaleta/views/settings/about_tab.py`
 - `src/kaleta/views/settings/privacy_tab.py`
 - `src/kaleta/views/settings/user_prefs.py`
@@ -48,10 +46,7 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 **API gaps**
 
 - `app.storage.user preferences (General, Appearance, Features, Privacy)`: No endpoint or schema reads or writes any preference; all 25 or so keys live only in the NiceGUI session store. spa-session-writes plans GET /api/v1/session with the preferences the shell needs, but no write and not the full set.
-- `AuditService.list_for_display`: No audit router or schema exists. The page needs id, timestamp, operation, table, record id, reverted flag, changed field names and the member who made the change.
-- `AuditService.revert`: No endpoint. The service also returns silently for an unknown or already reverted entry, so an endpoint could not tell the client that nothing happened.
-- `AuditService.clear`: No endpoint to clear the history.
-- `MemberNameService.names`: No endpoint returns member names or says whether the family is a household; the History tab needs both to show the Who column.
+- `AuditService.history / revert / clear`, `MemberNameService.names`: closed in wave A (lane L2). `GET /audit` lists the entries with the member's name in a household; `POST /audit/{id}/revert` (404 unknown; 409 already reverted, not revertible, record gone, revert failed) and `DELETE /audit` take a browser session only. Only ledger tables are revertible (`REVERTIBLE_TABLES`).
 - `PayeeMergeService.scan`: GET /payees/merges/proposals only covers the scan with auto-merge off. Nothing runs a scan with a threshold and returns the merged and remaining counts.
 - `BugReportService.list`: No bug report router or schema. The page needs the signed-in member's own last 20 reports with report id, date, summary and status.
 - `BugReportService.delete`: No endpoint to withdraw one's own report.
@@ -59,7 +54,7 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 - `debug_info.build_sections / sections_as_markdown`: No endpoint for the debug report. It must stay available only under KALETA_DEBUG and keep its masking on the server.
 - `config settings (mode, debug, host, port, encryption_enabled)`: GET /health gives version and auth backend but not mode, debug, host, port or whether encryption is on, which the About and Privacy tabs show.
 - `i18n.available_languages`: No endpoint lists the languages found in the locale files; an SPA that bundles the locales could supply this itself.
-- `ImportRuleService.update / ImportRuleService.delete`: PUT and DELETE /import-rules/{id} cover the edit, the active toggle and the delete, but a cookie session cannot call them: get_current_user_id accepts cookies for safe methods only. This applies to every write on the page and is covered by spa-session-writes.
+- `ImportRuleService.update / ImportRuleService.delete`: closed in wave A (lane L2); PUT and DELETE /import-rules/{id} take the cookie session with its CSRF token, and the SPA's Import panel uses them.
 - `CurrencyRateService.list_pairs / build_relevant_pairs / list_recent_for_pairs`: No currency-rate router exists. One GET should return recent rates for the pairs relevant to the default currency; CurrencyRateResponse already exists with its source field.
 - `CurrencyRateService.create_with_inverse`: No endpoint. CurrencyRateCreate exists but has no also_inverse field, and the service method returns None rather than the created rows.
 - `CurrencyRateService.delete`: No endpoint. The method returns False for an unknown id, so a route must turn that into 404 and must not accept NBP row ids, which come from another table.
@@ -205,6 +200,7 @@ to `/settings/general`. The ported tabs are `SETTINGS_PORTED_TABS` in
 
 - Moved to the SPA: General, Appearance, Features (with the payee auto-merge
   panel). Dropped: the date format, week start and number format controls.
+- Moved to the SPA: General, Appearance, Features, Import, History.
 
 ## `/login` {#page-login}
 

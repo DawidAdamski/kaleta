@@ -449,6 +449,13 @@
       "pattern_empty": "Import rule filename pattern must not be empty.",
       "pattern_too_long": "Import rule filename pattern is too long."
     },
+    "audit": {
+      "not_found": "History entry {audit_id} not found.",
+      "already_reverted": "This change is already reverted.",
+      "not_revertible": "This entry records a sign-in or a token, not a change; there is nothing to revert.",
+      "revert_failed": "This change can no longer be reverted: the data has moved on since.",
+      "record_gone": "The record this change was about is gone; there is nothing to revert."
+    },
     "annual_review": {
       "subscription_not_found": "Subscription {commitment_id} not found.",
       "commitment_not_found": "This commitment is no longer on the list.",
@@ -2508,11 +2515,10 @@
     "import_rule_active": "Active",
     "import_rule_mapping": "Columns",
     "import_rule_last_used": "Last used",
-    "import_rule_pattern_required": "Filename pattern is required.",
-    "import_rule_account_required": "Select an account.",
     "import_rule_updated": "Import rule updated.",
     "import_rule_deleted": "Import rule deleted.",
     "import_rule_toggled": "Import rule active: {state}.",
+    "import_rule_delete_confirm": "Delete the import rule “{pattern}”?",
     "security_login_required": "Sign in to manage API tokens.",
     "security_api_tokens": "API tokens",
     "security_api_tokens_hint": "Bearer tokens for scripts and integrations. The secret value is shown only once when created.",
@@ -2712,7 +2718,6 @@
     "revert": "Revert",
     "reverted": "Reverted",
     "reverted_ok": "Change reverted successfully.",
-    "revert_failed": "Revert failed: {error}",
     "clear": "Clear history",
     "clear_confirm": "Clear all change history?",
     "cleared": "History cleared.",
@@ -2722,7 +2727,8 @@
     "op_insert": "Added",
     "op_update": "Updated",
     "op_delete": "Deleted",
-    "who": "Who"
+    "who": "Who",
+    "op_auth": "Access"
   },
   "auth": {
     "password": "Password",

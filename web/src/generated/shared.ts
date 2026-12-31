@@ -287,7 +287,7 @@ export const settingsTabs = [
     "name": "import",
     "icon": "upload_file",
     "labelKey": "settings.tab_import",
-    "ported": false
+    "ported": true
   },
   {
     "name": "data",
@@ -311,7 +311,7 @@ export const settingsTabs = [
     "name": "history",
     "icon": "history",
     "labelKey": "settings.tab_history",
-    "ported": false
+    "ported": true
   },
   {
     "name": "about",

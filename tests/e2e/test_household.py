@@ -239,7 +239,7 @@ def test_the_owner_approves_and_both_share_the_payees(
     _sees_payees(owner, "Biedronka", "Lidl")
 
     # Two of them now: the owner's pages say who did what.
-    owner.goto(f"{BASE}/settings?tab=history")
+    owner.goto(f"{BASE}/settings/history")
     who = owner.locator('[data-testid^="audit-who-"]')
     expect(who.filter(has_text=re.compile(r"^ania$")).first).to_be_visible(timeout=15000)
     expect(who.filter(has_text=re.compile(r"^jan$")).first).to_be_visible()

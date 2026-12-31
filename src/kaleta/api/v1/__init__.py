@@ -5,6 +5,7 @@ from kaleta.api.deps import require_api_auth
 from kaleta.api.v1.accounts import router as accounts_router
 from kaleta.api.v1.annual_review import router as annual_review_router
 from kaleta.api.v1.assets import router as assets_router
+from kaleta.api.v1.audit import router as audit_router
 from kaleta.api.v1.auth import router as auth_router
 from kaleta.api.v1.budgets import router as budgets_router
 from kaleta.api.v1.categories import router as categories_router
@@ -48,6 +49,7 @@ v1_router.include_router(institutions_router)
 v1_router.include_router(categories_router)
 v1_router.include_router(category_templates_router)
 v1_router.include_router(import_rules_router)
+v1_router.include_router(audit_router)
 v1_router.include_router(categorisation_rules_router)
 v1_router.include_router(tags_router)
 v1_router.include_router(imports_router)

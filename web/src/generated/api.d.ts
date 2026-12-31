@@ -423,6 +423,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the change history
+         * @description The family's newest changes, newest first. In a household each entry names the member who made it.
+         */
+        get: operations["list_history_api_v1_audit_get"];
+        put?: never;
+        post?: never;
+        /** Clear the change history */
+        delete: operations["clear_history_api_v1_audit_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/{audit_id}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revert one change */
+        post: operations["revert_change_api_v1_audit__audit_id__revert_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categorisation-rules/": {
         parameters: {
             query?: never;
@@ -4881,6 +4919,39 @@ export interface components {
             section: components["schemas"]["ActionSection"];
             /** Rows */
             rows: components["schemas"]["AttentionRow"][];
+        };
+        /** AuditEntryResponse */
+        AuditEntryResponse: {
+            /** Id */
+            id: number;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Operation */
+            operation: string;
+            /** Table Name */
+            table_name: string;
+            /** Record Id */
+            record_id: number | null;
+            /** Reverted */
+            reverted: boolean;
+            /** Revertible */
+            revertible: boolean;
+            /** Changed Fields */
+            changed_fields: string[];
+            /** Member Name */
+            member_name?: string | null;
+        };
+        /** AuditHistoryResponse */
+        AuditHistoryResponse: {
+            /** Entries */
+            entries: components["schemas"]["AuditEntryResponse"][];
+            /** Household */
+            household: boolean;
+            /** Max Entries */
+            max_entries: number;
         };
         /**
          * BalanceCardResponse
@@ -14090,6 +14161,94 @@ export interface operations {
             };
             /** @description Import rule not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_history_api_v1_audit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditHistoryResponse"];
+                };
+            };
+        };
+    };
+    clear_history_api_v1_audit_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revert_change_api_v1_audit__audit_id__revert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                audit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No browser session; a bearer token may not revert */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The history holds no such entry */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already reverted (already_reverted), not a change (not_revertible), the record is gone (record_gone), or the data no longer allows it (revert_failed) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
