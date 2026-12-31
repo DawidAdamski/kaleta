@@ -341,11 +341,13 @@
       "backup_rows_rejected": "Wiersze z kopii nie pasują do tej bazy danych. Twoje dane się nie zmieniły.",
       "backup_too_large": "Kopia jest większa niż {limit_mb} MB.",
       "backup_too_large_unpacked": "Kopia po rozpakowaniu ma więcej niż {limit_mb} MB.",
+      "backup_unknown_columns": "Kopia ma w {table} kolumny, których ta Kaleta nie zna: {columns}. Twoje dane się nie zmieniły.",
       "backup_version": "Ten format kopii ({version}) nie jest obsługiwany.",
       "clear_confirm": "Wpisz {word}, aby usunąć wszystkie dane.",
       "rate_inverse_too_small": "Kurs jest zbyt duży, by zapisać kurs odwrotny.",
       "rate_not_found": "Tego kursu już nie ma.",
       "rate_same_currency": "Kurs wymaga dwóch różnych walut.",
+      "rate_too_small": "Kurs po zaokrągleniu do sześciu miejsc po przecinku wynosi 0.",
       "unknown_seeder": "Nie ma przykładowych danych o nazwie {keys}."
     },
     "housekeeping": {

@@ -341,11 +341,13 @@
       "backup_rows_rejected": "The rows in the backup do not fit this database. Your data is unchanged.",
       "backup_too_large": "The backup is larger than {limit_mb} MB.",
       "backup_too_large_unpacked": "The backup unpacks to more than {limit_mb} MB.",
+      "backup_unknown_columns": "The backup has columns in {table} this Kaleta does not know: {columns}. Your data is unchanged.",
       "backup_version": "This backup format ({version}) is not supported.",
       "clear_confirm": "Type {word} to clear all data.",
       "rate_inverse_too_small": "The rate is too large to store its inverse.",
       "rate_not_found": "That exchange rate no longer exists.",
       "rate_same_currency": "A rate needs two different currencies.",
+      "rate_too_small": "The rate rounds to 0 at six decimal places.",
       "unknown_seeder": "There is no example data called {keys}."
     },
     "housekeeping": {
