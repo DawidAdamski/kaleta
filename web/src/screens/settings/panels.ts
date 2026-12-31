@@ -12,4 +12,6 @@ export const panels: Readonly<Record<string, () => Promise<Component>>> = {
   general: () => import('./EmptyPanel.vue'),
   appearance: () => import('./EmptyPanel.vue'),
   features: () => import('./EmptyPanel.vue'),
+  import: () => import('./import/ImportPanel.vue'),
+  history: () => import('./history/HistoryPanel.vue'),
 };

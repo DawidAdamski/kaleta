@@ -2512,11 +2512,10 @@
     "import_rule_active": "Active",
     "import_rule_mapping": "Columns",
     "import_rule_last_used": "Last used",
-    "import_rule_pattern_required": "Filename pattern is required.",
-    "import_rule_account_required": "Select an account.",
     "import_rule_updated": "Import rule updated.",
     "import_rule_deleted": "Import rule deleted.",
     "import_rule_toggled": "Import rule active: {state}.",
+    "import_rule_delete_confirm": "Delete the import rule “{pattern}”?",
     "security_login_required": "Sign in to manage API tokens.",
     "security_api_tokens": "API tokens",
     "security_api_tokens_hint": "Bearer tokens for scripts and integrations. The secret value is shown only once when created.",
@@ -2729,7 +2728,6 @@
     "revert": "Revert",
     "reverted": "Reverted",
     "reverted_ok": "Change reverted successfully.",
-    "revert_failed": "Revert failed: {error}",
     "clear": "Clear history",
     "clear_confirm": "Clear all change history?",
     "cleared": "History cleared.",
@@ -2739,7 +2737,8 @@
     "op_insert": "Added",
     "op_update": "Updated",
     "op_delete": "Deleted",
-    "who": "Who"
+    "who": "Who",
+    "op_auth": "Access"
   },
   "auth": {
     "password": "Password",

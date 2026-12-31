@@ -2512,11 +2512,10 @@
     "import_rule_active": "Aktywna",
     "import_rule_mapping": "Kolumny",
     "import_rule_last_used": "Ostatnio użyta",
-    "import_rule_pattern_required": "Wzorzec nazwy pliku jest wymagany.",
-    "import_rule_account_required": "Wybierz konto.",
     "import_rule_updated": "Reguła importu zaktualizowana.",
     "import_rule_deleted": "Reguła importu usunięta.",
     "import_rule_toggled": "Reguła importu aktywna: {state}.",
+    "import_rule_delete_confirm": "Usunąć regułę importu „{pattern}”?",
     "security_login_required": "Zaloguj się, aby zarządzać tokenami API.",
     "security_api_tokens": "Tokeny API",
     "security_api_tokens_hint": "Tokeny Bearer dla skryptów i integracji. Wartość tajna jest pokazywana tylko raz przy utworzeniu.",
@@ -2729,7 +2728,6 @@
     "revert": "Cofnij",
     "reverted": "Cofnięto",
     "reverted_ok": "Zmiana została cofnięta.",
-    "revert_failed": "Błąd cofania: {error}",
     "clear": "Wyczyść historię",
     "clear_confirm": "Wyczyścić całą historię zmian?",
     "cleared": "Historia wyczyszczona.",
@@ -2739,7 +2737,8 @@
     "op_insert": "Dodano",
     "op_update": "Zaktualizowano",
     "op_delete": "Usunięto",
-    "who": "Kto"
+    "who": "Kto",
+    "op_auth": "Dostęp"
   },
   "auth": {
     "password": "Hasło",
