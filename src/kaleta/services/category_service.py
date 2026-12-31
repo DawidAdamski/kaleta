@@ -305,15 +305,20 @@ class CategoryService:
         if (await self.session.execute(stmt.limit(1))).first() is not None:
             raise self._name_exists(name)
 
-    async def _commit(self, *, name: str, parent_id: int | None) -> None:
-        """Commit one category, and say it in our words when the database refuses."""
+    async def _flush(self, *, name: str, parent_id: int | None) -> None:
+        """Write one category, and say it in our words when the database refuses."""
         try:
-            await self.session.commit()
+            await self.session.flush()
         except IntegrityError as exc:
             await self.session.rollback()
             if parent_id is not None:
                 await self._parent(parent_id)
             raise self._name_exists(name) from exc
+
+    async def _commit(self, *, name: str, parent_id: int | None) -> None:
+        """Commit one category, and say it in our words when the database refuses."""
+        await self._flush(name=name, parent_id=parent_id)
+        await self.session.commit()
 
     async def create(self, data: CategoryCreate) -> Category:
         await lock_category_tree(self.session)
@@ -328,13 +333,16 @@ class CategoryService:
         )
         category = Category(**data.model_dump())
         self.session.add(category)
-        await self._commit(name=data.name, parent_id=data.parent_id)
-        # Re-fetch with eager-loaded children so the response serializer never
-        # hits a lazy relationship outside of an async context.
-        fetched = await self.get(category.id)
-        if fetched is None:
-            raise KaletaError(f"Category id={category.id} not found after commit")
-        return fetched
+        await self._flush(name=data.name, parent_id=data.parent_id)
+        # Load the children (none yet) while the tree is still locked, so the response
+        # serializer never hits a lazy relationship. After the commit another member
+        # may delete the parent, and this category goes with it: it was created all
+        # the same, so the answer must not depend on a read after the lock is gone.
+        created = await self.get(category.id)
+        if created is None:
+            raise KaletaError(f"Category id={category.id} not found after it was written")
+        await self.session.commit()
+        return created
 
     async def update(self, category_id: int, data: CategoryUpdate) -> Category | None:
         """Change what ``data`` names; a name or a type of ``None`` stays as it is.
