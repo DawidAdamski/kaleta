@@ -6129,12 +6129,12 @@ Feature: Bug reports
     When I delete it in Settings → Privacy & diagnostics
     Then it no longer appears among my reports
 
-  KAL-BUG-005 @manual
+  KAL-BUG-005 @automated
   Scenario: A filed report reaches the maintainer
-    Given KALETA_BUG_REPORT_WEBHOOK points at an n8n webhook
-    When a report is filed
+    Given KALETA_BUG_REPORT_WEBHOOK points at a webhook
+    When a report is filed with log lines attached
     Then the webhook receives the report JSON without the log excerpt
-    And the flow turns it into a GitHub issue and an e-mail
+    # What an n8n flow does with it (a GitHub issue, an e-mail) is the flow's own.
 ```
 
 ## Feature: Settings — Data safety

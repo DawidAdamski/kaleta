@@ -15,8 +15,6 @@ from kaleta.services.payee_merge_service import (
     DEFAULT_AUTO_MERGE_THRESHOLD,
 )
 from kaleta.views.settings.constants import (
-    DEFAULT_EVENT_RETENTION_DAYS,
-    DEFAULT_EVENTS_ENABLED,
     DEFAULT_IMPORT_SKIP_DUPLICATES,
     DEFAULT_NUMBER_FORMAT,
     DEFAULT_PAYEE_AUTOMERGE_ENABLED,
@@ -26,8 +24,6 @@ from kaleta.views.settings.constants import (
 
 __all__ = [
     "get_default_account_id",
-    "get_event_retention_days",
-    "get_events_enabled",
     "get_import_skip_duplicates_default",
     "get_number_format",
     "get_payee_automerge_enabled",
@@ -84,19 +80,6 @@ def get_payee_automerge_threshold() -> float:
 def get_import_skip_duplicates_default() -> bool:
     raw = app.storage.user.get("import_skip_duplicates_default", DEFAULT_IMPORT_SKIP_DUPLICATES)
     return bool(raw)
-
-
-def get_events_enabled() -> bool:
-    raw = app.storage.user.get("events_enabled", DEFAULT_EVENTS_ENABLED)
-    return bool(raw)
-
-
-def get_event_retention_days() -> int:
-    raw = app.storage.user.get("event_retention_days", DEFAULT_EVENT_RETENTION_DAYS)
-    try:
-        return max(1, min(90, int(raw)))
-    except (TypeError, ValueError):
-        return DEFAULT_EVENT_RETENTION_DAYS
 
 
 def get_transactions_upcoming_days() -> int:

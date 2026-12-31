@@ -11,13 +11,11 @@ from kaleta.i18n import t
 from kaleta.services import AccountService, CurrencyRateService, with_session
 from kaleta.spa import SETTINGS_PORTED_TABS, SETTINGS_TABS, settings_tab
 from kaleta.views.layout import page_layout
-from kaleta.views.settings.about_tab import render_about_tab
 from kaleta.views.settings.data_tab import render_data_tab
 from kaleta.views.settings.history_tab import render_history_tab
 from kaleta.views.settings.household_tab import render_household_tab
 from kaleta.views.settings.import_tab import render_import_tab
 from kaleta.views.settings.notifications_tab import render_notifications_tab
-from kaleta.views.settings.privacy_tab import render_privacy_tab
 from kaleta.views.settings.security_tab import render_security_tab
 
 
@@ -60,8 +58,6 @@ async def settings_page(*, tab: str = "") -> None:
         with ui.tab_panels(tabs, value=settings_tab(tab)).classes("w-full"):
             with ui.tab_panel("notifications"):
                 await render_notifications_tab()
-            with ui.tab_panel("privacy"):
-                await render_privacy_tab()
             with ui.tab_panel("import"):
                 await render_import_tab()
             with ui.tab_panel("data"):
@@ -76,5 +72,3 @@ async def settings_page(*, tab: str = "") -> None:
                 await render_household_tab()
             with ui.tab_panel("history"):
                 await render_history_tab()
-            with ui.tab_panel("about"):
-                render_about_tab()

@@ -281,7 +281,7 @@ export const settingsTabs = [
     "name": "privacy",
     "icon": "shield",
     "labelKey": "settings.tab_privacy",
-    "ported": false
+    "ported": true
   },
   {
     "name": "import",
@@ -317,7 +317,7 @@ export const settingsTabs = [
     "name": "about",
     "icon": "info",
     "labelKey": "settings.tab_about",
-    "ported": false
+    "ported": true
   }
 ] as const;
 

@@ -6,6 +6,8 @@ Covers: KAL-SET-027, KAL-SET-028
 
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import Page, expect
 
 ISO_OPTION = "Monday to Sunday (ISO)"
@@ -61,11 +63,11 @@ def test_debug_panel_is_visible_under_debug_and_masks_the_secret(page: Page, bas
     The e2e instance runs with ``KALETA_DEBUG=true`` (see tests/e2e/conftest.py),
     which is the condition the panel is gated on.
     """
-    page.goto(f"{base_url}/settings")
-    page.get_by_role("tab", name="About").click()
+    page.goto(f"{base_url}/settings/about")
 
-    card = page.locator(".q-card").filter(has_text="Debug info")
+    card = page.get_by_test_id("debug-card")
     expect(card).to_be_visible(timeout=10000)
+    expect(card.get_by_text("Debug info", exact=True)).to_be_visible()
     expect(card.get_by_role("button", name="Copy debug info")).to_be_visible()
 
     card.get_by_text("Show details", exact=True).click()
@@ -73,5 +75,7 @@ def test_debug_panel_is_visible_under_debug_and_masks_the_secret(page: Page, bas
     expect(card.get_by_text("Settings in force", exact=True)).to_be_visible()
 
     # The panel names the secret key and shows *** instead of its value.
-    secret_row = card.locator(".row").filter(has_text="secret_key").first
-    expect(secret_row).to_contain_text("***")
+    secret_value = card.locator("dt", has_text=re.compile(r"^secret_key$")).first.locator(
+        "xpath=following-sibling::dd[1]"
+    )
+    expect(secret_value).to_have_text("***")

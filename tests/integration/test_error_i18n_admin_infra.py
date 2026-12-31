@@ -193,8 +193,8 @@ class TestMigratedBugReportRaiseCarriesWorkingKey:
         assert caught.value.message == "Summary is required"
 
     async def test_missing_report_not_found(self, session: AsyncSession) -> None:
-        # The privacy tab's "my reports" delete reaches ``get`` →
-        # ``privacy_tab._remove`` → ``notify_kaleta_error``.
+        # The Privacy tab's "my reports" delete reaches ``get`` through
+        # ``DELETE /bug-reports/{id}``; the SPA's toast resolves the key.
         with pytest.raises(NotFoundError) as caught:
             await BugReportService(session).get("ab12cd")
         _assert_localizes(caught.value, "errors.bug_report.report_not_found")

@@ -246,8 +246,8 @@ class BugReportService:
         )
         report = result.scalar_one_or_none()
         if report is None:
-            # Reached from the privacy tab's "my reports" delete (a report gone
-            # in another tab) → ``privacy_tab._remove`` → ``notify_kaleta_error``.
+            # Reached from the Privacy tab's "my reports" delete (a report gone
+            # in another tab) → ``DELETE /bug-reports/{id}`` → the SPA's toast.
             raise NotFoundError(
                 f"Bug report {report_id} not found",
                 message_key="errors.bug_report.report_not_found",
@@ -273,8 +273,8 @@ class BugReportService:
         """Withdraw a report — the user may always take their words back."""
         report = await self.get(report_id)
         if user_id is not None and report.user_id != user_id:
-            # Someone else's report, from the privacy tab's delete →
-            # ``privacy_tab._remove`` → ``notify_kaleta_error``.
+            # Someone else's report, from the Privacy tab's delete →
+            # ``DELETE /bug-reports/{id}`` answers 404, as for an unknown id.
             raise NotFoundError(
                 f"Bug report {report_id} not found",
                 message_key="errors.bug_report.report_not_found",

@@ -32,8 +32,6 @@ DEFAULT_PAYEE_DEDUPE_MAX_DISTANCE = DEFAULT_PAYEE_MAX_DISTANCE
 #: Auto-merging payees is opt-in: users turn it on once they trust the proposals.
 DEFAULT_PAYEE_AUTOMERGE_ENABLED = False
 DEFAULT_IMPORT_SKIP_DUPLICATES = True
-DEFAULT_EVENTS_ENABLED = True
-DEFAULT_EVENT_RETENTION_DAYS = 7
 #: The ledger's preferences are defined in ``kaleta.schemas.ledger_preferences``,
 #: which the API reads too; these names are what the Settings page has used.
 DEFAULT_TRANSACTIONS_UPCOMING_DAYS = DEFAULT_UPCOMING_DAYS
@@ -53,8 +51,6 @@ __all__ = [
     "DEFAULT_AUTO_POST_DUE_ON_STARTUP",
     "DEFAULT_BUDGET_MONTH_START_DAY",
     "DEFAULT_DATE_FORMAT",
-    "DEFAULT_EVENTS_ENABLED",
-    "DEFAULT_EVENT_RETENTION_DAYS",
     "DEFAULT_HOUSEKEEPING_DUPLICATE_DAYS",
     "DEFAULT_IMPORT_SKIP_DUPLICATES",
     "DEFAULT_NUMBER_FORMAT",
