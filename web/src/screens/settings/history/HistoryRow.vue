@@ -3,7 +3,7 @@
 import { computed } from 'vue';
 import type { components } from '../../../generated/api';
 import { t } from '../../../i18n';
-import { changesSummary, operationBadge, revertible, timestampText } from './historyText';
+import { changesSummary, operationBadge, timestampText } from './historyText';
 
 const props = defineProps<{
   entry: components['schemas']['AuditEntryResponse'];
@@ -30,7 +30,7 @@ const badge = computed(() => operationBadge(props.entry.operation));
     <q-td auto-width class="text-right">
       <q-badge v-if="entry.reverted" color="grey" :label="t('audit.reverted')" />
       <q-btn
-        v-else-if="revertible(entry)"
+        v-else-if="entry.revertible"
         flat
         dense
         no-caps

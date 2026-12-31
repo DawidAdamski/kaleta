@@ -23,11 +23,6 @@ export function operationBadge(operation: string): { label: string; color: strin
     : { label: t(known.key), color: known.color };
 }
 
-/** Only changes to the data can be reverted, not sign-ins and tokens. */
-export function revertible(entry: Entry): boolean {
-  return !entry.reverted && entry.operation in OPERATIONS && entry.operation !== 'AUTH';
-}
-
 /** What a change touched: the fields of an update, or that a whole record came or went. */
 export function changesSummary(entry: Entry): string {
   if (entry.operation === 'UPDATE') {

@@ -451,7 +451,8 @@
       "not_found": "History entry {audit_id} not found.",
       "already_reverted": "This change is already reverted.",
       "not_revertible": "This entry records a sign-in or a token, not a change; there is nothing to revert.",
-      "revert_failed": "This change can no longer be reverted: the data has moved on since."
+      "revert_failed": "This change can no longer be reverted: the data has moved on since.",
+      "record_gone": "The record this change was about is gone; there is nothing to revert."
     },
     "annual_review": {
       "subscription_not_found": "Subscription {commitment_id} not found.",

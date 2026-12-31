@@ -451,7 +451,8 @@
       "not_found": "Nie znaleziono wpisu historii {audit_id}.",
       "already_reverted": "Ta zmiana jest już cofnięta.",
       "not_revertible": "Ten wpis zapisuje logowanie lub token, nie zmianę; nie ma czego cofać.",
-      "revert_failed": "Tej zmiany nie da się już cofnąć: dane zmieniły się od tego czasu."
+      "revert_failed": "Tej zmiany nie da się już cofnąć: dane zmieniły się od tego czasu.",
+      "record_gone": "Rekordu, którego dotyczyła ta zmiana, już nie ma; nie ma czego cofać."
     },
     "annual_review": {
       "subscription_not_found": "Nie znaleziono subskrypcji {commitment_id}.",

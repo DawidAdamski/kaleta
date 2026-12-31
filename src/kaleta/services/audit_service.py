@@ -9,11 +9,11 @@ from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import delete, select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, StatementError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.db.base import Base
-from kaleta.exceptions import ConflictError, NotFoundError
+from kaleta.exceptions import ConflictError, NotFoundError, TenantLockedError
 from kaleta.models.audit_log import MAX_AUDIT_ENTRIES, AuditLog
 from kaleta.services.member_name_service import MemberNameService
 
@@ -22,6 +22,54 @@ if TYPE_CHECKING:
 
 #: The operations a revert knows how to undo; ``AUTH`` rows are a record, not a change.
 _REVERTIBLE = frozenset({"INSERT", "UPDATE", "DELETE"})
+
+#: The tables whose changes a member may revert: the family's money and plans.
+#: An allow-list on purpose. Members, tokens, two-factor, preferences, notification
+#: channels and the history itself hold who may do what; reverting one of their rows
+#: would undo a revocation or a removal without the step-up those changes need. A
+#: new table stays out until someone decides it is ledger data.
+REVERTIBLE_TABLES: frozenset[str] = frozenset(
+    {
+        "accounts",
+        "assets",
+        "budgets",
+        "categories",
+        "categorisation_rules",
+        "counterparties",
+        "credit_card_profiles",
+        "currency_rates",
+        "dismissed_candidate_patterns",
+        "dismissed_payee_merges",
+        "dismissed_transfer_pairs",
+        "gift_cells",
+        "gift_occasions",
+        "gift_people",
+        "holding_purchases",
+        "holding_valuations",
+        "holdings",
+        "import_rules",
+        "import_runs",
+        "institutions",
+        "irregular_items",
+        "irregular_suggestion_dismissals",
+        "loan_profiles",
+        "monthly_readiness",
+        "payee_auto_merges",
+        "payee_identities",
+        "payees",
+        "personal_loan_repayments",
+        "personal_loans",
+        "planned_occurrence_skips",
+        "planned_transactions",
+        "reserve_funds",
+        "saved_reports",
+        "subscriptions",
+        "tags",
+        "transaction_splits",
+        "transactions",
+        "yearly_plans",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -55,6 +103,11 @@ class AuditHistory:
     entries: list[AuditHistoryEntry]
     household: bool
     max_entries: int
+
+
+def _rows(result: Any) -> int:
+    """How many rows a DML statement touched (``CursorResult.rowcount``)."""
+    return int(getattr(result, "rowcount", 0) or 0)
 
 
 class AuditService:
@@ -160,8 +213,8 @@ class AuditService:
                 message_key="errors.audit.already_reverted",
                 params={"audit_id": audit_id},
             )
-        table = Base.metadata.tables.get(entry.table_name)
-        if table is None or entry.operation not in _REVERTIBLE:
+        table = self._revertible_table(entry.table_name, entry.operation)
+        if table is None:
             raise ConflictError(
                 f"History entry {audit_id} records no change that can be reverted.",
                 code="not_revertible",
@@ -170,33 +223,65 @@ class AuditService:
             )
 
         try:
-            await self._undo(entry, table)
-            entry.reverted = True
-            await self.session.commit()
+            changed = await self._undo(entry, table)
         except SQLAlchemyError as exc:
             await self.session.rollback()
+            if isinstance(exc, StatementError) and isinstance(exc.orig, TenantLockedError):
+                # Locked data is a 423, not a change that cannot be reverted.
+                raise
             raise ConflictError(
                 f"History entry {audit_id} can no longer be reverted.",
                 code="revert_failed",
                 message_key="errors.audit.revert_failed",
                 params={"audit_id": audit_id},
             ) from exc
+        if not changed:
+            await self.session.rollback()
+            raise ConflictError(
+                f"The record of history entry {audit_id} is gone; there is nothing to revert.",
+                code="record_gone",
+                message_key="errors.audit.record_gone",
+                params={"audit_id": audit_id},
+            )
+        entry.reverted = True
+        await self.session.commit()
 
-    async def _undo(self, entry: AuditLog, table: Table) -> None:
-        if entry.operation == "INSERT":
-            # Revert: delete the record that was inserted
-            await self.session.execute(delete(table).where(table.c.id == entry.record_id))
-        elif entry.operation == "DELETE":
+    @staticmethod
+    def _revertible_table(table_name: str, operation: str) -> Table | None:
+        """The table a revert may write, or ``None`` when this change is not one to revert."""
+        if table_name not in REVERTIBLE_TABLES or operation not in _REVERTIBLE:
+            return None
+        table = Base.metadata.tables.get(table_name)
+        return table if table is not None and "id" in table.c else None
+
+    @classmethod
+    def is_revertible(cls, entry: AuditEntryDisplay) -> bool:
+        """Whether a revert of this entry would be tried (it may still find the row gone)."""
+        return not entry.reverted and (
+            cls._revertible_table(entry.table_name, entry.operation) is not None
+        )
+
+    async def _undo(self, entry: AuditLog, table: Table) -> bool:
+        """Apply the reverse of ``entry``; false when the row it is about is gone."""
+        if entry.operation == "DELETE":
             # Revert: re-insert the deleted record with its original data
             data = self._restored_values(table, json.loads(entry.old_data or "{}"))
             await self.session.execute(table.insert().values(**data))
-        elif entry.operation == "UPDATE":
-            # Revert: restore the old field values
-            data = self._restored_values(table, json.loads(entry.old_data or "{}"))
-            if data and entry.record_id is not None:
-                await self.session.execute(
-                    table.update().where(table.c.id == entry.record_id).values(**data)
-                )
+            return True
+        if entry.record_id is None:
+            return False
+        if entry.operation == "INSERT":
+            # Revert: delete the record that was inserted
+            result = await self.session.execute(delete(table).where(table.c.id == entry.record_id))
+            return _rows(result) > 0
+        # UPDATE. Revert: restore the old field values
+        data = self._restored_values(table, json.loads(entry.old_data or "{}"))
+        if not data:
+            return True  # nothing it changed is still a column
+        result = await self.session.execute(
+            table.update().where(table.c.id == entry.record_id).values(**data)
+        )
+        return _rows(result) > 0
 
     @staticmethod
     def _restored_values(table: Table, data: dict[str, Any]) -> dict[str, Any]:

@@ -4897,6 +4897,8 @@ export interface components {
             record_id: number | null;
             /** Reverted */
             reverted: boolean;
+            /** Revertible */
+            revertible: boolean;
             /** Changed Fields */
             changed_fields: string[];
             /** Member Name */
@@ -14072,6 +14074,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No browser session; a bearer token may not revert */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description The history holds no such entry */
             404: {
                 headers: {
@@ -14079,7 +14088,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Already reverted (already_reverted), not a change (not_revertible), or the data no longer allows it (revert_failed) */
+            /** @description Already reverted (already_reverted), not a change (not_revertible), the record is gone (record_gone), or the data no longer allows it (revert_failed) */
             409: {
                 headers: {
                     [name: string]: unknown;

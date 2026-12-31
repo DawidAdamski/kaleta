@@ -18,6 +18,8 @@ class AuditEntryResponse(BaseModel):
     table_name: str
     record_id: int | None
     reverted: bool
+    #: Not reverted yet, and a change to the family's ledger data, not to members or access.
+    revertible: bool
     #: The names of the fields an ``UPDATE`` changed; empty for the other operations.
     changed_fields: list[str]
     #: Who made the change, in a household only; ``null`` for a family of one.

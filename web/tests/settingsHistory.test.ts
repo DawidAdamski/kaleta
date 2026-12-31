@@ -2,11 +2,7 @@
 import { beforeEach, expect, test } from 'vitest';
 import type { components } from '../src/generated/api';
 import { loadLanguage } from '../src/i18n';
-import {
-  changesSummary,
-  operationBadge,
-  revertible,
-} from '../src/screens/settings/history/historyText';
+import { changesSummary, operationBadge } from '../src/screens/settings/history/historyText';
 import { columnSummary } from '../src/screens/settings/import/columnSummary';
 
 type Entry = components['schemas']['AuditEntryResponse'];
@@ -23,6 +19,7 @@ function entry(overrides: Partial<Entry>): Entry {
     table_name: 'payees',
     record_id: 7,
     reverted: false,
+    revertible: true,
     changed_fields: [],
     member_name: null,
     ...overrides,
@@ -37,10 +34,7 @@ test('an update lists six fields by name and counts the rest', () => {
   expect(changesSummary(entry({ operation: 'DELETE' }))).toBe('full record');
 });
 
-test('only a change not yet reverted can be reverted, never a sign-in', () => {
-  expect(revertible(entry({}))).toBe(true);
-  expect(revertible(entry({ reverted: true }))).toBe(false);
-  expect(revertible(entry({ operation: 'AUTH', table_name: 'session' }))).toBe(false);
+test('an operation shows as its badge, a sign-in too', () => {
   expect(operationBadge('DELETE')).toEqual({ label: 'Deleted', color: 'negative' });
   expect(operationBadge('AUTH').label).toBe('Access');
 });
