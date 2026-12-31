@@ -47,8 +47,7 @@ def _set_upcoming_window(page: Page, base_url: str, option: str) -> None:
     ``app.storage.user`` too: a test that moves this knob has to put it back
     where it found it, or the next test reads a window it never asked for.
     """
-    page.goto(f"{base_url}/settings")
-    page.get_by_role("tab", name="Features").click()
+    page.goto(f"{base_url}/settings/features")
     card = page.locator(".q-card").filter(has_text=UPCOMING_CARD)
     expect(card).to_be_visible(timeout=10000)
     card.get_by_role("button", name=option, exact=True).click()
@@ -203,8 +202,7 @@ def test_a_row_whose_plan_is_gone_says_so(page: Page, base_url: str) -> None:
 
 def test_auto_post_due_off_by_default(page: Page, base_url: str) -> None:
     """Covers: KAL-PLN-018"""
-    page.goto(f"{base_url}/settings")
-    page.get_by_role("tab", name="Features").click()
+    page.goto(f"{base_url}/settings/features")
     switch = page.get_by_text("Auto-post due planned transactions on start")
     expect(switch).to_be_visible(timeout=5000)
     # Quasar switch: aria-checked false when off

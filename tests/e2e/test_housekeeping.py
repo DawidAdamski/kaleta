@@ -242,8 +242,7 @@ def test_a_scan_from_settings_can_be_undone(
     merged = seed_payee("Rossmann Drogeria 13")
     soap = seed_transaction(**spend, amount=32, payee_id=merged, description="Krem")
 
-    page.goto(f"{base_url}/settings")
-    page.get_by_role("tab", name="Features").click()
+    page.goto(f"{base_url}/settings/features")
     auto_merge = page.locator("[data-payee-automerge]")
     switch = auto_merge.get_by_role("switch")
     switch.click()

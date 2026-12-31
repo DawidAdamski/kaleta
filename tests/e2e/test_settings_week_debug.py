@@ -6,7 +6,7 @@ Covers: KAL-SET-027, KAL-SET-028
 
 from __future__ import annotations
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Response, expect
 
 ISO_OPTION = "Monday to Sunday (ISO)"
 MONTH_OPTION = "In sevens from the 1st"
@@ -16,18 +16,21 @@ def _weekly_grouping_card(page: Page):
     return page.locator(".q-card").filter(has_text="Weekly grouping")
 
 
+def _is_save(response: Response) -> bool:
+    return response.url.endswith("/api/v1/session") and response.request.method == "PATCH"
+
+
 def _pick_weekly_grouping(page: Page, option: str) -> None:
-    """Choose an option and wait out the reload the knob triggers."""
+    """Choose an option and wait until the server kept it."""
     card = _weekly_grouping_card(page)
     card.locator(".q-select").click()
-    page.locator(".q-menu").last.get_by_text(option, exact=True).click()
-    # The knob reloads the page so every weekly subtotal is drawn again.
-    page.wait_for_load_state("networkidle")
+    with page.expect_response(_is_save) as saved:
+        page.locator(".q-menu").last.get_by_text(option, exact=True).click()
+    assert saved.value.status == 204
 
 
 def _open_general_tab(page: Page, base_url: str) -> None:
-    page.goto(f"{base_url}/settings")
-    page.get_by_role("tab", name="General").click()
+    page.goto(f"{base_url}/settings/general")
     expect(_weekly_grouping_card(page)).to_be_visible(timeout=10000)
 
 
@@ -43,8 +46,9 @@ def test_weekly_grouping_knob_offers_both_modes_and_persists(page: Page, base_ur
     menu = page.locator(".q-menu").last
     expect(menu.get_by_text(ISO_OPTION, exact=True)).to_be_visible()
     expect(menu.get_by_text(MONTH_OPTION, exact=True)).to_be_visible()
-    menu.get_by_text(MONTH_OPTION, exact=True).click()
-    page.wait_for_load_state("networkidle")
+    with page.expect_response(_is_save) as saved:
+        menu.get_by_text(MONTH_OPTION, exact=True).click()
+    assert saved.value.status == 204
 
     try:
         _open_general_tab(page, base_url)

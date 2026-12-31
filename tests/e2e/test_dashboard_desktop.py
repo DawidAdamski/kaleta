@@ -151,8 +151,7 @@ def test_settings_offers_the_same_drawer_choice(page: Page, base_url: str) -> No
     on the next page. Asserting the toggle is on screen says nothing about
     that wiring: `set_user_key("sidebar_mini", ...)` is the whole claim.
     """
-    _open_desktop(page, base_url, "/settings")
-    page.get_by_role("tab", name="Appearance").click()
+    _open_desktop(page, base_url, "/settings/appearance")
 
     expect(page.get_by_text("Sidebar", exact=True)).to_be_visible(timeout=10000)
     collapsed = page.get_by_role("button", name="Collapsed")
@@ -169,8 +168,7 @@ def test_settings_offers_the_same_drawer_choice(page: Page, base_url: str) -> No
     _wait_for_drawer_width(page, MINI_WIDTH)
 
     # …and back, so the files after this one find the drawer expanded.
-    _open_desktop(page, base_url, "/settings")
-    page.get_by_role("tab", name="Appearance").click()
+    _open_desktop(page, base_url, "/settings/appearance")
     page.get_by_role("button", name="Expanded").click()
     expect(page.get_by_text("Settings saved.").first).to_be_visible(timeout=10000)
     _open_desktop(page, base_url)
