@@ -6653,6 +6653,22 @@ Feature: Public API
     But Strict-Transport-Security is sent only when the session cookie is Secure (TLS in front)
     And KALETA_SECURITY_HEADERS_ENABLED false removes the headers for an unusual deploy
 
+  KAL-SEC-007 @automated
+  Scenario: An exported CSV carries no cell a spreadsheet would run as a formula
+    Given an account "@Konto", an expense category "-Opłaty", a payee "+Sklep" and a tag "@pilne"
+    And an expense of 12.50 on 2026-11-03 described "=HYPERLINK(1)" with that payee and tag
+    And an expense of 7.00 on 2026-11-04 described "-12.50"
+    And an expense of 3.00 on 2026-11-05 described "x;=HYPERLINK(1)" with the tags "2026" and "=1+1"
+    When I GET /api/v1/transactions/export
+    Then a line is "2026-11-03,expense,12.50,PLN,'@Konto,'-Opłaty,'+Sklep,'=HYPERLINK(1),'@pilne,false"
+    And a line is "2026-11-04,expense,7.00,PLN,'@Konto,'-Opłaty,,-12.50,,false"
+    And a line is "2026-11-05,expense,3.00,PLN,'@Konto,'-Opłaty,,x;'=HYPERLINK(1),2026;'=1+1,false"
+    And the rule is checked at the start of a cell and after every ";", tab, carriage return or line feed in it, because a Polish-locale spreadsheet splits on ";"
+    And a segment that starts (past leading spaces and quotes) with "=", "+", "-", "@" or the full-width "＝", "＋", "－", "＠" gets a "'" in front, so "\n=1+1" is written "\n'=1+1" and "＝1+1" is written "'＝1+1"
+    And the whole cell is checked too, so "-1\n&HYPERLINK(A1)" is written "'-1\n&HYPERLINK(A1)" though "-1" alone is a figure
+    But a figure such as "-12.50", "+9 240.00" or "-22%" is written as it is, also after a ";"
+    And the reports and the net worth statement the single-page app writes as CSV follow the same rule
+
   KAL-API-005 @automated
   Scenario: Reading two-factor status over the API
     Given a valid API bearer token

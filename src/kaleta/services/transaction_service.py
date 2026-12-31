@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session, aliased, selectinload
 
 from kaleta.config import settings
+from kaleta.core.csv_cells import SafeCsvWriter
 from kaleta.core.weeks import DEFAULT_WEEK_START_MODE, WeekStartMode, week_bucket
 from kaleta.db.tenant_context import current_tenant
 from kaleta.exceptions import (
@@ -306,7 +307,6 @@ class TransactionService:
 
     async def export_ledger_csv(self) -> bytes:
         """Export every transaction as UTF-8 CSV (spreadsheet / notebook friendly)."""
-        import csv
         import io
 
         stmt = (
@@ -324,7 +324,7 @@ class TransactionService:
         transactions = builtins.list(result.scalars().all())
 
         buf = io.StringIO()
-        writer = csv.writer(buf)
+        writer = SafeCsvWriter(buf)
         writer.writerow(LEDGER_CSV_HEADERS)
         for tx in transactions:
             writer.writerow(

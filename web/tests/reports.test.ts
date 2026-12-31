@@ -211,3 +211,39 @@ test('a cell with a comma, a quote or a line break is quoted, as Python writes i
   const text = csvText({ name: 'x.csv', header: ['a', 'b'], rows: [['1,5', 'say "hi"\nthere']] });
   expect(text).toBe('a,b\n"1,5","say ""hi""\nthere"\n');
 });
+
+test('a cell a spreadsheet would run as a formula is written as text (KAL-SEC-007)', () => {
+  const text = csvText({
+    name: 'x.csv',
+    header: ['name', 'amount'],
+    rows: [
+      ['=HYPERLINK(1)', '-12.50'],
+      ['+Sklep', '+9 240.00'],
+      ['-Opłaty', '-22%'],
+      ['@pilne', '1234.50'],
+      ['\t=1+1', ''],
+      ['\r=1+1', 'LIDL WARSZAWA'],
+      ['\n=1+1', 'x;-12.50'],
+      ['＝1+1', '＠SUM(1)'],
+      ['2026;=1+1', 'x;=HYPERLINK(1)'],
+      ['x; =1+1', 'a;b'],
+      ['-1\n&HYPERLINK(A1)', '-1\t&HYPERLINK(A1)'],
+      ['+1\r\n*SUM(A1:A9)', '-1;&HYPERLINK(A1)'],
+    ],
+  });
+  expect(text).toBe(
+    'name,amount\n' +
+      "'=HYPERLINK(1),-12.50\n" +
+      "'+Sklep,+9 240.00\n" +
+      "'-Opłaty,-22%\n" +
+      "'@pilne,1234.50\n" +
+      "\t'=1+1,\n" +
+      '"\r\'=1+1",LIDL WARSZAWA\n' +
+      '"\n\'=1+1",x;-12.50\n' +
+      "'＝1+1,'＠SUM(1)\n" +
+      "2026;'=1+1,x;'=HYPERLINK(1)\n" +
+      "x;' =1+1,a;b\n" +
+      '"\'-1\n&HYPERLINK(A1)",\'-1\t&HYPERLINK(A1)\n' +
+      '"\'+1\r\n*SUM(A1:A9)",\'-1;&HYPERLINK(A1)\n',
+  );
+});
