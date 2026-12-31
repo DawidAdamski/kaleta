@@ -51,7 +51,8 @@ def client(
     bucket: dict[str, Any], build: Path, monkeypatch: pytest.MonkeyPatch
 ) -> httpx.AsyncClient:
     """The app's own guard and headers around a ported path and one that is not."""
-    monkeypatch.setattr(spa, "PORTED_PATHS", (SHELL_PATH,))
+    monkeypatch.setattr(spa, "PORTED_PATHS", (SHELL_PATH, "/settings/{tab}"))
+    monkeypatch.setattr(spa, "SETTINGS_PORTED_TABS", frozenset({"general"}))
     app = FastAPI()
     spa.register_spa(app)
 
@@ -133,6 +134,32 @@ async def test_the_policy_allows_no_inline_script_and_no_eval(
     loose = resp.headers["content-security-policy"]
     assert "script-src 'self' 'unsafe-inline' 'unsafe-eval'" in loose
     assert "connect-src 'self' ws: wss:" in loose
+
+
+@pytest.mark.parametrize(
+    ("path", "location"),
+    [
+        ("/settings/security", "/settings?tab=security"),
+        ("/settings/nonsense", "/settings/general"),
+    ],
+)
+async def test_a_settings_tab_the_spa_does_not_show_goes_where_it_lives(
+    path: str, location: str, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A tab still on NiceGUI is its ``?tab=``; an unknown name is the first tab."""
+    _sign_in(monkeypatch)
+    resp = await client.get(path)
+    assert resp.status_code == 302
+    assert resp.headers["location"] == location
+
+
+async def test_a_ported_settings_tab_is_the_shell(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _sign_in(monkeypatch)
+    resp = await client.get("/settings/general")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"].startswith("text/html")
 
 
 async def test_the_scripts_need_no_login_and_may_be_kept(client: httpx.AsyncClient) -> None:

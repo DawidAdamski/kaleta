@@ -53,3 +53,25 @@ def test_which_paths_belong_to_the_spa(
 ) -> None:
     monkeypatch.setattr(spa, "PORTED_PATHS", ("/tags", "/funds/{fund_id}"))
     assert spa.is_spa_path(path) is expected
+
+
+@pytest.mark.parametrize(
+    ("tab", "expected"),
+    [
+        ("general", "/settings/general"),
+        ("", "/settings/general"),
+        ("nonsense", "/settings/general"),
+        ("security", None),
+        ("household", None),
+    ],
+)
+def test_where_an_old_settings_address_goes(
+    tab: str, expected: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A ported tab, a bare and an unknown name go to the SPA; the rest stay."""
+    monkeypatch.setattr(spa, "SETTINGS_PORTED_TABS", frozenset({"general"}))
+    assert spa.settings_tab_path(tab) == expected
+
+
+def test_every_ported_settings_tab_is_a_tab() -> None:
+    assert spa.SETTINGS_PORTED_TABS.issubset(name for name, _icon in spa.SETTINGS_TABS)
