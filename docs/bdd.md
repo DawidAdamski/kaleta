@@ -6653,6 +6653,18 @@ Feature: Public API
     But Strict-Transport-Security is sent only when the session cookie is Secure (TLS in front)
     And KALETA_SECURITY_HEADERS_ENABLED false removes the headers for an unusual deploy
 
+  KAL-SEC-007 @automated
+  Scenario: An exported CSV carries no cell a spreadsheet would run as a formula
+    Given an account "@Konto", an expense category "-Opłaty", a payee "+Sklep" and a tag "@pilne"
+    And an expense of 12.50 on 2026-11-03 described "=HYPERLINK(1)" with that payee and tag
+    And an expense of 7.00 on 2026-11-04 described "-12.50"
+    When I GET /api/v1/transactions/export
+    Then a line is "2026-11-03,expense,12.50,PLN,'@Konto,'-Opłaty,'+Sklep,'=HYPERLINK(1),'@pilne,false"
+    And a line is "2026-11-04,expense,7.00,PLN,'@Konto,'-Opłaty,,-12.50,,false"
+    And a cell that starts with "=", "+", "-", "@", a tab or a carriage return gets a leading "'"
+    But a figure such as "-12.50", "+9 240.00" or "-22%" is written as it is
+    And the reports and the net worth statement the single-page app writes as CSV follow the same rule
+
   KAL-API-005 @automated
   Scenario: Reading two-factor status over the API
     Given a valid API bearer token
