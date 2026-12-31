@@ -15,6 +15,7 @@ from kaleta.models.category import CategoryType
 from kaleta.models.transaction import TransactionType
 from kaleta.schemas.account import AccountCreate
 from kaleta.schemas.category import CategoryCreate
+from kaleta.schemas.imports import ImportRowKind
 from kaleta.services import AccountService, CategoryService
 from kaleta.services.import_service import (
     ColumnMapping,
@@ -27,7 +28,6 @@ from kaleta.services.import_service import (
     _parse_date,
     auto_decode,
     build_known_account_digits,
-    build_preview_table_rows,
     classify_row_preview_type,
     count_row_types,
     currency_mismatch_warning,
@@ -36,6 +36,7 @@ from kaleta.services.import_service import (
     inherit_queue_settings,
     inspect_csv,
     is_counterparty_transfer,
+    preview_parsed_rows,
     validate_import_readiness,
 )
 
@@ -606,13 +607,17 @@ class TestPreviewClassification:
         assert counts.expense == 1
         assert counts.income == 1
 
-    def test_build_preview_table_rows_limits_and_formats(self):
-        rows = [_parsed_row(amount="-12.50", description="Long " * 20)]
-        preview = build_preview_table_rows(rows, set(), profile="mbank", limit=1)
+    def test_preview_parsed_rows_limits_and_classifies(self):
+        rows = [
+            _parsed_row(amount="-12.50", description="Lidl Kasprowicza"),
+            _parsed_row(amount="3.00", description="Zwrot"),
+        ]
+        preview = preview_parsed_rows(rows, set(), profile="mbank", limit=1)
         assert len(preview) == 1
-        assert preview[0]["amount"] == "-12.50"
-        assert preview[0]["type"] == "expense"
-        assert len(preview[0]["description"]) == 70
+        assert preview[0].row_index == 0
+        assert preview[0].amount == Decimal("-12.50")
+        assert preview[0].description == "Lidl Kasprowicza"
+        assert preview[0].kind == ImportRowKind.EXPENSE
 
 
 class TestKnownAccountDigits:
@@ -1125,8 +1130,8 @@ class TestMBankFinalDescription:
         [row] = result.rows
         assert row.description == "LIDL KASPROWICZA 01/INOWROCLAW"
         assert row.raw["Opis operacji"] == "ZAKUP PRZY UŻYCIU KARTY"
-        [preview] = build_preview_table_rows(result.rows, set(), profile="mbank")
-        assert preview["description"] == "LIDL KASPROWICZA 01/INOWROCLAW"
+        [preview] = preview_parsed_rows(result.rows, set(), profile="mbank")
+        assert preview.description == "LIDL KASPROWICZA 01/INOWROCLAW"
 
     def test_mbank_auto_detected_file_gets_final_description(self) -> None:
         """The generic profile that detects mBank takes the same branch."""
