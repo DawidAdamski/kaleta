@@ -149,7 +149,9 @@
       "above": "Enter more than {gt}."
     },
     "session": {
-      "csrf_failed": "Your session has changed since this page opened. Please try again."
+      "csrf_failed": "Your session has changed since this page opened. Please try again.",
+      "unknown_currency": "This currency is not offered.",
+      "unknown_language": "This language is not available."
     },
     "yearly_plan": {
       "category_not_expense": "Choose an expense category."

@@ -9,14 +9,12 @@ from typing import Any
 from nicegui import app, ui
 
 from kaleta.auth.session import is_authenticated
+from kaleta.auth.settings_preferences import SettingsPreferenceStore
 from kaleta.exceptions import KaletaError
 from kaleta.i18n import t
 from kaleta.services import PlannedTransactionService, with_session
+from kaleta.services.planned_transaction_service import overdue_window_days
 from kaleta.views.error_handling import notify_kaleta_error
-from kaleta.views.settings.constants import (
-    DEFAULT_AUTO_POST_DUE_ON_STARTUP,
-    DEFAULT_PAYMENT_CALENDAR_OVERDUE_DAYS,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -33,18 +31,13 @@ async def maybe_auto_post_due() -> None:
         return
     if app.storage.user.get(_SESSION_FLAG):
         return
-    enabled = bool(
-        app.storage.user.get("auto_post_due_on_startup", DEFAULT_AUTO_POST_DUE_ON_STARTUP)
-    )
+    enabled = SettingsPreferenceStore.auto_post_due_on_startup()
     # Mark before awaiting so concurrent page loads do not double-run.
     app.storage.user[_SESSION_FLAG] = True
     if not enabled:
         return
 
-    lookback = (
-        int(app.storage.user.get("payment_calendar_overdue_days", 0) or 0)
-        or DEFAULT_PAYMENT_CALENDAR_OVERDUE_DAYS
-    )
+    lookback = overdue_window_days(app.storage.user.get("payment_calendar_overdue_days"))
 
     try:
 

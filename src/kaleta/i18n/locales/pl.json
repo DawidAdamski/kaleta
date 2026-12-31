@@ -149,7 +149,9 @@
       "above": "Wpisz więcej niż {gt}."
     },
     "session": {
-      "csrf_failed": "Sesja zmieniła się od otwarcia tej strony. Spróbuj ponownie."
+      "csrf_failed": "Sesja zmieniła się od otwarcia tej strony. Spróbuj ponownie.",
+      "unknown_currency": "Ta waluta nie jest oferowana.",
+      "unknown_language": "Ten język nie jest dostępny."
     },
     "yearly_plan": {
       "category_not_expense": "Wybierz kategorię wydatków."

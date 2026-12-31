@@ -605,6 +605,22 @@ def _score(a: _Candidate, b: _Candidate, min_score: float) -> tuple[float, Payee
     return score, max(parts, key=lambda reason: parts[reason])
 
 
+def auto_merge_threshold(stored: object) -> float:
+    """The threshold a member chose, as it was kept: in range, in hundredths.
+
+    Anything that is no number means the default.
+    """
+    if not isinstance(stored, (int, float, str)) or isinstance(stored, bool):
+        return DEFAULT_AUTO_MERGE_THRESHOLD
+    try:
+        value = float(stored)
+    except ValueError:
+        return DEFAULT_AUTO_MERGE_THRESHOLD
+    if value != value:  # NaN
+        return DEFAULT_AUTO_MERGE_THRESHOLD
+    return round(max(AUTO_MERGE_THRESHOLD_MIN, min(AUTO_MERGE_THRESHOLD_MAX, value)), 2)
+
+
 def _pair(a: int, b: int) -> tuple[int, int]:
     return (a, b) if a < b else (b, a)
 
@@ -621,5 +637,6 @@ __all__ = [
     "MergeScanResult",
     "PayeeMergeService",
     "PayeeSuggestions",
+    "auto_merge_threshold",
     "similarity",
 ]

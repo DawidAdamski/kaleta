@@ -22,6 +22,7 @@ from kaleta.auth.csrf import derive_csrf_token
 from kaleta.auth.key_share import rebuild_from_request
 from kaleta.auth.ledger_preferences import LedgerPreferenceStore
 from kaleta.auth.revocation_cache import revocation_cache
+from kaleta.auth.settings_preferences import SettingsPreferenceStore
 from kaleta.config import settings
 from kaleta.core.weeks import WeekStartMode
 from kaleta.crypto import key_ring, tenant_member_ref
@@ -612,6 +613,10 @@ class BrowserSession:
     import_skip_duplicates_default: bool
     transfer_pairing_days: int
     transfer_amount_tolerance: Decimal
+    budget_month_start_day: int
+    auto_post_due_on_startup: bool
+    payee_automerge_enabled: bool
+    payee_automerge_threshold: float
     demo_banner: bool
     locked: bool
     csrf_token: str
@@ -625,6 +630,7 @@ class BrowserSession:
         if tenant is None or raw_user is None or csrf_token is None:
             return None
         ledger = LedgerPreferenceStore.read()
+        auto_merge = SettingsPreferenceStore.auto_merge()
         return cls(
             member_user_id=int(raw_user),
             username=str(app.storage.user.get(SESSION_USERNAME, "")),
@@ -665,6 +671,10 @@ class BrowserSession:
             transfer_amount_tolerance=ImportPreferences.amount_tolerance(
                 app.storage.user.get("transfer_amount_tolerance")
             ),
+            budget_month_start_day=SettingsPreferenceStore.budget_month_start_day(),
+            auto_post_due_on_startup=SettingsPreferenceStore.auto_post_due_on_startup(),
+            payee_automerge_enabled=auto_merge.enabled,
+            payee_automerge_threshold=auto_merge.threshold,
             demo_banner=settings.demo
             and not bool(app.storage.user.get(DEMO_BANNER_DISMISSED, False)),
             locked=not is_unlocked(),

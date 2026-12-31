@@ -462,6 +462,10 @@ async def test_the_session_says_who_it_is_and_how_to_look(laptop: Browser, famil
         "import_skip_duplicates_default": True,
         "transfer_pairing_days": 3,
         "transfer_amount_tolerance": "0.01",
+        "budget_month_start_day": 1,
+        "auto_post_due_on_startup": False,
+        "payee_automerge_enabled": False,
+        "payee_automerge_threshold": 0.92,
         "demo_banner": False,
         "locked": False,
     }

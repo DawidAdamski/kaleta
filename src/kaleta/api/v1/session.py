@@ -13,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from kaleta.api.deps import get_browser_user_id, get_current_user_id, get_session
 from kaleta.auth.ledger_preferences import LedgerPreferenceStore
 from kaleta.auth.session import BrowserSession, save_display_preferences, sign_out_request
+from kaleta.auth.settings_preferences import SettingsPreferenceStore
+from kaleta.auth.wizard_preferences import WizardPreferences, WizardPreferenceStore
 from kaleta.exceptions import UnauthorizedError
 from kaleta.schemas.auth import BrowserSessionResponse, DisplayPreferencesUpdate
 from kaleta.schemas.ledger_preferences import NewTransactionDefaultsResponse, QuickEntrySave
@@ -50,8 +52,10 @@ async def browser_session(
     summary="Save how this browser shows Kaleta",
     description=(
         "Dark mode, the collapsed sidebar, the grouping and folded groups of the "
-        "accounts page, how the ledger opens, and the closed demo notice, kept with "
-        "this browser's session; the same values Settings writes. Nothing is kept when "
+        "accounts page, how the ledger opens, the closed demo notice, and the "
+        "preferences of Settings' General and Features tabs (language, currency, budget "
+        "month, detector windows, transfer pairing, payee auto-merge), kept with this "
+        "browser's session; the same values Settings writes. Nothing is kept when "
         "one field is refused: a `default_account_id` the family does not have answers 404. "
         "Works while the family is locked."
     ),
@@ -82,6 +86,40 @@ async def save_preferences(
             "default_account_id" in data.model_fields_set and data.default_account_id is None
         ),
     )
+    SettingsPreferenceStore.save(
+        language=data.language,
+        currency=data.currency,
+        budget_month_start_day=data.budget_month_start_day,
+        payee_dedupe_max_distance=data.payee_dedupe_max_distance,
+        housekeeping_duplicate_days=data.housekeeping_duplicate_days,
+        subscriptions_detector_days=data.subscriptions_detector_days,
+        payment_calendar_overdue_days=data.payment_calendar_overdue_days,
+        auto_post_due_on_startup=data.auto_post_due_on_startup,
+        import_skip_duplicates_default=data.import_skip_duplicates_default,
+        transfer_pairing_days=data.transfer_pairing_days,
+        transfer_amount_tolerance=data.transfer_amount_tolerance,
+        payee_automerge_enabled=data.payee_automerge_enabled,
+        payee_automerge_threshold=data.payee_automerge_threshold,
+    )
+
+
+@router.post(
+    "/getting-started/reset",
+    status_code=204,
+    summary="Show Getting started again",
+    description=(
+        "Brings back every suggestion of the financial wizard the member dismissed, and "
+        "opens its Setup section again in this browser, as Settings' reset does. For "
+        "cookie sessions only: a bearer token is refused with 401."
+    ),
+)
+async def reset_getting_started(
+    browser_user_id: int = Depends(get_browser_user_id),
+    _user_id: int = Depends(get_current_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    await WizardPreferences(session, browser_user_id).restore_all()
+    WizardPreferenceStore.keep_setup_open(True)
 
 
 @router.get(
