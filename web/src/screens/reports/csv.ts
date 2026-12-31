@@ -5,6 +5,11 @@
  * spreadsheet reads Polish letters, and amounts as the API sends them (`1234.50`).
  *
  * The file is a `data:` address. The page's policy blocks `blob:`.
+ *
+ * A cell a spreadsheet would run as a formula (one that starts with `=`, `+`, `-`,
+ * `@`, a tab or a carriage return) is written with a leading `'`, so it is read as
+ * text, as `kaleta.core.csv_cells.SafeCsvWriter` writes the server's files (OWASP,
+ * CSV injection). A figure (`-12.50`, `+9 240.00`, `-22%`) stays a number.
  */
 
 export interface CsvFile {
@@ -14,8 +19,18 @@ export interface CsvFile {
   readonly rows: readonly (readonly string[])[];
 }
 
+const FORMULA_START = /^[=+\-@\t\r]/;
+/** A sign, digits grouped by spaces, dots or commas, and a per cent sign at most. */
+const FIGURE = /^[+-]?[0-9][0-9 .,\u00a0\u202f]*%?$/;
+
+/** `'=SUM(A1)` for `=SUM(A1)`; a figure and plain text stay as they are. */
+function spreadsheetSafe(value: string): string {
+  return FORMULA_START.test(value) && !FIGURE.test(value) ? `'${value}` : value;
+}
+
 /** A cell in quotes when it holds a comma, a quote or a line break, as Python's `csv` does. */
-function cell(value: string): string {
+function cell(raw: string): string {
+  const value = spreadsheetSafe(raw);
   return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 

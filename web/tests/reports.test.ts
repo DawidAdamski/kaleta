@@ -211,3 +211,27 @@ test('a cell with a comma, a quote or a line break is quoted, as Python writes i
   const text = csvText({ name: 'x.csv', header: ['a', 'b'], rows: [['1,5', 'say "hi"\nthere']] });
   expect(text).toBe('a,b\n"1,5","say ""hi""\nthere"\n');
 });
+
+test('a cell a spreadsheet would run as a formula is written as text (KAL-SEC-007)', () => {
+  const text = csvText({
+    name: 'x.csv',
+    header: ['name', 'amount'],
+    rows: [
+      ['=HYPERLINK(1)', '-12.50'],
+      ['+Sklep', '+9 240.00'],
+      ['-Opłaty', '-22%'],
+      ['@pilne', '1234.50'],
+      ['\t=1+1', ''],
+      ['\r=1+1', 'LIDL WARSZAWA'],
+    ],
+  });
+  expect(text).toBe(
+    'name,amount\n' +
+      "'=HYPERLINK(1),-12.50\n" +
+      "'+Sklep,+9 240.00\n" +
+      "'-Opłaty,-22%\n" +
+      "'@pilne,1234.50\n" +
+      "'\t=1+1,\n" +
+      '"\'\r=1+1",LIDL WARSZAWA\n',
+  );
+});
