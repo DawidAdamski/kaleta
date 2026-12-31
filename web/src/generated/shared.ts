@@ -349,6 +349,29 @@ export const languages = [
   }
 ] as const;
 
+export const preferenceChoices = {
+  "pageSizes": [
+    50,
+    100,
+    200,
+    500
+  ],
+  "groupings": [
+    "none",
+    "week",
+    "month"
+  ],
+  "upcomingDays": [
+    0,
+    7,
+    30
+  ],
+  "autoMergeThreshold": {
+    "min": 0.8,
+    "max": 0.99
+  }
+} as const;
+
 export const tagDefaults = {
   "color": "#42A5F5",
   "icon": "label"

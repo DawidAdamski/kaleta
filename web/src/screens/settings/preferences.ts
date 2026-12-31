@@ -43,7 +43,12 @@ export function usePreferences(fields: readonly PreferenceField[] = []) {
     return true;
   }
 
-  return { session, save, errorProps };
+  /** A field back at what the server keeps has nothing left to complain about. */
+  function forget(field: PreferenceField): void {
+    clear((name) => name === field);
+  }
+
+  return { session, save, forget, errorProps };
 }
 
 /** A whole number typed into a field, or `null` while it is not one. */

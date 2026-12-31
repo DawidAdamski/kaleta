@@ -8,6 +8,7 @@
 import { Notify } from 'quasar';
 import { computed, ref, watch } from 'vue';
 import { api } from '../../api/client';
+import { preferenceChoices } from '../../generated/shared';
 import { t } from '../../i18n';
 import { usePreferences } from './preferences';
 
@@ -54,8 +55,8 @@ async function scan(): Promise<void> {
     </div>
     <q-slider
       v-model="threshold"
-      :min="0.8"
-      :max="0.99"
+      :min="preferenceChoices.autoMergeThreshold.min"
+      :max="preferenceChoices.autoMergeThreshold.max"
       :step="0.01"
       label
       :label-value="percent"

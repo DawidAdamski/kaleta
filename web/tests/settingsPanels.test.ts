@@ -96,8 +96,8 @@ test('a toggle saves with the proof and shows what the server kept', async () =>
   page.unmount();
 });
 
-test('a refused number is shown at its field and nothing changes', async () => {
-  const { page } = await open(FeaturesPanel, {
+test('a refused number is shown at its field until it is back at the kept one', async () => {
+  const { sent, page } = await open(FeaturesPanel, {
     [SESSION]: refusal(422, 'validation_error', {
       message: 'Input should be less than or equal to 30',
       field: 'transfer_pairing_days',
@@ -111,6 +111,25 @@ test('a refused number is shown at its field and nothing changes', async () => {
     timeout: 2000,
   });
   expect(useSessionStore().current().transfer_pairing_days).toBe(3);
+
+  // Back at the kept value: nothing to save, and nothing wrong any more.
+  input.value = '3';
+  input.dispatchEvent(new Event('input'));
+  await vi.waitFor(() => expect(document.querySelector('[role="alert"]')).toBeNull(), {
+    timeout: 2000,
+  });
+  expect(sent.filter((request) => request.method === 'PATCH')).toHaveLength(1);
+  page.unmount();
+});
+
+test("the choices of the ledger are the API's", async () => {
+  const { page } = await open(FeaturesPanel, {});
+  const labels = [...document.querySelectorAll('[role="group"] button')].map((button) =>
+    button.textContent?.trim(),
+  );
+  expect(labels).toEqual(
+    expect.arrayContaining(['Off', '7 days', '30 days', '50', '500', 'None', 'Month']),
+  );
   page.unmount();
 });
 

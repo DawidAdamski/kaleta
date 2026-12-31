@@ -3,7 +3,8 @@
 /** Features: the wizard's reset, the detectors' windows, the ledger, transfers and import. */
 import { Notify } from 'quasar';
 import { api } from '../../api/client';
-import { t } from '../../i18n';
+import { preferenceChoices } from '../../generated/shared';
+import { t, type MessageKey } from '../../i18n';
 import PayeeAutoMerge from './PayeeAutoMerge.vue';
 import PreferenceCard from './PreferenceCard.vue';
 import { usePreferences, wholeNumber, type PreferencesUpdate } from './preferences';
@@ -15,7 +16,7 @@ type WholeField =
   | 'transfer_pairing_days'
   | 'payee_dedupe_max_distance';
 
-const { session, save, errorProps } = usePreferences([
+const { session, save, forget, errorProps } = usePreferences([
   'subscriptions_detector_days',
   'housekeeping_duplicate_days',
   'payment_calendar_overdue_days',
@@ -24,30 +25,45 @@ const { session, save, errorProps } = usePreferences([
   'payee_dedupe_max_distance',
 ]);
 
-const upcomingOptions = [
-  { value: 0, label: t('settings.show_upcoming_off') },
-  { value: 7, label: t('settings.show_upcoming_7') },
-  { value: 30, label: t('settings.show_upcoming_30') },
-];
-const pageSizeOptions = [50, 100, 200, 500].map((size) => ({ value: size, label: String(size) }));
-const groupingOptions = [
-  { value: 'none', label: t('transactions.group_none') },
-  { value: 'week', label: t('transactions.group_week') },
-  { value: 'month', label: t('transactions.group_month') },
-];
+const upcomingLabels: Readonly<Record<number, MessageKey>> = {
+  0: 'settings.show_upcoming_off',
+  7: 'settings.show_upcoming_7',
+  30: 'settings.show_upcoming_30',
+};
+const groupingLabels: Readonly<Record<string, MessageKey>> = {
+  none: 'transactions.group_none',
+  week: 'transactions.group_week',
+  month: 'transactions.group_month',
+};
+// The choices are the API's (`preferenceChoices`); a new one without a label shows its value.
+const upcomingOptions = preferenceChoices.upcomingDays.map((days) => ({
+  value: days,
+  label: upcomingLabels[days] === undefined ? String(days) : t(upcomingLabels[days]),
+}));
+const pageSizeOptions = preferenceChoices.pageSizes.map((size) => ({
+  value: size,
+  label: String(size),
+}));
+const groupingOptions = preferenceChoices.groupings.map((grouping) => ({
+  value: grouping,
+  label: groupingLabels[grouping] === undefined ? grouping : t(groupingLabels[grouping]),
+}));
 
 /** A cleared field saves nothing: the old page stored 0, which readers took for unset. */
 function saveWhole(field: WholeField, value: string | number | null): void {
   const number = wholeNumber(value);
-  if (number !== null && number !== session.value[field]) {
-    void save({ [field]: number } as PreferencesUpdate);
-  }
+  if (number === session.value[field]) forget(field);
+  else if (number !== null) void save({ [field]: number } as PreferencesUpdate);
 }
 
 function saveTolerance(value: string | number | null): void {
   if (value === null || value === '') return;
   const amount = Number(value);
-  if (Number.isNaN(amount) || amount === Number(session.value.transfer_amount_tolerance)) return;
+  if (Number.isNaN(amount)) return;
+  if (amount === Number(session.value.transfer_amount_tolerance)) {
+    forget('transfer_amount_tolerance');
+    return;
+  }
   void save({ transfer_amount_tolerance: amount.toFixed(2) });
 }
 

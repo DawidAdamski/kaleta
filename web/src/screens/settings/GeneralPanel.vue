@@ -11,7 +11,7 @@ import { usePreferences, wholeNumber } from './preferences';
 
 type WeekStartMode = 'iso_monday' | 'month_day_1';
 
-const { session, save, errorProps } = usePreferences([
+const { session, save, forget, errorProps } = usePreferences([
   'language',
   'currency',
   'budget_month_start_day',
@@ -37,9 +37,8 @@ const defaultAccount = computed(() => {
 
 function saveStartDay(value: string | number | null): void {
   const day = wholeNumber(value);
-  if (day !== null && day !== session.value.budget_month_start_day) {
-    void save({ budget_month_start_day: day });
-  }
+  if (day === session.value.budget_month_start_day) forget('budget_month_start_day');
+  else if (day !== null) void save({ budget_month_start_day: day });
 }
 </script>
 

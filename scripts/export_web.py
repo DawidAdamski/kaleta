@@ -28,9 +28,18 @@ from kaleta.api.docs import build_api_spec
 from kaleta.i18n import available_languages
 from kaleta.schemas.account import DEFAULT_ACCOUNT_CURRENCY, OFFERED_CURRENCIES
 from kaleta.schemas.institution import DEFAULT_INSTITUTION_COLOR, InstitutionType
+from kaleta.schemas.ledger_preferences import (
+    LEDGER_GROUPINGS,
+    LEDGER_PAGE_SIZES,
+    UPCOMING_DAYS_CHOICES,
+)
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.services.account_service import STALE_ACTIVITY_DAYS
 from kaleta.services.institution_service import LOGO_FORMATS, LOGO_MIME_BY_SUFFIX, MAX_LOGO_BYTES
+from kaleta.services.payee_merge_service import (
+    AUTO_MERGE_THRESHOLD_MAX,
+    AUTO_MERGE_THRESHOLD_MIN,
+)
 from kaleta.spa import PORTED_PATHS, SETTINGS_PORTED_TABS, SETTINGS_TABS
 from kaleta.views.layout import (
     _DEFAULT_COLLAPSED,
@@ -94,6 +103,18 @@ def shared_ts() -> str:
             _const(
                 "languages",
                 [{"code": code, "name": name} for code, name in available_languages().items()],
+            ),
+            _const(
+                "preferenceChoices",
+                {
+                    "pageSizes": list(LEDGER_PAGE_SIZES),
+                    "groupings": list(LEDGER_GROUPINGS),
+                    "upcomingDays": list(UPCOMING_DAYS_CHOICES),
+                    "autoMergeThreshold": {
+                        "min": AUTO_MERGE_THRESHOLD_MIN,
+                        "max": AUTO_MERGE_THRESHOLD_MAX,
+                    },
+                },
             ),
             _const("tagDefaults", {"color": DEFAULT_TAG_COLOR, "icon": DEFAULT_TAG_ICON}),
             _const("accountStaleDays", STALE_ACTIVITY_DAYS),
