@@ -37,10 +37,19 @@ function reset(): void {
   });
 }
 
+/**
+ * The rate as the API takes it: `4,10` as Polish is typed is 4.10. A rate has up to
+ * six places, so a comma is never a thousands separator here; the API rounds to six.
+ */
+function rateText(typed: string): string {
+  const written = typed.replace(/\s/g, '');
+  return /^\d*,\d*$/.test(written) ? written.replace(',', '.') : written;
+}
+
 async function save(): Promise<boolean> {
   clear();
   const { response } = await api.POST('/api/v1/currency-rates', {
-    body: { ...form, to_currency: props.overview.default_currency },
+    body: { ...form, rate: rateText(form.rate), to_currency: props.overview.default_currency },
   });
   if (!response.ok) return false;
   Notify.create({ type: 'positive', message: t('settings.rate_saved') });
@@ -66,6 +75,7 @@ async function save(): Promise<boolean> {
     <q-input
       v-model="form.rate"
       inputmode="decimal"
+      autocomplete="off"
       class="k-mono"
       :label="t('settings.rate_value')"
       v-bind="errorProps('rate')"

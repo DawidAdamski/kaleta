@@ -265,6 +265,10 @@ class SendThrottle:
         current = now if now is not None else time.time()
         self.store.lock(key, until=current + self.interval_seconds, now=current)
 
+    def release(self, key: str) -> None:
+        """End the interval for *key*: the action :meth:`allow` reserved it for failed."""
+        self.store.clear(key)
+
 
 #: Failed passwords, keyed by client IP.
 login_rate_limiter = LoginRateLimiter(store=default_store("login"))

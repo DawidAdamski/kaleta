@@ -21,12 +21,20 @@ router = APIRouter(prefix="/backup", tags=["Backup"])
     description=(
         "Every table of the family as JSON in one ZIP, with the schema revision it fits. "
         "The values are plain, read with this session's key: keep the file as carefully "
-        "as the passphrase. The filename is in `Content-Disposition`."
+        "as the passphrase. The filename is in `Content-Disposition`. For a browser "
+        "session only: a bearer token is refused with 401, since the file holds every "
+        "member's rows and the family's token hashes."
     ),
     response_class=Response,
-    responses={200: {"content": {"application/zip": {}}, "description": "The backup ZIP"}},
+    responses={
+        200: {"content": {"application/zip": {}}, "description": "The backup ZIP"},
+        401: {"description": "No browser session, or a bearer token"},
+    },
 )
-async def download_backup(session: AsyncSession = Depends(get_session)) -> Response:
+async def download_backup(
+    _browser_user_id: int = Depends(get_browser_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
     body = await BackupService(session).export()
     filename = BackupService.export_filename()
     return Response(

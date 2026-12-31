@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import datetime
 import enum
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic_core import PydanticCustomError
 
 
 class CurrencyRateCreate(BaseModel):
@@ -38,6 +39,20 @@ class CurrencyRateResponse(BaseModel):
     source: RateSource = RateSource.FAMILY
 
 
+_RATE_PLACES = Decimal("0.000001")
+
+
+def _six_places(value: Decimal) -> Decimal:
+    rounded = value.quantize(_RATE_PLACES, rounding=ROUND_HALF_UP)
+    if rounded == 0:
+        raise PydanticCustomError(
+            "rate_too_small",
+            "The rate is 0 at six decimal places",
+            {"message_key": "errors.data.rate_too_small"},
+        )
+    return rounded
+
+
 #: Three letters, read in capitals: ``eur`` is ``EUR``.
 RateCurrency = Annotated[str, StringConstraints(to_upper=True, pattern=r"^[A-Za-z]{3}$")]
 
@@ -52,7 +67,11 @@ class CurrencyRateEntry(BaseModel):
     date: datetime.date
     from_currency: RateCurrency
     to_currency: RateCurrency
-    rate: Decimal = Field(..., gt=Decimal("0"), max_digits=15, decimal_places=6)
+    #: Rounded half up to the six places the table keeps, as the old form's field did;
+    #: below a billion, so that it fits ``NUMERIC(15, 6)``.
+    rate: Annotated[
+        Decimal, Field(gt=Decimal("0"), lt=Decimal("1000000000")), AfterValidator(_six_places)
+    ]
     #: Store ``1 / rate`` the other way round as well, so lookups work both ways.
     also_inverse: bool = True
 

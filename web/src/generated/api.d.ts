@@ -3496,7 +3496,7 @@ export interface paths {
         put?: never;
         /**
          * Fetch the latest NBP Table A for the instance
-         * @description Stores one mid per currency in the instance's NBP rates, which every family reads. At most once every 15 minutes per instance, counted from the last successful fetch: earlier it answers 409 `nbp_throttled` with the minutes and seconds left. NBP unreachable answers 503.
+         * @description Stores one mid per currency in the instance's NBP rates, which every family reads. At most once every 15 minutes per instance, counted from the last fetch that succeeded or is under way: earlier it answers 409 `nbp_throttled` with the minutes and seconds left. NBP unreachable answers 503, and the next fetch may follow at once.
          */
         post: operations["fetch_nbp_rates_api_v1_currency_rates_nbp_post"];
         delete?: never;
@@ -3514,7 +3514,7 @@ export interface paths {
         };
         /**
          * Download the family's backup
-         * @description Every table of the family as JSON in one ZIP, with the schema revision it fits. The values are plain, read with this session's key: keep the file as carefully as the passphrase. The filename is in `Content-Disposition`.
+         * @description Every table of the family as JSON in one ZIP, with the schema revision it fits. The values are plain, read with this session's key: keep the file as carefully as the passphrase. The filename is in `Content-Disposition`. For a browser session only: a bearer token is refused with 401, since the file holds every member's rows and the family's token hashes.
          */
         get: operations["download_backup_api_v1_backup_get"];
         put?: never;
@@ -21773,6 +21773,13 @@ export interface operations {
                 content: {
                     "application/zip": unknown;
                 };
+            };
+            /** @description No browser session, or a bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

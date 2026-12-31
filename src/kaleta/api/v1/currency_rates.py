@@ -106,8 +106,9 @@ async def delete_rate(rate_id: int, session: AsyncSession = Depends(get_session)
     description=(
         "Stores one mid per currency in the instance's NBP rates, which every family "
         "reads. At most once every 15 minutes per instance, counted from the last "
-        "successful fetch: earlier it answers 409 `nbp_throttled` with the minutes and "
-        "seconds left. NBP unreachable answers 503."
+        "fetch that succeeded or is under way: earlier it answers 409 `nbp_throttled` "
+        "with the minutes and seconds left. NBP unreachable answers 503, and the next "
+        "fetch may follow at once."
     ),
     responses={
         409: {"description": "Fetched less than 15 minutes ago"},
@@ -119,19 +120,32 @@ async def fetch_nbp_rates(
     # rows land in the instance's table, which every family reads.
     session: AsyncSession = Depends(get_session),
 ) -> NbpFetchResult:
-    remaining = _nbp_wait_seconds()
-    if remaining > 0:
+    if not _reserve_nbp_fetch():
+        remaining = _nbp_wait_seconds()
         raise ConflictError(
             "NBP rates were fetched less than 15 minutes ago.",
             code="nbp_throttled",
             message_key="settings.nbp_throttled",
-            params={"minutes": math.ceil(remaining / 60), "seconds": remaining},
+            params={"minutes": max(1, math.ceil(remaining / 60)), "seconds": remaining},
         )
-    result = await NbpRateService(session).import_latest()
-    # Marked only after a success, so a failed fetch can be tried again at once.
-    with contextlib.suppress(*RATE_LIMITER_BACKEND_ERRORS):
-        nbp_fetch_throttle.mark(_NBP_THROTTLE_KEY)
-    return result
+    try:
+        return await NbpRateService(session).import_latest()
+    except BaseException:
+        # A failed fetch may be tried again at once.
+        with contextlib.suppress(*RATE_LIMITER_BACKEND_ERRORS):
+            nbp_fetch_throttle.release(_NBP_THROTTLE_KEY)
+        raise
+
+
+def _reserve_nbp_fetch() -> bool:
+    """Take the interval before the fetch, so a second request meanwhile is refused.
+
+    A limiter that is down lets the fetch through (one extra NBP call).
+    """
+    try:
+        return nbp_fetch_throttle.allow(_NBP_THROTTLE_KEY)
+    except RATE_LIMITER_BACKEND_ERRORS:
+        return True
 
 
 def _nbp_wait_seconds() -> int:
