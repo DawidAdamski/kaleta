@@ -332,6 +332,22 @@
       "name_exists": "Jest tu już kategoria o nazwie „{name}”.",
       "subscriptions_root_protected": "Kategoria Subskrypcje jest używana przez tracker subskrypcji i nie można jej usunąć."
     },
+    "data": {
+      "backup_damaged": "Kopia jest uszkodzona i nie da się jej odczytać. Twoje dane się nie zmieniły.",
+      "backup_missing_metadata": "To nie jest kopia Kalety: brakuje pliku metadata.json.",
+      "backup_not_zip": "Plik nie jest archiwum ZIP.",
+      "backup_revision_mismatch": "Kopia pochodzi z innej wersji bazy danych niż ta Kaleta. Twoje dane się nie zmieniły.",
+      "backup_revision_missing": "Kopia nie mówi, z której wersji bazy danych pochodzi. Wyeksportuj ją ponownie z aktualnej Kalety.",
+      "backup_rows_rejected": "Wiersze z kopii nie pasują do tej bazy danych. Twoje dane się nie zmieniły.",
+      "backup_too_large": "Kopia jest większa niż {limit_mb} MB.",
+      "backup_too_large_unpacked": "Kopia po rozpakowaniu ma więcej niż {limit_mb} MB.",
+      "backup_version": "Ten format kopii ({version}) nie jest obsługiwany.",
+      "clear_confirm": "Wpisz {word}, aby usunąć wszystkie dane.",
+      "rate_inverse_too_small": "Kurs jest zbyt duży, by zapisać kurs odwrotny.",
+      "rate_not_found": "Tego kursu już nie ma.",
+      "rate_same_currency": "Kurs wymaga dwóch różnych walut.",
+      "unknown_seeder": "Nie ma przykładowych danych o nazwie {keys}."
+    },
     "housekeeping": {
       "keeper_in_merge": "Zachowywany wpis nie może być wśród scalanych.",
       "rows_gone": "W międzyczasie coś się zmieniło, więc niczego nie scalono. Lista jest już aktualna.",

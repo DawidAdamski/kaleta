@@ -6,14 +6,17 @@ from kaleta.api.v1.accounts import router as accounts_router
 from kaleta.api.v1.annual_review import router as annual_review_router
 from kaleta.api.v1.assets import router as assets_router
 from kaleta.api.v1.auth import router as auth_router
+from kaleta.api.v1.backup import router as backup_router
 from kaleta.api.v1.budgets import router as budgets_router
 from kaleta.api.v1.categories import router as categories_router
 from kaleta.api.v1.categorisation_rules import router as categorisation_rules_router
 from kaleta.api.v1.category_templates import router as category_templates_router
 from kaleta.api.v1.credit import router as credit_router
+from kaleta.api.v1.currency_rates import router as currency_rates_router
 from kaleta.api.v1.dashboard import router as dashboard_router
 from kaleta.api.v1.dashboard_activity import router as dashboard_activity_router
 from kaleta.api.v1.dashboard_money import router as dashboard_money_router
+from kaleta.api.v1.data import router as data_router
 from kaleta.api.v1.forecast import router as forecast_router
 from kaleta.api.v1.gifts import router as gifts_router
 from kaleta.api.v1.holdings import router as holdings_router
@@ -69,6 +72,9 @@ v1_router.include_router(holdings_router)
 v1_router.include_router(credit_router)
 v1_router.include_router(assets_router)
 v1_router.include_router(notifications_router)
+v1_router.include_router(currency_rates_router)
+v1_router.include_router(backup_router)
+v1_router.include_router(data_router)
 v1_router.include_router(reports_router)
 v1_router.include_router(report_builder_router)
 v1_router.include_router(forecast_router)
