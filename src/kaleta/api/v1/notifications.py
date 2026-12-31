@@ -89,8 +89,10 @@ async def read_preferences(
     response_model=NotificationPreferencesResponse,
     summary="Save how the caller receives reminders",
     description="The whole form in one write: a refusal keeps nothing. A blank webhook "
-    "address or SMTP password keeps the stored one; other blank SMTP fields clear theirs. "
-    "Quiet hours need both ends or neither. E-mail stays off without an address. "
+    "address or SMTP password keeps the stored one, as a missing SMTP port does; other "
+    "blank SMTP fields clear theirs. Quiet hours need both ends or neither. E-mail stays "
+    "off without an address. While the instance does not allow own channels, their "
+    "fields are refused unless blank. "
     "Reminders are written in the language of this browser session. From the browser "
     "session only: a bearer token is refused with 401.",
 )

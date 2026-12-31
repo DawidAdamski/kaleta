@@ -177,14 +177,20 @@ class OutboundHostGuard:
 
     @classmethod
     async def check_webhook(cls, url: str) -> None:
-        parts = urlsplit(url.strip())
-        if parts.scheme != "https" or not parts.hostname:
+        try:
+            parts = urlsplit(url.strip())
+            hostname = parts.hostname if parts.scheme == "https" else None
+            _ = parts.port  # Raises for a port that is not one.
+        except ValueError:
+            # An unclosed IPv6 bracket or a bad port: not an address at all.
+            hostname = None
+        if not hostname:
             raise ValidationError(
                 "The webhook must be an https:// address.",
                 message_key="errors.notification.webhook_https",
                 field="webhook_url",
             )
-        await cls.check_field(parts.hostname, "webhook_url")
+        await cls.check_field(hostname, "webhook_url")
 
     @classmethod
     async def check_field(cls, host: str, field: str) -> None:
@@ -482,8 +488,10 @@ class NotificationService:
 
         ``locale`` is the member's interface language: reminders sent by e-mail
         or webhook are written in it. E-mail is saved as off while the member
-        has no address. Raises ``ValidationError`` for one end of the quiet
-        hours without the other, and as ``update_preferences`` does.
+        has no address. A missing SMTP port keeps the saved one, as the old
+        tab did. Raises ``ValidationError`` for one end of the quiet hours
+        without the other, for a channel of the member's own while the
+        instance does not allow them, and as ``update_preferences`` does.
         """
         if (form.quiet_start is None) != (form.quiet_end is None):
             raise ValidationError(
@@ -491,6 +499,9 @@ class NotificationService:
                 message_key="errors.notification.quiet_hours_both",
                 field="quiet_end" if form.quiet_end is None else "quiet_start",
             )
+        custom = custom_channels_allowed()
+        if not custom:
+            self._refuse_own_channels(form)
         address = await self.member_email(user_id)
         update = NotificationPreferenceUpdate(
             in_app=form.in_app,
@@ -501,7 +512,7 @@ class NotificationService:
             clear_quiet_hours=form.quiet_start is None,
             locale=locale,
         )
-        if custom_channels_allowed():
+        if custom:
             # Blank secrets keep what is stored; blank shown fields clear it.
             update = update.model_copy(
                 update={
@@ -516,6 +527,26 @@ class NotificationService:
             )
         await self.update_preferences(user_id, update)
         return await self.preferences_form(user_id)
+
+    @staticmethod
+    def _refuse_own_channels(form: NotificationPreferencesForm) -> None:
+        """Refuse a value in a field the instance does not offer; blank ones are fine."""
+        given = {
+            "messenger": form.messenger,
+            "webhook_url": (form.webhook_url or "").strip(),
+            "smtp_host": (form.smtp_host or "").strip(),
+            "smtp_port": form.smtp_port,
+            "smtp_username": (form.smtp_username or "").strip(),
+            "smtp_password": form.smtp_password,
+            "smtp_from": (form.smtp_from or "").strip(),
+        }
+        field = next((name for name, value in given.items() if value), None)
+        if field is not None:
+            raise ValidationError(
+                "This instance does not allow your own mail server or a messenger webhook.",
+                message_key="errors.notification.custom_channels_off",
+                field=field,
+            )
 
     # Producers --------------------------------------------------------------
 

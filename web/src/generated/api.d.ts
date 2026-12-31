@@ -3422,7 +3422,7 @@ export interface paths {
         get: operations["read_preferences_api_v1_notifications_preferences_get"];
         /**
          * Save how the caller receives reminders
-         * @description The whole form in one write: a refusal keeps nothing. A blank webhook address or SMTP password keeps the stored one; other blank SMTP fields clear theirs. Quiet hours need both ends or neither. E-mail stays off without an address. Reminders are written in the language of this browser session. From the browser session only: a bearer token is refused with 401.
+         * @description The whole form in one write: a refusal keeps nothing. A blank webhook address or SMTP password keeps the stored one, as a missing SMTP port does; other blank SMTP fields clear theirs. Quiet hours need both ends or neither. E-mail stays off without an address. While the instance does not allow own channels, their fields are refused unless blank. Reminders are written in the language of this browser session. From the browser session only: a bearer token is refused with 401.
          */
         put: operations["save_preferences_api_v1_notifications_preferences_put"];
         post?: never;
@@ -9263,20 +9263,18 @@ export interface components {
          *
          *     The webhook address and the SMTP password are secrets the answer never
          *     repeats, so a blank or missing one keeps the stored value. The other SMTP
-         *     fields are shown and sent back, so a blank one clears it. Quiet hours take
-         *     both ends or neither. The fields of a member's own channels are ignored
-         *     while the instance does not allow them.
+         *     text fields are shown and sent back, so a blank one clears it; a missing
+         *     port keeps the saved one. Quiet hours take both ends or neither. While the
+         *     instance does not allow a member's own channels, those fields must be
+         *     blank or missing.
          */
         NotificationPreferencesForm: {
             /** In App */
             in_app: boolean;
             /** Email */
             email: boolean;
-            /**
-             * Messenger
-             * @default false
-             */
-            messenger: boolean;
+            /** Messenger */
+            messenger?: boolean | null;
             /** Muted Kinds */
             muted_kinds?: components["schemas"]["NotificationKind"][];
             /** Quiet Start */

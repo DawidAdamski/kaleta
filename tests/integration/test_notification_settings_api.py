@@ -5,7 +5,8 @@ Through real browser sessions (``tests.integration.browser_sessions``): the
 writes take the session cookie with its CSRF token only, as ``PATCH /session``
 does.
 
-Covers: KAL-NTF-008, KAL-NTF-012, KAL-NTF-015, KAL-NTF-018, KAL-NTF-019
+Covers: KAL-NTF-003, KAL-NTF-008, KAL-NTF-012, KAL-NTF-015, KAL-NTF-018, KAL-NTF-019,
+KAL-NTF-020
 """
 
 from __future__ import annotations
@@ -218,7 +219,7 @@ async def test_a_member_mutes_a_kind_and_sets_quiet_hours(laptop: Browser, famil
 async def test_one_end_of_the_quiet_hours_is_refused(
     laptop: Browser, ends: dict[str, str], field: str
 ) -> None:
-    """Covers: KAL-NTF-019 — the old tab dropped both without a word."""
+    """Covers: KAL-NTF-020 — the old tab dropped both without a word."""
     response = await _put(laptop, PREFERENCES, {**FORM, "in_app": False, **ends})
 
     assert response.status_code == 422
@@ -262,6 +263,10 @@ async def test_secrets_are_reported_only_as_set_and_a_blank_one_keeps_them(
         True,
     )
     assert kept["smtp_username"] is None
+
+    # An empty port field is sent as none: the saved port stays, as in the old tab.
+    response = await _put(laptop, PREFERENCES, {**again, "smtp_port": None})
+    assert response.json()["smtp_port"] == 2525
 
 
 async def test_a_refused_webhook_keeps_nothing_of_the_form(
@@ -308,21 +313,59 @@ async def test_a_private_host_is_refused_at_its_field(
     assert response.json()["error"]["field"] == "smtp_host"
 
 
-async def test_own_channels_are_ignored_while_the_instance_does_not_allow_them(
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"messenger": True}, "messenger"),
+        ({"webhook_url": "https://hooks.example.test/k"}, "webhook_url"),
+        ({"smtp_host": "mail.example.test"}, "smtp_host"),
+        ({"smtp_port": 2525}, "smtp_port"),
+        ({"smtp_password": "not-a-real-password"}, "smtp_password"),
+    ],
+)
+async def test_own_channels_are_refused_while_the_instance_does_not_allow_them(
+    laptop: Browser, change: dict[str, Any], field: str
+) -> None:
+    """Covers: KAL-NTF-008"""
+    before = await _read(laptop, PREFERENCES)
+    response = await _put(laptop, PREFERENCES, {**FORM, **change})
+
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert (error["message"], error["field"]) == (
+        "This instance does not allow your own mail server or a messenger webhook.",
+        field,
+    )
+    assert await _read(laptop, PREFERENCES) == before
+
+
+async def test_blank_own_channel_fields_are_fine_while_they_are_not_allowed(
     laptop: Browser,
 ) -> None:
-    """Covers: KAL-NTF-008 — the form has no such fields then."""
-    body = {**FORM, **OWN_SERVER, "messenger": True, "webhook_url": "https://hooks.example.test/k"}
-    response = await _put(laptop, PREFERENCES, body)
+    """Covers: KAL-NTF-008"""
+    blank = {**FORM, "webhook_url": "", "smtp_host": " ", "smtp_password": "", "smtp_from": ""}
+    response = await _put(laptop, PREFERENCES, blank)
 
     assert response.status_code == 200, response.text
-    saved = response.json()
-    assert (saved["messenger"], saved["webhook_set"], saved["smtp_host"]) == (False, False, None)
-    assert saved["smtp_password_set"] is False
+
+
+@pytest.mark.parametrize("url", ["https://[abc", "https://hooks.example.test:99999/k", "https://"])
+async def test_a_webhook_that_is_no_address_is_refused_at_its_field(
+    laptop: Browser, custom_channels: list[str], url: str
+) -> None:
+    """Covers: KAL-NTF-008 — not a server error."""
+    response = await _put(laptop, PREFERENCES, {**FORM, "messenger": True, "webhook_url": url})
+
+    assert response.status_code == 422, response.text
+    error = response.json()["error"]
+    assert (error["message_key"], error["field"]) == (
+        "errors.notification.webhook_https",
+        "webhook_url",
+    )
 
 
 async def test_without_an_address_e_mail_stays_off(laptop: Browser, family: Family) -> None:
-    """Covers: KAL-NTF-019"""
+    """Covers: KAL-NTF-003 — e-mail goes only to the member's own address."""
     with use_tenant(family.member.context(family.key)), use_data_key(family.key):
         async with AsyncSessionFactory() as session:
             user = await session.get(User, family.member.user_id)
@@ -356,11 +399,12 @@ async def test_a_bearer_token_may_read_but_not_save(
     """Covers: KAL-NTF-012 — a token cannot change what a browser's form saves."""
     bearer = {"Authorization": f"Bearer {await family.bearer_token()}"}
     assert (await laptop.http.get(url, headers=bearer)).status_code == 200
+    before = await _read(laptop, url)
 
     response = await laptop.http.put(url, json=body, headers=bearer)
 
     assert response.status_code == 401
-    assert (await _read(laptop, SETTINGS))["enabled"] is False
+    assert await _read(laptop, url) == before
 
 
 @pytest.mark.parametrize(("url", "body"), [(SETTINGS, SCHEDULE), (PREFERENCES, FORM)])
@@ -368,9 +412,11 @@ async def test_a_write_without_the_csrf_token_is_refused(
     laptop: Browser, url: str, body: dict[str, Any]
 ) -> None:
     """Covers: KAL-NTF-012"""
+    before = await _read(laptop, url)
     response = await laptop.http.put(url, json=body, headers={"Sec-Fetch-Site": "same-origin"})
 
     assert (response.status_code, response.json()["error"]["code"]) == (403, "csrf_failed")
+    assert await _read(laptop, url) == before
 
 
 async def test_a_session_of_another_family_saves_only_its_own(

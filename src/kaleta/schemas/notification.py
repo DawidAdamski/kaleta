@@ -117,16 +117,18 @@ class NotificationPreferencesForm(BaseModel):
 
     The webhook address and the SMTP password are secrets the answer never
     repeats, so a blank or missing one keeps the stored value. The other SMTP
-    fields are shown and sent back, so a blank one clears it. Quiet hours take
-    both ends or neither. The fields of a member's own channels are ignored
-    while the instance does not allow them.
+    text fields are shown and sent back, so a blank one clears it; a missing
+    port keeps the saved one. Quiet hours take both ends or neither. While the
+    instance does not allow a member's own channels, those fields must be
+    blank or missing.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     in_app: bool
     email: bool
-    messenger: bool = False
+    #: Missing: as saved.
+    messenger: bool | None = None
     #: Kinds left out of ``MUTABLE_KINDS`` here are delivered.
     muted_kinds: list[NotificationKind] = Field(default_factory=list)
     quiet_start: datetime.time | None = None
