@@ -183,4 +183,31 @@ clear, restore) before their merge.
 
 ## Implementation notes
 
-(filled in as work progresses)
+### Lane L1 notes
+
+- Shell: `/settings/{tab}` is one entry of `PORTED_PATHS` with its own handler in
+  `spa.py`. The tabs and their order are `SETTINGS_TABS`, the ported ones
+  `SETTINGS_PORTED_TABS`; `settings_tab_path` decides the 302 of NiceGUI's
+  `/settings`. A tab's panel is one line in `web/src/screens/settings/panels.ts`,
+  and `web/tests/settings.test.ts` holds it to the ported set (exported to
+  `shared.ts` as `settingsTabs`).
+- Open question 1, the default: `date_format`, `week_start` and `number_format` are
+  dropped with their controls and locale keys. `event_retention_days` is a control
+  of the Privacy tab (L3): its constant stays in `views/settings/constants.py` until
+  L3 ports Privacy without it. About's debug list still names the three dropped keys
+  (also L3).
+- The preferences go through `PATCH /session` (no second route): the request schema
+  takes the ranges the old widgets had (`schemas/settings_preferences.py`), the store
+  is `auth/settings_preferences.py` over the same `app.storage.user` keys, and
+  `GET /session` answers the four values it lacked. A refused field shows at its
+  input; nothing of a refused request is kept.
+- The housekeeping window was "more than 0" for its reader and 30 to 1825 in the
+  widget; the request takes 30 to 1825, the reader is unchanged.
+- `POST /payees/merges/scan` and `POST /session/getting-started/reset` are cookie
+  only (`get_browser_user_id`): the threshold and the Setup section belong to a
+  browser.
+- Deviation: changing the language still reloads the page. Every text of the shell,
+  Quasar's language pack and `<html lang>` follow it, and `t()` is not reactive.
+  Currency, weekly grouping and theme read the session again instead.
+- `views/auto_post.py` now reads its switch through `SettingsPreferenceStore` and its
+  window through `overdue_window_days` (capped at 180, as the API caps it).
