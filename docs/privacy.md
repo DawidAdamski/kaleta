@@ -230,7 +230,8 @@ Each event stores:
 - Timestamp, route, exception class name
 - Hash and truncated stack trace (**`src/kaleta` code frames only**)
 - Application version
-- Opaque session / user identifiers (numeric user id or NiceGUI client id)
+- Opaque session / user identifiers (numeric user id, NiceGUI client id, or a
+  reference derived from the browser session, never the session's own id)
 
 ### What is never captured
 
@@ -264,7 +265,10 @@ send it:
 - the app version, the page you were on, your browser, window size and
   language,
 - **only if you tick the box**: the last 200 log lines of your session,
-  redacted — no amounts, payees, descriptions or account names.
+  redacted — no amounts, payees, descriptions or account names. They come
+  from the server's own buffer for your browser session, never from the
+  page, and the instance keeps that buffer in memory only, for its 100 most
+  recent sessions.
 
 Nothing is read from your ledger. Reports are kept for
 `KALETA_BUG_REPORT_RETENTION_DAYS` (default 90) and then deleted. You can
@@ -274,7 +278,9 @@ reports in its own database; a hosted instance may forward them to the
 maintainer (webhook or e-mail, see below), which is when the words you
 typed leave the instance.
 
-A report is rate-limited to 5 per session per hour.
+A member may file 5 reports an hour; withdrawing one does not give its
+place back. With `KALETA_BUG_REPORTS_ENABLED=false` no report can be filed; the reports
+already filed can still be listed and withdrawn.
 
 #### Where a report goes
 
@@ -296,8 +302,9 @@ scripts/bug_reports.py close <report_id> --ref <issue url>
 ```
 
 The confirmation dialog's **Open a GitHub issue** button prefills the
-report ID, version, page and error IDs — never your description and never
-the log excerpt.
+report ID, version, page and error IDs, and puts your summary into the
+issue's title — never your description, your contact address or the log
+excerpt. Nothing is posted until you submit the issue on GitHub yourself.
 
 ### Structured logs
 

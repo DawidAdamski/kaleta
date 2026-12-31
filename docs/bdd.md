@@ -6093,6 +6093,13 @@ Feature: Anonymous error events
     When the retention purge runs with a 7-day window
     Then each active family keeps only today's event
     And the suspended family's event is left until the family is resumed
+  KAL-OBS-005 @automated
+  Scenario: A member who opts out leaves no event behind an API failure
+    Given KALETA_EVENTS_ENABLED is true
+    And I turned off "Capture anonymous error events" in Settings → Privacy & diagnostics
+    When a request of my browser fails with a server error
+    Then the error answer carries no event id
+    And this holds for an unexpected exception as well as for a domain error
 ```
 
 ## Feature: Bug reports
@@ -6129,12 +6136,27 @@ Feature: Bug reports
     When I delete it in Settings → Privacy & diagnostics
     Then it no longer appears among my reports
 
-  KAL-BUG-005 @manual
+  KAL-BUG-005 @automated
   Scenario: A filed report reaches the maintainer
-    Given KALETA_BUG_REPORT_WEBHOOK points at an n8n webhook
-    When a report is filed
+    Given KALETA_BUG_REPORT_WEBHOOK points at a webhook
+    When a report is filed with log lines attached
     Then the webhook receives the report JSON without the log excerpt
-    And the flow turns it into a GitHub issue and an e-mail
+    # What an n8n flow does with it (a GitHub issue, an e-mail) is the flow's own.
+
+  KAL-BUG-006 @automated
+  Scenario: Filing is refused while problem reports are off
+    Given KALETA_BUG_REPORTS_ENABLED is false
+    When I send a report
+    Then it is refused and nothing is stored
+    But I still see my earlier reports in Settings → Privacy & diagnostics
+    And I can still withdraw them
+
+  KAL-BUG-007 @automated
+  Scenario: A member files at most five reports an hour
+    Given I filed five reports in the last hour
+    When I withdraw one and send another
+    Then it is refused
+    And a second browser signed in as me is refused too
 ```
 
 ## Feature: Settings — Data safety

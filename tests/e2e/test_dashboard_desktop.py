@@ -149,7 +149,7 @@ def test_settings_offers_the_same_drawer_choice(page: Page, base_url: str) -> No
     The header's chevron and Settings - Appearance write the same
     `sidebar_mini` key, so choosing "Collapsed" here has to reach the drawer
     on the next page. Asserting the toggle is on screen says nothing about
-    that wiring: `set_user_key("sidebar_mini", ...)` is the whole claim.
+    that wiring: the `sidebar_mini` value `PATCH /session` saves is the whole claim.
     """
     _open_desktop(page, base_url, "/settings/appearance")
 

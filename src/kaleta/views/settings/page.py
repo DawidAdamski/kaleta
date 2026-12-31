@@ -8,10 +8,8 @@ from nicegui import ui
 from kaleta.i18n import t
 from kaleta.spa import SETTINGS_PORTED_TABS, SETTINGS_TABS, settings_tab
 from kaleta.views.layout import page_layout
-from kaleta.views.settings.about_tab import render_about_tab
 from kaleta.views.settings.delete_account_section import render_delete_account_section
 from kaleta.views.settings.household_tab import render_household_tab
-from kaleta.views.settings.privacy_tab import render_privacy_tab
 from kaleta.views.settings.security_tab import render_security_tab
 
 
@@ -33,13 +31,9 @@ async def settings_page(*, tab: str = "") -> None:
         )
 
         with ui.tab_panels(tabs, value=settings_tab(tab)).classes("w-full"):
-            with ui.tab_panel("privacy"):
-                await render_privacy_tab()
             with ui.tab_panel("security"):
                 await render_security_tab()
             with ui.tab_panel("household"):
                 await render_household_tab()
                 # Until wave B ports it with this tab: the Data tab is the SPA's now.
                 await render_delete_account_section()
-            with ui.tab_panel("about"):
-                render_about_tab()

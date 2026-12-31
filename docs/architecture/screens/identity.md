@@ -200,8 +200,9 @@ to `/settings/general`. The ported tabs are `SETTINGS_PORTED_TABS` in
 
 - Moved to the SPA: General, Appearance, Features (with the payee auto-merge
   panel), Import, History, Notifications, Data (without account deletion, which
-  stays on NiceGUI's Household tab until wave B). Dropped: the date format, week
-  start and number format controls.
+  stays on NiceGUI's Household tab until wave B), Privacy, About. Dropped: the
+  date format, week start and number format controls, and the event retention
+  field. NiceGUI keeps Security and Household.
 
 ## `/login` {#page-login}
 

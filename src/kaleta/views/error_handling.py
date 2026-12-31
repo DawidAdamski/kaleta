@@ -14,6 +14,7 @@ from typing import Any
 
 from nicegui import app, context, ui
 
+from kaleta.auth.privacy_preferences import PrivacyPreferenceStore
 from kaleta.auth.session import SESSION_USER_ID
 from kaleta.exceptions import KaletaError
 from kaleta.i18n import t
@@ -170,17 +171,13 @@ async def _notify_with_event(exc: KaletaError, client: Any | None) -> None:
         except Exception:
             route = None
 
-        # Imported here: the settings package imports its page, whose tabs
-        # import this module, so a module-level import is a cycle.
-        from kaleta.views.settings.user_prefs import get_events_enabled
-
         user_id = app.storage.user.get(SESSION_USER_ID)
         event_id = await capture_exception_async(
             exc,
             route=route,
             session_id=session_id,
             user_id=user_id,
-            user_events_enabled=get_events_enabled(),
+            user_events_enabled=PrivacyPreferenceStore.events_enabled(),
         )
         # The toast localizes when the raise site carried a translation key;
         # logs, event capture and the API keep reading the English

@@ -337,3 +337,33 @@ clear, restore) before their merge.
 - Not here: `hide_parameters` for logged statements (a chores line).
 - Downloads are plain links to the API (`download` attribute), so the browser keeps the
   server's file name; there is no blob URL, which the page's policy would block.
+(filled in as work progresses)
+
+### Lane L3 notes
+- Log lines come from the server, never the page (inventory rule in
+  `screens/shared.md`). The API's cookie dependency binds an opaque session
+  reference (`session_log_ref`: an HMAC of the storage id, not the id the key
+  ring uses), so the ring buffer keeps an SPA session's redacted lines and
+  `POST /bug-reports` with `attach_logs` attaches them. The same reference is
+  the report's `session_id`, the rate limit's key and what the Privacy tab
+  shows as the session identifier (`GET /session/privacy`).
+- `KALETA_BUG_REPORTS_ENABLED=false` refuses filing (403
+  `bug_reports_disabled`) in `BugReportService.create`, so NiceGUI's dialog
+  refuses too. Listing and withdrawing stay open: a member may always take
+  their words back. The SPA dialog says reports are off instead of a form.
+- The opt-out (`events_enabled`) was read only by NiceGUI's error capture. The
+  API's error handlers now honour it as well, or the SPA's switch would do
+  nothing for SPA errors.
+- `event_retention_days` is dropped (open question default): the switch, its
+  key, `get_event_retention_days` and the constant. Host and port are no longer
+  on About; the debug report still lists the settings in force.
+- "Trigger a test error" became `POST /instance/debug/test-error`, 404 unless
+  `KALETA_DEBUG`, so the SPA's tray and report flow can be tried end to end.
+- The SPA's shell dialog now files through the API; `web/src/shell/githubIssue.ts`
+  is gone, the link is built on the server (`report_issue_url`).
+  `views/bug_report_dialog.py` stays for NiceGUI's error tray, now on
+  `BugReportService.submit`.
+- KAL-BUG-005 is automated by an integration test of the webhook payload; the
+  n8n flow's own part is a comment in the scenario now.
+- `tests/e2e/test_settings_shell.py` (L1) used About as the unported tab; it now
+  uses Security, which stays on NiceGUI until wave B.

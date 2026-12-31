@@ -9,6 +9,7 @@ done their part, and a broken webhook is not their problem.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import json
 import logging
 import smtplib
@@ -94,8 +95,13 @@ async def deliver(payload: dict[str, Any]) -> bool:
     if url:
         try:
             delivered = await _post_webhook(url, payload) or delivered
-        except Exception:
-            logger.exception("Bug report webhook delivery failed for %s", payload.get("report_id"))
+        except Exception as exc:
+            # The type only: an httpx error's message carries the webhook's URL.
+            logger.error(
+                "Bug report webhook delivery failed for %s: %s",
+                payload.get("report_id"),
+                type(exc).__name__,
+            )
 
     recipient = email_recipient()
     if recipient:
@@ -120,6 +126,8 @@ def schedule_delivery(payload: dict[str, Any]) -> None:
     except RuntimeError:
         logger.debug("No running loop for bug report delivery; skipping")
         return
-    task = loop.create_task(deliver(payload))
+    # A context of its own: delivery is not the reporter's request, and its log
+    # lines must not land in their session's ring buffer (``bind_session_id``).
+    task = loop.create_task(deliver(payload), context=contextvars.Context())
     _in_flight.add(task)
     task.add_done_callback(_in_flight.discard)

@@ -208,7 +208,7 @@ def test_the_privacy_statement_says_what_is_encrypted(
     """Covers: KAL-ENC-008"""
     _unlock(fresh_page, _state["passphrase"])
     _left_unlock(fresh_page)
-    fresh_page.goto(f"{encrypted_server}/settings?tab=privacy")
+    fresh_page.goto(f"{encrypted_server}/settings/privacy")
     box = fresh_page.get_by_test_id("encryption-box")
     expect(box).to_contain_text("What is encrypted")
     expect(box).to_contain_text("what any transaction was for")

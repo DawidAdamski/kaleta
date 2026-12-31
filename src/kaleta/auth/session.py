@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import re
 import secrets
@@ -582,6 +584,26 @@ def session_csrf_token() -> str | None:
     if session_id is None:
         return None
     return derive_csrf_token(settings.secret_key, session_id)
+
+
+#: Keeps the log reference apart from every other value derived from the storage id.
+_LOG_REF_INFO = b"kaleta/session-log-ref/v1"
+
+
+def session_log_ref() -> str | None:
+    """An opaque name for this browser's session in logs, events and problem reports.
+
+    Not the storage id itself: that one is what the key ring files an unlock
+    under, and a log line or a report is read by whoever runs the instance.
+    The same browser session always gets the same reference.
+    """
+    session_id = storage_session_key()
+    if session_id is None:
+        return None
+    digest = hmac.new(
+        settings.secret_key.encode(), _LOG_REF_INFO + session_id.encode(), hashlib.sha256
+    )
+    return f"s-{digest.hexdigest()[:24]}"
 
 
 #: Set once the member closes the demo instance's notice, for the rest of the session.

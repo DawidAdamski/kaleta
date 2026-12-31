@@ -11,9 +11,8 @@ from playwright.sync_api import Page, expect
 
 def test_settings_privacy_tab_is_available(page: Page) -> None:
     """Covers: KAL-SET-024 — Privacy & diagnostics tab exposes event capture controls."""
-    page.goto("/settings")
-    page.get_by_role("tab", name="Privacy & diagnostics").click()
-    expect(page.get_by_text("Capture anonymous error events")).to_be_visible()
+    page.goto("/settings/privacy")
+    expect(page.get_by_text("Capture anonymous error events")).to_be_visible(timeout=10000)
     expect(page.get_by_role("button", name="Copy session ID")).to_be_visible()
 
 

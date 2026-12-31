@@ -113,6 +113,8 @@ SETTINGS_PORTED_TABS: frozenset[str] = frozenset(
         "history",
         "notifications",
         "data",
+        "privacy",
+        "about",
     }
 )
 

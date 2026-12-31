@@ -25,6 +25,7 @@ from kaleta.auth.login_rate_limit import (
     LoginRateLimiter,
     MemoryStore,
     RedisStore,
+    WindowQuota,
 )
 
 #: Builds a Redis client; every client from one factory talks to one server,
@@ -210,3 +211,25 @@ class TestDefaultStore:
         store = limit_mod.default_store("login")
         assert isinstance(store, RedisStore)
         assert store._prefix == "kaleta:login:"
+
+
+class TestWindowQuota:
+    def test_the_limit_holds_within_the_window(self) -> None:
+        quota = WindowQuota(limit=2, window_seconds=60)
+        assert [quota.take("k", now=0.0) for _ in range(3)] == [True, True, False]
+
+    def test_a_refused_try_does_not_open_a_place(self) -> None:
+        quota = WindowQuota(limit=1, window_seconds=60)
+        quota.take("k", now=0.0)
+        assert quota.take("k", now=10.0) is False
+        assert quota.take("k", now=20.0) is False
+
+    def test_the_window_ends_from_the_first_use(self) -> None:
+        quota = WindowQuota(limit=1, window_seconds=60)
+        quota.take("k", now=0.0)
+        assert quota.take("k", now=61.0) is True
+
+    def test_keys_count_apart(self) -> None:
+        quota = WindowQuota(limit=1, window_seconds=60)
+        assert quota.take("a", now=0.0) is True
+        assert quota.take("b", now=0.0) is True
