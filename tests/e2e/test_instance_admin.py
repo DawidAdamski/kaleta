@@ -143,7 +143,8 @@ def test_the_administrator_has_the_page_in_the_navigation(
     page.get_by_role("button", name="Sign up").click()
     _set_passphrase(page)
 
-    page.goto(f"{BASE}/settings")
+    # A NiceGUI page: the SPA's drawer has no Administration entry yet (chores.md).
+    page.goto(f"{BASE}/settings?tab=security")
     page.locator(".k-drawer").get_by_text("Administration", exact=True).click()
     expect(page).to_have_url(f"{BASE}/admin", timeout=10000)
     expect(page.get_by_test_id("admin-families")).to_be_visible(timeout=10000)

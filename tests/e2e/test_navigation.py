@@ -153,6 +153,11 @@ def _navigated(page: Page, *, timeout: float) -> None:
 _TITLED_BY_ITS_CONTENT = frozenset({"/", "/net-worth", "/payment-calendar", "/wizard/safety-funds"})
 
 
+#: Entries whose address answers with a redirect: Settings opens its first tab
+#: in the SPA while NiceGUI keeps ``/settings`` (plan spa-identity-wave-a).
+_LANDS_ON = {"/settings": "/settings/general"}
+
+
 def _click_nav(page: Page, label: str, path: str, base_url: str) -> None:
     """Click one drawer entry and assert it lands on its page, live."""
     entry = _drawer(page).get_by_text(label, exact=True)
@@ -173,7 +178,7 @@ def _click_nav(page: Page, label: str, path: str, base_url: str) -> None:
         _arm_nav_probe(page)
         entry.click()
         _navigated(page, timeout=15000)
-    expect(page).to_have_url(f"{base_url}{path}", timeout=10000)
+    expect(page).to_have_url(f"{base_url}{_LANDS_ON.get(path, path)}", timeout=10000)
 
 
 def _ensure_group_expanded(page: Page, group_label: str, probe_item: str) -> None:
@@ -266,8 +271,9 @@ def _shows_focus(control: Locator) -> None:
 
 def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
     """Covers: KAL-NAV-010"""
-    # A NiceGUI page: Settings is the last one left, and its drawer has every entry.
-    _goto_desktop(page, base_url, "/settings")
+    # A NiceGUI page: Settings' Security tab is one of the last left, and its
+    # drawer has every entry.
+    _goto_desktop(page, base_url, "/settings?tab=security")
     nav = page.get_by_role("navigation", name="Navigation", exact=True)
 
     entries = PINNED + [item for _group, items in GROUPS for item in items]
@@ -285,7 +291,7 @@ def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
 
 def test_the_api_docs_entry_opens_a_new_tab(page: Page, base_url: str) -> None:
     """Covers: KAL-NAV-010"""
-    _goto_desktop(page, base_url, "/settings")
+    _goto_desktop(page, base_url, "/settings?tab=security")
     entry = _drawer(page).get_by_role("link", name="API Docs", exact=True)
     expect(entry).to_have_attribute("href", "/api-docs")
     expect(entry).to_have_attribute("target", "_blank")
