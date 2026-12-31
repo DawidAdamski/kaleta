@@ -3384,6 +3384,54 @@ export interface paths {
         patch: operations["update_asset_api_v1_assets__asset_id__patch"];
         trace?: never;
     };
+    "/api/v1/notifications/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The family's reminder schedule
+         * @description Whether reminders are on, the hour of the daily run and how far ahead each kind comes; the defaults while nobody saved them.
+         */
+        get: operations["read_settings_api_v1_notifications_settings_get"];
+        /**
+         * Save the family's reminder schedule
+         * @description Every field at once, for the whole family. From the browser session only: a bearer token is refused with 401.
+         */
+        put: operations["save_settings_api_v1_notifications_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the caller receives reminders
+         * @description The member's channels, muted kinds and quiet hours, with what the form needs: the member's address, whether e-mail can be sent and whether own channels are allowed. A webhook address and an SMTP password are reported only as set.
+         */
+        get: operations["read_preferences_api_v1_notifications_preferences_get"];
+        /**
+         * Save how the caller receives reminders
+         * @description The whole form in one write: a refusal keeps nothing. A blank webhook address or SMTP password keeps the stored one; other blank SMTP fields clear theirs. Quiet hours need both ends or neither. E-mail stays off without an address. Reminders are written in the language of this browser session. From the browser session only: a bearer token is refused with 401.
+         */
+        put: operations["save_preferences_api_v1_notifications_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/": {
         parameters: {
             query?: never;
@@ -9210,6 +9258,85 @@ export interface components {
          */
         NotificationKind: "monthly_readiness_plan" | "subs_review" | "loan_due_soon" | "loan_overdue" | "custom";
         /**
+         * NotificationPreferencesForm
+         * @description ``PUT /notifications/preferences``: the member's whole form, saved at once.
+         *
+         *     The webhook address and the SMTP password are secrets the answer never
+         *     repeats, so a blank or missing one keeps the stored value. The other SMTP
+         *     fields are shown and sent back, so a blank one clears it. Quiet hours take
+         *     both ends or neither. The fields of a member's own channels are ignored
+         *     while the instance does not allow them.
+         */
+        NotificationPreferencesForm: {
+            /** In App */
+            in_app: boolean;
+            /** Email */
+            email: boolean;
+            /**
+             * Messenger
+             * @default false
+             */
+            messenger: boolean;
+            /** Muted Kinds */
+            muted_kinds?: components["schemas"]["NotificationKind"][];
+            /** Quiet Start */
+            quiet_start?: string | null;
+            /** Quiet End */
+            quiet_end?: string | null;
+            /** Webhook Url */
+            webhook_url?: string | null;
+            /** Smtp Host */
+            smtp_host?: string | null;
+            /** Smtp Port */
+            smtp_port?: number | null;
+            /** Smtp Username */
+            smtp_username?: string | null;
+            /** Smtp Password */
+            smtp_password?: string | null;
+            /** Smtp From */
+            smtp_from?: string | null;
+        };
+        /**
+         * NotificationPreferencesResponse
+         * @description The member's channels as their form shows them, and what the form needs to know.
+         *
+         *     Secrets are reported only as set or not: ``webhook_set``, ``smtp_password_set``.
+         */
+        NotificationPreferencesResponse: {
+            /** In App */
+            in_app: boolean;
+            /** Email */
+            email: boolean;
+            /** Messenger */
+            messenger: boolean;
+            /** Muted Kinds */
+            muted_kinds: components["schemas"]["NotificationKind"][];
+            /** Quiet Start */
+            quiet_start: string | null;
+            /** Quiet End */
+            quiet_end: string | null;
+            /** Webhook Set */
+            webhook_set: boolean;
+            /** Smtp Host */
+            smtp_host: string | null;
+            /** Smtp Port */
+            smtp_port: number;
+            /** Smtp Username */
+            smtp_username: string | null;
+            /** Smtp Password Set */
+            smtp_password_set: boolean;
+            /** Smtp From */
+            smtp_from: string | null;
+            /** Email Address */
+            email_address: string | null;
+            /** Custom Channels Allowed */
+            custom_channels_allowed: boolean;
+            /** Email Ready */
+            email_ready: boolean;
+            /** Mutable Kinds */
+            mutable_kinds: components["schemas"]["NotificationKind"][];
+        };
+        /**
          * NotificationResponse
          * @description One notification as one member sees it: rendered, with their receipt.
          */
@@ -9244,6 +9371,38 @@ export interface components {
             read_at?: string | null;
             /** Dismissed At */
             dismissed_at?: string | null;
+        };
+        /**
+         * NotificationSettingsForm
+         * @description ``PUT /notifications/settings``: the family's whole schedule, saved at once.
+         */
+        NotificationSettingsForm: {
+            /** Enabled */
+            enabled: boolean;
+            /** Run Hour */
+            run_hour: number;
+            /** Readiness Days Before */
+            readiness_days_before: number;
+            /** Subs Review Months */
+            subs_review_months: number;
+            /** Loan Due Days Before */
+            loan_due_days_before: number;
+        };
+        /**
+         * NotificationSettingsResponse
+         * @description The family's switch and schedule; the defaults while nobody saved them.
+         */
+        NotificationSettingsResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Run Hour */
+            run_hour: number;
+            /** Readiness Days Before */
+            readiness_days_before: number;
+            /** Subs Review Months */
+            subs_review_months: number;
+            /** Loan Due Days Before */
+            loan_due_days_before: number;
         };
         /**
          * NotificationSource
@@ -21131,6 +21290,112 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    read_settings_api_v1_notifications_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettingsResponse"];
+                };
+            };
+        };
+    };
+    save_settings_api_v1_notifications_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationSettingsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_preferences_api_v1_notifications_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferencesResponse"];
+                };
+            };
+        };
+    };
+    save_preferences_api_v1_notifications_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferencesForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferencesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

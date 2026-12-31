@@ -488,7 +488,8 @@
       "host_private": "Reminders can only be sent to a public address, not a private or local one.",
       "webhook_https": "The webhook must be an https:// address.",
       "custom_channels_off": "This instance does not allow your own mail server or a messenger webhook.",
-      "webhook_required": "Enter a webhook address to turn on the messenger channel."
+      "webhook_required": "Enter a webhook address to turn on the messenger channel.",
+      "quiet_hours_both": "Set both ends of the quiet hours, or neither."
     },
     "report": {
       "period_unclear": "Choose a month, a year, or the first and last day.",

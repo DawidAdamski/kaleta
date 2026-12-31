@@ -51,6 +51,10 @@ from kaleta.models.personal_loan import LoanStatus, PersonalLoan, PersonalLoanRe
 from kaleta.models.subscription import Subscription, SubscriptionStatus
 from kaleta.models.user import User
 from kaleta.schemas.notification import (
+    DEFAULT_SMTP_PORT,
+    MUTABLE_KINDS,
+    NotificationPreferencesForm,
+    NotificationPreferencesResponse,
     NotificationPreferenceUpdate,
     NotificationResponse,
     NotificationSettingsUpdate,
@@ -178,8 +182,18 @@ class OutboundHostGuard:
             raise ValidationError(
                 "The webhook must be an https:// address.",
                 message_key="errors.notification.webhook_https",
+                field="webhook_url",
             )
-        await cls.check(parts.hostname)
+        await cls.check_field(parts.hostname, "webhook_url")
+
+    @classmethod
+    async def check_field(cls, host: str, field: str) -> None:
+        """``check``, with a refusal that names the request field the host came from."""
+        try:
+            await cls.check(host)
+        except ValidationError as exc:
+            exc.field = field
+            raise
 
 
 # ── Channels ─────────────────────────────────────────────────────────────────
@@ -400,16 +414,25 @@ class NotificationService:
         if payload.webhook_url:
             await OutboundHostGuard.check_webhook(payload.webhook_url)
         if payload.smtp_host:
-            await OutboundHostGuard.check(payload.smtp_host)
+            await OutboundHostGuard.check_field(payload.smtp_host, "smtp_host")
 
         row = await self.preference_row(user_id)
-        if row is None:
-            row = NotificationPreference(user_id=user_id, in_app=True, email=False, messenger=False)
-            self.session.add(row)
         data = payload.model_dump(exclude_none=True, exclude={"clear_quiet_hours", "muted_kinds"})
         for field in ("webhook_url", "smtp_password", "smtp_host", "smtp_username", "smtp_from"):
             if data.get(field) == "":
                 data[field] = None
+        # Checked before anything changes, so a refusal leaves the row as it was.
+        messenger = data.get("messenger", row.messenger if row is not None else False)
+        webhook = data.get("webhook_url", row.webhook_url if row is not None else None)
+        if messenger and not webhook:
+            raise ValidationError(
+                "Enter a webhook address to turn on the messenger channel.",
+                message_key="errors.notification.webhook_required",
+                field="webhook_url",
+            )
+        if row is None:
+            row = NotificationPreference(user_id=user_id, in_app=True, email=False, messenger=False)
+            self.session.add(row)
         for field, value in data.items():
             setattr(row, field, value)
         if payload.muted_kinds is not None:
@@ -417,11 +440,6 @@ class NotificationService:
         if payload.clear_quiet_hours:
             row.quiet_start = None
             row.quiet_end = None
-        if row.messenger and not row.webhook_url:
-            raise ValidationError(
-                "Enter a webhook address to turn on the messenger channel.",
-                message_key="errors.notification.webhook_required",
-            )
         await self.session.commit()
         await self.session.refresh(row)
         return row
@@ -431,6 +449,73 @@ class NotificationService:
         return (
             await self.session.execute(select(User.email).where(User.id == user_id))
         ).scalar_one_or_none()
+
+    async def preferences_form(self, user_id: int) -> NotificationPreferencesResponse:
+        """The member's channels as Settings shows them; secrets only as set or not."""
+        row = await self.preference_row(user_id)
+        prefs = MemberPreferences.of(row)
+        custom = custom_channels_allowed()
+        address = await self.member_email(user_id)
+        return NotificationPreferencesResponse(
+            in_app=prefs.in_app,
+            email=prefs.email,
+            messenger=prefs.messenger,
+            muted_kinds=[kind for kind in NotificationKind if kind in prefs.muted_kinds],
+            quiet_start=prefs.quiet_start,
+            quiet_end=prefs.quiet_end,
+            webhook_set=bool(prefs.webhook_url),
+            smtp_host=row.smtp_host if row is not None else None,
+            smtp_port=(row.smtp_port if row is not None else None) or DEFAULT_SMTP_PORT,
+            smtp_username=row.smtp_username if row is not None else None,
+            smtp_password_set=bool(row is not None and row.smtp_password),
+            smtp_from=row.smtp_from if row is not None else None,
+            email_address=address,
+            custom_channels_allowed=custom,
+            email_ready=operator_smtp() is not None or (custom and prefs.smtp is not None),
+            mutable_kinds=list(MUTABLE_KINDS),
+        )
+
+    async def save_preferences_form(
+        self, user_id: int, form: NotificationPreferencesForm, *, locale: str
+    ) -> NotificationPreferencesResponse:
+        """Save the member's whole form in one commit, or nothing.
+
+        ``locale`` is the member's interface language: reminders sent by e-mail
+        or webhook are written in it. E-mail is saved as off while the member
+        has no address. Raises ``ValidationError`` for one end of the quiet
+        hours without the other, and as ``update_preferences`` does.
+        """
+        if (form.quiet_start is None) != (form.quiet_end is None):
+            raise ValidationError(
+                "Set both ends of the quiet hours, or neither.",
+                message_key="errors.notification.quiet_hours_both",
+                field="quiet_end" if form.quiet_end is None else "quiet_start",
+            )
+        address = await self.member_email(user_id)
+        update = NotificationPreferenceUpdate(
+            in_app=form.in_app,
+            email=form.email and bool(address),
+            muted_kinds=form.muted_kinds,
+            quiet_start=form.quiet_start,
+            quiet_end=form.quiet_end,
+            clear_quiet_hours=form.quiet_start is None,
+            locale=locale,
+        )
+        if custom_channels_allowed():
+            # Blank secrets keep what is stored; blank shown fields clear it.
+            update = update.model_copy(
+                update={
+                    "messenger": form.messenger,
+                    "webhook_url": (form.webhook_url or "").strip() or None,
+                    "smtp_host": (form.smtp_host or "").strip(),
+                    "smtp_port": form.smtp_port,
+                    "smtp_username": (form.smtp_username or "").strip(),
+                    "smtp_password": form.smtp_password or None,
+                    "smtp_from": (form.smtp_from or "").strip(),
+                }
+            )
+        await self.update_preferences(user_id, update)
+        return await self.preferences_form(user_id)
 
     # Producers --------------------------------------------------------------
 
