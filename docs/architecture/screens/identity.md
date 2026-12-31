@@ -194,6 +194,17 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 
 **End-to-end tests:** `tests/e2e/test_settings_expansion.py`, `tests/e2e/test_settings_week_debug.py`, `tests/e2e/test_settings_ledger_defaults.py`, `tests/e2e/test_bug_report.py`, `tests/e2e/test_csv_import.py`, `tests/e2e/test_import_link_to_saved_mappings.py`, `tests/e2e/test_planned_transactions.py`, `tests/e2e/test_household.py`, `tests/e2e/test_encryption_unlock.py`, `tests/e2e/test_dashboard_desktop.py`, `tests/e2e/test_page_shell.py`, `tests/e2e/test_accessibility.py`, `tests/e2e/test_navigation.py`, `tests/e2e/test_settings_data_safety.py`, `tests/e2e/test_settings_seed_panel.py`, `tests/e2e/test_nbp_rates.py`, `tests/e2e/test_notifications.py`, `tests/e2e/test_tenant_signup.py`, `tests/e2e/test_mfa.py`, `tests/e2e/test_auth.py`
 
+### `/settings/{tab}` {#page-settings-tab}
+
+The SPA's half of Settings while it is ported in waves (plan
+`spa-identity-wave-a`). All eleven tabs stand in its bar; a tab not ported yet
+is a link to `/settings?tab=<name>`. `/settings` and `?tab=` of a ported tab,
+and a bare `/settings`, answer a 302 to `/settings/<name>`; an unknown name goes
+to `/settings/general`. The ported tabs are `SETTINGS_PORTED_TABS` in
+`src/kaleta/spa.py`, their panels `web/src/screens/settings/panels.ts`.
+
+- Moved to the SPA: General, Appearance, Features.
+
 ## `/login` {#page-login}
 
 Signs in by e-mail and password through the configured AuthProvider, and shows why the user was sent here (reason=...). It hands over to the code prompt, registration, password reset or magic link; on an empty self-hosted instance it redirects to /create-account.
