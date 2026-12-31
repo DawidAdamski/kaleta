@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import get_browser_user_id, get_session
+from kaleta.auth.report_quota import ReportQuota
 from kaleta.auth.session import session_log_ref
 from kaleta.models.bug_report import BugReport
 from kaleta.schemas.bug_report import BugReportCreate, BugReportFiled, BugReportResponse
@@ -58,7 +59,8 @@ async def list_own_reports(
         "delivery (webhook or e-mail, when configured). With `attach_logs` the last "
         "redacted log lines of this browser session go with it. Refused with 403 "
         "`bug_reports_disabled` while `KALETA_BUG_REPORTS_ENABLED` is off, and with 422 "
-        "after five reports from one session in an hour. " + _COOKIE_ONLY
+        "after five reports from one member in an hour (withdrawing one gives no place "
+        "back). " + _COOKIE_ONLY
     ),
     responses={403: {"description": "Problem reports are turned off on this instance"}},
 )
@@ -67,10 +69,12 @@ async def file_report(
     user_id: int = Depends(get_browser_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> BugReportFiled:
+    session_ref = session_log_ref()
+    ReportQuota.take(user_id, session_ref=session_ref)
     report = await BugReportService(session).submit(
         summary=data.summary,
         description=data.description,
-        session_id=session_log_ref(),
+        session_id=session_ref,
         user_id=user_id,
         attach_logs=data.attach_logs,
         event_ids=list(data.event_ids),

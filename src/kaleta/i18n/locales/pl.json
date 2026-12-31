@@ -438,7 +438,7 @@
       "field_required": "Pole „{field}” jest wymagane",
       "report_not_found": "Nie znaleziono zgłoszenia {report_id}",
       "id_allocation_failed": "Nie udało się przydzielić unikalnego identyfikatora zgłoszenia",
-      "rate_limited": "Zbyt wiele zgłoszeń z tej sesji — spróbuj ponownie za godzinę (limit {limit} na godzinę)",
+      "rate_limited": "Zbyt wiele zgłoszeń — spróbuj ponownie za godzinę (limit {limit} na godzinę)",
       "disabled": "Zgłaszanie problemów jest wyłączone na tej instancji"
     },
     "import_rule": {

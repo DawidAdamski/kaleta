@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.config import settings
@@ -31,9 +31,6 @@ _USER_AGENT_CHARS = 300
 _VIEWPORT_CHARS = 40
 _LOCALE_CHARS = 20
 GITHUB_NEW_ISSUE = "https://github.com/DawidAdamski/kaleta/issues/new"
-#: Reports one session may file within :data:`RATE_LIMIT_WINDOW_HOURS`.
-RATE_LIMIT_PER_SESSION = 5
-RATE_LIMIT_WINDOW_HOURS = 1
 _MAX_REPORT_ID_ATTEMPTS = 5
 
 
@@ -154,7 +151,6 @@ class BugReportService:
         _require_enabled()
         clean_summary = _required(summary, field="Summary")[:MAX_SUMMARY_CHARS]
         clean_description = _required(description, field="Description")[:MAX_DESCRIPTION_CHARS]
-        await self._enforce_rate_limit(session_id)
 
         report = BugReport(
             report_id=await self._allocate_report_id(),
@@ -192,6 +188,7 @@ class BugReportService:
         session_id: str | None,
         user_id: int | None,
         attach_logs: bool = False,
+        log_session_id: str | None = None,
         event_ids: list[str] | None = None,
         route: str | None = None,
         user_agent: str | None = None,
@@ -201,9 +198,11 @@ class BugReportService:
     ) -> BugReport:
         """File a report and hand it to delivery.
 
-        The log lines are this session's own from the server's ring buffer, and
-        only when the member ticked the box; delivery sends them on only when
-        the operator allows it (``KALETA_BUG_REPORT_WEBHOOK_INCLUDE_LOGS``).
+        The log lines are this session's own from the server's ring buffer
+        (filed under ``log_session_id`` when that differs from ``session_id``,
+        as NiceGUI's client id does), and only when the member ticked the box;
+        delivery sends them on only when the operator allows it
+        (``KALETA_BUG_REPORT_WEBHOOK_INCLUDE_LOGS``).
         """
         report = await self.create(
             summary=summary,
@@ -216,7 +215,9 @@ class BugReportService:
             contact_email=contact_email,
             session_id=session_id,
             user_id=user_id,
-            log_records=SessionRingBuffer.records(session_id) if attach_logs else None,
+            log_records=(
+                SessionRingBuffer.records(log_session_id or session_id) if attach_logs else None
+            ),
         )
         schedule_delivery(webhook_payload(report, include_logs=webhook_includes_logs()))
         return report
@@ -304,24 +305,6 @@ class BugReportService:
             "Could not allocate a unique report id",
             message_key="errors.bug_report.id_allocation_failed",
         )
-
-    async def _enforce_rate_limit(self, session_id: str | None) -> None:
-        if session_id is None:
-            return
-        since = datetime.now(UTC) - timedelta(hours=RATE_LIMIT_WINDOW_HOURS)
-        recent = await self.session.scalar(
-            select(func.count(BugReport.id)).where(
-                BugReport.session_id == session_id,
-                BugReport.created_at >= since,
-            )
-        )
-        if int(recent or 0) >= RATE_LIMIT_PER_SESSION:
-            raise ValidationError(
-                f"Too many reports from this session — try again in an hour "
-                f"(limit {RATE_LIMIT_PER_SESSION} per hour)",
-                message_key="errors.bug_report.rate_limited",
-                params={"limit": RATE_LIMIT_PER_SESSION},
-            )
 
 
 def bug_reports_enabled() -> bool:

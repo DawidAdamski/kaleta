@@ -438,7 +438,7 @@
       "field_required": "{field} is required",
       "report_not_found": "Bug report {report_id} not found",
       "id_allocation_failed": "Could not allocate a unique report id",
-      "rate_limited": "Too many reports from this session — try again in an hour (limit {limit} per hour)",
+      "rate_limited": "Too many reports — try again in an hour (limit {limit} per hour)",
       "disabled": "Problem reports are turned off on this instance"
     },
     "import_rule": {

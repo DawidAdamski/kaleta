@@ -14,7 +14,8 @@ from typing import Any
 
 from nicegui import app, ui
 
-from kaleta.auth.session import SESSION_USER_ID
+from kaleta.auth.report_quota import ReportQuota
+from kaleta.auth.session import SESSION_USER_ID, session_log_ref
 from kaleta.exceptions import KaletaError
 from kaleta.i18n import t
 from kaleta.observability import app_version
@@ -155,6 +156,16 @@ class BugReportDialog:
         client_id = current_client_id()
         summary = str(self._summary.value or "")
         event_ids = list(self._event_ids)
+        user_id = app.storage.user.get(SESSION_USER_ID)
+        # The same name for this browser session as the SPA's reports and the
+        # Privacy tab use; the log lines are still the ones NiceGUI files under
+        # its client id.
+        session_ref = session_log_ref()
+        try:
+            ReportQuota.take(user_id, session_ref=session_ref)
+        except KaletaError as exc:
+            notify_kaleta_error(exc)
+            return
 
         async def _create(session: Any) -> Any:
             return await BugReportService(session).submit(
@@ -166,9 +177,10 @@ class BugReportDialog:
                 viewport=self._browser.get("viewport"),
                 locale=self._browser.get("locale"),
                 contact_email=str(self._contact.value or ""),
-                session_id=client_id,
-                user_id=app.storage.user.get(SESSION_USER_ID),
+                session_id=session_ref or client_id,
+                user_id=user_id,
                 attach_logs=bool(self._attach_logs.value),
+                log_session_id=client_id,
             )
 
         try:
