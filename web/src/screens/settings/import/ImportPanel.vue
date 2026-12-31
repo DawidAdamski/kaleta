@@ -64,6 +64,11 @@ async function toggle(rule: Rule): Promise<void> {
   await reload();
 }
 
+/** After a save: the account picked may be gone, so the accounts are read again too. */
+async function reloadAll(): Promise<void> {
+  await Promise.all([reload(), reloadAccounts()]);
+}
+
 function askToDelete(rule: Rule): void {
   chosen.value = rule;
   deleteOpen.value = true;
@@ -103,7 +108,7 @@ async function remove(): Promise<void> {
     v-model="formOpen"
     :rule="chosen"
     :accounts="accounts ?? []"
-    @changed="reload"
+    @changed="reloadAll"
   />
   <confirm-dialog
     v-model="deleteOpen"

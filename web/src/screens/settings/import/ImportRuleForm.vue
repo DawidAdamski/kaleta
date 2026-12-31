@@ -42,7 +42,8 @@ async function save(): Promise<boolean> {
   });
   if (response.ok) Notify.create({ type: 'positive', message: t('settings.import_rule_updated') });
   else if (response.status !== 404) return false;
-  // 404: the rule is gone, or the account; the list is old then.
+  // 404: the rule is gone, or the account; the lists are old then. A gone account
+  // stands at its field and the dialog stays open, with what was typed, for another pick.
   emit('changed');
   return errorProps('account_id').error === null;
 }

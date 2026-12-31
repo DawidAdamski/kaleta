@@ -33,8 +33,9 @@ class ImportRuleCreate(BaseModel):
 
 
 class ImportRuleUpdate(BaseModel):
+    # No min_length: a blank pattern is the service's refusal, with its own message key.
     filename_pattern: Annotated[str | None, AfterValidator(_not_null)] = Field(
-        default=None, min_length=1, max_length=200
+        default=None, max_length=200
     )
     account_id: Annotated[int | None, AfterValidator(_not_null)] = None
     column_mapping: Annotated[dict[str, Any] | None, AfterValidator(_not_null)] = None
