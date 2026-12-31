@@ -22,6 +22,11 @@ async def test_ledger_export_neutralises_formula_cells(api_client: AsyncClient) 
     payee = await create_payee(api_client, name="+Sklep")
     tag = await api_client.post("/api/v1/tags/", json={"name": "@pilne", "color": "#2E7D32"})
     assert tag.status_code == 201, tag.text
+    year_tags = []
+    for name in ("2026", "=1+1"):
+        resp = await api_client.post("/api/v1/tags/", json={"name": name, "color": "#2E7D32"})
+        assert resp.status_code == 201, resp.text
+        year_tags.append(resp.json()["id"])
     rows = [
         {
             "account_id": account["id"],
@@ -41,6 +46,15 @@ async def test_ledger_export_neutralises_formula_cells(api_client: AsyncClient) 
             "date": "2026-11-04",
             "description": "-12.50",
         },
+        {
+            "account_id": account["id"],
+            "category_id": category["id"],
+            "tag_ids": year_tags,
+            "amount": "3.00",
+            "type": "expense",
+            "date": "2026-11-05",
+            "description": "x;=HYPERLINK(1)",
+        },
     ]
     for row in rows:
         resp = await api_client.post(f"{TX}/", json=row)
@@ -54,3 +68,6 @@ async def test_ledger_export_neutralises_formula_cells(api_client: AsyncClient) 
         "2026-11-03,expense,12.50,PLN,'@Konto,'-Opłaty,'+Sklep,'=HYPERLINK(1),'@pilne,false"
     )
     assert lines[2] == "2026-11-04,expense,7.00,PLN,'@Konto,'-Opłaty,,-12.50,,false"
+    assert lines[3] == (
+        "2026-11-05,expense,3.00,PLN,'@Konto,'-Opłaty,,x;'=HYPERLINK(1),2026;'=1+1,false"
+    )

@@ -17,8 +17,18 @@ from kaleta.core.csv_cells import SafeCsvWriter
         ("+cmd|' /C calc'!A0", "'+cmd|' /C calc'!A0"),
         ("-2+3", "'-2+3"),
         ("@SUM(1)", "'@SUM(1)"),
-        ("\t=1+1", "'\t=1+1"),
-        ("\r=1+1", "'\r=1+1"),
+        ("\t=1+1", "\t'=1+1"),
+        ("\r=1+1", "\r'=1+1"),
+        ("\n=1+1", "\n'=1+1"),
+        ("＝1+1", "'＝1+1"),
+        ("＋1+1", "'＋1+1"),
+        ("－1+1", "'－1+1"),
+        ("＠SUM(1)", "'＠SUM(1)"),
+        ("2026;=1+1", "2026;'=1+1"),
+        ("x;=HYPERLINK(1)", "x;'=HYPERLINK(1)"),
+        ("x; =1+1", "x;' =1+1"),
+        ('x;"=1+1"', 'x;\'"=1+1"'),
+        ("a\tb\n@c;-d", "a\tb\n'@c;'-d"),
         ("-", "'-"),
     ],
 )
@@ -28,7 +38,19 @@ def test_a_formula_cell_is_written_as_text(value: str, written: str) -> None:
 
 @pytest.mark.parametrize(
     "value",
-    ["-12.50", "+9 240.00", "-1,234.50", "-22%", "12.50", "LIDL WARSZAWA", "a=b", ""],
+    [
+        "-12.50",
+        "+9 240.00",
+        "-1,234.50",
+        "-22%",
+        "12.50",
+        "LIDL WARSZAWA",
+        "a=b",
+        "",
+        "x;-12.50",
+        "\tLIDL",
+        "a;b;c",
+    ],
 )
 def test_a_figure_or_plain_text_stays_as_it_is(value: str) -> None:
     assert SafeCsvWriter.cell(value) == value

@@ -6,10 +6,13 @@
  *
  * The file is a `data:` address. The page's policy blocks `blob:`.
  *
- * A cell a spreadsheet would run as a formula (one that starts with `=`, `+`, `-`,
- * `@`, a tab or a carriage return) is written with a leading `'`, so it is read as
- * text, as `kaleta.core.csv_cells.SafeCsvWriter` writes the server's files (OWASP,
- * CSV injection). A figure (`-12.50`, `+9 240.00`, `-22%`) stays a number.
+ * Text a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@` or
+ * their full-width forms) is written with a leading `'`, so it is read as text, as
+ * `kaleta.core.csv_cells.SafeCsvWriter` writes the server's files (OWASP, CSV
+ * injection). The check is made at the cell's start and after every `;`, tab, CR
+ * and LF in it, since a Polish-locale spreadsheet splits on `;`; leading spaces and
+ * quotes of a segment are looked past. A figure (`-12.50`, `+9 240.00`, `-22%`)
+ * stays a number. The reasoning is in that Python module.
  */
 
 export interface CsvFile {
@@ -19,13 +22,26 @@ export interface CsvFile {
   readonly rows: readonly (readonly string[])[];
 }
 
-const FORMULA_START = /^[=+\-@\t\r]/;
+/** What a reader may split a cell on: `;` (a Polish-locale spreadsheet), tab, CR, LF. */
+const SEPARATOR = /([;\t\r\n])/;
+/** A segment's leading spaces and quotes, then the rest. */
+const LEAD = /^([ "]*)(.*)$/s;
+const FORMULA_START = /^[=+\-@\uff1d\uff0b\uff0d\uff20]/;
 /** A sign, digits grouped by spaces, dots or commas, and a per cent sign at most. */
 const FIGURE = /^[+-]?[0-9][0-9 .,\u00a0\u202f]*%?$/;
 
-/** `'=SUM(A1)` for `=SUM(A1)`; a figure and plain text stay as they are. */
+function safeSegment(segment: string): string {
+  const rest = LEAD.exec(segment)?.[2] ?? segment;
+  return FORMULA_START.test(rest) && !FIGURE.test(rest) ? `'${segment}` : segment;
+}
+
+/** `'=SUM(A1)` for `=SUM(A1)`, `2026;'=1+1` for `2026;=1+1`; figures and text stay. */
 function spreadsheetSafe(value: string): string {
-  return FORMULA_START.test(value) && !FIGURE.test(value) ? `'${value}` : value;
+  // `split` with a capturing group keeps the separators at the odd places.
+  return value
+    .split(SEPARATOR)
+    .map((part, i) => (i % 2 === 0 ? safeSegment(part) : part))
+    .join('');
 }
 
 /** A cell in quotes when it holds a comma, a quote or a line break, as Python's `csv` does. */

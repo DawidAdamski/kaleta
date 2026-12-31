@@ -2,15 +2,26 @@
 """A CSV writer whose cells a spreadsheet will not run as formulas.
 
 A spreadsheet that opens a CSV file reads a cell that starts with ``=``,
-``+``, ``-`` or ``@`` as a formula, and a leading tab or carriage return can
-hide one of those. A description, a name or a tag is typed by a person, or
-comes from a bank statement, so it can be ``=HYPERLINK(...)``. Following the
-OWASP guidance on CSV injection, such a cell is written with a leading ``'``,
+``+``, ``-`` or ``@`` (or their full-width forms ``＝ ＋ － ＠``) as a
+formula. A description, a name or a tag is typed by a person, or comes from
+a bank statement, so it can be ``=HYPERLINK(...)``. Following the OWASP
+guidance on CSV injection, such a text is written with a leading ``'``,
 which a spreadsheet shows as text and does not run.
 
-A figure is left as it is: a cell made only of a sign, digits, separators and
-an optional per cent sign (``-12.50``, ``+9 240.00``, ``-22%``) holds no name
-a formula could call, and a spreadsheet must still read it as a number.
+The check is made at the start of the cell *and after every* ``;``, tab,
+carriage return and line feed inside it. A spreadsheet set to a Polish
+locale splits a comma-separated file on ``;``, so ``2026;=1+1`` (two tags
+joined) arrives as two cells, the second a formula. Quoting does not help
+there: a ``;``-splitting reader honours a quote only at the start of a
+field, so ``a,"x;=1"`` gives a field ``=1"`` mid-line, and a quoted
+``"=1+1"`` is still run. So each such segment is neutralised on its own:
+``2026;'=1+1``. Leading spaces and quotes of a segment are looked past, as
+some readers trim them before deciding.
+
+A figure is left as it is: a segment made only of a sign, digits,
+separators and an optional per cent sign (``-12.50``, ``+9 240.00``,
+``-22%``) holds no name a formula could call, and a spreadsheet must still
+read it as a number.
 
 Every CSV file Kaleta writes on the server goes through :class:`SafeCsvWriter`;
 the SPA writes its files with the same rule in ``web/src/screens/reports/csv.ts``.
@@ -25,8 +36,15 @@ from typing import TextIO
 
 __all__ = ["SafeCsvWriter"]
 
+#: What a reader may split a cell on: ``;`` (a Polish-locale spreadsheet),
+#: tab, carriage return and line feed. Captured, so ``re.split`` keeps them.
+_SEPARATOR = re.compile(r"([;\t\r\n])")
+
+#: A segment's leading spaces and quotes, which some readers trim.
+_LEAD = ' "'
+
 #: What a spreadsheet reads as the start of a formula (OWASP, CSV injection).
-_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+_FORMULA_START = ("=", "+", "-", "@", "＝", "＋", "－", "＠")
 
 #: A sign, digits grouped by spaces (also no-break ones), dots or commas, and a
 #: per cent sign at most: a number however it is written, never a formula.
@@ -40,11 +58,21 @@ class SafeCsvWriter:
         self._writer = csv.writer(stream)
 
     @staticmethod
-    def cell(value: str) -> str:
-        """``'=SUM(A1)`` for ``=SUM(A1)``; a figure and plain text stay as they are."""
-        if value.startswith(_FORMULA_START) and _FIGURE.fullmatch(value) is None:
-            return f"'{value}"
-        return value
+    def _segment(segment: str) -> str:
+        rest = segment.lstrip(_LEAD)
+        if rest.startswith(_FORMULA_START) and _FIGURE.fullmatch(rest) is None:
+            return f"'{segment}"
+        return segment
+
+    @classmethod
+    def cell(cls, value: str) -> str:
+        """``'=SUM(A1)`` for ``=SUM(A1)``, ``2026;'=1+1`` for ``2026;=1+1``.
+
+        A figure and plain text stay as they are.
+        """
+        parts = _SEPARATOR.split(value)
+        # The separators sit at the odd places of the split.
+        return "".join(part if i % 2 else cls._segment(part) for i, part in enumerate(parts))
 
     def writerow(self, row: Iterable[str]) -> None:
         self._writer.writerow([self.cell(value) for value in row])

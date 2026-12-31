@@ -223,6 +223,10 @@ test('a cell a spreadsheet would run as a formula is written as text (KAL-SEC-00
       ['@pilne', '1234.50'],
       ['\t=1+1', ''],
       ['\r=1+1', 'LIDL WARSZAWA'],
+      ['\n=1+1', 'x;-12.50'],
+      ['＝1+1', '＠SUM(1)'],
+      ['2026;=1+1', 'x;=HYPERLINK(1)'],
+      ['x; =1+1', 'a;b'],
     ],
   });
   expect(text).toBe(
@@ -231,7 +235,11 @@ test('a cell a spreadsheet would run as a formula is written as text (KAL-SEC-00
       "'+Sklep,+9 240.00\n" +
       "'-Opłaty,-22%\n" +
       "'@pilne,1234.50\n" +
-      "'\t=1+1,\n" +
-      '"\'\r=1+1",LIDL WARSZAWA\n',
+      "\t'=1+1,\n" +
+      '"\r\'=1+1",LIDL WARSZAWA\n' +
+      '"\n\'=1+1",x;-12.50\n' +
+      "'＝1+1,'＠SUM(1)\n" +
+      "2026;'=1+1,x;'=HYPERLINK(1)\n" +
+      "x;' =1+1,a;b\n",
   );
 });
