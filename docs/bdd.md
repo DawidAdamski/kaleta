@@ -6180,6 +6180,9 @@ Feature: Settings — Data safety
     When I upload the backup ZIP and confirm restore
     Then restore fails with a clear schema-mismatch error
     And my existing data is unchanged
+    When I upload a file that is not a ZIP, or a damaged backup
+    Then restore fails with "The file is not a ZIP archive." or "The backup is damaged and cannot be read. Your data is unchanged."
+    And my existing data is unchanged
 
   KAL-SET-017 @removed
     # Removed by ADR-38 (postgres-only B2b): the SQLite backup scheduler is gone; a PostgreSQL server is backed up by its own tools.
@@ -6400,6 +6403,15 @@ Feature: Currency rates — NBP Table A
     And the user is told the next refresh is available in about 15 minutes
     When 15 minutes have passed
     Then pressing "Fetch NBP rates" fetches from NBP again
+
+  KAL-FXR-006 @automated
+  Scenario: A rate typed by hand is stored with its inverse, and one that cannot be is refused
+    Given I have an account in EUR and count in PLN
+    When I add the rate 4,10 for EUR on 2024-07-19 and keep "Also store inverse rate"
+    Then the rate list shows 1 EUR = ? PLN at 4.100000 on 2024-07-19
+    And PLN→EUR is stored at 0.243902
+    When I add a rate without a date, or with PLN on both sides
+    Then the form says what is wrong at that field and nothing is stored
 ```
 
 ## Feature: Housekeeping — Duplicate transactions

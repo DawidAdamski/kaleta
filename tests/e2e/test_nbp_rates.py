@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """E2E: the rate list shows the instance's NBP rates beside the family's own.
 
-Covers: KAL-FXR-004
+Covers: KAL-FXR-004, KAL-FXR-006
 
 Page URL: /settings/data (the SPA)
 """
@@ -64,11 +64,12 @@ def euro_account() -> Generator[None]:
 def test_a_rate_added_in_the_form_is_listed_and_can_be_deleted(
     page: Page, base_url: str, euro_account: None
 ) -> None:
-    """Covers: KAL-FXR-004"""
+    """Covers: KAL-FXR-006"""
     page.goto(f"{base_url}/settings/data")
     page.get_by_role("button", name="Add Rate").click()
     dialog = page.get_by_role("dialog")
-    dialog.get_by_label("Rate", exact=True).fill("4.1000")
+    # As Polish is typed: KAL-FXR-006's 4,10.
+    dialog.get_by_label("Rate", exact=True).fill("4,10")
     dialog.get_by_label("Date", exact=True).fill("2024-07-19")
     dialog.get_by_label("Also store inverse rate").click()
     dialog.get_by_role("button", name="Save").click()

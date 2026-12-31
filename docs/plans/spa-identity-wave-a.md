@@ -195,24 +195,39 @@ clear, restore) before their merge.
 - Restore takes the ZIP as the raw body (`api/body.read_body`), not multipart as the
   bullet says: FastAPI parses form data before the auth dependency runs and spools it
   to disk, which is why every other upload is raw. The type is read from the first
-  bytes; the unpacked size is capped at 1 GB; broken members, broken JSON and rows the
-  database refuses are a `ValidationError` with an `errors.data.*` key, and roll back.
-- Restore, clear, seed and reset take a browser session only (`get_browser_user_id`):
-  a bearer token is refused with 401. Rates and the NBP fetch take either, like the
+  bytes. Members are unpacked in 1 MB chunks and the real bytes counted against a
+  256 MB cap (a transaction takes about 620 bytes in a backup, measured on the seeded
+  demo, so the cap holds about 400,000), whatever the archive declares; only stored
+  and deflated members are read, `metadata.json` at most 64 kB, and the parsing runs
+  in a thread. Every malformed file (not a ZIP, encrypted or bzip2/lzma members, a
+  broken stream, bad or too deep JSON, rows with other columns, values that do not
+  read, rows the database refuses) is a `ValidationError` with an `errors.data.*` key,
+  and the restore rolls back. Tests remove each of these checks in turn and fail.
+- The backup's download, restore, clear, seed and reset take a browser session only
+  (`get_browser_user_id`): a bearer token is refused with 401. The download holds every
+  member's rows and the family's token hashes. Rates and the NBP fetch take either, like the
   other data routes. Who may do each is otherwise as before: any member of the family.
 - The NBP throttle refuses with 409 `nbp_throttled` (no 429 error class exists) with
-  `minutes` and `seconds`. The fetch writes through the family's session, because
+  `minutes` and `seconds`. The interval is taken before the fetch (`allow`) and given
+  back when it fails (`SendThrottle.release`), so two requests at once fetch once. The fetch writes through the family's session, because
   `get_public_session` is barred from `api/v1` and `NbpRate` names `public` itself.
 - Open question "an invalid or empty rate date": the request schema refuses it
-  (default taken). Both sides one currency, and a rate whose inverse rounds to 0 at
-  six places, are refused too; a rate and its inverse are one commit now.
+  (default taken). Both sides one currency, a rate of a billion or more (the column is
+  `NUMERIC(15, 6)`), one that rounds to 0, and one whose inverse rounds to 0 are
+  refused too. More than six places are rounded half up, as the old field's
+  `precision=6` did; the form reads `4,10` as 4.10. A rate and its inverse are one
+  commit now. KAL-FXR-006 is new for the manual rate and its refusals.
 - `GET /currency-rates?currency=` takes the member's currency as a query, like
   `/dashboard/money`; the rows carry `key` (`source:id`) and `deletable`.
 - Account deletion stays on NiceGUI, under the Household tab, until wave B (the Data
   tab is the SPA's, and `/settings?tab=data` now redirects there). KAL-TEN-009's
-  wording, its e2e test and `docs/privacy.md` say Household.
+  wording, its e2e test, `scripts/hosted_smoke.py`, `docs/privacy.md`,
+  `docs/deployment.md` and the docstrings say Household.
 - The backup's refusals now carry keys, which reverses the "backup migrates nothing"
   decision of `test_error_i18n_admin_infra.py` (made because NiceGUI showed `str(exc)`);
   KAL-ERR-009's wording follows.
+- The ledger CSV answers `Cache-Control: no-store`, as the backup does.
+- Not here: whether a restore should replace the family's logins and tokens too (held
+  for the owner's decision); `hide_parameters` for logged statements (a chores line).
 - Downloads are plain links to the API (`download` attribute), so the browser keeps the
   server's file name; there is no blob URL, which the page's policy would block.
