@@ -17,6 +17,7 @@ from kaleta.debug_info import (
     env_rows,
     mask_db_url,
     mask_env_value,
+    mask_value,
     sections_as_markdown,
     version_rows,
 )
@@ -133,3 +134,31 @@ class TestMarkdown:
         markdown = sections_as_markdown(build_sections())
         assert markdown.count("\n") > 10
         assert f"| secret_key | `{MASK}` |" in markdown
+
+
+class TestMaskByValue:
+    """A value is masked for what it holds, not only for the name it is stored under."""
+
+    def test_the_redis_url_loses_its_password(self) -> None:
+        value = mask_env_value("KALETA_REDIS_URL", "redis://default:hunter2@cache:6379/0")
+        assert value == f"redis://default:{MASK}@cache:6379/0"
+
+    def test_a_password_alone_in_a_url_is_masked(self) -> None:
+        assert mask_value("rediss://:hunter2@cache:6380") == f"rediss://:{MASK}@cache:6380"
+
+    def test_a_password_with_an_at_sign_is_masked_whole(self) -> None:
+        assert mask_value("amqp://u:p@ss@broker/v") == f"amqp://u:{MASK}@broker/v"
+
+    def test_credential_query_parameters_are_masked(self) -> None:
+        value = mask_value("https://hooks.example/x?token=abc123&team=7&api_key=zz")
+        assert value == f"https://hooks.example/x?token={MASK}&team=7&api_key={MASK}"
+
+    def test_an_address_keeps_only_its_domain(self) -> None:
+        value = mask_env_value("KALETA_INSTANCE_ADMINS", "anna@example.com, jan@example.org")
+        assert value == f"{MASK}@example.com, {MASK}@example.org"
+
+    def test_settings_in_force_mask_the_redis_url(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(settings, "redis_url", "redis://default:hunter2@cache:6379/0")
+        [in_force] = [s for s in build_sections() if s.title == "Settings in force"]
+        rows = dict(in_force.rows)
+        assert rows["redis_url"] == f"redis://default:{MASK}@cache:6379/0"
