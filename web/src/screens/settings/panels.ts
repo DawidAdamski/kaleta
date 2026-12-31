@@ -9,7 +9,7 @@
 import type { Component } from 'vue';
 
 export const panels: Readonly<Record<string, () => Promise<Component>>> = {
-  general: () => import('./EmptyPanel.vue'),
-  appearance: () => import('./EmptyPanel.vue'),
-  features: () => import('./EmptyPanel.vue'),
+  general: () => import('./GeneralPanel.vue'),
+  appearance: () => import('./AppearancePanel.vue'),
+  features: () => import('./FeaturesPanel.vue'),
 };

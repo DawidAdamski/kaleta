@@ -25,6 +25,7 @@ from pathlib import Path
 os.environ.setdefault("KALETA_DEBUG", "true")
 
 from kaleta.api.docs import build_api_spec
+from kaleta.i18n import available_languages
 from kaleta.schemas.account import DEFAULT_ACCOUNT_CURRENCY, OFFERED_CURRENCIES
 from kaleta.schemas.institution import DEFAULT_INSTITUTION_COLOR, InstitutionType
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
@@ -89,6 +90,10 @@ def shared_ts() -> str:
             _const(
                 "accountCurrencies",
                 {"default": DEFAULT_ACCOUNT_CURRENCY, "offered": OFFERED_CURRENCIES},
+            ),
+            _const(
+                "languages",
+                [{"code": code, "name": name} for code, name in available_languages().items()],
             ),
             _const("tagDefaults", {"color": DEFAULT_TAG_COLOR, "icon": DEFAULT_TAG_ICON}),
             _const("accountStaleDays", STALE_ACTIVITY_DAYS),

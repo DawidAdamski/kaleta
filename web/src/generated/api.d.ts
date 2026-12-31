@@ -47,9 +47,29 @@ export interface paths {
         head?: never;
         /**
          * Save how this browser shows Kaleta
-         * @description Dark mode, the collapsed sidebar, the grouping and folded groups of the accounts page, how the ledger opens, and the closed demo notice, kept with this browser's session; the same values Settings writes. Nothing is kept when one field is refused: a `default_account_id` the family does not have answers 404. Works while the family is locked.
+         * @description Dark mode, the collapsed sidebar, the grouping and folded groups of the accounts page, how the ledger opens, the closed demo notice, and the preferences of Settings' General and Features tabs (language, currency, budget month, detector windows, transfer pairing, payee auto-merge), kept with this browser's session; the same values Settings writes. Nothing is kept when one field is refused: a `default_account_id` the family does not have answers 404. Works while the family is locked.
          */
         patch: operations["save_preferences_api_v1_session_patch"];
+        trace?: never;
+    };
+    "/api/v1/session/getting-started/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show Getting started again
+         * @description Brings back every suggestion of the financial wizard the member dismissed, and opens its Setup section again in this browser, as Settings' reset does. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["reset_getting_started_api_v1_session_getting_started_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/session/new-transaction": {
@@ -1388,6 +1408,26 @@ export interface paths {
         get: operations["list_recent_merges_api_v1_payees_merges_recent_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payees/merges/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the payee merge scan
+         * @description Scores every pair of payees. With auto-merge on in this browser's Settings, the pairs at or above its threshold are merged (and can be undone for 7 days); otherwise the scan only proposes. For cookie sessions only: the preferences belong to the browser, so a bearer token is refused with 401.
+         */
+        post: operations["scan_merges_api_v1_payees_merges_scan_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5009,6 +5049,26 @@ export interface components {
              */
             transfer_amount_tolerance: string;
             /**
+             * Budget Month Start Day
+             * @description The day of the month a budget month starts on, 1 to 28
+             */
+            budget_month_start_day: number;
+            /**
+             * Auto Post Due On Startup
+             * @description Whether due planned transactions are posted when a session starts
+             */
+            auto_post_due_on_startup: boolean;
+            /**
+             * Payee Automerge Enabled
+             * @description Whether `POST /payees/merges/scan` merges look-alike payees on its own
+             */
+            payee_automerge_enabled: boolean;
+            /**
+             * Payee Automerge Threshold
+             * @description The confidence, 0.80 to 0.99, at which the scan merges on its own
+             */
+            payee_automerge_threshold: number;
+            /**
              * Demo Banner
              * @description Show the demo instance's notice: the instance resets its data daily and this session has not closed the notice
              */
@@ -6580,6 +6640,71 @@ export interface components {
              * @description An account of the family to preselect for a new transaction; null forgets it, left out keeps it
              */
             default_account_id?: number | null;
+            /**
+             * Language
+             * @description Interface language, one of the shipped locales
+             */
+            language?: string | null;
+            /**
+             * Currency
+             * @description Default currency, one of those the account form offers
+             */
+            currency?: string | null;
+            /**
+             * Budget Month Start Day
+             * @description Day of the month a budget month starts on, 1 to 28
+             */
+            budget_month_start_day?: number | null;
+            /**
+             * Payee Dedupe Max Distance
+             * @description How far apart look-alike payee names may be, 1 to 5
+             */
+            payee_dedupe_max_distance?: number | null;
+            /**
+             * Housekeeping Duplicate Days
+             * @description Days back to look for duplicate transactions, 30 to 1825
+             */
+            housekeeping_duplicate_days?: number | null;
+            /**
+             * Subscriptions Detector Days
+             * @description Days back the subscription detector looks, 30 to 1825
+             */
+            subscriptions_detector_days?: number | null;
+            /**
+             * Payment Calendar Overdue Days
+             * @description Days back due planned payments are looked for, 1 to 180
+             */
+            payment_calendar_overdue_days?: number | null;
+            /**
+             * Auto Post Due On Startup
+             * @description Post due planned transactions when a session starts
+             */
+            auto_post_due_on_startup?: boolean | null;
+            /**
+             * Import Skip Duplicates Default
+             * @description Start a new import file with Skip duplicates ticked
+             */
+            import_skip_duplicates_default?: boolean | null;
+            /**
+             * Transfer Pairing Days
+             * @description Days apart the legs of a suggested transfer may be, 0 to 30
+             */
+            transfer_pairing_days?: number | null;
+            /**
+             * Transfer Amount Tolerance
+             * @description How far apart the legs' amounts may be, 0 to 100
+             */
+            transfer_amount_tolerance?: (number | string) | null;
+            /**
+             * Payee Automerge Enabled
+             * @description Let the merge scan merge look-alike payees on its own
+             */
+            payee_automerge_enabled?: boolean | null;
+            /**
+             * Payee Automerge Threshold
+             * @description Confidence for an automatic merge, 0.80 to 0.99
+             */
+            payee_automerge_threshold?: number | null;
         };
         /** DuplicateMerge */
         DuplicateMerge: {
@@ -9511,6 +9636,22 @@ export interface components {
          * @enum {string}
          */
         PayeeMergeReason: "name" | "identity" | "merchant_key";
+        /**
+         * PayeeMergeScanResponse
+         * @description What one merge scan did: how many pairs it merged, and how many it proposes.
+         */
+        PayeeMergeScanResponse: {
+            /**
+             * Merged
+             * @description Pairs merged by the scan itself; each can be undone
+             */
+            merged: number;
+            /**
+             * Proposals
+             * @description Pairs left as proposals for the member to decide
+             */
+            proposals: number;
+        };
         /**
          * PayeeResponse
          * @description A stored payee. No rules of the forms above: an old row stays readable.
@@ -12860,6 +13001,24 @@ export interface operations {
             };
         };
     };
+    reset_getting_started_api_v1_session_getting_started_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     new_transaction_defaults_api_v1_session_new_transaction_get: {
         parameters: {
             query?: never;
@@ -16157,6 +16316,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PayeeAutoMergeResponse"][];
+                };
+            };
+        };
+    };
+    scan_merges_api_v1_payees_merges_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayeeMergeScanResponse"];
                 };
             };
         };

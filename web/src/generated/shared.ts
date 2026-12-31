@@ -338,6 +338,17 @@ export const accountCurrencies = {
   ]
 } as const;
 
+export const languages = [
+  {
+    "code": "en",
+    "name": "English"
+  },
+  {
+    "code": "pl",
+    "name": "Polski"
+  }
+] as const;
+
 export const tagDefaults = {
   "color": "#42A5F5",
   "icon": "label"
