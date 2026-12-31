@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from kaleta.config import settings
 from kaleta.debug_info import build_sections, sections_as_markdown
-from kaleta.exceptions import NotFoundError
+from kaleta.exceptions import KaletaError, NotFoundError
 from kaleta.observability import app_version
 from kaleta.schemas.instance import (
     DebugReportResponse,
@@ -65,4 +65,19 @@ class InstanceInfoService:
                 for section in sections
             ],
             markdown=sections_as_markdown(sections),
+        )
+
+    @staticmethod
+    def raise_test_error() -> None:
+        """Fail on purpose, while ``KALETA_DEBUG`` is on, so the report flow can be seen.
+
+        A plain ``KaletaError`` answers 500 and is captured as an event like any
+        unexpected failure; that is the point.
+        """
+        if not settings.debug:
+            raise NotFoundError("Not found")
+        raise KaletaError(
+            "Test error raised from Settings → Privacy & diagnostics.",
+            code="test_error",
+            message_key="settings.test_error_message",
         )

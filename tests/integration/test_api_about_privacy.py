@@ -170,14 +170,14 @@ async def test_the_debug_report_masks_secrets_and_lists_keys_by_type(
 
 
 async def test_events_are_recorded_until_the_member_says_no(laptop: Browser) -> None:
-    assert (await laptop.http.get(PRIVACY)).json() == {"events_enabled": True}
+    assert (await laptop.http.get(PRIVACY)).json()["events_enabled"] is True
 
     response = await laptop.http.put(
         PRIVACY, json={"events_enabled": False}, headers=await laptop.proof()
     )
 
     assert response.status_code == 204, response.text
-    assert (await laptop.http.get(PRIVACY)).json() == {"events_enabled": False}
+    assert (await laptop.http.get(PRIVACY)).json()["events_enabled"] is False
     # The key Settings (NiceGUI) reads, so both halves agree.
     assert laptop.bucket["events_enabled"] is False
 
@@ -186,7 +186,7 @@ async def test_the_opt_out_is_not_changed_without_the_csrf_token(laptop: Browser
     response = await laptop.http.put(PRIVACY, json={"events_enabled": False}, headers=SAME_ORIGIN)
 
     assert (response.status_code, response.json()["error"]["code"]) == (403, "csrf_failed")
-    assert (await laptop.http.get(PRIVACY)).json() == {"events_enabled": True}
+    assert (await laptop.http.get(PRIVACY)).json()["events_enabled"] is True
 
 
 async def test_the_opt_out_is_a_browser_choice_not_a_tokens(
@@ -202,7 +202,7 @@ async def test_the_opt_out_is_a_browser_choice_not_a_tokens(
     )
 
     assert response.status_code == 401
-    assert (await laptop.http.get(PRIVACY)).json() == {"events_enabled": True}
+    assert (await laptop.http.get(PRIVACY)).json()["events_enabled"] is True
 
 
 async def test_the_opt_out_refuses_a_value_that_is_not_a_boolean(laptop: Browser) -> None:
@@ -211,7 +211,7 @@ async def test_the_opt_out_refuses_a_value_that_is_not_a_boolean(laptop: Browser
     )
 
     assert response.status_code == 422
-    assert (await laptop.http.get(PRIVACY)).json() == {"events_enabled": True}
+    assert (await laptop.http.get(PRIVACY)).json()["events_enabled"] is True
 
 
 # ── Problem reports ──────────────────────────────────────────────────────────
@@ -395,3 +395,45 @@ async def test_an_event_id_that_is_not_one_is_refused(laptop: Browser, family: F
 
     assert response.status_code == 422
     assert await _stored_reports(family) == []
+
+
+# ── The test error, and the opt-out at work ──────────────────────────────────
+
+
+async def test_the_test_error_is_not_there_without_debug(
+    laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "debug", False)
+
+    response = await laptop.http.post(f"{DEBUG}/test-error", headers=await laptop.proof())
+
+    assert response.status_code == 404
+
+
+async def test_a_test_error_carries_an_event_id_until_the_member_opts_out(
+    laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "debug", True)
+    monkeypatch.setattr(settings, "events_enabled", True)
+
+    captured = await laptop.http.post(f"{DEBUG}/test-error", headers=await laptop.proof())
+    await laptop.http.put(PRIVACY, json={"events_enabled": False}, headers=await laptop.proof())
+    opted_out = await laptop.http.post(f"{DEBUG}/test-error", headers=await laptop.proof())
+
+    assert (captured.status_code, captured.json()["error"]["code"]) == (500, "test_error")
+    assert captured.json()["error"].get("event_id")
+    assert (opted_out.status_code, opted_out.json()["error"]["code"]) == (500, "test_error")
+    assert "event_id" not in opted_out.json()["error"]
+
+
+async def test_the_session_reference_is_the_one_a_report_carries(
+    laptop: Browser, family: Family, deliveries: list[dict[str, Any]]
+) -> None:
+    ref = (await laptop.http.get(PRIVACY)).json()["session_ref"]
+
+    assert (await _file(laptop)).status_code == 201
+
+    [report] = await _stored_reports(family)
+    assert ref is not None and ref.startswith("s-")
+    assert report.session_id == ref
+    assert laptop.session_id not in ref

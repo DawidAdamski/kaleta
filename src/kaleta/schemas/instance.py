@@ -66,6 +66,12 @@ class PrivacyPreferences(BaseModel):
     events_enabled: bool = Field(
         description="Record anonymous error events of this member's requests"
     )
+    session_ref: str | None = Field(
+        description=(
+            "This browser session's name in logs, error events and problem reports: "
+            "derived from the session, not the session's own id"
+        )
+    )
 
 
 class PrivacyPreferencesUpdate(BaseModel):

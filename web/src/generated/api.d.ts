@@ -85,7 +85,7 @@ export interface paths {
         };
         /**
          * The member's privacy choices
-         * @description Whether this member's errors are recorded as anonymous events. For cookie sessions only: a bearer token is refused with 401.
+         * @description Whether this member's errors are recorded as anonymous events, and the name logs and reports know this browser session by. For cookie sessions only: a bearer token is refused with 401.
          */
         get: operations["privacy_preferences_api_v1_session_privacy_get"];
         /**
@@ -4570,6 +4570,26 @@ export interface paths {
         get: operations["debug_report_api_v1_instance_debug_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instance/debug/test-error": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fail on purpose
+         * @description Answers 500 with an event id, as an unexpected failure does, so the error tray and the problem report can be tried. Only while `KALETA_DEBUG` is on; otherwise 404.
+         */
+        post: operations["test_error_api_v1_instance_debug_test_error_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10295,6 +10315,11 @@ export interface components {
              * @description Record anonymous error events of this member's requests
              */
             events_enabled: boolean;
+            /**
+             * Session Ref
+             * @description This browser session's name in logs, error events and problem reports: derived from the session, not the session's own id
+             */
+            session_ref: string | null;
         };
         /**
          * PrivacyPreferencesUpdate
@@ -23396,6 +23421,38 @@ export interface operations {
             };
             /** @description Debug is off on this instance */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    test_error_api_v1_instance_debug_test_error_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Debug is off on this instance */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Always, while debug is on */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

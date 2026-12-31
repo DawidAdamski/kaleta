@@ -52,3 +52,21 @@ async def debug_report(
         storage_keys=SessionDiagnostics.storage_types(),
         feature_flags=SessionDiagnostics.feature_values(),
     )
+
+
+@router.post(
+    "/debug/test-error",
+    status_code=204,
+    summary="Fail on purpose",
+    description=(
+        "Answers 500 with an event id, as an unexpected failure does, so the error "
+        "tray and the problem report can be tried. Only while `KALETA_DEBUG` is on; "
+        "otherwise 404."
+    ),
+    responses={
+        404: {"description": "Debug is off on this instance"},
+        500: {"description": "Always, while debug is on"},
+    },
+)
+async def test_error(_session: AsyncSession = Depends(get_session)) -> None:
+    InstanceInfoService.raise_test_error()
