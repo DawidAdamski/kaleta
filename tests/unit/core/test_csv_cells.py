@@ -29,6 +29,11 @@ from kaleta.core.csv_cells import SafeCsvWriter
         ("x; =1+1", "x;' =1+1"),
         ('x;"=1+1"', 'x;\'"=1+1"'),
         ("a\tb\n@c;-d", "a\tb\n'@c;'-d"),
+        ("-1\n&HYPERLINK(A1)", "'-1\n&HYPERLINK(A1)"),
+        ("-1\t&HYPERLINK(A1)", "'-1\t&HYPERLINK(A1)"),
+        ("+1\r\n*SUM(A1:A9)", "'+1\r\n*SUM(A1:A9)"),
+        ("-1;&HYPERLINK(A1)", "'-1;&HYPERLINK(A1)"),
+        ("-1;=1+1", "'-1;'=1+1"),
         ("-", "'-"),
     ],
 )

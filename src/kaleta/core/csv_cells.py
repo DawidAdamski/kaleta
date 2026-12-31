@@ -15,8 +15,11 @@ joined) arrives as two cells, the second a formula. Quoting does not help
 there: a ``;``-splitting reader honours a quote only at the start of a
 field, so ``a,"x;=1"`` gives a field ``=1"`` mid-line, and a quoted
 ``"=1+1"`` is still run. So each such segment is neutralised on its own:
-``2026;'=1+1``. Leading spaces and quotes of a segment are looked past, as
-some readers trim them before deciding.
+``2026;'=1+1``. The whole cell is checked as well, since a reader that
+splits on commas sees it as one: ``-1\\n&HYPERLINK(A1)`` starts with a
+figure segment but is written ``'-1\\n&HYPERLINK(A1)``. Leading spaces
+and quotes of a segment are looked past, as some readers trim them
+before deciding.
 
 A figure is left as it is: a segment made only of a sign, digits,
 separators and an optional per cent sign (``-12.50``, ``+9 240.00``,
@@ -58,11 +61,10 @@ class SafeCsvWriter:
         self._writer = csv.writer(stream)
 
     @staticmethod
-    def _segment(segment: str) -> str:
-        rest = segment.lstrip(_LEAD)
-        if rest.startswith(_FORMULA_START) and _FIGURE.fullmatch(rest) is None:
-            return f"'{segment}"
-        return segment
+    def _runs(text: str) -> bool:
+        """Whether a reader would run ``text``: a formula start, past spaces and quotes."""
+        rest = text.lstrip(_LEAD)
+        return rest.startswith(_FORMULA_START) and _FIGURE.fullmatch(rest) is None
 
     @classmethod
     def cell(cls, value: str) -> str:
@@ -71,8 +73,16 @@ class SafeCsvWriter:
         A figure and plain text stay as they are.
         """
         parts = _SEPARATOR.split(value)
-        # The separators sit at the odd places of the split.
-        return "".join(part if i % 2 else cls._segment(part) for i, part in enumerate(parts))
+        # The separators sit at the odd places of the split. Each segment is a cell
+        # to a reader that splits on its separator; the whole value is one to a
+        # reader that splits on commas, so ``-1\n&A1`` needs its ``'`` though
+        # ``-1`` alone is a figure.
+        return "".join(
+            f"'{part}"
+            if i % 2 == 0 and (cls._runs(part) or (i == 0 and cls._runs(value)))
+            else part
+            for i, part in enumerate(parts)
+        )
 
     def writerow(self, row: Iterable[str]) -> None:
         self._writer.writerow([self.cell(value) for value in row])

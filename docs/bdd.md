@@ -6665,6 +6665,7 @@ Feature: Public API
     And a line is "2026-11-05,expense,3.00,PLN,'@Konto,'-Opłaty,,x;'=HYPERLINK(1),2026;'=1+1,false"
     And the rule is checked at the start of a cell and after every ";", tab, carriage return or line feed in it, because a Polish-locale spreadsheet splits on ";"
     And a segment that starts (past leading spaces and quotes) with "=", "+", "-", "@" or the full-width "＝", "＋", "－", "＠" gets a "'" in front, so "\n=1+1" is written "\n'=1+1" and "＝1+1" is written "'＝1+1"
+    And the whole cell is checked too, so "-1\n&HYPERLINK(A1)" is written "'-1\n&HYPERLINK(A1)" though "-1" alone is a figure
     But a figure such as "-12.50", "+9 240.00" or "-22%" is written as it is, also after a ";"
     And the reports and the net worth statement the single-page app writes as CSV follow the same rule
 

@@ -11,8 +11,10 @@
  * `kaleta.core.csv_cells.SafeCsvWriter` writes the server's files (OWASP, CSV
  * injection). The check is made at the cell's start and after every `;`, tab, CR
  * and LF in it, since a Polish-locale spreadsheet splits on `;`; leading spaces and
- * quotes of a segment are looked past. A figure (`-12.50`, `+9 240.00`, `-22%`)
- * stays a number. The reasoning is in that Python module.
+ * quotes of a segment are looked past. The whole cell is checked too, as a
+ * comma-splitting reader sees it: `-1\n&HYPERLINK(A1)` gets its `'` as well. A
+ * figure (`-12.50`, `+9 240.00`, `-22%`) stays a number. The reasoning is in that
+ * Python module.
  */
 
 export interface CsvFile {
@@ -30,17 +32,21 @@ const FORMULA_START = /^[=+\-@\uff1d\uff0b\uff0d\uff20]/;
 /** A sign, digits grouped by spaces, dots or commas, and a per cent sign at most. */
 const FIGURE = /^[+-]?[0-9][0-9 .,\u00a0\u202f]*%?$/;
 
-function safeSegment(segment: string): string {
-  const rest = LEAD.exec(segment)?.[2] ?? segment;
-  return FORMULA_START.test(rest) && !FIGURE.test(rest) ? `'${segment}` : segment;
+/** Whether a reader would run `text`: a formula start, past spaces and quotes. */
+function runs(text: string): boolean {
+  const rest = LEAD.exec(text)?.[2] ?? text;
+  return FORMULA_START.test(rest) && !FIGURE.test(rest);
 }
 
 /** `'=SUM(A1)` for `=SUM(A1)`, `2026;'=1+1` for `2026;=1+1`; figures and text stay. */
 function spreadsheetSafe(value: string): string {
-  // `split` with a capturing group keeps the separators at the odd places.
+  // `split` with a capturing group keeps the separators at the odd places. Each
+  // segment is a cell to a reader that splits on its separator; the whole value is
+  // one to a reader that splits on commas, so `-1\n&A1` needs its `'` though `-1`
+  // alone is a figure.
   return value
     .split(SEPARATOR)
-    .map((part, i) => (i % 2 === 0 ? safeSegment(part) : part))
+    .map((part, i) => (i % 2 === 0 && (runs(part) || (i === 0 && runs(value))) ? `'${part}` : part))
     .join('');
 }
 

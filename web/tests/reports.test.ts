@@ -227,6 +227,8 @@ test('a cell a spreadsheet would run as a formula is written as text (KAL-SEC-00
       ['＝1+1', '＠SUM(1)'],
       ['2026;=1+1', 'x;=HYPERLINK(1)'],
       ['x; =1+1', 'a;b'],
+      ['-1\n&HYPERLINK(A1)', '-1\t&HYPERLINK(A1)'],
+      ['+1\r\n*SUM(A1:A9)', '-1;&HYPERLINK(A1)'],
     ],
   });
   expect(text).toBe(
@@ -240,6 +242,8 @@ test('a cell a spreadsheet would run as a formula is written as text (KAL-SEC-00
       '"\n\'=1+1",x;-12.50\n' +
       "'＝1+1,'＠SUM(1)\n" +
       "2026;'=1+1,x;'=HYPERLINK(1)\n" +
-      "x;' =1+1,a;b\n",
+      "x;' =1+1,a;b\n" +
+      '"\'-1\n&HYPERLINK(A1)",\'-1\t&HYPERLINK(A1)\n' +
+      '"\'+1\r\n*SUM(A1:A9)",\'-1;&HYPERLINK(A1)\n',
   );
 });
