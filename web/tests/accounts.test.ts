@@ -28,6 +28,7 @@ function account(id: number, changes: Partial<Account> = {}): Account {
     institution_id: null,
     created_at: DAY,
     updated_at: DAY,
+    stale: false,
     ...changes,
   };
 }

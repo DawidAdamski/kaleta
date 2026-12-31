@@ -131,7 +131,6 @@ def _register_views() -> None:
         admin,
         change_password,
         create_account,
-        import_view,
         join,
         login,
         login_mfa,
@@ -150,7 +149,6 @@ def _register_views() -> None:
     reset_password.register()
     change_password.register()
     admin.register()
-    import_view.register()
     settings.register()
 
     from kaleta.views.error_handling import install_session_resolver

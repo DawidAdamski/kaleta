@@ -34,25 +34,41 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.config import settings
 from kaleta.db.tenant_context import current_tenant
-from kaleta.exceptions import ConflictError, PayloadTooLargeError, ValidationError
+from kaleta.exceptions import (
+    ConflictError,
+    NotFoundError,
+    PayloadTooLargeError,
+    ValidationError,
+)
 from kaleta.models.import_run import ImportRun
 from kaleta.models.payee import Payee
 from kaleta.models.transaction import TransactionType
 from kaleta.schemas.transaction import TransactionCreate
 from kaleta.services.account_service import AccountService
-from kaleta.services.import_profiles import GENERIC_PROFILE, MBANK_PROFILE
+from kaleta.services.import_profiles import (
+    ACCEPTED_EXTENSIONS,
+    GENERIC_PROFILE,
+    MBANK_PROFILE,
+    has_accepted_extension,
+)
 from kaleta.services.import_rule_service import ImportRuleService
 from kaleta.services.import_service import (
     ColumnMapping,
+    FileReadiness,
     ImportReadinessCheck,
     ImportService,
     MBankFileMetadata,
+    ParsedRowPreview,
     ParseQueuedFileResult,
     QueueSettingsSnapshot,
+    RowTypeCounts,
     build_known_account_digits,
+    count_row_types,
+    currency_mismatch_warning,
     decode_upload,
     default_remember_mapping,
     inherit_queue_settings,
+    preview_parsed_rows,
     validate_import_readiness,
 )
 from kaleta.services.payee_service import PayeeService
@@ -277,6 +293,51 @@ class FileImportResult:
     saved_rule_pattern: str | None = None
     #: Why saving or touching the rule failed; the import itself stands.
     rule_error: str | None = None
+
+
+#: How a parse status reads as the status of a queued file.
+_FILE_STATUS = {"ok": "ready", "needs_mapping": "needs_mapping", "failed": "failed"}
+
+#: How many parsed rows the parse answer previews.
+PREVIEW_ROWS = 20
+
+
+@dataclass(frozen=True, slots=True)
+class UploadParse:
+    """What the import page sends with one file to be parsed (``inspect_upload``)."""
+
+    filename: str
+    profile: str = GENERIC_PROFILE
+    #: The account the page has chosen, or ``None``.
+    account_id: int | None = None
+    expense_category_id: int | None = None
+    income_category_id: int | None = None
+    #: The page's mapping; ``None`` detects (or takes the rule's on a new file).
+    mapping: ColumnMapping | None = None
+    #: The upload itself: the filename rule and the statement number fill in.
+    #: A re-parse takes the settings sent as they are.
+    new_file: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class InspectedUpload:
+    """One file parsed and judged for the import page; nothing written."""
+
+    parsed: ParseQueuedFileResult
+    encoding: str
+    rule: RuleSettings | None
+    filename_pattern: str
+    account_id: int | None
+    #: The mapping the importer chose itself on this parse (rule or detection).
+    auto_mapping: ColumnMapping | None
+    statement_match: StatementMatch | None
+    #: More than one account carries the statement's number: none was chosen.
+    number_ambiguous: bool
+    remember_mapping: bool
+    readiness: FileReadiness
+    currency_warning: bool
+    preview: list[ParsedRowPreview]
+    counts: RowTypeCounts
 
 
 class ImportPipeline:
@@ -669,15 +730,28 @@ class ImportPipeline:
                 message_key="import.select_account_hint",
             )
         outcome = await self.apply(await self.build(parsed, options))
+        return await self._finish_rules(
+            outcome, filename=options.filename, matched_rule_id=matched_rule_id, remember=remember
+        )
+
+    async def _finish_rules(
+        self,
+        outcome: ImportOutcome,
+        *,
+        filename: str,
+        matched_rule_id: int | None,
+        remember: RememberRule | None,
+    ) -> FileImportResult:
+        """Save the remembered rule, then touch the file's rule; never undo the import."""
         rules = ImportRuleService(self.session)
         saved_id: int | None = None
         saved_pattern: str | None = None
         try:
             if remember is not None:
                 rule = await rules.upsert_from_import(
-                    filename=options.filename,
+                    filename=filename,
                     filename_pattern=remember.filename_pattern or None,
-                    account_id=options.account_id,
+                    account_id=outcome.account_id,
                     column_mapping=(
                         remember.column_mapping.to_dict()
                         if remember.column_mapping is not None
@@ -705,20 +779,29 @@ class ImportPipeline:
 
     # ── one uploaded file, as the REST API receives it ───────────────────────
 
-    async def parse_upload(self, raw: bytes, filename: str) -> ParseQueuedFileResult:
+    async def parse_upload(
+        self,
+        raw: bytes,
+        filename: str,
+        *,
+        profile: str = GENERIC_PROFILE,
+        mapping: ColumnMapping | None = None,
+    ) -> ParseQueuedFileResult:
         """Decode and parse an uploaded statement, as the import page would.
 
-        The bank profile is detected from the content. A generic CSV is parsed
-        with the column mapping of the filename rule that matches, if it saved
-        one; without it the columns are guessed from the headers. A file that
-        still needs a mapping, or that yields no rows, is a ``ValidationError``
-        — for a CSV the message lists the headers that were found.
+        ``profile`` is the format chosen; ``generic`` detects a bank's export
+        from the content. A generic CSV is parsed with ``mapping`` when one is
+        given, else with the mapping of the filename rule that matches, if it
+        saved one; without either the columns are guessed from the headers. A
+        file that still needs a mapping, or that yields no rows, is a
+        ``ValidationError`` — for a CSV the message lists the headers found.
         """
         content, _ = decode_upload(raw)
-        rule = await ImportRuleService(self.session).match(filename)
-        mapping = self.usable_rule_mapping(rule.column_mapping) if rule is not None else None
+        if mapping is None:
+            rule = await ImportRuleService(self.session).match(filename)
+            mapping = self.usable_rule_mapping(rule.column_mapping) if rule is not None else None
         parsed = ImportService(self.session).parse_queued_file(
-            content, GENERIC_PROFILE, mapping=mapping, filename=filename, raw=raw
+            content, profile, mapping=mapping, filename=filename, raw=raw
         )
         if parsed.ok and parsed.rows:
             return parsed
@@ -780,14 +863,142 @@ class ImportPipeline:
         cap = settings.api_import_max_rows if max_rows is None else max_rows
         if len(parsed.rows) > cap:
             raise PayloadTooLargeError(
-                f"The file has {len(parsed.rows)} rows; one request may import at most {cap}."
+                f"The file has {len(parsed.rows)} rows; one request may import at most {cap}.",
+                message_key="import.too_many_rows",
+                params={"count": len(parsed.rows), "limit": cap},
             )
 
-    async def preview_upload(self, raw: bytes, options: ImportOptions) -> ImportPlan:
+    @staticmethod
+    def check_upload_name(filename: str) -> None:
+        """Refuse a file whose name says it is none of the formats the import reads."""
+        if not has_accepted_extension(filename):
+            accepted = ", ".join(ACCEPTED_EXTENSIONS)
+            raise ValidationError(
+                f"Only {accepted} files can be imported.",
+                code="unsupported_file_type",
+                message_key="import.unsupported_file_type",
+                params={"extensions": accepted},
+            )
+
+    async def require_account(self, account_id: int | None) -> None:
+        """A named account must be the family's own: anything else is not found."""
+        if account_id is None:
+            return
+        if await AccountService(self.session).get(account_id) is None:
+            raise NotFoundError(
+                f"Account {account_id} not found.",
+                message_key="errors.account.not_found",
+            )
+
+    async def preview_upload(
+        self,
+        raw: bytes,
+        options: ImportOptions,
+        *,
+        profile: str = GENERIC_PROFILE,
+        mapping: ColumnMapping | None = None,
+    ) -> ImportPlan:
         """Parse and build, writing nothing (``dry_run``)."""
-        parsed = await self.parse_upload(raw, options.filename)
+        parsed = await self.parse_upload(raw, options.filename, profile=profile, mapping=mapping)
         self.check_row_cap(parsed)
         return await self.build(parsed, options)
+
+    async def inspect_upload(self, raw: bytes, request: UploadParse) -> InspectedUpload:
+        """Parse one file for the import page and say what it needs; write nothing.
+
+        On a new file the order is the page's: the filename rule's account and
+        usable mapping win over what was sent (the page sends values it
+        inherited from earlier files, or the bulk account); then the parse;
+        then an mBank statement's number may name the account. An ambiguous
+        number is reported, not raised: the file still parsed. A re-parse
+        (``new_file=False``) takes the settings sent as they are.
+        """
+        await self.require_account(request.account_id)
+        content, encoding = decode_upload(raw)
+        accounts = await AccountService(self.session).list()
+        ids = {account.id for account in accounts}
+        account_id = request.account_id
+        mapping = request.mapping
+        auto_mapping: ColumnMapping | None = None
+        pattern = ImportRuleService.suggest_filename_pattern(request.filename)
+        rule_settings: RuleSettings | None = None
+        if request.new_file:
+            rule = await ImportRuleService(self.session).match(request.filename)
+            if rule is not None:
+                rule_settings = self.rule_settings(rule, ids)
+                pattern = rule_settings.pattern
+                account_id = rule_settings.account_id
+                if rule_settings.column_mapping is not None:
+                    mapping = auto_mapping = rule_settings.column_mapping
+
+        parsed = ImportService(self.session).parse_queued_file(
+            content, request.profile, mapping=mapping, filename=request.filename, raw=raw
+        )
+        if mapping is None:
+            auto_mapping = parsed.detected_mapping
+
+        match: StatementMatch | None = None
+        ambiguous = False
+        if request.new_file:
+            try:
+                match = await self.match_statement_account(
+                    filename=request.filename,
+                    parsed=parsed,
+                    target_account_id=account_id,
+                    account_ids=ids,
+                )
+            except ConflictError:
+                ambiguous = True
+            if match is not None:
+                account_id = match.target_account_id
+
+        account = next((a for a in accounts if a.id == account_id), None)
+        account_currency = account.currency if account is not None else None
+        readiness = ImportService.file_readiness(
+            _FILE_STATUS[parsed.status.value],
+            ImportReadinessCheck(
+                target_account_id=account_id,
+                expense_cat_id=request.expense_category_id,
+                income_cat_id=request.income_category_id,
+                profile=parsed.profile,
+                metadata=parsed.metadata,
+                account_currency=account_currency,
+            ),
+        )
+        numbers = BatchAccountNumbers({a.id: a.external_account_number for a in accounts})
+        known = numbers.known_digits()
+        target_digits = numbers.target_digits(parsed.metadata, account_id)
+        return InspectedUpload(
+            parsed=parsed,
+            encoding=encoding,
+            rule=rule_settings,
+            filename_pattern=pattern,
+            account_id=account_id,
+            auto_mapping=auto_mapping,
+            statement_match=match,
+            number_ambiguous=ambiguous,
+            remember_mapping=(
+                match.remember_mapping if match is not None else default_remember_mapping(False)
+            ),
+            readiness=readiness,
+            currency_warning=(
+                parsed.metadata is not None
+                and currency_mismatch_warning(
+                    file_currency=parsed.metadata.currency,
+                    account_currency=account_currency or "",
+                )
+            ),
+            preview=preview_parsed_rows(
+                parsed.rows,
+                known,
+                profile=parsed.profile,
+                target_digits=target_digits,
+                limit=PREVIEW_ROWS,
+            ),
+            counts=count_row_types(
+                parsed.rows, known, profile=parsed.profile, target_digits=target_digits
+            ),
+        )
 
     async def import_upload(
         self,
@@ -796,19 +1007,26 @@ class ImportPipeline:
         *,
         idempotency_key: str | None = None,
         allow_reimport: bool = False,
-    ) -> ImportOutcome:
+        profile: str = GENERIC_PROFILE,
+        mapping: ColumnMapping | None = None,
+        remember: RememberRule | None = None,
+    ) -> FileImportResult:
         """Parse, build and apply one uploaded file, under the account's lock.
 
         A repeated ``idempotency_key`` replays the run it created. The same
         file again for the same account is a ``ConflictError`` naming the
-        earlier run, unless ``allow_reimport``.
+        earlier run, unless ``allow_reimport``. After the import, ``remember``
+        saves a filename rule (upsert by pattern), and the rule the file's name
+        matches, or the one just saved, has its ``last_used_at`` touched.
         """
         try:
             if idempotency_key is not None:
                 earlier = await self.run_for_idempotency_key(idempotency_key)
                 if earlier is not None:
-                    return self._replay(earlier, options.pairing_days)
-            parsed = await self.parse_upload(raw, options.filename)
+                    return FileImportResult(outcome=self._replay(earlier, options.pairing_days))
+            parsed = await self.parse_upload(
+                raw, options.filename, profile=profile, mapping=mapping
+            )
             self.check_row_cap(parsed)
             resolution = await self.resolve_account(
                 filename=options.filename,
@@ -823,7 +1041,7 @@ class ImportPipeline:
                     # A twin request may have finished while this one waited.
                     earlier = await self.run_for_idempotency_key(idempotency_key)
                     if earlier is not None:
-                        return self._replay(earlier, options.pairing_days)
+                        return FileImportResult(outcome=self._replay(earlier, options.pairing_days))
                 if not allow_reimport:
                     same_file = await self.run_for_file(resolution.account_id, digest)
                     if same_file is not None:
@@ -832,13 +1050,28 @@ class ImportPipeline:
                             f"(import run {same_file.id}). Pass allow_reimport=true "
                             "to import it again.",
                             code="duplicate_file",
+                            message_key="import.duplicate_file",
                             params={"import_run_id": same_file.id},
                         )
             plan = await self.build(parsed, options)
+            rule = await ImportRuleService(self.session).match(options.filename)
+            matched_rule_id = rule.id if rule is not None else None
         except BaseException:
             await self.session.rollback()
             raise
-        return await self.apply(plan, idempotency_key=idempotency_key, file_hmac=digest)
+        if remember is not None:
+            # What the parse used, as the page remembered it: the columns and
+            # the delimiter it read the file with.
+            remember = RememberRule(
+                filename_pattern=remember.filename_pattern,
+                column_mapping=remember.column_mapping or parsed.column_mapping,
+                delimiter=remember.delimiter
+                or (parsed.inspection.delimiter if parsed.inspection is not None else None),
+            )
+        outcome = await self.apply(plan, idempotency_key=idempotency_key, file_hmac=digest)
+        return await self._finish_rules(
+            outcome, filename=options.filename, matched_rule_id=matched_rule_id, remember=remember
+        )
 
     @staticmethod
     def _replay(run: ImportRun, pairing_days: int) -> ImportOutcome:

@@ -1798,11 +1798,59 @@ Feature: mBank CSV Import
     Redis/Valkey it would hold plain-text statement rows), so leaving drops it.
 
     Given I have uploaded two files to the import queue and not imported them
-    When I click a sidebar link, go back, reload or close the tab
+    When I click a sidebar link or go back
+    Then the page asks whether to leave the import
+    When I reload or close the tab
     Then the browser asks whether to leave the page
-    And cancelling keeps me on the import page with both files queued
+    And cancelling either question keeps me on the import page with both files queued
     When every file in the queue has been imported
     Then leaving the page asks nothing
+
+  KAL-CSV-044 @automated
+  Scenario: A file already imported into the account is refused until I import it again
+    The import page and POST /api/v1/imports share one rule (spa-import-wave-b).
+
+    Given I have imported "test_import.csv" into "Import Again Account"
+    When I import the same file into the same account
+    Then its summary line says it failed because the file was already imported
+    And nothing is written
+    When I press "Import again" beside it
+    Then the file is imported, with its rows skipped as duplicates
+
+  KAL-CSV-045 @automated
+  Scenario: A file longer than one import takes is warned about and refused
+    The cap is the server's `max_rows` (GET /api/v1/imports/profiles); the page
+    reads it, so the scenario names no number (spa-import-wave-b).
+
+    Given a CSV file with one row more than the import takes
+    When I upload it and choose its account and categories
+    Then Preview says how many rows the file has and how many one import takes
+    When I press Import
+    Then its summary line says it failed, with the same words
+    And nothing is written
+
+  KAL-CSV-046 @automated
+  Scenario: An mBank statement number that matches two accounts is said, not guessed
+    The account found from the statement number (KAL-CSV-043) needs exactly one
+    match; with two, the page picks neither (spa-import-wave-b).
+
+    Given two of my accounts whose stored numbers both match an mBank statement's number
+    When I upload that statement
+    Then the page warns "More than one account matches that account number."
+    And the file is queued with its rows loaded and no account chosen from the number
+    And a default account for this batch, when one is chosen, stays the file's account
+
+  KAL-CSV-047 @automated
+  Scenario: A batch account never moves a file off the account its number found
+    The batch account fills only files nothing else chose an account for; a file
+    whose mBank statement number found its account keeps it (spa-import-wave-b).
+
+    Given an account "Savings" registered with the number of an mBank statement
+    And "Cash" chosen as the default account for this batch
+    When I upload that statement
+    Then its account is "Savings", from its number
+    When I choose "Other" as the default account for this batch
+    Then the statement's account is still "Savings"
 
   KAL-CSV-017 @automated
   Scenario: Disabled import rule stops matching; delete removes it
@@ -6585,6 +6633,8 @@ Feature: Public API
     Then the file is rejected before its bytes are read, so it is neither parsed nor queued
     And the reader is told the file is too large
     And an upload at or under the cap is imported as before
+    And a file whose name has none of the accepted extensions (.csv, .qif, .mt940, .940,
+      .sta, .xlsx) is refused before it is parsed, saying which ones are accepted
 
   KAL-SEC-005 @automated
   Scenario: The container runs as a non-root user, so an escape does not start as root
@@ -6665,7 +6715,7 @@ Feature: Public API
     And a pair across currencies is refused with 422, a leg linked elsewhere with 409, an unknown id with 404
     When I POST a suggested pair to /api/v1/transfer-pairs/dismiss
     Then that pair is not suggested again
-    And a suggestion request without dates, or spanning more than 92 days, is refused with 422
+    And a suggestion request without dates, or spanning more than 800 days, is refused with 422
     And a PUT that sets linked_transaction_id is checked the same way and writes both legs
 
   KAL-API-010 @automated

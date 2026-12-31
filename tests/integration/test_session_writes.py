@@ -459,6 +459,9 @@ async def test_the_session_says_who_it_is_and_how_to_look(laptop: Browser, famil
         "transactions_upcoming_days": 7,
         "week_start_mode": "iso_monday",
         "default_account_id": None,
+        "import_skip_duplicates_default": True,
+        "transfer_pairing_days": 3,
+        "transfer_amount_tolerance": "0.01",
         "demo_banner": False,
         "locked": False,
     }
@@ -481,6 +484,36 @@ async def test_the_distance_of_look_alike_payees_is_cleaned_up(
     laptop.bucket["payee_dedupe_max_distance"] = stored
     body = (await laptop.http.get(SESSION)).json()
     assert body["payee_dedupe_max_distance"] == given
+
+
+@pytest.mark.parametrize(
+    ("stored", "given"),
+    [
+        ({}, (True, 3, "0.01")),
+        (
+            {
+                "import_skip_duplicates_default": False,
+                "transfer_pairing_days": 7,
+                "transfer_amount_tolerance": "2.50",
+            },
+            (False, 7, "2.50"),
+        ),
+        ({"transfer_pairing_days": "45", "transfer_amount_tolerance": 250}, (True, 30, "100")),
+        ({"transfer_pairing_days": -2, "transfer_amount_tolerance": "-1"}, (True, 0, "0")),
+        ({"transfer_pairing_days": "dużo", "transfer_amount_tolerance": "NaN"}, (True, 3, "0.01")),
+    ],
+)
+async def test_the_session_answers_the_import_preferences_settings_keeps(
+    laptop: Browser, stored: dict[str, object], given: tuple[bool, int, str]
+) -> None:
+    """Read only: Settings writes them; the import page reads them here."""
+    laptop.bucket.update(stored)
+    body = (await laptop.http.get(SESSION)).json()
+    assert (
+        body["import_skip_duplicates_default"],
+        body["transfer_pairing_days"],
+        body["transfer_amount_tolerance"],
+    ) == given
 
 
 @pytest.mark.parametrize(

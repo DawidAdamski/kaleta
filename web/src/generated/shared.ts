@@ -216,6 +216,7 @@ export const portedPaths = [
   "/credit-calculator",
   "/forecast",
   "/housekeeping",
+  "/import",
   "/institutions",
   "/investments",
   "/net-worth",
@@ -271,6 +272,8 @@ export const tagDefaults = {
   "color": "#42A5F5",
   "icon": "label"
 } as const;
+
+export const accountStaleDays = 35 as const;
 
 export const institutionTypes = [
   "bank",

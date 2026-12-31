@@ -14,7 +14,6 @@ import zipfile
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
-from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import select
@@ -26,7 +25,8 @@ from kaleta.exceptions import ImportError_
 from kaleta.models.import_run import ImportRun
 from kaleta.models.payee import Payee
 from kaleta.models.transaction import Transaction, TransactionType, TransferDirection
-from kaleta.schemas.imports import ParseStatus
+from kaleta.schemas.imports import ImportFileStage as ImportFileStage  # re-exported for callers
+from kaleta.schemas.imports import ImportRowKind, ParseStatus
 from kaleta.schemas.transaction import TransactionCreate
 from kaleta.services.import_profiles import (
     GENERIC_PROFILE,
@@ -178,6 +178,42 @@ def count_row_types(
         else:
             counts.expense += 1
     return counts
+
+
+@dataclass(frozen=True, slots=True)
+class ParsedRowPreview:
+    """One parsed row as the preview shows it: signed, before any account."""
+
+    row_index: int
+    date: datetime.date
+    amount: Decimal
+    description: str
+    kind: ImportRowKind
+
+
+def preview_parsed_rows(
+    rows: list[ParsedRow],
+    known_digits: set[str],
+    *,
+    profile: str,
+    target_digits: str | None = None,
+    limit: int = 20,
+) -> list[ParsedRowPreview]:
+    """The first ``limit`` rows of a parse, each with its preview kind."""
+    return [
+        ParsedRowPreview(
+            row_index=index,
+            date=row.date,
+            amount=row.amount,
+            description=row.description,
+            kind=ImportRowKind(
+                classify_row_preview_type(
+                    row, known_digits, profile=profile, target_digits=target_digits
+                )
+            ),
+        )
+        for index, row in enumerate(rows[:limit])
+    ]
 
 
 def build_preview_table_rows(
@@ -514,16 +550,6 @@ def currency_mismatch_warning(
 
 
 # ── One file of the import queue ─────────────────────────────────────────────
-
-
-class ImportFileStage(StrEnum):
-    """The step a queued file is waiting on; the page draws it as its wizard step."""
-
-    UPLOAD = "upload"
-    MAPPING = "mapping"
-    SETTINGS = "settings"
-    PREVIEW = "preview"
-    CONFIRM = "confirm"
 
 
 @dataclass(frozen=True, slots=True)
@@ -1587,6 +1613,13 @@ def mapping_problems(headers: list[str], mapping: ColumnMapping, *, explicit: bo
     description and an amount mode. The alias guess is looser: the
     description is optional, and only the first gap is reported.
     """
+    missing = [
+        f"Column {index + 1} is not in this file. Headers: {headers}"
+        for index in _mapped_columns(mapping)
+        if index >= len(headers)
+    ]
+    if missing:
+        return missing
     if explicit:
         return mapping.validation_errors()
     if mapping.date is None:
@@ -1594,6 +1627,21 @@ def mapping_problems(headers: list[str], mapping: ColumnMapping, *, explicit: bo
     if mapping.amount is None and mapping.debit is None and mapping.credit is None:
         return [f"Cannot find an amount/debit/credit column. Headers: {headers}"]
     return []
+
+
+def _mapped_columns(mapping: ColumnMapping) -> list[int]:
+    """The column indices *mapping* reads, in field order."""
+    columns = (
+        mapping.date,
+        mapping.amount,
+        mapping.description,
+        mapping.notes,
+        mapping.payee,
+        mapping.counterparty_account,
+        mapping.debit,
+        mapping.credit,
+    )
+    return [index for index in columns if index is not None]
 
 
 class CsvRecordReader:
@@ -1618,12 +1666,12 @@ class CsvRecordReader:
     def _key(headers: list[str], index: int | None) -> str | None:
         return headers[index] if index is not None else None
 
-    def read(self, row: dict[str, str]) -> ParsedRow | None:
+    def read(self, row: dict[str, str | None]) -> ParsedRow | None:
         """The record as a row, or ``None`` when its amount cell is empty.
 
         Raises :class:`ImportError_` for a date or amount it cannot read.
         """
-        date = _parse_date(row.get(self._date_key or "", ""), self._mapping.date_format)
+        date = _parse_date(self._text(row, self._date_key), self._mapping.date_format)
         amount = self._amount(row)
         if amount is None:
             return None
@@ -1632,7 +1680,7 @@ class CsvRecordReader:
         notes = self._text(row, self._notes_key)
         payee = self._text(row, self._payee_key)
         counterparty = self._text(row, self._counterparty_key)
-        raw = dict(row)
+        raw = {name: value or "" for name, value in row.items()}
         if payee:
             raw["payee"] = payee
             if not description:
@@ -1642,13 +1690,14 @@ class CsvRecordReader:
         return ParsedRow(date=date, amount=amount, description=description, raw=raw, notes=notes)
 
     @staticmethod
-    def _text(row: dict[str, str], key: str | None) -> str:
-        return row.get(key, "").strip() if key else ""
+    def _text(row: dict[str, str | None], key: str | None) -> str:
+        # DictReader gives None for the fields a short record lacks.
+        return (row.get(key) or "").strip() if key else ""
 
-    def _amount(self, row: dict[str, str]) -> Decimal | None:
+    def _amount(self, row: dict[str, str | None]) -> Decimal | None:
         """Signed amount (positive = income); ``None`` for an empty amount cell."""
         if self._amount_key:
-            raw_amount = row.get(self._amount_key, "").strip()
+            raw_amount = self._text(row, self._amount_key)
             if not raw_amount:
                 return None
             amount = self._decimal(raw_amount)

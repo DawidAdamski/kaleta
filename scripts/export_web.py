@@ -28,6 +28,7 @@ from kaleta.api.docs import build_api_spec
 from kaleta.schemas.account import DEFAULT_ACCOUNT_CURRENCY, OFFERED_CURRENCIES
 from kaleta.schemas.institution import DEFAULT_INSTITUTION_COLOR, InstitutionType
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
+from kaleta.services.account_service import STALE_ACTIVITY_DAYS
 from kaleta.services.institution_service import LOGO_FORMATS, LOGO_MIME_BY_SUFFIX, MAX_LOGO_BYTES
 from kaleta.spa import PORTED_PATHS
 from kaleta.views.layout import (
@@ -78,6 +79,7 @@ def shared_ts() -> str:
                 {"default": DEFAULT_ACCOUNT_CURRENCY, "offered": OFFERED_CURRENCIES},
             ),
             _const("tagDefaults", {"color": DEFAULT_TAG_COLOR, "icon": DEFAULT_TAG_ICON}),
+            _const("accountStaleDays", STALE_ACTIVITY_DAYS),
             _const("institutionTypes", [kind.value for kind in InstitutionType]),
             _const(
                 "institutionDefaults",

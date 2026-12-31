@@ -81,7 +81,7 @@ def _assert_readable(page: Page, mode: str) -> None:
     banner = page.locator(".k-info-banner").filter(has_text="Testowy Klient E2E")
     expect(banner).to_be_visible(timeout=5000)
     # Every label and value of the banner's grid: client, account, period...
-    cells = banner.locator(".nicegui-grid > *")
+    cells = banner.locator(":scope > span")
     expect(cells).to_have_count(12)
     for index in range(cells.count()):
         cell = cells.nth(index)

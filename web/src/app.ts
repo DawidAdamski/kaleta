@@ -29,6 +29,9 @@ async function build(root: Component, language: string, dark: boolean): Promise<
     config: {
       brand,
       dark,
+      // The server writes the page's language on <html>; Quasar's English pack
+      // would overwrite "en" with "en-US" (KAL-UIX-003).
+      lang: { noHtmlAttrs: true },
       notify: { position: 'bottom', multiLine: true },
     },
   });

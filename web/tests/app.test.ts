@@ -71,6 +71,15 @@ test('light mode and English follow the session as well', async () => {
   expect(document.body.classList.contains('body--dark')).toBe(false);
 });
 
+test("the page keeps the language the server wrote, not Quasar's en-US", async () => {
+  document.documentElement.lang = 'en';
+  await open({
+    ...shellAnswers,
+    '/api/v1/session': Response.json(session({ language: 'en' })),
+  });
+  expect(document.documentElement.lang).toBe('en');
+});
+
 test('a link to a screen that is not ported is an ordinary link', async () => {
   await open(shellAnswers);
   const link = find('.k-nav-item[aria-label="Budżety"]');

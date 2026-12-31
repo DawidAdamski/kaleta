@@ -51,10 +51,14 @@ def _target_account(page: Page) -> Locator:
 
 
 def test_ambiguous_statement_number_on_upload(page: Page, base_url: str) -> None:
-    """An mBank number two own accounts end in: the upload handler stops half way.
+    """Covers: KAL-CSV-046
 
-    ``resolve_account`` raises ``ConflictError``; ``handle_upload`` does not
-    catch it, and by then the file is already in the queue.
+    An mBank number two own accounts end in: the file is queued without an account.
+
+    Decided in wave B: the NiceGUI page let the ``ConflictError`` escape its upload
+    handler, so the file joined the queue unseen and nothing was said (a chore).
+    The parse answer now carries the ambiguity: the page says so, and the file
+    waits in the queue with no account for the reader to choose.
     """
     tag = _tag()
     number = invented_account_number()
@@ -67,41 +71,14 @@ def test_ambiguous_statement_number_on_upload(page: Page, base_url: str) -> None
     step(page, STEP_UPLOAD)
     upload(page, mbank_statement(filename, number=number, rows=ROWS))
 
-    # Today: the ConflictError escapes handle_upload after the file joined the
-    # queue. Nothing tells the reader, the queue is not redrawn and the page
-    # stays on "No file yet", as if the upload had not happened (chore).
-    expect(page.locator(f'[data-step-panel="{STEP_UPLOAD}"]')).to_contain_text(
-        filename, timeout=10000
+    expect(page.get_by_text("More than one account matches that account number.")).to_be_visible(
+        timeout=10000
     )
-    # What follows asserts an absence; give the server's handler, which a
-    # normal upload finishes well inside this, time to have run.
-    page.wait_for_timeout(2000)
-    expect(
-        page.get_by_text("Drop one or more files above to build the import queue.")
-    ).to_be_visible()
-    expect(queue_row(page, filename)).to_have_count(0)
-    expect(page.locator("[data-page-eyebrow]")).to_contain_text("No file yet", ignore_case=True)
-    expect(page.get_by_text("More than one account matches that account number.")).to_have_count(0)
-
-    # The file was queued all the same: the next upload's redraw shows it,
-    # parsed and without an account.
-    other = f"plain-{tag}.csv"
-    upload(
-        page,
-        {
-            "name": other,
-            "mimeType": "text/csv",
-            "buffer": b"date,amount,description\n2017-05-04,-3.50,Plain row\n",
-        },
-    )
+    wait_for_file(page, filename)
     step(page, STEP_UPLOAD)
-    expect(queue_row(page, other)).to_be_visible(timeout=10000)
-    stuck = queue_row(page, filename)
-    expect(stuck).to_be_visible()
-    expect(stuck).to_contain_text("Loaded 2 rows")
-    expect(stuck).not_to_contain_text("(PLN)")
-    # The first upload's handler has long finished, and still said nothing.
-    expect(page.get_by_text("More than one account matches that account number.")).to_have_count(0)
+    queued = queue_row(page, filename)
+    expect(queued).to_contain_text("Loaded 2 rows")
+    expect(queued).not_to_contain_text("(PLN)")
 
 
 def test_settings_are_inherited_before_the_first_parse(page: Page, base_url: str) -> None:
@@ -155,7 +132,15 @@ def test_settings_are_inherited_before_the_first_parse(page: Page, base_url: str
 
 
 def test_bulk_account_change_after_a_statement_number_match(page: Page, base_url: str) -> None:
-    """The number replaces the batch account, but the file still counts as bulk-filled."""
+    """The number replaces the batch account, and a later batch choice leaves it there.
+
+    Covers: KAL-CSV-047
+
+    Decided in wave B: the NiceGUI page kept the file marked as bulk-filled, so a
+    later batch choice moved it off the account its own number found (a chore).
+    The SPA's queue marks a file bulk-filled only when the account it got is the
+    batch's, so the number's account stays.
+    """
     tag = _tag()
     cash, other = f"AAA Bulk Cash {tag}", f"AAA Bulk Other {tag}"
     matched = f"AAA Bulk Matched {tag}"
@@ -176,11 +161,11 @@ def test_bulk_account_change_after_a_statement_number_match(page: Page, base_url
     row = queue_row(page, filename)
     expect(row).to_contain_text(account_option(matched), timeout=5000)
 
-    # ...but from_bulk_default stays true. Today: a later batch choice moves
-    # the file off the account its own number found (chore).
+    # ...and a later batch choice does not move the file off it.
     pick(page, "Default account for this batch", account_option(other))
-    expect(row).to_contain_text(account_option(other), timeout=5000)
-    expect(row).not_to_contain_text(account_option(matched))
+    page.wait_for_timeout(1000)
+    expect(row).to_contain_text(account_option(matched))
+    expect(row).not_to_contain_text(account_option(other))
 
 
 def test_format_changed_by_hand_to_mbank(page: Page, base_url: str) -> None:

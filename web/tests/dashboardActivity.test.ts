@@ -416,8 +416,9 @@ test('quick actions open their six pages', async () => {
   ]);
   await buttons[4]?.trigger('click');
   expect(push).toHaveBeenCalledWith('/budgets');
+  // The import page is a screen of the SPA too: no page load.
   await buttons[5]?.trigger('click');
-  expect(leave).toHaveBeenCalledWith('/import');
+  expect(push).toHaveBeenCalledWith('/import');
 });
 
 test('a widget whose answer is slow holds up no other', async () => {

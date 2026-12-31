@@ -319,7 +319,7 @@ def test_invalid_mapping_blocks_import(page: Page, base_url: str) -> None:
     _wait_for_file(page, "test_import.csv")
 
     _step(page, STEP_MAPPING)
-    _select_mapping_column(page, "Date", "— not mapped —")
+    _select_mapping_column(page, "Date", "Not mapped")
 
     # The work fell back to this step, so there is nothing in front of the
     # reader to continue to — and the refusal says which column it wants.
@@ -549,6 +549,82 @@ def test_skipped_duplicates_listed_with_help(page: Page, base_url: str) -> None:
     )
 
 
+def test_a_file_imported_before_asks_to_import_again(page: Page, base_url: str) -> None:
+    """Covers: KAL-CSV-044"""
+    account_name = "Import Again Account"
+    expense_cat = "Other Expenses Import Again"
+    income_cat = "Other Income Import Again"
+    account_id = seed_account(account_name)
+    seed_category(expense_cat)
+    seed_income_category(income_cat)
+
+    _configure_and_upload(
+        page, base_url, account=account_name, expense=expense_cat, income=income_cat
+    )
+    _import_now(page)
+    summary = _panel(page, STEP_CONFIRM)
+    expect(summary).to_contain_text("test_import.csv: 3 imported", timeout=10000)
+
+    _configure_and_upload(
+        page, base_url, account=account_name, expense=expense_cat, income=income_cat
+    )
+    _import_now(page)
+    expect(summary).to_contain_text(
+        "test_import.csv: failed — This file was already imported into this account",
+        timeout=10000,
+    )
+    assert count_transactions(account_id) == 3
+
+    summary.get_by_role("button", name="Import again").click()
+    expect(summary).to_contain_text(
+        "test_import.csv: 0 imported, 3 duplicates skipped.", timeout=10000
+    )
+    assert count_transactions(account_id) == 3
+
+
+def test_a_file_over_the_row_cap_is_warned_and_refused(page: Page, base_url: str) -> None:
+    """Covers: KAL-CSV-045
+
+    The cap is read from GET /api/v1/imports/profiles, never written here: the
+    file is one row longer than whatever this server takes.
+    """
+    profiles = page.request.get(f"{base_url}/api/v1/imports/profiles")
+    assert profiles.ok, profiles.status
+    max_rows = int(profiles.json()["max_rows"])
+    rows = max_rows + 1
+    tag = uuid.uuid4().hex[:8]
+    filename = f"row-cap-{tag}.csv"
+    start = datetime.date(2026, 1, 1)
+    lines = ["date,amount,description"] + [
+        f"{start + datetime.timedelta(days=n % 300)},-{1 + n % 90}.25,Zakup {n}"
+        for n in range(rows)
+    ]
+    account_name = f"Row Cap Account {tag}"
+    account_id = seed_account(account_name)
+    seed_category(f"Other Expenses Row Cap {tag}")
+    seed_income_category(f"Other Income Row Cap {tag}")
+
+    page.goto(f"{base_url}/import")
+    on_import_page(page)
+    page.locator('input[type="file"]').set_input_files(
+        {"name": filename, "mimeType": "text/csv", "buffer": "\n".join(lines).encode()}
+    )
+    _wait_for_file(page, filename)
+    _step(page, STEP_SETTINGS)
+    _select_import_option(page, "Target account", _account_option(account_name))
+    _select_import_option(page, "Default expense category", f"Other Expenses Row Cap {tag}")
+    _select_import_option(page, "Default income category", f"Other Income Row Cap {tag}")
+
+    _step(page, STEP_PREVIEW)
+    warning = f"The file has {rows} rows; one import takes at most {max_rows}."
+    expect(_panel(page, STEP_PREVIEW).get_by_role("alert")).to_contain_text(warning)
+
+    _run_import(page)
+    expect(_panel(page, STEP_CONFIRM)).to_contain_text(f"{filename}: failed", timeout=15000)
+    expect(_panel(page, STEP_CONFIRM)).to_contain_text(warning)
+    assert count_transactions(account_id) == 0
+
+
 def test_multi_file_queue_keeps_per_file_account(page: Page, base_url: str) -> None:
     """Covers: KAL-CSV-013"""
     mbank = "mBank PLN Memory"
@@ -577,14 +653,8 @@ def test_multi_file_queue_keeps_per_file_account(page: Page, base_url: str) -> N
         eyebrow = page.locator("[data-page-eyebrow]")
         active = eyebrow.inner_text().lower()
         wanted = mbank if "mbank" in active else pko
-        # Choosing the account re-renders the switcher (`_sync_step`).
-        # Clicking before that re-render lands can hit a button the server
-        # is about to replace, and the click is dropped — so wait until the
-        # switcher's button is a new element (NiceGUI ids are per element).
-        stale_id = switcher.get_by_role("button").last.get_attribute("id")
-        assert stale_id, "switcher button has no id to watch for the re-render"
         _select_import_option(page, "Target account", _account_option(wanted))
-        expect(switcher.get_by_role("button").last).not_to_have_attribute("id", stale_id)
+        expect(page.locator(".q-select").filter(has_text="Target account")).to_contain_text(wanted)
         step_back, step_forward = (
             switcher.get_by_role("button").first,
             switcher.get_by_role("button").last,

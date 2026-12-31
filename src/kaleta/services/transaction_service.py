@@ -872,14 +872,21 @@ class TransactionService:
         return fetched_out, fetched_in
 
     async def pair_selected_as_transfer(
-        self, first_id: int, second_id: int
+        self,
+        first_id: int,
+        second_id: int,
+        *,
+        amount_tolerance: Decimal = DEFAULT_TRANSFER_AMOUNT_TOLERANCE,
     ) -> tuple[Transaction, Transaction]:
         """Pair two rows given in any order; return ``(outgoing, incoming)``.
 
         The ledger's "Mark as transfer" and ``POST /api/v1/transfer-pairs``
         know two ids, not which leg is which; the rows' own types say that
         (see :meth:`orient_transfer_legs`). Two rows already linked to each
-        other are returned unchanged, so a retried request is safe.
+        other are returned unchanged, so a retried request is safe — and so
+        is a second accept of the same suggestion (a double click).
+        ``amount_tolerance`` is how far the amounts may differ, as when the
+        pair was suggested.
         """
         if first_id == second_id:
             raise ValidationError(
@@ -899,7 +906,9 @@ class TransactionService:
                 message_key="errors.transaction.transfer_needs_both_directions",
             )
         outgoing, incoming = oriented
-        return await self.pair_as_transfer(outgoing.id, incoming.id)
+        return await self.pair_as_transfer(
+            outgoing.id, incoming.id, amount_tolerance=amount_tolerance
+        )
 
     async def _get_or_raise(self, transaction_id: int) -> Transaction:
         transaction = await self.get(transaction_id)
