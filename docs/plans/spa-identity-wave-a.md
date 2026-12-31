@@ -1,0 +1,186 @@
+---
+plan_id: spa-identity-wave-a
+title: Port Settings, wave A (the tabs without secrets)
+area: frontend
+effort: large
+status: draft
+roadmap_ref: ../roadmap.md#leave-nicegui
+---
+
+# Port Settings, wave A (the tabs without secrets)
+
+Parent: [spa-screens-identity](spa-screens-identity.md). Decision:
+[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+`docs/architecture/porting-a-screen.md`. Inventory:
+`docs/architecture/screens/identity.md#page-settings`.
+
+## Intent
+
+Settings is the largest screen left (XL, 45 API gaps). Its eleven tabs fall in
+two kinds: nine that hold preferences and family data, and two (Household,
+Security) that take passphrases, two-factor codes and step-up. This wave moves
+the nine tabs, except account deletion, to the Vue SPA. Wave B takes Household,
+Security and account deletion; wave C the sign-in pages and unlock; wave D the
+admin page.
+
+The tabs are independent of each other, so the wave runs as five lanes in
+parallel, one per group of tabs, each with its own API, page, tests and deleted
+view files.
+
+## Routing during the wave
+
+The SPA serves `/settings/{tab}` (one entry in `PORTED_PATHS`, one inventory
+row). NiceGUI keeps `/settings` for the tabs not yet ported.
+
+- The SPA page shows all eleven tabs in today's order. A tab that is not ported
+  is a plain link to `/settings?tab=<name>`, a full page load into NiceGUI.
+- `/settings` and `/settings?tab=<name>` of a ported tab answer a 302 to
+  `/settings/<name>`; a bare `/settings` goes to `/settings/general`. Existing
+  links (sidebar, `?tab=` links in toasts and e-mails) keep working.
+- The NiceGUI page drops the panels of ported tabs; its tab bar links them to
+  the SPA paths.
+- An unknown `/settings/<name>` goes to `/settings/general`, as `?tab=` does today.
+
+Wave B ends this: `/settings` itself becomes the SPA's and the redirects go.
+
+## Lanes
+
+Five lanes, each in its own worktree with its own PostgreSQL, as in
+`spa-import-wave-b`. L1 pushes the page shell first (the routing above, the tab
+bar, an empty panel per tab); the other lanes build their API meanwhile and
+rebase on the shell before they write their panel. The coordinator merges L1
+first, then the others in the order they finish.
+
+Every write goes through the cookie session with its CSRF token, as
+`PATCH /session` does; a bearer token cannot change a browser's preferences.
+Every write has a refusal test (no session, a foreign family's id).
+
+- **L1 Preferences** (General, Appearance, Features with the payee
+  auto-merge panel; the shell):
+  - Read and write every preference of these tabs through the session API,
+    next to the ones `PATCH /session` already takes. The store stays
+    `app.storage.user` behind a store class per area, like
+    `auth/ledger_preferences.py`; moving preferences to the database is
+    `spa-session-store`'s question.
+  - Defaults, clamps and fallbacks move from `views/settings/constants.py` and
+    `user_prefs.py` into request and response schemas (the inventory rules on defaults, clamping,
+    widget ranges, the stale default account and the auto-merge threshold).
+  - `POST /session/getting-started/reset`: one write for the two keys.
+  - `POST /payees/merges/scan`: runs `PayeeMergeService.scan` with the stored
+    threshold only when auto-merge is on, answers merged and proposal counts.
+  - Language, currency, theme and weekly grouping changes reload the SPA's data
+    instead of the page.
+- **L2 Import rules and History**:
+  - The Import tab over the existing `PUT` and `DELETE /import-rules/{id}`.
+  - `GET /audit` (the page of entries with the member who made each change and
+    whether the family is a household), `POST /audit/{id}/revert`,
+    `DELETE /audit`. Revert answers 404 for an unknown entry and 409 for one
+    already reverted; today the service returns silently.
+- **L3 About and Privacy**:
+  - `GET /instance` (version, mode, whether encryption is on, available
+    languages). The debug sections only while `KALETA_DEBUG` is on, with their
+    masking on the server; otherwise 404.
+  - `GET`, `POST` and `DELETE /bug-reports`: the member's own newest 20, filing
+    with optional log lines and the scheduled delivery, withdrawing one's own.
+    Refused while `KALETA_BUG_REPORTS_ENABLED` is off. The GitHub issue link is
+    built on the server and never carries the description or log lines.
+  - The member's `events_enabled` opt-out.
+  - The bug report dialog is used by NiceGUI's error tray too; it stays for the
+    NiceGUI pages until they are gone, and the SPA gets its own.
+- **L4 Notifications**:
+  - `GET` and `PUT /notifications/settings` (the family's schedule) and
+    `GET` and `PUT /notifications/preferences` (the member's channels). The
+    response says only whether a webhook or SMTP password is set, never its
+    value; a blank one in a request keeps it.
+  - One write per form, so a refused webhook does not leave half a save.
+  - The inventory rules of the tab (mute kinds, e-mail readiness, no
+    address means e-mail off, quiet hours, port 587, reminder locale) move into
+    `NotificationService` and its schemas.
+- **L5 Data** (without account deletion):
+  - Currency rates: `GET /currency-rates` for the pairs relevant to the
+    member's default currency, `POST` with `also_inverse`, `DELETE` of the
+    family's own rates only (NBP rows answer 404), `POST /currency-rates/nbp`
+    with the instance-wide 15-minute throttle and the remaining time in the
+    refusal.
+  - Backup: `GET /backup` downloads the ZIP with its filename,
+    `POST /backup/restore` takes a multipart ZIP; size (100 MB) and type
+    checked on the server, a file that is not a ZIP is a `ValidationError`, not
+    a 500.
+  - `GET /transactions/export.csv` over `export_ledger_csv` (formula-safe since
+    #604).
+  - `POST /data/clear` with the typed word `DELETE` checked on the server.
+  - Example data: `GET /data/seed` (status and the ordered seeders),
+    `POST /data/seed` (additive), `POST /data/seed/reset` (wipe and reseed).
+    An unknown seeder key is refused, not ignored.
+  - Who may restore, clear and reseed stays as today; each gets a refusal test.
+
+Each lane, for its tabs: the panel in `web/src/screens/settings/`, the end-to-end
+tests of those tabs ported, the view files deleted, the scenarios' wording
+updated where it names a NiceGUI control.
+
+## Scope
+
+- In: the API above with integration tests; the nine tabs in the SPA; the
+  routing above; the old tab files deleted; their e2e tests ported; the inventory
+  updated.
+- Not in scope: Household, Security, the data passphrase card and account
+  deletion (wave B); sign-in, unlock, admin; moving preferences to the database;
+  new features; a new look (Settings has no artboard: the panels follow the
+  ported screens' components and `spa-text-*` sizes).
+
+## Acceptance criteria
+
+- `test ! -e src/kaleta/views/settings/general_tab.py`
+- `test ! -e src/kaleta/views/settings/appearance_tab.py`
+- `test ! -e src/kaleta/views/settings/features_tab.py`
+- `test ! -e src/kaleta/views/settings/payee_automerge.py`
+- `test ! -e src/kaleta/views/settings/import_tab.py`
+- `test ! -e src/kaleta/views/settings/history_tab.py`
+- `test ! -e src/kaleta/views/settings/about_tab.py`
+- `test ! -e src/kaleta/views/settings/privacy_tab.py`
+- `test ! -e src/kaleta/views/settings/notifications_tab.py`
+- `test ! -e src/kaleta/views/settings/data_tab.py`
+- `test ! -e src/kaleta/views/settings/example_data_section.py`
+- `uv run python scripts/screen_inventory.py check`
+- `uv run python scripts/spec_coverage.py`
+- `./scripts/verify.sh --e2e`
+- [manual] The owner tries the nine tabs on the trial app and accepts their look and behaviour.
+
+## BDD
+
+No new ids. The scenarios of the nine tabs move to the SPA with their tests;
+KAL-BUG-005 and KAL-PID-014, still `@manual`, are automated before their tabs
+are ported. A scenario whose wording names a NiceGUI control keeps its meaning
+and gets the new control's name.
+
+## Open questions
+
+- Four controls are saved but read by nothing: `date_format`, `week_start`,
+  `number_format` and `event_retention_days` (the purge uses the instance
+  setting). Default: drop them and their keys; the owner can ask for them back
+  as a feature that works.
+- The routing above keeps two Settings pages for the length of the wave.
+  Default: as above; the alternative, porting all eleven tabs in one release,
+  would hold the nine simple tabs back behind the security work.
+- An invalid or empty rate date becomes today without a word. Default: the
+  request schema refuses it.
+- Account deletion shows on self-hosted instances too, while KAL-TEN-009 speaks
+  of hosted accounts. Default: decided in wave B, which ports it.
+
+## Touchpoints
+
+- `src/kaleta/api/v1/` (`session.py`, `payees.py`, new `audit.py`,
+  `instance.py`, `bug_reports.py`, `currency_rates.py`, `backup.py`, `data.py`;
+  `notifications.py`, `transactions.py`), `src/kaleta/schemas/`,
+  `src/kaleta/services/`, `src/kaleta/auth/*_preferences.py`
+- `web/src/screens/settings/`, `web/src/screens.ts`, `src/kaleta/spa.py`,
+  `src/kaleta/views/settings/`
+- `tests/integration/`, `tests/e2e/`, `docs/bdd.md`,
+  `docs/architecture/screens/identity.md`, `docs/architecture/screen-inventory.md`
+
+`security-auditor` runs on L3 (uploads of log lines) and L5 (backup upload,
+clear, restore) before their merge.
+
+## Implementation notes
+
+(filled in as work progresses)
