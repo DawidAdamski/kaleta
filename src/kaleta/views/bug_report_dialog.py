@@ -11,17 +11,15 @@ from __future__ import annotations
 import json
 import logging
 from typing import Any
-from urllib.parse import urlencode
 
 from nicegui import app, ui
 
 from kaleta.auth.session import SESSION_USER_ID
 from kaleta.exceptions import KaletaError
 from kaleta.i18n import t
-from kaleta.observability import SessionRingBuffer, app_version
+from kaleta.observability import app_version
 from kaleta.services import BugReportService, with_session
-from kaleta.services.bug_report_delivery import schedule_delivery, webhook_includes_logs
-from kaleta.services.bug_report_service import webhook_payload
+from kaleta.services.bug_report_service import report_issue_url
 from kaleta.views.error_handling import (
     current_client_id,
     notify_kaleta_error,
@@ -29,8 +27,6 @@ from kaleta.views.error_handling import (
 )
 
 logger = logging.getLogger(__name__)
-
-GITHUB_NEW_ISSUE = "https://github.com/DawidAdamski/kaleta/issues/new"
 
 _BROWSER_CONTEXT_JS = (
     "JSON.stringify({"
@@ -45,28 +41,6 @@ _BROWSER_CONTEXT_JS = (
 _dialogs: dict[str, BugReportDialog] = {}
 
 
-def github_issue_url(
-    *,
-    report_id: str,
-    summary: str,
-    event_ids: list[str],
-    version: str,
-    route: str | None,
-) -> str:
-    """Prefilled issue form — never the description or the log excerpt."""
-    query = urlencode(
-        {
-            "template": "bug.yml",
-            "title": f"[Bug]: {summary} ({report_id})"[:120],
-            "report_id": report_id,
-            "version": version,
-            "route": route or "",
-            "events": ", ".join(event_ids),
-        }
-    )
-    return f"{GITHUB_NEW_ISSUE}?{query}"
-
-
 class BugReportDialog:
     """Form, then confirmation — the same dialog in two states."""
 
@@ -74,7 +48,7 @@ class BugReportDialog:
         self._event_ids: list[str] = []
         self._browser: dict[str, str] = {}
         self._report_id = ""
-        self._summary_sent = ""
+        self._issue_url = ""
 
         with ui.dialog() as self.dialog, ui.card().classes("w-[560px] max-w-full gap-3 p-6"):
             with ui.column().classes("w-full gap-3") as self._form:
@@ -179,15 +153,11 @@ class BugReportDialog:
 
     async def _submit(self) -> None:
         client_id = current_client_id()
-        log_records: list[dict[str, Any]] | None = None
-        if self._attach_logs.value:
-            log_records = SessionRingBuffer.records(client_id)
-
         summary = str(self._summary.value or "")
         event_ids = list(self._event_ids)
 
         async def _create(session: Any) -> Any:
-            return await BugReportService(session).create(
+            return await BugReportService(session).submit(
                 summary=summary,
                 description=str(self._description.value or ""),
                 event_ids=event_ids,
@@ -198,7 +168,7 @@ class BugReportDialog:
                 contact_email=str(self._contact.value or ""),
                 session_id=client_id,
                 user_id=app.storage.user.get(SESSION_USER_ID),
-                log_records=log_records,
+                attach_logs=bool(self._attach_logs.value),
             )
 
         try:
@@ -207,10 +177,8 @@ class BugReportDialog:
             notify_kaleta_error(exc)
             return
 
-        schedule_delivery(webhook_payload(report, include_logs=webhook_includes_logs()))
-
         self._report_id = report.report_id
-        self._summary_sent = report.summary
+        self._issue_url = report_issue_url(report)
         self._report_label.set_text(t("bugreport.report_id_label", report_id=report.report_id))
         self._form.set_visibility(False)
         self._confirmation.set_visibility(True)
@@ -220,16 +188,7 @@ class BugReportDialog:
         ui.notify(t("bugreport.copied"), type="positive")
 
     def _open_github(self) -> None:
-        ui.navigate.to(
-            github_issue_url(
-                report_id=self._report_id,
-                summary=self._summary_sent,
-                event_ids=self._event_ids,
-                version=app_version(),
-                route=self._browser.get("route"),
-            ),
-            new_tab=True,
-        )
+        ui.navigate.to(self._issue_url, new_tab=True)
 
 
 def install_bug_report_dialog() -> BugReportDialog:

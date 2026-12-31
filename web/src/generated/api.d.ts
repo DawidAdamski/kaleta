@@ -76,6 +76,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/session/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The member's privacy choices
+         * @description Whether this member's errors are recorded as anonymous events. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["privacy_preferences_api_v1_session_privacy_get"];
+        /**
+         * Change the member's privacy choices
+         * @description Turn the recording of anonymous error events of this member's requests on or off; the same switch Settings writes. Works while the family is locked. For cookie sessions only: a bearer token is refused with 401.
+         */
+        put: operations["save_privacy_preferences_api_v1_session_privacy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/": {
         parameters: {
             query?: never;
@@ -4512,6 +4536,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What this install is
+         * @description The version, the runtime mode, whether debug, encryption, problem reports and error events are on, and the languages the pages come in.
+         */
+        get: operations["instance_info_api_v1_instance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instance/debug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The debug report for an issue
+         * @description Versions, the `KALETA_*` variables set, the settings in force, the keys this browser session holds (by type only), the member's own feature settings and the session's last log lines. Secrets are masked by the name they are stored under. Only while `KALETA_DEBUG` is on; otherwise 404.
+         */
+        get: operations["debug_report_api_v1_instance_debug_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bug-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The member's own problem reports
+         * @description The newest 20 reports the signed-in member filed, newest first. For cookie sessions only: a bearer token is refused with 401, because a report belongs to the browser session it was filed from.
+         */
+        get: operations["list_own_reports_api_v1_bug_reports_get"];
+        put?: never;
+        /**
+         * File a problem report
+         * @description Stores the report in the family's schema and hands it to the instance's delivery (webhook or e-mail, when configured). With `attach_logs` the last redacted log lines of this browser session go with it. Refused with 403 `bug_reports_disabled` while `KALETA_BUG_REPORTS_ENABLED` is off, and with 422 after five reports from one session in an hour. For cookie sessions only: a bearer token is refused with 401, because a report belongs to the browser session it was filed from.
+         */
+        post: operations["file_report_api_v1_bug_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bug-reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Withdraw one of the member's own reports
+         * @description Deletes the report for good. Another member's report, or one of another family, answers 404 as an unknown id does. Works while filing is turned off: a member may always take their words back. For cookie sessions only: a bearer token is refused with 401, because a report belongs to the browser session it was filed from.
+         */
+        delete: operations["withdraw_report_api_v1_bug_reports__report_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5527,6 +5635,108 @@ export interface components {
             buffer: string;
         };
         /**
+         * BugReportCreate
+         * @description What the member typed and what the page knows about itself.
+         *
+         *     The log lines are not in the request: with `attach_logs` the server attaches
+         *     the last lines it logged for this browser session, already redacted.
+         */
+        BugReportCreate: {
+            /**
+             * Summary
+             * @description One line, the member's own; required
+             */
+            summary: string;
+            /**
+             * Description
+             * @description What happened, in the member's words; required, and stored unencrypted as operator data
+             */
+            description: string;
+            /**
+             * Contact Email
+             * @description Where the maintainer may answer; blank by default
+             */
+            contact_email?: string | null;
+            /**
+             * Event Ids
+             * @description Error ids this browser saw and the member kept
+             */
+            event_ids?: string[];
+            /**
+             * Route
+             * @description The page's path
+             */
+            route?: string | null;
+            /** User Agent */
+            user_agent?: string | null;
+            /**
+             * Viewport
+             * @description `<width>x<height>`
+             */
+            viewport?: string | null;
+            /**
+             * Locale
+             * @description The browser's language
+             */
+            locale?: string | null;
+            /**
+             * Attach Logs
+             * @description Attach the last log lines of this browser session (redacted)
+             * @default false
+             */
+            attach_logs: boolean;
+        };
+        /**
+         * BugReportFiled
+         * @description A report just filed, with the public issue form it may be copied to.
+         */
+        BugReportFiled: {
+            /** Report Id */
+            report_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "seen" | "closed";
+            /**
+             * Github Issue Url
+             * @description A prefilled GitHub issue: the report id, summary, version, page and error ids, never the description, the contact address or the log lines
+             */
+            github_issue_url: string;
+            /**
+             * Logs Attached
+             * @description Whether any log lines were attached
+             */
+            logs_attached: boolean;
+        };
+        /**
+         * BugReportResponse
+         * @description One of the member's own reports, as their list shows it.
+         */
+        BugReportResponse: {
+            /** Report Id */
+            report_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "seen" | "closed";
+        };
+        /**
          * CalendarCharge
          * @description A subscription charge the calendar projects onto a day; it cannot be posted.
          */
@@ -6500,6 +6710,40 @@ export interface components {
             default_size: components["schemas"]["WidgetSizeResponse"];
             /** Allowed Sizes */
             allowed_sizes: components["schemas"]["WidgetSizeResponse"][];
+        };
+        /**
+         * DebugReportResponse
+         * @description Everything an issue needs, secrets masked on the server.
+         */
+        DebugReportResponse: {
+            /** Sections */
+            sections: components["schemas"]["DebugSectionResponse"][];
+            /**
+             * Markdown
+             * @description The same report, ready to paste into a GitHub issue
+             */
+            markdown: string;
+        };
+        /** DebugRow */
+        DebugRow: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * DebugSectionResponse
+         * @description One titled block: `key: value` rows, or free-form lines, or neither.
+         */
+        DebugSectionResponse: {
+            /** Title */
+            title: string;
+            /** Rows */
+            rows: components["schemas"]["DebugRow"][];
+            /** Lines */
+            lines: string[];
+            /** Empty Note */
+            empty_note: string;
         };
         /**
          * DerivedFundItem
@@ -7939,6 +8183,41 @@ export interface components {
          * @enum {string}
          */
         InstallmentKind: "equal" | "decreasing";
+        /**
+         * InstanceInfoResponse
+         * @description The facts a member may know about the install they use.
+         */
+        InstanceInfoResponse: {
+            /** Version */
+            version: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "web" | "api";
+            /**
+             * Debug
+             * @description Whether `GET /instance/debug` answers
+             */
+            debug: boolean;
+            /**
+             * Encryption Enabled
+             * @description Whether the family's data is encrypted with the members' passphrases
+             */
+            encryption_enabled: boolean;
+            /** Languages */
+            languages: components["schemas"]["LanguageOption"][];
+            /**
+             * Bug Reports Enabled
+             * @description Whether `POST /bug-reports` takes reports
+             */
+            bug_reports_enabled: boolean;
+            /**
+             * Events Enabled
+             * @description Whether the instance records anonymous error events at all
+             */
+            events_enabled: boolean;
+        };
         /** InstitutionCreate */
         InstitutionCreate: {
             /** Color */
@@ -8362,6 +8641,19 @@ export interface components {
             due_month?: number | null;
             /** Category Id */
             category_id?: number | null;
+        };
+        /** LanguageOption */
+        LanguageOption: {
+            /**
+             * Code
+             * @description The locale file's name, e.g. `pl`
+             */
+            code: string;
+            /**
+             * Name
+             * @description The language's own name for itself
+             */
+            name: string;
         };
         /** LargeExpenseResponse */
         LargeExpenseResponse: {
@@ -9992,6 +10284,28 @@ export interface components {
              * @description None when the forecast has no answer: too little history, or no model
              */
             balance_30d: string | null;
+        };
+        /**
+         * PrivacyPreferences
+         * @description The member's choices on the Privacy tab, kept with this browser's session.
+         */
+        PrivacyPreferences: {
+            /**
+             * Events Enabled
+             * @description Record anonymous error events of this member's requests
+             */
+            events_enabled: boolean;
+        };
+        /**
+         * PrivacyPreferencesUpdate
+         * @description A change of the member's privacy choices.
+         */
+        PrivacyPreferencesUpdate: {
+            /**
+             * Events Enabled
+             * @description Record anonymous error events of this member's requests
+             */
+            events_enabled: boolean;
         };
         /**
          * PulledLine
@@ -12890,6 +13204,57 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["QuickEntrySave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    privacy_preferences_api_v1_session_privacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyPreferences"];
+                };
+            };
+        };
+    };
+    save_privacy_preferences_api_v1_session_privacy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacyPreferencesUpdate"];
             };
         };
         responses: {
@@ -22979,6 +23344,149 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DashboardLayoutResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    instance_info_api_v1_instance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceInfoResponse"];
+                };
+            };
+        };
+    };
+    debug_report_api_v1_instance_debug_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebugReportResponse"];
+                };
+            };
+            /** @description Debug is off on this instance */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_own_reports_api_v1_bug_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BugReportResponse"][];
+                };
+            };
+        };
+    };
+    file_report_api_v1_bug_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BugReportCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BugReportFiled"];
+                };
+            };
+            /** @description Problem reports are turned off on this instance */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_report_api_v1_bug_reports__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No report of the member's own has this id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

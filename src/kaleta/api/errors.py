@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import StatementError
 
+from kaleta.auth.privacy_preferences import PrivacyPreferenceStore
 from kaleta.exceptions import (
     KaletaError,
     kaleta_error_http_status,
@@ -147,6 +148,7 @@ async def kaleta_error_handler(request: Request, exc: KaletaError) -> JSONRespon
             exc,
             route=str(request.url.path),
             request_id=request.headers.get("x-request-id"),
+            user_events_enabled=PrivacyPreferenceStore.events_enabled_if_known(),
         )
     return JSONResponse(
         status_code=status,
@@ -167,6 +169,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
         exc,
         route=str(request.url.path),
         request_id=request.headers.get("x-request-id"),
+        user_events_enabled=PrivacyPreferenceStore.events_enabled_if_known(),
     )
     return JSONResponse(
         status_code=500,
