@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, NoReturn, cast
 
 from sqlalchemy import (
     ColumnElement,
@@ -25,6 +25,7 @@ from sqlalchemy import (
     select,
 )
 from sqlalchemy.engine import Result
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.type_api import TypeDecorator, TypeEngine
 
@@ -36,6 +37,12 @@ from kaleta.db.types import EncryptedJSON, EncryptedText
 from kaleta.exceptions import ValidationError
 
 _BACKUP_VERSION = "1"
+#: A ZIP starts with a local file header, or with the end record when it is empty.
+_ZIP_MAGIC = (b"PK\x03\x04", b"PK\x05\x06")
+#: The largest backup file a restore takes, as uploaded.
+MAX_RESTORE_BYTES = 100 * 1024 * 1024
+#: The most its files may unpack to, so a small archive cannot fill the memory.
+MAX_RESTORE_UNPACKED_BYTES = 1024 * 1024 * 1024
 
 
 @lru_cache(maxsize=1)
@@ -167,6 +174,74 @@ def _deserialize_row(table_name: str, row: dict[str, Any]) -> dict[str, Any]:
     return prepared
 
 
+def _refuse(message: str, key: str, **params: object) -> NoReturn:
+    raise ValidationError(message, message_key=f"errors.data.{key}", params=params or None)
+
+
+def _read_archive(data: bytes, tables: list[str]) -> dict[str, list[dict[str, Any]]]:
+    """The rows of every table in a backup ZIP, after checking what the file is.
+
+    Every way a file can fail to be a backup of this version is a ValidationError:
+    the type is read from the first bytes, the unpacked size is capped before
+    anything is unpacked, and broken members or JSON are refused as such.
+    """
+    if not data.startswith(_ZIP_MAGIC):
+        _refuse("The file is not a ZIP archive.", "backup_not_zip")
+    try:
+        with zipfile.ZipFile(io.BytesIO(data), "r") as zf:
+            infos = zf.infolist()
+            if sum(info.file_size for info in infos) > MAX_RESTORE_UNPACKED_BYTES:
+                _refuse(
+                    "The backup unpacks to more than "
+                    f"{MAX_RESTORE_UNPACKED_BYTES // (1024 * 1024)} MB.",
+                    "backup_too_large_unpacked",
+                    limit_mb=MAX_RESTORE_UNPACKED_BYTES // (1024 * 1024),
+                )
+            names = {info.filename for info in infos}
+            if "metadata.json" not in names:
+                _refuse("Invalid backup: missing metadata.json", "backup_missing_metadata")
+            meta = json.loads(zf.read("metadata.json"))
+            if not isinstance(meta, dict):
+                _refuse("Invalid backup: metadata.json is not an object", "backup_damaged")
+            _check_metadata(meta)
+            table_data: dict[str, list[dict[str, Any]]] = {}
+            for table in tables:
+                fname = f"{table}.json"
+                rows = json.loads(zf.read(fname)) if fname in names else []
+                if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+                    _refuse(f"Invalid backup: {fname} is not a list of rows", "backup_damaged")
+                table_data[table] = rows
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError, EOFError):
+        _refuse("The file is not a readable ZIP archive.", "backup_not_zip")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        _refuse("Invalid backup: a file in it is not valid JSON.", "backup_damaged")
+    return table_data
+
+
+def _check_metadata(meta: dict[str, Any]) -> None:
+    if str(meta.get("version")) != _BACKUP_VERSION:
+        _refuse(
+            f"Unsupported backup version: {meta.get('version')} (expected {_BACKUP_VERSION})",
+            "backup_version",
+            version=str(meta.get("version")),
+        )
+    backup_revision = meta.get("alembic_revision")
+    if not backup_revision:
+        _refuse(
+            "Backup is missing alembic_revision; refuse restore to avoid "
+            "silent data loss. Re-export from a current Kaleta version.",
+            "backup_revision_missing",
+        )
+    current_revision = _current_alembic_revision()
+    if str(backup_revision) != current_revision:
+        _refuse(
+            f"Backup schema revision {backup_revision!r} does not match "
+            f"this app ({current_revision!r}). Migrate the backup before "
+            "restoring (not yet supported).",
+            "backup_revision_mismatch",
+        )
+
+
 class BackupService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -212,37 +287,11 @@ class BackupService:
         """Replace all data with the contents of a backup ZIP.
 
         Returns a mapping of table name → number of rows restored.
-        Raises ValidationError for invalid/incompatible backups.
+        Raises ValidationError for invalid/incompatible backups, a file that is not
+        a ZIP among them, and leaves the data as it was.
         """
         tables = _backup_tables()
-        current_revision = _current_alembic_revision()
-
-        with zipfile.ZipFile(io.BytesIO(data), "r") as zf:
-            names = zf.namelist()
-            if "metadata.json" not in names:
-                raise ValidationError("Invalid backup: missing metadata.json")
-            meta = json.loads(zf.read("metadata.json"))
-            if str(meta.get("version")) != _BACKUP_VERSION:
-                raise ValidationError(
-                    f"Unsupported backup version: {meta.get('version')} "
-                    f"(expected {_BACKUP_VERSION})"
-                )
-            backup_revision = meta.get("alembic_revision")
-            if not backup_revision:
-                raise ValidationError(
-                    "Backup is missing alembic_revision; refuse restore to avoid "
-                    "silent data loss. Re-export from a current Kaleta version."
-                )
-            if str(backup_revision) != current_revision:
-                raise ValidationError(
-                    f"Backup schema revision {backup_revision!r} does not match "
-                    f"this app ({current_revision!r}). Migrate the backup before "
-                    "restoring (not yet supported)."
-                )
-            table_data: dict[str, list[dict[str, Any]]] = {}
-            for table in tables:
-                fname = f"{table}.json"
-                table_data[table] = json.loads(zf.read(fname)) if fname in names else []
+        table_data = _read_archive(data, tables)
 
         try:
             # Clear every ORM table so restore never leaves a hybrid state.
@@ -295,6 +344,13 @@ class BackupService:
 
             await self.session.commit()
             return counts
+        except DBAPIError as exc:
+            await self.session.rollback()
+            # The type only: the statement in the message holds the backup's values.
+            raise ValidationError(
+                f"The backup's rows do not fit this database ({type(exc.orig).__name__}).",
+                message_key="errors.data.backup_rows_rejected",
+            ) from None
         except Exception:
             await self.session.rollback()
             raise
