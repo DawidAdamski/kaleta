@@ -184,3 +184,24 @@ clear, restore) before their merge.
 ## Implementation notes
 
 (filled in as work progresses)
+
+### Lane L4 notes
+
+- Routes: `GET`/`PUT /notifications/settings` and `GET`/`PUT /notifications/preferences`.
+  Reads accept a bearer token (the member's own data); writes need the cookie session
+  with its CSRF token (`get_browser_user_id`), so a token is refused with 401.
+- Two forms, two Save buttons: the family's schedule and the member's channels are
+  separate writes, each one commit. `update_preferences` now checks the messenger's
+  webhook before it touches the row, so a refusal keeps nothing.
+- Quiet hours with one end only are refused at the missing field
+  (`errors.notification.quiet_hours_both`); the old tab dropped both without a word.
+- E-mail without an address is saved as off, as the old tab did (the checkbox is
+  disabled); not a refusal.
+- While own channels are not allowed, the form's messenger, webhook and SMTP fields are
+  ignored, not refused, so the stored ones stay as the old tab left them.
+- The webhook address cannot be cleared from the form (blank keeps it), as before;
+  turning the messenger off stops it.
+- The reminder locale is the session's language, read on the server.
+- Refusals of a webhook or SMTP host now carry `field` (`webhook_url`, `smtp_host`)
+  through `OutboundHostGuard.check_field`; `check` keeps its signature for the tests
+  that replace it.
