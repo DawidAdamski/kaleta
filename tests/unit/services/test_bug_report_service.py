@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,7 @@ from kaleta.services.bug_report_service import (
     RATE_LIMIT_PER_SESSION,
     BugReportService,
     decode_log_excerpt,
+    github_issue_url,
     webhook_payload,
 )
 
@@ -236,3 +238,17 @@ class TestDelivery:
         monkeypatch.setattr(bug_report_delivery, "webhook_url", lambda: None)
         monkeypatch.setattr(bug_report_delivery, "email_recipient", lambda: None)
         assert await bug_report_delivery.deliver({"report_id": "AB123456"}) is False
+
+
+def test_the_issue_link_holds_the_summary_and_ids_and_nothing_more() -> None:
+    url = github_issue_url(
+        report_id="AB12CD34",
+        summary="x" * 200,
+        event_ids=["7K3M9QX2"],
+        version="1.2.3",
+        route="/tags",
+    )
+
+    query = parse_qs(urlsplit(url).query)
+    assert len(query["title"][0]) == 120
+    assert list(query) == ["template", "title", "report_id", "version", "route", "events"]

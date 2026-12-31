@@ -14,6 +14,13 @@ export const useShellStore = defineStore('shell', () => {
   /** The error events this page has seen, offered to a problem report. */
   const eventIds = ref<string[]>([]);
 
+  /** Counts the reports filed from this page, so a list of them knows to reload. */
+  const reportsFiled = ref(0);
+
+  function reportFiled(): void {
+    reportsFiled.value += 1;
+  }
+
   function rememberEvent(eventId: string): void {
     if (eventIds.value.includes(eventId)) return;
     eventIds.value = [...eventIds.value, eventId].slice(-MAX_EVENT_IDS);
@@ -27,5 +34,7 @@ export const useShellStore = defineStore('shell', () => {
     reportOpen,
     eventIds,
     rememberEvent,
+    reportsFiled,
+    reportFiled,
   };
 });
