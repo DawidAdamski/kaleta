@@ -182,10 +182,10 @@ def test_the_page_runs_no_inline_script_and_no_eval(visitor: Page) -> None:
 def test_a_screen_that_is_not_ported_is_an_ordinary_page_load(visitor: Page) -> None:
     """From the shell to a NiceGUI page, still signed in, with that page's own policy."""
     _sign_in(visitor)
-    # Settings is the last screen NiceGUI still draws; its group starts closed.
-    visitor.get_by_role("button", name="Setup", exact=True).click()
-    with visitor.expect_navigation(url=f"{BASE}/settings") as navigation:
-        visitor.get_by_role("link", name="Settings", exact=True).click()
+    # The tabs of Settings not ported yet are the last of NiceGUI's in the app.
+    visitor.goto(f"{BASE}/settings/general")
+    with visitor.expect_navigation(url=f"{BASE}/settings?tab=security") as navigation:
+        visitor.locator(".k-tabs").get_by_role("tab", name="Security").click()
     assert "'unsafe-eval'" in navigation.value.headers["content-security-policy"]
 
 
@@ -202,9 +202,10 @@ def test_from_a_ported_screen_to_one_that_is_not_and_back(visitor: Page) -> None
     visitor.get_by_role("link", name="Tags", exact=True).click()
     expect(add_tag).to_be_visible()
 
-    # Settings are the last of this group to be ported.
-    with visitor.expect_navigation(url=f"{BASE}/settings"):
-        visitor.get_by_role("link", name="Settings", exact=True).click()
+    # The tabs of Settings not ported yet are the last of NiceGUI's in this group.
+    visitor.get_by_role("link", name="Settings", exact=True).click()
+    with visitor.expect_navigation(url=f"{BASE}/settings?tab=security"):
+        visitor.locator(".k-tabs").get_by_role("tab", name="Security").click()
     expect(visitor.get_by_role("tab", name="General")).to_be_visible(timeout=15000)
 
     visitor.wait_for_function("() => window.did_handshake === true", timeout=20000)
