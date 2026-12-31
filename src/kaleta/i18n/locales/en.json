@@ -447,6 +447,12 @@
       "pattern_empty": "Import rule filename pattern must not be empty.",
       "pattern_too_long": "Import rule filename pattern is too long."
     },
+    "audit": {
+      "not_found": "History entry {audit_id} not found.",
+      "already_reverted": "This change is already reverted.",
+      "not_revertible": "This entry records a sign-in or a token, not a change; there is nothing to revert.",
+      "revert_failed": "This change can no longer be reverted: the data has moved on since."
+    },
     "annual_review": {
       "subscription_not_found": "Subscription {commitment_id} not found.",
       "commitment_not_found": "This commitment is no longer on the list.",
