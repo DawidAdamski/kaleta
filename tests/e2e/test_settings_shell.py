@@ -14,7 +14,6 @@ from playwright.sync_api import Page, expect
 from kaleta.spa import SETTINGS_TABS
 
 
-
 def test_the_old_address_opens_the_first_tab_in_the_spa(page: Page) -> None:
     page.goto("/settings")
     expect(page).to_have_url(re.compile(r"/settings/general$"))
