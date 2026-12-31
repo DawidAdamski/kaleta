@@ -239,7 +239,7 @@ the next administrator's family.
    It creates a throwaway identity, already confirmed, through GoTrue's admin
    API; signs in; chooses a data passphrase; mints an API token; `POST`s one
    transaction and `GET`s it back (its description round-trips through the
-   encryption); deletes the account from Settings → Data; and checks the old
+   encryption); deletes the account from Settings → Household; and checks the old
    password is refused. It needs the dev dependencies and Playwright's
    Chromium on the machine that runs it. A run that fails after sign-up
    prints the address it left behind.
@@ -270,7 +270,7 @@ service-role key), then drops the schema and the registry rows, and prints
 one JSON audit line — keep it. If the provider cannot remove an identity,
 nothing is dropped and the command can simply be run again.
 
-**The owner's own path (GDPR)** is Settings → Data → *Delete my account*:
+**The owner's own path (GDPR)** is Settings → Household → *Delete my account*:
 owner only, two confirmations, the data passphrase required, and the list of
 members who lose access shown first. It does exactly what `delete` does. A
 member who is not the owner leaves the household instead.

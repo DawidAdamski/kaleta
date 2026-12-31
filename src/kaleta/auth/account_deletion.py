@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Settings → Data → "Delete my account": the owner's GDPR path.
+"""Settings → Household → "Delete my account": the owner's GDPR path.
 
 Here rather than in the view because it opens registry sessions, which views
 may not. The view asks :func:`deletion_overview` whether to offer the button at
