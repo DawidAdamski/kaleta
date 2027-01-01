@@ -78,7 +78,12 @@ test('the Security and Household tabs stay in the SPA', async () => {
   vi.stubGlobal('location', { ...window.location, assign });
   // The panels' own reads stay unanswered: this is about the route, not their content.
   const pending = new Promise<Response>(() => undefined);
-  mockFetch({ '/api/v1/household': pending });
+  mockFetch({
+    '/api/v1/household': pending,
+    '/api/v1/auth/mfa': pending,
+    '/api/v1/session/keys': pending,
+    '/api/v1/auth/tokens': pending,
+  });
   for (const tab of ['security', 'household']) {
     const { page, router } = await open(`/settings/${tab}`);
     expect(router.currentRoute.value.path).toBe(`/settings/${tab}`);
