@@ -244,7 +244,7 @@ gets `reviewer` and `security-auditor` before its merge.
   `no-store`; hosted: the login password), `DELETE /enrolment` (abandon; a
   confirmed factor is left alone), `POST /enrolment/confirm` (ten recovery codes
   once, `no-store`; stamps `mfa_verified_at` and keeps this session past the
-  revocation), `POST /recovery-codes` (fresh step-up, else 422 `step_up_required`),
+  revocation), `POST /recovery-codes` (fresh step-up, else 403 `step_up_required`),
   `POST /disable`. They sit in the authenticated v1 router (423 while the family
   is locked) behind `get_browser_user_id`, so a bearer token gets 401 and a write
   without the CSRF token 403.
@@ -284,3 +284,23 @@ gets `reviewer` and `security-auditor` before its merge.
 - Removed: the NiceGUI two-factor card in `views/settings/security_tab.py` and the
   key `settings.mfa_password_required` it alone used. `mfa_step_up` and its dialog
   stay there for the sessions and token cards and the Household tab (L3, L4, L5).
+- After the audit and review:
+  - A hosted setup lives in `kaleta.auth.session.hosted_enrolments`, bound to the
+    member's `tenant_member_ref` and to the session's reference, one per member
+    (a new one unenrols the old), dropped at sign-out (`_AUTH_KEYS`) and pruned on
+    every two-factor request. Confirming takes it out before its first await and
+    puts it back only on a wrong code or a provider that is down, so an abandon
+    during a confirm removes nothing. `FormDialog` cannot be closed while it saves.
+  - Free errors of the guard are only `ConflictError`, `ExternalServiceError` and
+    `EncryptionError`. In a turn-off a try the secret was judged on counts on both
+    guards, also when the inner one locks on it; a refusal of the inner one before
+    judging gives the outer try back.
+  - A factor this install cannot decrypt answers 409 `mfa_unreadable` on confirm,
+    new codes and turn-off, as the step-up does. The services' conflicts carry
+    `settings.mfa_stale`. Codes are stripped before validation; a blank one costs
+    no try. Passwords and codes are `SecretStr`; `MfaEnrolment` keeps its secrets out
+    of its `repr`.
+  - `tests/e2e/test_mfa.py` stops one wrong turn-off short of the lock and ends
+    with a right one, which clears both counters, so the shared e2e user leaves no
+    count for other tests (the counters live in the app process, and a teardown
+    cannot reach them). The fifth try's 429 is covered by the integration tests.
