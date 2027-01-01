@@ -49,6 +49,7 @@ from kaleta.models.tenant import (
     TenantStatus,
 )
 from kaleta.models.user import User
+from kaleta.schemas.household import HouseholdAction
 from kaleta.services.api_token_service import ApiTokenService
 from kaleta.services.auth_service import AuthService
 from kaleta.services.data_encryption_service import DataEncryptionService
@@ -116,6 +117,19 @@ class Invitation:
 
     def link(self, base_url: str) -> str:
         return f"{base_url.rstrip('/')}/join?token={self.token}"
+
+
+@dataclass(frozen=True)
+class HouseholdOverview:
+    """Settings → Household for one member: who is in, and what they may do to whom."""
+
+    me_id: int
+    is_owner: bool
+    members: list[HouseholdMember]
+    #: By ``member_id``; a member missing here allows nothing.
+    actions: dict[int, list[HouseholdAction]]
+    #: Open invitations; only the owner sees them.
+    invitations: list[PendingInvitation]
 
 
 @dataclass(frozen=True)
@@ -369,6 +383,30 @@ class HouseholdService:
             )
             for m in rows
         ]
+
+    async def overview(self) -> HouseholdOverview:
+        members = await self.members()
+        return HouseholdOverview(
+            me_id=self.me.member.id,
+            is_owner=self.is_owner,
+            members=members,
+            actions={m.member_id: self.actions_on(m) for m in members},
+            invitations=await self.invitations() if self.is_owner else [],
+        )
+
+    def actions_on(self, member: HouseholdMember) -> list[HouseholdAction]:
+        """What ``me`` may do to ``member``; the owner's write methods refuse the rest.
+
+        Approving needs the member's keypair to seal to, unless there is no
+        encryption and so nothing to seal.
+        """
+        if not self.is_owner or member.member_id == self.me.member.id:
+            return []
+        if member.is_pending:
+            if member.has_keys or not settings.encryption_enabled:
+                return [HouseholdAction.APPROVE, HouseholdAction.DECLINE]
+            return [HouseholdAction.DECLINE]
+        return [HouseholdAction.MAKE_OWNER, HouseholdAction.REMOVE]
 
     async def waiting_room(self) -> WaitingRoom:
         """For a pending member: whom they wait for, and what to compare with them.

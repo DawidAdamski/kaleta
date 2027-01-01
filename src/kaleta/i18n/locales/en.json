@@ -411,6 +411,7 @@
       "membership_pending": "Your membership is waiting for the owner's approval.",
       "only_owner": "Only the household's owner can do this.",
       "step_up_required": "Confirm with a two-factor code first.",
+      "fingerprint_required": "Compare the member's fingerprint before approving them.",
       "unlock_first": "Unlock your data with your passphrase first.",
       "email_has_login": "This e-mail address already has a login here. Sign in with it to accept.",
       "invitation_just_used": "This invitation has just been used. Sign in instead."

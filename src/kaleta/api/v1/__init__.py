@@ -22,6 +22,7 @@ from kaleta.api.v1.data import router as data_router
 from kaleta.api.v1.forecast import router as forecast_router
 from kaleta.api.v1.gifts import router as gifts_router
 from kaleta.api.v1.holdings import router as holdings_router
+from kaleta.api.v1.household import router as household_router
 from kaleta.api.v1.housekeeping import router as housekeeping_router
 from kaleta.api.v1.import_rules import router as import_rules_router
 from kaleta.api.v1.imports import router as imports_router
@@ -92,3 +93,4 @@ v1_router.include_router(dashboard_money_router)
 v1_router.include_router(dashboard_router)
 v1_router.include_router(instance_router)
 v1_router.include_router(bug_reports_router)
+v1_router.include_router(household_router)

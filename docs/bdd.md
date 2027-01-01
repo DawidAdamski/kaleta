@@ -5802,6 +5802,20 @@ Feature: Household sharing
     Given "jan@example.com" and "ania@example.com" share a household
     When "jan@example.com" opens the wizard
     Then it says the steps are shared: a step one of them completes is done for everyone
+
+  KAL-HHS-019 @automated
+  Scenario: Only the owner's browser session changes the household
+    Given "ania@example.com" is an approved member of the household of "jan@example.com"
+    When "ania@example.com" invites, removes, declines or hands the household over
+    Then each is refused as not the owner's to do
+    And a member id of another family is not found
+    And a bearer token, no session, or a write without the session's CSRF token changes nothing
+
+  KAL-HHS-020 @automated
+  Scenario: Handing the household over needs a fresh two-factor code
+    Given "jan@example.com" has two-factor on and last gave a code more than 10 minutes ago
+    When they make "ania@example.com" the owner
+    Then it is refused until they give a code, and then goes through
 ```
 
 ## Feature: Data encryption (user-held passphrase)
