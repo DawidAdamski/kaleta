@@ -93,7 +93,7 @@ function setPattern(value: string | number | null): void {
         @update:model-value="setPattern"
       />
       <a
-        href="/settings?tab=import"
+        href="/settings/import"
         target="_blank"
         rel="noopener"
         class="spa-text-small k-muted"
