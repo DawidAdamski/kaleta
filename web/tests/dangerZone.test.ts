@@ -7,6 +7,7 @@ import { connectApi } from '../src/api/client';
 import { loadLanguage } from '../src/i18n';
 import { reportFailure } from '../src/report';
 import DangerZoneCard from '../src/screens/settings/household/DangerZoneCard.vue';
+import MeCard from '../src/screens/settings/household/MeCard.vue';
 import { useSessionStore } from '../src/stores/session';
 import { bodyOf, mockFetch, refusal, session, type SentRequest } from './support';
 
@@ -22,15 +23,50 @@ vi.mock('../src/browser', async (original) => ({
 
 const DELETION = '/api/v1/account/deletion';
 const DELETE = '/api/v1/account/delete';
+const MFA = '/api/v1/auth/mfa';
+const LEAVE = '/api/v1/household/leave';
 
+/** Where the API's middleware sends the member on a 401 or a 423. */
+const hostLeave = vi.fn<(url: string) => void>();
 connectApi({
   current: () => session(),
   replace: vi.fn(),
   report: reportFailure,
   path: () => '/settings/household',
-  leave: vi.fn(),
+  leave: hostLeave,
   reload: vi.fn(),
 });
+
+/** Two-factor off: no code is due, the step-up dialog stays shut. */
+const noCodeDue = Response.json({
+  enabled: false,
+  enabled_at: null,
+  recovery_codes_remaining: 0,
+  reenrolment_required: false,
+  step_up_due: false,
+  factor: 'local',
+});
+
+function household(emails: readonly string[]) {
+  return {
+    me_member_id: 1,
+    is_owner: true,
+    can_leave: false,
+    members: emails.map((email, index) => ({
+      member_id: index + 1,
+      email,
+      display_name: email,
+      role: index === 0 ? ('owner' as const) : ('member' as const),
+      status: 'active' as const,
+      joined_at: null,
+      fingerprint: null,
+      has_keys: true,
+      is_me: index === 0,
+      actions: [],
+    })),
+    invitations: [],
+  };
+}
 
 const owner = Response.json({
   allowed: true,
@@ -44,6 +80,7 @@ beforeEach(async () => {
   await loadLanguage('en');
   leave.mockClear();
   holdForSignOut.mockClear();
+  hostLeave.mockClear();
 });
 
 const mounted: { unmount: () => void }[] = [];
@@ -55,12 +92,13 @@ afterEach(() => {
 });
 
 async function open(answers: Parameters<typeof mockFetch>[0]) {
-  const sent = mockFetch(answers);
+  const sent = mockFetch({ [MFA]: noCodeDue, ...answers });
   const pinia = createPinia();
   setActivePinia(pinia);
   useSessionStore().replace(session({ language: 'en' }));
   const card = mount(DangerZoneCard, {
     attachTo: document.body,
+    props: { household: household(['jan@example.com']) },
     global: { plugins: [pinia, [Quasar, { plugins: { Notify } }]] },
   });
   mounted.push(card);
@@ -146,6 +184,7 @@ test('the passphrase is sent once, however often the form is submitted', async (
   });
   expect(holdForSignOut).toHaveBeenCalledWith(true);
   expect(leave).toHaveBeenCalledWith('/login');
+  expect(hostLeave).not.toHaveBeenCalled();
 });
 
 test('a wrong passphrase stands at its field and the page stays', async () => {
@@ -160,7 +199,7 @@ test('a wrong passphrase stands at its field and the page stays', async () => {
   await flushPromises();
 
   expect(leave).not.toHaveBeenCalled();
-  expect(holdForSignOut).toHaveBeenLastCalledWith(false);
+  expect(holdForSignOut).not.toHaveBeenCalled();
   expect(document.body.textContent).toContain('refused: wrong_passphrase');
   // Not kept in the field for another try.
   expect(passphraseField()?.value).toBe('');
@@ -181,4 +220,137 @@ test('closing the dialog forgets the passphrase and starts again at the members'
   submit();
   await flushPromises();
   expect(passphraseField()?.value).toBe('');
+});
+
+test('an ended session is sent to sign in, not held on the dead dialog', async () => {
+  await open({ [DELETION]: owner, [DELETE]: refusal(401, 'unauthorized') });
+  await toPassphrase();
+  await fill('the passphrase of jan@example.com');
+
+  submit();
+  await flushPromises();
+
+  expect(holdForSignOut).not.toHaveBeenCalled();
+  expect(leave).not.toHaveBeenCalled();
+  expect(hostLeave).toHaveBeenCalledWith('/login?redirect_to=%2Fsettings%2Fhousehold');
+});
+
+test('a locked session is sent to unlock', async () => {
+  await open({ [DELETION]: owner, [DELETE]: refusal(423, 'tenant_locked') });
+  await toPassphrase();
+  await fill('the passphrase of jan@example.com');
+
+  submit();
+  await flushPromises();
+
+  expect(holdForSignOut).not.toHaveBeenCalled();
+  expect(hostLeave).toHaveBeenCalledWith('/unlock?redirect_to=%2Fsettings%2Fhousehold');
+});
+
+test('with a fresh code due the step-up dialog asks before anything is sent', async () => {
+  const { sent } = await open({
+    [DELETION]: owner,
+    [MFA]: Response.json({
+      enabled: true,
+      enabled_at: '2026-11-02T09:00:00Z',
+      recovery_codes_remaining: 10,
+      reenrolment_required: false,
+      step_up_due: true,
+      factor: 'local',
+    }),
+  });
+  await toPassphrase();
+  await fill('the passphrase of jan@example.com');
+
+  submit();
+  await flushPromises();
+
+  expect(document.body.textContent).toContain('Confirm it is you');
+  expect(deletes(sent)).toHaveLength(0);
+});
+
+test('the list of who loses access is read again when the dialog opens', async () => {
+  const { sent } = await open({
+    [DELETION]: [
+      owner,
+      Response.json({
+        allowed: true,
+        members: [
+          { email: 'jan@example.com', role: 'owner' },
+          { email: 'ola@example.com', role: 'member' },
+        ],
+      }),
+    ],
+  });
+
+  button('Delete my account').click();
+  await flushPromises();
+
+  expect(sent.filter((request) => request.path === DELETION)).toHaveLength(2);
+  const members = document.querySelector('[data-testid="delete-account-members"]');
+  expect(members?.textContent).toContain('ola@example.com · member');
+  expect(members?.textContent).not.toContain('ania@example.com');
+});
+
+test('a hand-over hides the Danger zone as soon as the household changes', async () => {
+  const { card } = await open({
+    [DELETION]: [owner, Response.json({ allowed: false, members: [] })],
+  });
+  expect(document.querySelector('[data-testid="danger-zone"]')).not.toBeNull();
+
+  await card.setProps({ household: household(['jan@example.com', 'ania@example.com']) });
+  await flushPromises();
+
+  expect(document.querySelector('[data-testid="danger-zone"]')).toBeNull();
+});
+
+test('leaving the household on an ended session is sent to sign in', async () => {
+  mockFetch({ [LEAVE]: refusal(401, 'unauthorized') });
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  useSessionStore().replace(session({ language: 'en' }));
+  const card = mount(MeCard, {
+    attachTo: document.body,
+    props: { household: { ...household(['jan@example.com']), can_leave: true } },
+    global: { plugins: [pinia, [Quasar, { plugins: { Notify } }]] },
+  });
+  mounted.push(card);
+  await flushPromises();
+
+  button('Leave household').click();
+  await flushPromises();
+  const confirm = [...document.querySelectorAll<HTMLButtonElement>('.q-dialog button')].find(
+    (each) => each.textContent?.includes('Leave household'),
+  );
+  confirm?.click();
+  await flushPromises();
+
+  expect(holdForSignOut).not.toHaveBeenCalled();
+  expect(leave).not.toHaveBeenCalled();
+  expect(hostLeave).toHaveBeenCalledWith('/login?redirect_to=%2Fsettings%2Fhousehold');
+});
+
+test('leaving the household signs this browser out', async () => {
+  mockFetch({ [LEAVE]: new Response(null, { status: 204 }) });
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  useSessionStore().replace(session({ language: 'en' }));
+  const card = mount(MeCard, {
+    attachTo: document.body,
+    props: { household: { ...household(['jan@example.com']), can_leave: true } },
+    global: { plugins: [pinia, [Quasar, { plugins: { Notify } }]] },
+  });
+  mounted.push(card);
+  await flushPromises();
+
+  button('Leave household').click();
+  await flushPromises();
+  const confirm = [...document.querySelectorAll<HTMLButtonElement>('.q-dialog button')].find(
+    (each) => each.textContent?.includes('Leave household'),
+  );
+  confirm?.click();
+  await flushPromises();
+
+  expect(holdForSignOut).toHaveBeenCalledWith(true);
+  expect(leave).toHaveBeenCalledWith('/login');
 });

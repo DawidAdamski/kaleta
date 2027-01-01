@@ -2,10 +2,12 @@
 <script setup lang="ts">
 /**
  * The Danger zone: the owner deletes the account, for good. Only the account's
- * active owner sees it (`GET /account/deletion`). One dialog in two steps: first
- * everyone who loses access, then the data passphrase. A right one deletes the
- * account and this browser is signed out; the passphrase is forgotten whenever
- * the dialog closes.
+ * active owner sees it (`GET /account/deletion`), read again whenever the
+ * household changes and when the dialog opens, so that a hand-over or a member
+ * who came or went shows. One dialog in two steps: first everyone who loses
+ * access, then the data passphrase. With two-factor on, `StepUpDialog` asks for a
+ * code too. A right passphrase deletes the account and this browser is signed
+ * out; the passphrase is forgotten whenever the dialog closes.
  */
 import { Notify } from 'quasar';
 import { reactive, ref, watch } from 'vue';
@@ -14,10 +16,19 @@ import { useAnswer } from '../../../api/list';
 import { holdForSignOut, leave } from '../../../browser';
 import { useFieldErrors } from '../../../components/fieldErrors';
 import FormDialog from '../../../components/FormDialog.vue';
+import type { components } from '../../../generated/api';
 import { t } from '../../../i18n';
+import StepUpDialog from '../StepUpDialog.vue';
 
-const { value: deletion } = useAnswer(() => api.GET('/api/v1/account/deletion'));
+const props = defineProps<{ household: components['schemas']['HouseholdResponse'] | null }>();
 
+const { value: deletion, reload } = useAnswer(() => api.GET('/api/v1/account/deletion'));
+watch(
+  () => props.household,
+  () => void reload(),
+);
+
+const stepUp = ref<InstanceType<typeof StepUpDialog> | null>(null);
 const open = ref(false);
 const step = ref<'members' | 'passphrase'>('members');
 const form = reactive({ passphrase: '' });
@@ -26,6 +37,12 @@ const errors = useFieldErrors(['passphrase'], open);
 watch(open, (now) => {
   if (!now) form.passphrase = '';
 });
+
+/** The list of who loses access is read afresh; a member who is no longer the owner gets none. */
+async function start(): Promise<void> {
+  await reload();
+  if (deletion.value?.allowed) open.value = true;
+}
 
 function reset(): void {
   step.value = 'members';
@@ -40,16 +57,15 @@ async function submit(): Promise<boolean> {
     return false;
   }
   errors.clear();
-  // As a sign-out: the page is left whole, and only for /login.
-  holdForSignOut(true);
-  const { response } = await api.POST('/api/v1/account/delete', {
-    body: { passphrase: form.passphrase },
-  });
+  const passphrase = form.passphrase;
+  const answer = await stepUp.value?.run((middleware) =>
+    api.POST('/api/v1/account/delete', { body: { passphrase }, middleware }),
+  );
   form.passphrase = '';
-  if (!response.ok) {
-    holdForSignOut(false);
-    return false;
-  }
+  // A refusal has been shown, or sent the member on (401 to /login, 423 to /unlock).
+  if (!answer?.response.ok) return false;
+  // As a sign-out: from here the page is left whole, and only for /login.
+  holdForSignOut(true);
   Notify.create({ type: 'positive', message: t('settings.delete_account_done') });
   leave('/login');
   return true;
@@ -77,10 +93,11 @@ async function submit(): Promise<boolean> {
         color="negative"
         icon="delete_forever"
         :label="t('settings.delete_account_btn')"
-        @click="open = true"
+        @click="start"
       />
     </div>
   </section>
+  <step-up-dialog ref="stepUp" />
 
   <form-dialog
     v-model="open"

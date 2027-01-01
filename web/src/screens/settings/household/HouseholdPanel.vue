@@ -25,7 +25,7 @@ const { value: household, failed, reload } = useAnswer(() => api.GET('/api/v1/ho
       <invite-card v-if="household.is_owner" :household="household" @changed="reload" />
     </template>
     <load-failed v-else-if="failed" @retry="reload" />
-    <danger-zone-card />
+    <danger-zone-card :household="household" />
   </div>
 </template>
 
