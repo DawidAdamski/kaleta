@@ -9,9 +9,11 @@ Covers: KAL-AUTH-013, KAL-AUTH-019, KAL-AUTH-020, KAL-AUTH-045, KAL-AUTH-047
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import logging
+import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
@@ -50,6 +52,7 @@ def fresh_counters(monkeypatch: pytest.MonkeyPatch) -> None:
     """Counts of another test's families (numbered from 1 too) must not carry over."""
     monkeypatch.setattr(step_up_guard.limiter, "store", MemoryStore())
     monkeypatch.setattr(secret_guard.limiter, "store", MemoryStore())
+    monkeypatch.setattr(session_mod.hosted_enrolments, "_items", {})
 
 
 @pytest.fixture
@@ -242,6 +245,37 @@ async def test_wrong_turn_off_tries_lock_the_prompt(laptop: Browser) -> None:
     assert (await _status(laptop))["enabled"] is True
 
 
+def _counted(guard_store: MemoryStore, key: str) -> tuple[int, bool]:
+    counter = guard_store._counters.get(key)
+    return (counter.failures if counter else 0), guard_store.locked_until(key) > time.time()
+
+
+async def test_a_wrong_turn_off_counts_on_both_guards_to_the_lock(
+    laptop: Browser, family: Family
+) -> None:
+    """Covers: KAL-AUTH-045 — the fifth wrong try locks the password and the code prompt."""
+    codes = await _turn_on(laptop)
+    key = f"tenant:{family.member.tenant_id}:user:{family.member.user_id}"
+    for _ in range(5):
+        await _post(laptop, DISABLE, {"password": "not it", "code": codes[0]})
+    assert _counted(secret_guard.limiter.store, key) == (5, True)  # type: ignore[arg-type]
+    assert _counted(step_up_guard.limiter.store, key) == (5, True)  # type: ignore[arg-type]
+
+
+async def test_a_locked_password_prompt_costs_the_code_prompt_nothing(
+    laptop: Browser, family: Family
+) -> None:
+    """Covers: KAL-AUTH-045 — a refusal before the secret is judged is no try."""
+    codes = await _turn_on(laptop)
+    key = f"tenant:{family.member.tenant_id}:user:{family.member.user_id}"
+    secret_guard.limiter.store.lock(key, until=time.time() + 900, now=time.time())
+    for _ in range(6):
+        refused = await _post(laptop, DISABLE, {"password": PASSWORD, "code": codes[0]})
+        assert _error(refused) == (429, "too_many_attempts")
+    assert _counted(step_up_guard.limiter.store, key) == (0, False)  # type: ignore[arg-type]
+    assert (await _status(laptop))["enabled"] is True
+
+
 async def test_no_secret_reaches_the_log(laptop: Browser, caplog: pytest.LogCaptureFixture) -> None:
     codes = await _turn_on(laptop)
     caplog.set_level(logging.DEBUG)
@@ -318,6 +352,9 @@ class FakeGoTrue:
         self.factors: dict[str, str] = {}
         self.unenrolled: list[str] = []
         self._minted = 0
+        #: When set, a code check waits for it after it has verified the factor.
+        self.hold: asyncio.Event | None = None
+        self.checking = asyncio.Event()
 
     def _me(self, email: str, aal: str) -> Identity:
         claims = {"sub": "4a1c2e9b-7d3f-4b2a-9c1e-5f6a7b8c9d0e", "email": email, "aal": aal}
@@ -356,6 +393,9 @@ class FakeGoTrue:
             msg = "That code is not right."
             raise ValidationError(msg)
         self.factors[factor_id] = "verified"
+        self.checking.set()
+        if self.hold is not None:
+            await self.hold.wait()
         return self._me(identity.email or "", "aal2")
 
     async def mfa_unenrol(self, subject: str, factor_id: str) -> None:
@@ -407,6 +447,70 @@ async def test_wrong_hosted_passwords_lock_the_setup(laptop: Browser, gotrue: Fa
         "too_many_attempts",
     )
     assert gotrue.factors == {}
+
+
+async def test_abandoning_while_a_confirm_runs_removes_nothing(
+    laptop: Browser, gotrue: FakeGoTrue
+) -> None:
+    """Closing the dialog during the check must not unenrol the factor just verified."""
+    await _post(laptop, ENROLMENT, {"password": PASSWORD})
+    gotrue.hold = asyncio.Event()
+    proof = await laptop.proof()
+    confirm = asyncio.create_task(
+        laptop.http.post(CONFIRM, json={"code": RIGHT_CODE}, headers=proof)
+    )
+    await gotrue.checking.wait()
+    dropped = await laptop.http.delete(ENROLMENT, headers=proof)
+    assert dropped.status_code == 204
+    gotrue.hold.set()
+    confirmed = await confirm
+    assert confirmed.status_code == 200, confirmed.text
+    assert gotrue.unenrolled == []
+    assert list(gotrue.factors.values()) == ["verified"]
+    assert (await _status(laptop))["enabled"] is True
+
+
+async def test_a_wrong_hosted_code_keeps_the_setup(laptop: Browser, gotrue: FakeGoTrue) -> None:
+    await _post(laptop, ENROLMENT, {"password": PASSWORD})
+    assert _error(await _post(laptop, CONFIRM, {"code": "654321"})) == (422, "mfa_code_wrong")
+    assert (await _post(laptop, CONFIRM, {"code": RIGHT_CODE})).status_code == 200
+
+
+async def test_signing_out_drops_the_hosted_setup(
+    world: World, laptop: Browser, gotrue: FakeGoTrue
+) -> None:
+    """A setup is the member's and the session's: not the next one's in this browser."""
+    await _post(laptop, ENROLMENT, {"password": PASSWORD})
+    assert session_mod.hosted_enrolments._items
+    signed_out = await laptop.http.delete(SESSION, headers=await laptop.proof())
+    assert signed_out.status_code == 204
+    assert session_mod.hosted_enrolments._items == {}
+    assert session_mod.SESSION_HOSTED_ENROLMENT_REF not in laptop.bucket
+
+    await laptop.sign_in(world.nowakowie)
+    assert _error(await _post(laptop, CONFIRM, {"code": RIGHT_CODE})) == (409, "conflict")
+
+
+async def test_a_member_keeps_one_hosted_setup(
+    laptop: Browser, phone: Browser, gotrue: FakeGoTrue
+) -> None:
+    await _post(laptop, ENROLMENT, {"password": PASSWORD})
+    (first,) = gotrue.factors
+    await _post(phone, ENROLMENT, {"password": PASSWORD})
+    assert gotrue.unenrolled == [first]
+    assert len(session_mod.hosted_enrolments._items) == 1
+    assert _error(await _post(laptop, CONFIRM, {"code": RIGHT_CODE})) == (409, "conflict")
+    assert (await _post(phone, CONFIRM, {"code": RIGHT_CODE})).status_code == 200
+
+
+async def test_an_old_hosted_setup_goes_on_any_two_factor_request(
+    laptop: Browser, phone: Browser, gotrue: FakeGoTrue, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _post(laptop, ENROLMENT, {"password": PASSWORD})
+    monkeypatch.setattr(session_mod.hosted_enrolments, "_ttl", -1)
+    # Another browser's request, with no setup of its own.
+    await phone.http.delete(ENROLMENT, headers=await phone.proof())
+    assert session_mod.hosted_enrolments._items == {}
 
 
 async def test_a_hosted_setup_belongs_to_its_browser(

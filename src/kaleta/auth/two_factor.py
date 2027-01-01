@@ -18,8 +18,6 @@ reference to it: the token never reaches the session store or the database.
 from __future__ import annotations
 
 import logging
-import secrets
-import time
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
@@ -28,9 +26,23 @@ from nicegui import app
 
 from kaleta.auth.providers import get_auth_provider
 from kaleta.auth.secret_guard import SecretGuard, secret_guard, step_up_guard
-from kaleta.auth.session import SESSION_MFA_VERIFIED_AT, session_tenant
+from kaleta.auth.session import (
+    SESSION_HOSTED_ENROLMENT_REF,
+    SESSION_MFA_VERIFIED_AT,
+    hosted_enrolments,
+    session_member_ref,
+    session_tenant,
+)
 from kaleta.auth.step_up import mfa_factor
-from kaleta.exceptions import ConflictError, ExternalServiceError, KaletaError, ValidationError
+from kaleta.exceptions import (
+    AttemptCounterUnavailableError,
+    ConflictError,
+    EncryptionError,
+    ExternalServiceError,
+    KaletaError,
+    TooManyAttemptsError,
+    ValidationError,
+)
 from kaleta.services.hosted_mfa_service import HostedEnrolment, HostedMfaService
 from kaleta.services.mfa_service import MfaEnrolment, MfaService, MfaStatus
 
@@ -43,53 +55,9 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-#: The session's reference to its hosted setup in :data:`hosted_enrolments`.
-SESSION_HOSTED_ENROLMENT_REF = "hosted_enrolment_ref"
-
-#: How long a hosted setup waits for its confirming code.
-HOSTED_ENROLMENT_TTL_MINUTES = 15
-
 _STALE_SETUP = "Start the two-factor setup before confirming it."
 _ALREADY_ON = "Two-factor authentication is already enabled."
 _NOT_ON = "Two-factor authentication is not enabled."
-
-
-class HostedEnrolments:
-    """Hosted setups waiting on their confirming code, in this process's memory only.
-
-    Each is kept with the member who started it, so a reference left in a
-    browser's storage after a sign-out cannot confirm or drop another member's
-    setup. A restart forgets them: confirming then answers that the setup has to
-    start again.
-    """
-
-    def __init__(self, ttl_seconds: int) -> None:
-        self._ttl = ttl_seconds
-        self._items: dict[str, tuple[float, int, HostedEnrolment]] = {}
-
-    def put(self, user_id: int, enrolment: HostedEnrolment) -> str:
-        self._prune()
-        ref = secrets.token_urlsafe(32)
-        self._items[ref] = (time.monotonic(), user_id, enrolment)
-        return ref
-
-    def get(self, ref: str, user_id: int) -> HostedEnrolment | None:
-        self._prune()
-        item = self._items.get(ref)
-        if item is None or item[1] != user_id:
-            return None
-        return item[2]
-
-    def drop(self, ref: str) -> None:
-        self._items.pop(ref, None)
-
-    def _prune(self) -> None:
-        cutoff = time.monotonic() - self._ttl
-        for ref in [ref for ref, (born, _, _) in self._items.items() if born < cutoff]:
-            del self._items[ref]
-
-
-hosted_enrolments = HostedEnrolments(HOSTED_ENROLMENT_TTL_MINUTES * 60)
 
 
 class TwoFactor(ABC):
@@ -168,6 +136,19 @@ class TwoFactor(ABC):
     async def _disable(self, user_id: int, *, password: str, code: str) -> None: ...
 
 
+#: Errors raised before the secret was judged: they give the reserved try back.
+#: Anything else, a new error type included, keeps it counted.
+_NOT_JUDGED: tuple[type[Exception], ...] = (ConflictError, ExternalServiceError, EncryptionError)
+
+
+class _InnerRefusalError(Exception):
+    """An inner guard refused before the secret was judged; carries its answer out."""
+
+    def __init__(self, answer: KaletaError) -> None:
+        super().__init__(answer.code)
+        self.answer = answer
+
+
 async def _guarded[T](
     guards: tuple[SecretGuard, ...], wrong: str, act: Callable[[], Awaitable[T]]
 ) -> T:
@@ -176,33 +157,59 @@ async def _guarded[T](
     Through ``SecretGuard.attempt`` only, which reserves a try before ``act`` runs.
     ``act`` signals a wrong secret by raising ``ValidationError`` with the code
     ``wrong``; that is turned into the ``False`` the guard counts, then raised again.
-    Any other domain error gives the try back: a stale setup, a provider that is
-    down. With two guards the outer one counts what the inner one judged; when the
-    inner one refuses (locked, or its store is down) the outer try is given back,
-    so a locked prompt does not run the other counter up on its own.
+    The errors of ``_NOT_JUDGED`` give the try back: a stale setup, a provider that
+    is down.
+
+    With two guards a try the secret was judged on counts on both, also when the
+    inner one locks on it. When the inner one refuses before the secret is judged
+    (locked, or its store is down), the outer one gives its try back, so a locked
+    prompt does not run the other counter up on its own.
     """
     key = SecretGuard.session_key()
     results: list[T] = []
     refusals: list[ValidationError] = []
+    locks: list[KaletaError] = []
+    judged = False
 
     async def proof() -> bool:
+        nonlocal judged
         try:
             results.append(await act())
         except ValidationError as exc:
             if exc.code != wrong:
                 raise
+            judged = True
             refusals.append(exc)
             return False
+        judged = True
         return True
 
-    async def chained(index: int) -> bool:
+    async def level(index: int) -> bool:
+        return await guards[index].attempt(
+            key, lambda: step(index + 1), free=(*_NOT_JUDGED, _InnerRefusalError)
+        )
+
+    async def step(index: int) -> bool:
         if index == len(guards):
             return await proof()
-        return await guards[index].attempt(key, lambda: chained(index + 1), free=(KaletaError,))
+        try:
+            return await level(index)
+        except (TooManyAttemptsError, AttemptCounterUnavailableError) as exc:
+            if not judged:
+                raise _InnerRefusalError(exc) from exc
+            # Judged wrong, and the inner guard locked on it: this one counts it too.
+            locks.append(exc)
+            return False
 
-    if not await chained(0):
-        raise refusals[0]
-    return results[0]
+    try:
+        passed = await level(0)
+    except _InnerRefusalError as refusal:
+        raise refusal.answer from None
+    if passed:
+        return results[0]
+    if locks:
+        raise locks[0]
+    raise refusals[0]
 
 
 class LocalTwoFactor(TwoFactor):
@@ -225,6 +232,14 @@ class LocalTwoFactor(TwoFactor):
 
 
 class HostedTwoFactor(TwoFactor):
+    """The provider holds the factor; a setup waits in :data:`hosted_enrolments`.
+
+    The setup is bound to the member's ``tenant_member_ref`` and to this browser
+    session's reference. Confirming takes it out of the store before it asks the
+    provider, so an abandon running meanwhile finds nothing to remove; a wrong code
+    or a provider that is down puts it back.
+    """
+
     factor: MfaFactor = "hosted"
 
     def __init__(self, service: HostedMfaService, email: str) -> None:
@@ -249,35 +264,52 @@ class HostedTwoFactor(TwoFactor):
                 user_id, email=self._email, password=password
             ),
         )
-        app.storage.user[SESSION_HOSTED_ENROLMENT_REF] = hosted_enrolments.put(user_id, enrolment)
+        ref, replaced = hosted_enrolments.put(SecretGuard.session_key(), enrolment)
+        app.storage.user[SESSION_HOSTED_ENROLMENT_REF] = ref
+        for old in replaced:
+            # One setup per member: one begun in another browser goes.
+            await self._unenrol(old)
         return enrolment
 
     async def _pending(self, user_id: int) -> bool:
-        ref = self._ref()
-        return ref is not None and hosted_enrolments.get(ref, user_id) is not None
+        ref, member = self._ref(), session_member_ref()
+        return (
+            ref is not None
+            and member is not None
+            and hosted_enrolments.get(ref, member) is not None
+        )
 
     async def _confirm(self, user_id: int, code: str) -> list[str]:
-        ref = self._ref()
-        enrolment = hosted_enrolments.get(ref, user_id) if ref is not None else None
-        if ref is None or enrolment is None:
+        ref, member = self._ref(), session_member_ref()
+        # Taken before the first await: an abandon from now on finds nothing.
+        enrolment = (
+            hosted_enrolments.take(ref, member) if ref is not None and member is not None else None
+        )
+        if ref is None or member is None or enrolment is None:
             raise ConflictError(_STALE_SETUP, message_key="settings.mfa_stale")
-        codes = await self._hosted.confirm_hosted_enrolment(user_id, enrolment, code)
-        hosted_enrolments.drop(ref)
+        try:
+            codes = await self._hosted.confirm_hosted_enrolment(user_id, enrolment, code)
+        except (ValidationError, ExternalServiceError):
+            hosted_enrolments.restore(ref, member, enrolment)
+            raise
         app.storage.user.pop(SESSION_HOSTED_ENROLMENT_REF, None)
         return codes
 
     async def abandon(self, user_id: int) -> None:
-        ref = self._ref()
+        ref, member = self._ref(), session_member_ref()
         if ref is None:
             return
         app.storage.user.pop(SESSION_HOSTED_ENROLMENT_REF, None)
-        enrolment = hosted_enrolments.get(ref, user_id)
-        hosted_enrolments.drop(ref)
+        enrolment = hosted_enrolments.take(ref, member) if member is not None else None
         if enrolment is None:
+            # Gone, or a confirm holds it: nothing here may remove it.
             return
         if await self._hosted.is_enabled(user_id):
             # Confirmed meanwhile: the factor it names now guards the login.
             return
+        await self._unenrol(enrolment)
+
+    async def _unenrol(self, enrolment: HostedEnrolment) -> None:
         try:
             await self._hosted.abandon_hosted_enrolment(enrolment)
         except ExternalServiceError as exc:
@@ -295,6 +327,8 @@ class HostedTwoFactor(TwoFactor):
 
 def two_factor_for(session: AsyncSession) -> TwoFactor:
     """The two-factor backend of this instance, for the member of this request."""
+    # Setups past their time go on any two-factor request, not only on the next setup.
+    hosted_enrolments.prune()
     if mfa_factor() == "local":
         return LocalTwoFactor(MfaService(session))
     tenant = session_tenant()
