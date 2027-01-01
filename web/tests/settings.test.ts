@@ -80,6 +80,7 @@ test('the Security and Household tabs stay in the SPA', async () => {
   const pending = new Promise<Response>(() => undefined);
   mockFetch({
     '/api/v1/household': pending,
+    '/api/v1/account/deletion': pending,
     '/api/v1/auth/mfa': pending,
     '/api/v1/session/keys': pending,
     '/api/v1/auth/tokens': pending,
