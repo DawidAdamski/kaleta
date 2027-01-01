@@ -5,10 +5,17 @@
  * everywhere and API tokens. Each section is a file of its own in this folder and
  * one line here; a section that needs a fresh code uses `../StepUpDialog.vue`.
  */
+import ApiTokensSection from './ApiTokensSection.vue';
+import PassphraseSection from './PassphraseSection.vue';
+import SessionsSection from './SessionsSection.vue';
 </script>
 
 <template>
-  <div class="security-panel" data-testid="security-panel"></div>
+  <div class="security-panel" data-testid="security-panel">
+    <passphrase-section />
+    <sessions-section />
+    <api-tokens-section />
+  </div>
 </template>
 
 <style scoped>
