@@ -643,6 +643,8 @@ class BrowserSession:
     instance_admin: bool
     api_docs: bool
     locked: bool
+    encryption: bool
+    household_max_members: int
     csrf_token: str
 
     @classmethod
@@ -704,6 +706,8 @@ class BrowserSession:
             instance_admin=is_instance_admin_session(),
             api_docs=settings.api_docs_enabled,
             locked=not is_unlocked(),
+            encryption=settings.encryption_enabled,
+            household_max_members=settings.household_max_members,
             csrf_token=csrf_token,
         )
 

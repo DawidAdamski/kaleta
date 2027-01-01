@@ -14,9 +14,10 @@ from kaleta.api.deps import get_browser_user_id, get_current_user_id, get_sessio
 from kaleta.auth.ledger_preferences import LedgerPreferenceStore
 from kaleta.auth.session import BrowserSession, save_display_preferences, sign_out_request
 from kaleta.auth.settings_preferences import SettingsPreferenceStore
+from kaleta.auth.step_up import StepUp
 from kaleta.auth.wizard_preferences import WizardPreferences, WizardPreferenceStore
 from kaleta.exceptions import UnauthorizedError
-from kaleta.schemas.auth import BrowserSessionResponse, DisplayPreferencesUpdate
+from kaleta.schemas.auth import BrowserSessionResponse, DisplayPreferencesUpdate, StepUpRequest
 from kaleta.schemas.ledger_preferences import NewTransactionDefaultsResponse, QuickEntrySave
 from kaleta.services.auth_service import AuthService
 from kaleta.services.ledger_preferences import NewTransactionDefaultsService
@@ -120,6 +121,39 @@ async def reset_getting_started(
 ) -> None:
     await WizardPreferences(session, browser_user_id).restore_all()
     WizardPreferenceStore.keep_setup_open(True)
+
+
+@router.post(
+    "/step-up",
+    status_code=204,
+    summary="Prove the second factor again",
+    description=(
+        "Takes a current code (with a `local` factor also an unused recovery code) and, "
+        "when `factor` of `GET /auth/mfa` is `hosted`, the login password. A right answer "
+        "counts as a fresh step-up in this browser session for 10 minutes; the actions "
+        "that need one answer 403 `step_up_required` without it. A wrong one answers 422 "
+        "`step_up_failed`; after five wrong answers the prompt is locked and answers 429 "
+        "`too_many_attempts` with the seconds left, for this member only. A counter that "
+        "cannot be reached answers 503 and checks nothing. Two-factor authentication "
+        "turned off meanwhile answers 409 `mfa_off`. For cookie sessions only: a bearer "
+        "token is refused with 401."
+    ),
+    responses={
+        409: {"description": "Two-factor authentication is off"},
+        429: {"description": "Too many wrong answers; try again after `Retry-After` seconds"},
+        503: {"description": "Wrong answers cannot be counted right now"},
+    },
+)
+async def step_up(
+    data: StepUpRequest,
+    browser_user_id: int = Depends(get_browser_user_id),
+    _user_id: int = Depends(get_current_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    await StepUp(session, browser_user_id).prove(
+        code=data.code.get_secret_value(),
+        password=data.password.get_secret_value() if data.password is not None else None,
+    )
 
 
 @router.get(

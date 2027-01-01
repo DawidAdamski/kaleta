@@ -471,6 +471,9 @@ async def test_the_session_says_who_it_is_and_how_to_look(laptop: Browser, famil
         "instance_admin": True,
         "api_docs": True,
         "locked": False,
+        # The test registry encrypts; the instance keeps the default member limit.
+        "encryption": True,
+        "household_max_members": 10,
     }
 
 

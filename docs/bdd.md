@@ -5250,6 +5250,33 @@ Feature: Two-factor authentication
     Then the session the sign-in service issued reports aal2
     When I sign out and sign in with a recovery code instead
     Then I am sent to set two-factor authentication up again
+
+  KAL-AUTH-045 @automated
+  Scenario: A secret prompt locks after too many wrong tries, for this member only
+    Given two-factor authentication is on for me and for a member of another family
+    And that member has the same user id in their family as I have in mine
+    When I give a wrong code to the step-up prompt five times
+    Then the fifth answer is 429 "too_many_attempts" with the seconds left
+    And a right code is refused in the same way until the lock ends
+    But the other family's member proves their code at once
+    When the store that counts wrong tries cannot be reached
+    Then a right code is refused with 503 "attempts_unavailable"
+    And the prompt stays shut: nothing was proved
+
+  KAL-AUTH-046 @automated
+  Scenario: Proving the second factor again over the API
+    Given two-factor authentication is on
+    And I am signed in in the browser
+    When I send a current code to POST /api/v1/session/step-up
+    Then the answer is 204
+    And GET /api/v1/auth/mfa says no step-up is due for ten minutes
+    And an action that needs a fresh step-up goes ahead, and is refused
+      with 403 "step_up_required" once the proof is older than ten minutes
+    And a wrong code is refused at its field, and a spent recovery code too
+    When two-factor authentication was turned off meanwhile
+    Then the prompt answers 409 "mfa_off" and counts no try
+    And a bearer token, a request without a session or without the CSRF token
+      cannot step up
 ```
 
 ## Feature: Hosted accounts (multi-tenant)
@@ -6713,10 +6740,12 @@ Feature: Public API
     When I GET /api/v1/auth/mfa
     Then the response is 200
     And enabled is false and recovery_codes_remaining is 0
+    And reenrolment_required and step_up_due are false, and factor is local
     When the user has confirmed a second factor
     And I GET /api/v1/auth/mfa again
     Then enabled is true, enabled_at is a timestamp
     And recovery_codes_remaining is 10
+    And step_up_due is true, because a token has no session to give a code in
 
   KAL-API-006 @automated
   Scenario: Two-factor status is not readable without credentials
