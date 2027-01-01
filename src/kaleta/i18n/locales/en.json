@@ -145,6 +145,7 @@
       "required": "Fill this in.",
       "date": "Enter a date.",
       "choose": "Choose one.",
+      "control_characters": "Remove the control characters from the text.",
       "at_least": "Enter {ge} or more.",
       "above": "Enter more than {gt}."
     },

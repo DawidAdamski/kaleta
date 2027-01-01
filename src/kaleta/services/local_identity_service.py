@@ -170,8 +170,12 @@ class LocalIdentityService:
         return identity
 
     async def verify_password(self, identity_id: int, password: str) -> bool:
+        """Whether ``password`` is this login's. Argon2 runs in a worker thread: at
+        64 MiB it would otherwise stall every other request of the event loop."""
         identity = await self.get(identity_id)
-        return identity is not None and self._matches(identity.password_hash, password)
+        if identity is None:
+            return False
+        return await asyncio.to_thread(self._matches, identity.password_hash, password)
 
     async def set_password(
         self, identity_id: int, password: str, *, must_change: bool = False

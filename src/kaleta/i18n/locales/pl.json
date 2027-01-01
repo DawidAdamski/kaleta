@@ -145,6 +145,7 @@
       "required": "Uzupełnij to pole.",
       "date": "Wpisz datę.",
       "choose": "Wybierz jedną z pozycji.",
+      "control_characters": "Usuń z tekstu znaki sterujące.",
       "at_least": "Wpisz {ge} lub więcej.",
       "above": "Wpisz więcej niż {gt}."
     },

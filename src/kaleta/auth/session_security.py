@@ -12,12 +12,20 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
+from kaleta.auth.login_rate_limit import RATE_LIMITER_BACKEND_ERRORS, WindowQuota, default_store
 from kaleta.auth.revocation_cache import revocation_cache
 from kaleta.auth.secret_guard import secret_guard
 from kaleta.auth.session import sign_out_request
 from kaleta.auth.unlock import is_login_password, lock_member_everywhere, with_key_service
 from kaleta.config import settings
-from kaleta.exceptions import ConflictError, NotFoundError, UnauthorizedError, ValidationError
+from kaleta.exceptions import (
+    AttemptCounterUnavailableError,
+    ConflictError,
+    NotFoundError,
+    TooManyAttemptsError,
+    UnauthorizedError,
+    ValidationError,
+)
 from kaleta.services.auth_service import AuthService
 from kaleta.services.key_service import KeyService
 
@@ -25,8 +33,49 @@ from kaleta.services.key_service import KeyService
 #: passphrase that is too short checks nothing, so it does not count.
 _WRONG_SECRET = frozenset({"wrong_passphrase", "passphrase_is_login_password"})
 #: Refusals that come before any secret is checked: no key block set up yet, a
-#: household being re-keyed, a session that ended meanwhile.
-_FREE = (NotFoundError, ConflictError, UnauthorizedError)
+#: household being re-keyed, a session that ended meanwhile; and the change
+#: quota's own refusals, which come after a right current passphrase.
+_FREE = (
+    NotFoundError,
+    ConflictError,
+    UnauthorizedError,
+    TooManyAttemptsError,
+    AttemptCounterUnavailableError,
+)
+
+#: Passphrase changes that reach the login-password check, per member and hour.
+PASSPHRASE_CHANGES_PER_HOUR = 3
+_CHANGE_WINDOW_SECONDS = 60 * 60
+#: A right current passphrase clears ``secret_guard``, and a new passphrase that
+#: is not the login password is a change that succeeds: without this quota a
+#: session that knows the passphrase could test login-password guesses without
+#: end. Nothing gives a place back, a success included.
+passphrase_change_quota = WindowQuota(
+    limit=PASSPHRASE_CHANGES_PER_HOUR,
+    window_seconds=_CHANGE_WINDOW_SECONDS,
+    store=default_store("passphrase_change"),
+)
+
+
+async def _quota_then_is_login_password(passphrase: str) -> bool:
+    """Take a place of the change quota, then ask whether ``passphrase`` is the password.
+
+    Fails closed: a quota that cannot be counted checks no password.
+    """
+    key = secret_guard.session_key()
+    try:
+        allowed = passphrase_change_quota.take(key)
+    except RATE_LIMITER_BACKEND_ERRORS as exc:
+        raise AttemptCounterUnavailableError(
+            "Passphrase changes cannot be counted right now. Try again shortly.",
+            message_key="errors.session.attempts_unavailable",
+        ) from exc
+    if not allowed:
+        # The window runs from the first change; its end is not kept, so this
+        # names the longest wait.
+        raise TooManyAttemptsError(_CHANGE_WINDOW_SECONDS)
+    return await is_login_password(passphrase)
+
 
 if TYPE_CHECKING:
     from fastapi import Request
@@ -49,13 +98,22 @@ class SessionSecurity:
 
     @staticmethod
     async def change_passphrase(current: str, new: str) -> None:
-        """Behind ``secret_guard``: a wrong current passphrase counts, and so does a
-        new one that is the login password, since checking it tries a password."""
+        """Behind ``secret_guard``: a wrong current passphrase costs a try, and so does
+        a new one that is the login password, since checking it tries a password.
+
+        Past a right current passphrase, every change takes a place of
+        ``passphrase_change_quota`` (three an hour), which no success gives back:
+        the guard alone would let a member who knows the passphrase test login
+        passwords for as long as each guess is a wrong one.
+        """
 
         async def _change(service: KeyService) -> None:
-            await service.change_passphrase(current, new, is_login_password=is_login_password)
+            await service.change_passphrase(
+                current, new, is_login_password=_quota_then_is_login_password
+            )
 
-        # Decided before the attempt: a too-short passphrase checks no secret.
+        # Decided before the attempt: neither checks a secret.
+        _require_encryption()
         KeyService.validate_passphrase(new)
         await _guarded(lambda: with_key_service(_change))
 
@@ -66,6 +124,7 @@ class SessionSecurity:
         async def _regenerate(service: KeyService) -> str:
             return await service.regenerate_recovery_code(passphrase)
 
+        _require_encryption()
         return await _guarded(lambda: with_key_service(_regenerate))
 
     @staticmethod
@@ -85,6 +144,14 @@ class SessionSecurity:
         await revocation_cache.valid_from(user_id)
         lock_member_everywhere()
         await sign_out_request(request)
+
+
+def _require_encryption() -> None:
+    """With encryption off there is no passphrase to change, whatever key block is left."""
+    if not settings.encryption_enabled:
+        raise NotFoundError(
+            "No data passphrase is set up.", message_key="errors.key.no_passphrase_set_up"
+        )
 
 
 async def _guarded[T](step: Callable[[], Awaitable[T]]) -> T:

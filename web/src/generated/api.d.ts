@@ -147,7 +147,7 @@ export interface paths {
         put?: never;
         /**
          * Change the data passphrase
-         * @description Takes the current passphrase and the new one; the recovery code stays as it is. A wrong current passphrase answers `wrong_passphrase`; a new one shorter than 12 characters `passphrase_too_short`; a new one that is the member's login password `passphrase_is_login_password`. A wrong current passphrase or a reused password counts on the member's attempt limit: 429 `too_many_attempts` once it locks. For cookie sessions only.
+         * @description Takes the current passphrase and the new one; the recovery code stays as it is. A wrong current passphrase answers `wrong_passphrase`; a new one shorter than 12 characters `passphrase_too_short`; a new one that is the member's login password `passphrase_is_login_password`. A wrong current passphrase or a reused password counts on the member's attempt limit: 429 `too_many_attempts` once it locks. Past a right current passphrase, at most three changes an hour are checked, successful ones included; the fourth answers 429 too. For cookie sessions only.
          */
         post: operations["change_passphrase_api_v1_session_passphrase_post"];
         delete?: never;
@@ -10525,9 +10525,15 @@ export interface components {
          *     that asks for a value twice.
          */
         PassphraseChange: {
-            /** Current Passphrase */
+            /**
+             * Current Passphrase
+             * Format: password
+             */
             current_passphrase: string;
-            /** New Passphrase */
+            /**
+             * New Passphrase
+             * Format: password
+             */
             new_passphrase: string;
         };
         /**
@@ -11621,7 +11627,10 @@ export interface components {
          * @description The data passphrase, which a new recovery code needs.
          */
         RecoveryCodeRequest: {
-            /** Passphrase */
+            /**
+             * Passphrase
+             * Format: password
+             */
             passphrase: string;
         };
         /**

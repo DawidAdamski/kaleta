@@ -8,10 +8,12 @@ are shown once: a new recovery code and a new API token. Their responses carry
 
 from __future__ import annotations
 
+import unicodedata
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr
+from pydantic_core import PydanticCustomError
 
 from kaleta.schemas.fields import CollapsedText
 
@@ -20,7 +22,25 @@ MAX_SECRET_LENGTH = 1024
 #: ``api_tokens.label``.
 MAX_TOKEN_LABEL_LENGTH = 100
 
-Secret = Annotated[str, Field(max_length=MAX_SECRET_LENGTH)]
+#: Hidden in the model's repr and in a validation error's input, so a traceback or
+#: a log line of the request cannot carry it.
+Secret = Annotated[SecretStr, Field(max_length=MAX_SECRET_LENGTH)]
+
+
+def _printable(value: str) -> str:
+    """A label is shown in tables and written to the audit trail: no control characters."""
+    if any(unicodedata.category(char) == "Cc" for char in value):
+        raise PydanticCustomError(
+            "control_characters",
+            "The text must not hold control characters",
+            {"message_key": "errors.field.control_characters"},
+        )
+    return value
+
+
+TokenLabel = Annotated[
+    CollapsedText, Field(max_length=MAX_TOKEN_LABEL_LENGTH), AfterValidator(_printable)
+]
 
 
 class SessionKeysResponse(BaseModel):
@@ -62,7 +82,7 @@ class RecoveryCodeResponse(BaseModel):
 class ApiTokenCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    label: Annotated[CollapsedText, Field(max_length=MAX_TOKEN_LABEL_LENGTH)]
+    label: TokenLabel
 
 
 class ApiTokenResponse(BaseModel):

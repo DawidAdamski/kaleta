@@ -6,7 +6,7 @@ two families, encryption on. Every route is the browser session's alone: a beare
 token, a request with no session and a write without the CSRF token are refused.
 
 Covers: KAL-ENC-006, KAL-ENC-007, KAL-ENC-017, KAL-AUTH-017, KAL-AUTH-029, KAL-AUTH-045,
-KAL-AUTH-048
+KAL-AUTH-048, KAL-AUTH-049
 """
 
 from __future__ import annotations
@@ -17,15 +17,21 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pyotp
 import pytest
+from redis.exceptions import ConnectionError as RedisConnectionError
 
 from kaleta.auth import session as session_mod
 from kaleta.auth.login_rate_limit import MemoryStore
 from kaleta.auth.secret_guard import secret_guard
+from kaleta.auth.session_security import passphrase_change_quota
+from kaleta.config import settings
 from kaleta.crypto import key_ring
 from kaleta.db import AsyncSessionFactory
 from kaleta.db.tenant_context import use_tenant
 from kaleta.db.types import use_data_key
-from kaleta.exceptions import ValidationError
+from kaleta.exceptions import ConflictError, ValidationError
+from kaleta.models.api_token import ApiToken
+from kaleta.models.user import User
+from kaleta.services import local_identity_service
 from kaleta.services.api_token_service import ApiTokenService
 from kaleta.services.key_service import KeyService
 from kaleta.services.mfa_service import TOTP_INTERVAL, MfaService
@@ -57,6 +63,14 @@ def _passphrase_of(family: Family) -> str:
 def fresh_counters(monkeypatch: pytest.MonkeyPatch) -> None:
     """Counts of another test's families (numbered from 1 too) must not carry over."""
     monkeypatch.setattr(secret_guard.limiter, "store", MemoryStore())
+    monkeypatch.setattr(passphrase_change_quota, "store", MemoryStore())
+
+
+class DownStore(MemoryStore):
+    """A counter store whose backend does not answer."""
+
+    def add_failure(self, key: str, *, window_seconds: float, now: float) -> int:
+        raise RedisConnectionError("down")
 
 
 @pytest.fixture
@@ -355,7 +369,7 @@ async def test_signing_out_everywhere_needs_a_fresh_step_up(
 async def test_a_created_token_is_shown_once_listed_without_it_and_works(
     world: World, laptop: Browser, family: Family
 ) -> None:
-    """Covers: KAL-AUTH-017"""
+    """Covers: KAL-AUTH-049"""
     created = await laptop.http.post(
         TOKENS, json={"label": "  backup  script "}, headers=await laptop.proof()
     )
@@ -376,7 +390,7 @@ async def test_a_created_token_is_shown_once_listed_without_it_and_works(
 
 
 async def test_a_revoked_token_stops_working(world: World, laptop: Browser, family: Family) -> None:
-    """Covers: KAL-AUTH-017"""
+    """Covers: KAL-AUTH-049"""
     raw = await family.bearer_token()
     token_id = (await laptop.http.get(TOKENS)).json()[0]["id"]
 
@@ -392,7 +406,7 @@ async def test_a_revoked_token_stops_working(world: World, laptop: Browser, fami
 async def test_another_familys_token_is_not_found(world: World, laptop: Browser) -> None:
     """Their token has id 1 in their schema; this family has no token 1.
 
-    Covers: KAL-AUTH-017
+    Covers: KAL-AUTH-049
     """
     await world.nowakowie.bearer_token()
 
@@ -452,6 +466,9 @@ async def test_a_bearer_token_is_refused(
     assert response.status_code == 401
     assert await _tokens_in(family) == [("script", True)]
     assert await _opens(family, _passphrase_of(family))
+    # The browser beside the script is still signed in and unlocked.
+    session = await laptop.http.get(SESSION)
+    assert (session.status_code, session.json()["locked"]) == (200, False)
 
 
 @pytest.mark.parametrize(("method", "url", "body"), _WRITES + _READS)
@@ -476,3 +493,222 @@ async def test_a_write_without_the_csrf_token_is_refused(
     assert _error(response) == (403, "csrf_failed")
     assert await _tokens_in(family) == [("script", True)]
     assert (await laptop.http.get(SESSION)).status_code == 200
+
+
+# ── Limits beyond the guard ─────────────────────────────────────────────────
+
+
+def _change(current: str, new: str) -> dict[str, str]:
+    return {"current_passphrase": current, "new_passphrase": new}
+
+
+async def test_three_checked_changes_an_hour_successes_included(
+    laptop: Browser, family: Family
+) -> None:
+    """A right passphrase clears the guard; the quota keeps a guesser of the login
+    password to three tries an hour.
+
+    Covers: KAL-ENC-006
+    """
+    proof = await laptop.proof()
+    first, second = _passphrase_of(family), NEW_PASSPHRASE
+    answers = [
+        _error(await laptop.http.post(PASSPHRASE, json=_change(first, PASSWORD), headers=proof)),
+        (
+            await laptop.http.post(PASSPHRASE, json=_change(first, second), headers=proof)
+        ).status_code,
+        _error(await laptop.http.post(PASSPHRASE, json=_change(second, PASSWORD), headers=proof)),
+    ]
+    assert answers == [
+        (422, "passphrase_is_login_password"),
+        204,
+        (422, "passphrase_is_login_password"),
+    ]
+
+    refused = await laptop.http.post(PASSPHRASE, json=_change(second, first), headers=proof)
+    assert _error(refused) == (429, "too_many_attempts")
+    assert await _opens(family, second)
+
+
+async def test_a_change_quota_that_cannot_be_counted_checks_nothing(
+    laptop: Browser, family: Family, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-ENC-006"""
+    monkeypatch.setattr(passphrase_change_quota, "store", DownStore())
+    response = await laptop.http.post(
+        PASSPHRASE,
+        json=_change(_passphrase_of(family), NEW_PASSPHRASE),
+        headers=await laptop.proof(),
+    )
+    assert _error(response) == (503, "attempts_unavailable")
+    assert await _opens(family, _passphrase_of(family))
+
+
+async def test_a_reused_login_password_costs_a_try(laptop: Browser, family: Family) -> None:
+    """Covers: KAL-ENC-006, KAL-AUTH-045"""
+    proof = await laptop.proof()
+    reused = await laptop.http.post(
+        PASSPHRASE, json=_change(_passphrase_of(family), PASSWORD), headers=proof
+    )
+    assert _error(reused) == (422, "passphrase_is_login_password")
+    wrong = _change("not the passphrase", NEW_PASSPHRASE)
+    answers = [
+        _error(await laptop.http.post(PASSPHRASE, json=wrong, headers=proof)) for _ in range(4)
+    ]
+    assert answers == [(422, "wrong_passphrase")] * 3 + [(429, "too_many_attempts")]
+
+
+async def test_an_error_that_checked_no_secret_gives_the_try_back(
+    laptop: Browser, family: Family, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-AUTH-045"""
+
+    async def _rekeying(*_args: object, **_kwargs: object) -> None:
+        raise ConflictError("Your household is being re-keyed.", message_key="errors.key.rekeying")
+
+    proof = await laptop.proof()
+    with monkeypatch.context() as patched:
+        patched.setattr(KeyService, "change_passphrase", _rekeying)
+        answers = [
+            _error(
+                await laptop.http.post(
+                    PASSPHRASE, json=_change("not checked at all", NEW_PASSPHRASE), headers=proof
+                )
+            )
+            for _ in range(6)
+        ]
+    assert answers == [(409, "conflict")] * 6
+    response = await laptop.http.post(
+        PASSPHRASE, json=_change(_passphrase_of(family), NEW_PASSPHRASE), headers=proof
+    )
+    assert response.status_code == 204, response.text
+
+
+async def test_the_login_password_is_checked_off_the_event_loop(
+    laptop: Browser, family: Family, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Argon2 at 64 MiB would stall every other request of the one event loop.
+
+    Covers: KAL-ENC-006
+    """
+    real_to_thread = local_identity_service.asyncio.to_thread
+    seen: list[str] = []
+
+    async def _spy(func: object, /, *args: object, **kwargs: object) -> object:
+        seen.append(getattr(func, "__name__", repr(func)))
+        return await real_to_thread(func, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(local_identity_service.asyncio, "to_thread", _spy)
+    response = await laptop.http.post(
+        PASSPHRASE, json=_change(_passphrase_of(family), PASSWORD), headers=await laptop.proof()
+    )
+    assert _error(response) == (422, "passphrase_is_login_password")
+    assert "_matches" in seen
+
+
+# ── Encryption off, a locked family ──────────────────────────────────────────
+
+
+async def test_with_encryption_off_there_is_no_passphrase_to_change(
+    laptop: Browser, family: Family, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-ENC-006, KAL-ENC-017"""
+    monkeypatch.setattr(settings, "encryption", "off")
+    proof = await laptop.proof()
+
+    keys = await laptop.http.get(KEYS)
+    changed = await laptop.http.post(
+        PASSPHRASE, json=_change(_passphrase_of(family), NEW_PASSPHRASE), headers=proof
+    )
+    code = await laptop.http.post(
+        RECOVERY_CODE, json={"passphrase": _passphrase_of(family)}, headers=proof
+    )
+
+    assert keys.json() == {"encryption": False, "has_recovery": False}
+    assert _error(changed) == (404, "not_found")
+    assert _error(code) == (404, "not_found")
+    assert await _opens(family, _passphrase_of(family))
+
+
+@pytest.mark.parametrize(
+    ("method", "url", "body"),
+    [
+        ("POST", PASSPHRASE, {"current_passphrase": "x" * 12, "new_passphrase": NEW_PASSPHRASE}),
+        ("POST", RECOVERY_CODE, {"passphrase": "x" * 12}),
+        ("POST", EVERYWHERE, None),
+        ("POST", TOKENS, {"label": "ci"}),
+        ("DELETE", f"{TOKENS}/1", None),
+    ],
+)
+async def test_a_locked_family_is_refused_with_423(
+    world: World, laptop: Browser, family: Family, method: str, url: str, body: object
+) -> None:
+    """Covers: KAL-ENC-007"""
+    await family.bearer_token()
+    proof = await laptop.proof()
+    assert (await laptop.http.post(LOCK, headers=proof)).status_code == 204
+    phone = world.new_browser()
+    await phone.sign_in(family)
+
+    response = await laptop.http.request(method, url, json=body, headers=proof)
+
+    assert _error(response) == (423, "tenant_locked")
+    assert await _tokens_in(family) == [("script", True)]
+    assert (await phone.http.get(SESSION)).status_code == 200
+
+
+# ── Token input ──────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "label",
+    ["", "   ", "x" * 101, "nul\x00byte", "bell\x07"],
+    ids=["empty", "blank", "long", "nul", "bell"],
+)
+async def test_a_label_the_table_cannot_hold_is_refused(
+    laptop: Browser, family: Family, label: str
+) -> None:
+    """Covers: KAL-AUTH-049"""
+    response = await laptop.http.post(TOKENS, json={"label": label}, headers=await laptop.proof())
+
+    assert _error(response) == (422, "validation_error")
+    assert response.json()["error"]["field"] == "label"
+    assert await _tokens_in(family) == []
+
+
+async def test_a_token_id_beyond_the_column_is_refused(laptop: Browser) -> None:
+    """Covers: KAL-AUTH-049"""
+    proof = await laptop.proof()
+    too_big = await laptop.http.delete(f"{TOKENS}/{2**31}", headers=proof)
+    zero = await laptop.http.delete(f"{TOKENS}/0", headers=proof)
+
+    assert _error(too_big) == (422, "validation_error")
+    assert _error(zero) == (422, "validation_error")
+
+
+async def test_another_members_token_is_neither_listed_nor_revoked(
+    laptop: Browser, family: Family
+) -> None:
+    """The same family, another member: the token is theirs alone.
+
+    Covers: KAL-AUTH-049
+    """
+    with use_tenant(family.member.context(family.key)), use_data_key(family.key):
+        async with AsyncSessionFactory() as session:
+            ania = User(username="ania@example.com", email="ania@example.com")
+            session.add(ania)
+            await session.flush()
+            theirs = ApiToken(token_hash="f" * 64, label="ania's script", user_id=ania.id)
+            session.add(theirs)
+            await session.commit()
+            token_id = theirs.id
+
+    listed = await laptop.http.get(TOKENS)
+    revoked = await laptop.http.delete(f"{TOKENS}/{token_id}", headers=await laptop.proof())
+
+    assert listed.json() == []
+    assert _error(revoked) == (404, "not_found")
+    with use_tenant(family.member.context(family.key)), use_data_key(family.key):
+        async with AsyncSessionFactory() as session:
+            row = await session.get(ApiToken, token_id)
+            assert row is not None and row.revoked_at is None

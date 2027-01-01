@@ -245,7 +245,9 @@ async def session_keys(
         "12 characters `passphrase_too_short`; a new one that is the member's login "
         "password `passphrase_is_login_password`. A wrong current passphrase or a reused "
         "password counts on the member's attempt limit: 429 `too_many_attempts` once it "
-        "locks. For cookie sessions only."
+        "locks. Past a right current passphrase, at most three changes an hour are "
+        "checked, successful ones included; the fourth answers 429 too. For cookie "
+        "sessions only."
     ),
 )
 async def change_passphrase(
@@ -253,7 +255,9 @@ async def change_passphrase(
     _browser_user_id: int = Depends(get_browser_user_id),
     _user_id: int = Depends(get_current_user_id),
 ) -> None:
-    await SessionSecurity.change_passphrase(data.current_passphrase, data.new_passphrase)
+    await SessionSecurity.change_passphrase(
+        data.current_passphrase.get_secret_value(), data.new_passphrase.get_secret_value()
+    )
 
 
 @router.post(
@@ -275,7 +279,7 @@ async def new_recovery_code(
     # The code is in the body: no cache may keep it.
     response.headers["Cache-Control"] = "no-store"
     return RecoveryCodeResponse(
-        recovery_code=await SessionSecurity.new_recovery_code(data.passphrase)
+        recovery_code=await SessionSecurity.new_recovery_code(data.passphrase.get_secret_value())
     )
 
 

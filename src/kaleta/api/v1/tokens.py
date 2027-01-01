@@ -10,7 +10,9 @@ the same ``MfaService`` question again, for callers that are not routes.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Response
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Path, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import (
@@ -25,6 +27,10 @@ from kaleta.schemas.security import ApiTokenCreate, ApiTokenCreated, ApiTokenRes
 from kaleta.services.api_token_service import ApiTokenService
 
 router = APIRouter(prefix="/auth/tokens", tags=["Auth"])
+
+#: ``api_tokens.id`` is a PostgreSQL ``integer``: a larger id matches no row, and
+#: binding it would fail in the driver instead.
+MAX_ROW_ID = 2**31 - 1
 
 
 @router.get(
@@ -81,7 +87,7 @@ async def create_token(
     ),
 )
 async def revoke_token(
-    token_id: int,
+    token_id: Annotated[int, Path(ge=1, le=MAX_ROW_ID)],
     user_id: int = Depends(require_fresh_step_up),
     session: AsyncSession = Depends(get_session),
 ) -> None:
