@@ -116,6 +116,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/session/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The data passphrase, as Settings shows it
+         * @description Whether the instance encrypts the family's data, and whether the member's key can also be opened with a recovery code. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["session_keys_api_v1_session_keys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/passphrase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the data passphrase
+         * @description Takes the current passphrase and the new one; the recovery code stays as it is. A wrong current passphrase answers `wrong_passphrase`; a new one shorter than 12 characters `passphrase_too_short`; a new one that is the member's login password `passphrase_is_login_password`. A wrong current passphrase or a reused password counts on the member's attempt limit: 429 `too_many_attempts` once it locks. For cookie sessions only.
+         */
+        post: operations["change_passphrase_api_v1_session_passphrase_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/recovery-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the recovery code
+         * @description Takes the data passphrase and answers with a new recovery code, once; the old code stops working. A wrong passphrase answers `wrong_passphrase` and counts on the member's attempt limit (429 `too_many_attempts`). For cookie sessions only.
+         */
+        post: operations["new_recovery_code_api_v1_session_recovery_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock this browser now
+         * @description Forgets the key this browser unlocked: its next page asks for the data passphrase, and the API answers 423 until then. The session stays signed in. Locking a locked session changes nothing. For cookie sessions only.
+         */
+        post: operations["lock_now_api_v1_session_lock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/sign-out-everywhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out every browser
+         * @description Ends every session of the member, this one included, and locks the member's data on every worker. With two-factor on it needs a code given in the last minutes (`POST /session/step-up`); without one it answers 403 `step_up_required`. For cookie sessions only.
+         */
+        post: operations["sign_out_everywhere_api_v1_session_sign_out_everywhere_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session/privacy": {
         parameters: {
             query?: never;
@@ -201,6 +301,50 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The member's API tokens
+         * @description Newest first, revoked ones included. For cookie sessions only.
+         */
+        get: operations["list_tokens_api_v1_auth_tokens_get"];
+        put?: never;
+        /**
+         * Create an API token
+         * @description Answers with the token once; only its hash is kept. For cookie sessions only.
+         */
+        post: operations["create_token_api_v1_auth_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke an API token
+         * @description The token stops working at once. Another member's token, or one that does not exist, answers 404; revoking a revoked token changes nothing. For cookie sessions only.
+         */
+        delete: operations["revoke_token_api_v1_auth_tokens__token_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5171,6 +5315,57 @@ export interface components {
              * @description Planned minus actual over every row.
              */
             readonly difference_total: string;
+        };
+        /** ApiTokenCreate */
+        ApiTokenCreate: {
+            /** Label */
+            label: string;
+        };
+        /** ApiTokenCreated */
+        ApiTokenCreated: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /**
+             * Is Active
+             * @description False once revoked
+             */
+            is_active: boolean;
+            /**
+             * Token
+             * @description Shown once: the server keeps only its hash
+             */
+            token: string;
+        };
+        /**
+         * ApiTokenResponse
+         * @description One of the member's API tokens. The token itself is never shown again.
+         */
+        ApiTokenResponse: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /**
+             * Is Active
+             * @description False once revoked
+             */
+            is_active: boolean;
         };
         /** AssetCreate */
         AssetCreate: {
@@ -10323,6 +10518,19 @@ export interface components {
          */
         ParseStatus: "ok" | "needs_mapping" | "failed";
         /**
+         * PassphraseChange
+         * @description The current data passphrase and the new one.
+         *
+         *     The confirmation of the new one is the page's business, as with every form
+         *     that asks for a value twice.
+         */
+        PassphraseChange: {
+            /** Current Passphrase */
+            current_passphrase: string;
+            /** New Passphrase */
+            new_passphrase: string;
+        };
+        /**
          * PayeeAutoMergeResponse
          * @description A payee that was merged automatically and can still be brought back.
          */
@@ -11408,6 +11616,25 @@ export interface components {
          * @enum {string}
          */
         RealizationStatus: "on_track" | "warning" | "over";
+        /**
+         * RecoveryCodeRequest
+         * @description The data passphrase, which a new recovery code needs.
+         */
+        RecoveryCodeRequest: {
+            /** Passphrase */
+            passphrase: string;
+        };
+        /**
+         * RecoveryCodeResponse
+         * @description A new recovery code. The old one no longer opens anything.
+         */
+        RecoveryCodeResponse: {
+            /**
+             * Recovery Code
+             * @description Shown once: write it down or print it
+             */
+            recovery_code: string;
+        };
         /**
          * RecurrenceFrequency
          * @enum {string}
@@ -12550,6 +12777,22 @@ export interface components {
         SeedStatusResponse: {
             /** Features */
             features: components["schemas"]["SeedFeature"][];
+        };
+        /**
+         * SessionKeysResponse
+         * @description Whether the data passphrase card shows, and what it says about recovery.
+         */
+        SessionKeysResponse: {
+            /**
+             * Encryption
+             * @description True when the instance encrypts the family's data
+             */
+            encryption: boolean;
+            /**
+             * Has Recovery
+             * @description True when the member's key can also be opened with a recovery code
+             */
+            has_recovery: boolean;
         };
         /** SetupSectionUpdate */
         SetupSectionUpdate: {
@@ -14144,6 +14387,126 @@ export interface operations {
             };
         };
     };
+    session_keys_api_v1_session_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionKeysResponse"];
+                };
+            };
+        };
+    };
+    change_passphrase_api_v1_session_passphrase_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassphraseChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_recovery_code_api_v1_session_recovery_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lock_now_api_v1_session_lock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sign_out_everywhere_api_v1_session_sign_out_everywhere_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     privacy_preferences_api_v1_session_privacy_get: {
         parameters: {
             query?: never;
@@ -14392,6 +14755,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MfaStatusResponse"];
+                };
+            };
+        };
+    };
+    list_tokens_api_v1_auth_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokenResponse"][];
+                };
+            };
+        };
+    };
+    create_token_api_v1_auth_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiTokenCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokenCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_token_api_v1_auth_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
