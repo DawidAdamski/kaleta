@@ -210,3 +210,20 @@ test('a wrong answer and a close leave no secret in the fields', async () => {
   expect(value('Password')).toBe('');
   void reopened;
 });
+
+test('a factor turned off meanwhile closes the dialog and says so', async () => {
+  const { sent, dialog } = open({
+    [MFA]: mfa(),
+    [STEP_UP]: refusal(409, 'mfa_off', { message_key: 'errors.session.mfa_off' }),
+  });
+  const passed = dialog.vm.ensure();
+  await flushPromises();
+  await fill('Code', '123456');
+  await submit();
+  await expect(passed).resolves.toBe(false);
+  expect(posts(sent)).toHaveLength(1);
+  expect(notify).toHaveBeenCalledWith({
+    message: 'Two-factor authentication is off now, so there is nothing to confirm.',
+  });
+  await vi.waitFor(() => expect(document.querySelector('.q-dialog form')).toBeNull());
+});
