@@ -431,3 +431,16 @@ gets `reviewer` and `security-auditor` before its merge.
   KAL-UIX-005, KAL-NAV-010) is now `/admin`, reached from the SPA drawer's Administration
   entry; the e2e login runs the instance. `test_tenant_signup.py` and
   `scripts/hosted_smoke.py` delete the account from `/settings/household`.
+- After review (coordinator decision): with two-factor on, `POST /account/delete` takes
+  `require_fresh_step_up` (403 `step_up_required`), and the Danger zone sends it through
+  `StepUpDialog.run`. The route closes the request's database session before deleting: the
+  step-up read the family's schema on it, and the open transaction made `DROP SCHEMA` wait
+  for ever.
+- Locking the members' unlocks after the delete is best-effort: a shared store that is down
+  (`SharedUnlocksUnavailableError`) is logged, and the owner still gets 204 and is signed out.
+- With encryption off `GET /account/deletion` answers `allowed: false`, so the zone hides.
+- The Danger zone reads `/account/deletion` again on every change of the household and when
+  its dialog opens. It and `MeCard`'s leave take `holdForSignOut` only after a success: taken
+  before, it swallowed the redirect of a 401 or 423.
+- `views/layout.py`'s page imports moved to module scope: the cycle through `views.settings`
+  they avoided is gone. The import step links to `/settings/import`.
