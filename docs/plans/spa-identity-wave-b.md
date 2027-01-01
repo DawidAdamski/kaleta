@@ -232,7 +232,17 @@ gets `reviewer` and `security-auditor` before its merge.
 - With `security` and `household` in `SETTINGS_PORTED_TABS`, the e2e tests that open
   the NiceGUI Security and Household tabs (`test_mfa.py`, `test_household.py`, the
   Settings steps of `test_encryption_unlock.py`) fail on this branch until the lanes
-  that own them port them.
+  that own them port them. These also expect the NiceGUI tabs and are assigned to
+  L5: `tests/e2e/test_spa_shell.py:187` and `:207` (KAL-SPA-008),
+  `tests/e2e/test_page_shell.py:77` (KAL-UIX-005), `tests/e2e/test_navigation.py:276`
+  (KAL-NAV-010) and `tests/e2e/test_tenant_signup.py:407`.
+- A hosted provider's `ExternalServiceError` during a step-up costs a try (503
+  `external_service`; the sixth answer is 429), decided after the code review. It
+  is not made free: a caller can provoke the provider's errors (GoTrue's own rate
+  limit on `/token` is answered as one), and one raised after the password was
+  accepted (the challenge step, an incomplete answer) would turn free tries into
+  an unlimited password oracle. The cost: an outage of five requests locks the
+  member out of step-up for fifteen minutes. Only `EncryptionError` is free.
 - BDD: KAL-AUTH-045 (the guard) and KAL-AUTH-046 (the step-up), both `@automated`
   by `tests/integration/test_session_step_up.py`. KAL-API-005 names the new
   fields. The plan's other two new scenarios (routes refusing without a step-up;
