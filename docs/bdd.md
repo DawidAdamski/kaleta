@@ -5287,6 +5287,17 @@ Feature: Two-factor authentication
     Then each answers 401 and nothing changes
     And the same routes answer 401 without a session
     And a write from my browser without the CSRF token answers 403 "csrf_failed"
+
+  KAL-AUTH-049 @automated
+  Scenario: API tokens in Settings → Security
+    Given I am signed in and unlocked
+    When I create an API token labelled "Home Assistant on the shelf"
+    Then the token is shown once, and the list shows its label, "Active" and "Never" used
+    And a script can use it as a bearer token
+    When I revoke it
+    Then the list shows "Revoked" and the script is refused with 401
+    And a blank label, one over 100 characters or one with control characters is refused
+    And another member's token, or another family's, is neither listed nor revocable
 ```
 
 ## Feature: Hosted accounts (multi-tenant)
@@ -5882,6 +5893,8 @@ Feature: Data encryption (user-held passphrase)
       "That is not your current data passphrase."
     And a new passphrase that is my login password is refused
     And five wrong current passphrases make me wait, and a too-short new one costs no try
+    And past a right current passphrase, at most three changes an hour are checked,
+      successful ones included, so the login password cannot be guessed through it
 
   KAL-ENC-007 @automated
   Scenario: Locking

@@ -255,13 +255,20 @@ gets `reviewer` and `security-auditor` before its merge.
   second checks a password); a too-short new passphrase is refused before the
   attempt and costs none; `NotFoundError`, `ConflictError` and
   `UnauthorizedError` are `free`.
+- Passphrase changes past a right current passphrase also take a place of
+  `passphrase_change_quota` (three an hour per `tenant_member_ref`, a
+  `WindowQuota`), which no success gives back and which fails closed (503): a
+  wrong login-password guess is a successful change, and a success clears the
+  guard, so the guard alone did not bound guesses of the login password. Its
+  refusal is a 429 `too_many_attempts` naming the whole window (the store does
+  not keep when it ends). With encryption off both passphrase routes answer 404.
 - Step-up: sign out everywhere and creating or revoking a token take
   `require_fresh_step_up` (403 `step_up_required`). `ApiTokenService` still asks
   `MfaService` itself for callers that are not routes; a route never reaches that
   check without a fresh proof, so every route answers 403 `step_up_required`.
 - The SPA sections reuse `../data/DataCard.vue` for their frame rather than a new
   card component. `passphraseMinLength` joined `generated/shared.ts`.
-- BDD: KAL-AUTH-048 (a bearer token is refused; L2 and L4 may add their routes to
+- BDD: KAL-AUTH-049 (API tokens in Settings) is new too. KAL-AUTH-048 (a bearer token is refused; L2 and L4 may add their routes to
   its test in `tests/integration/test_session_security_api.py`) and KAL-ENC-017
   (replacing the recovery code) are new; KAL-ENC-006 gained the refusals.
 - Ported e2e: the Settings steps of `test_encryption_unlock.py` and
