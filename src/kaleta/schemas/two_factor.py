@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, SecretStr
 
 __all__ = [
     "MfaCodeBody",
@@ -15,9 +15,15 @@ __all__ = [
     "RecoveryCodesResponse",
 ]
 
+
+def _stripped(value: object) -> object:
+    return value.strip() if isinstance(value, str) else value
+
+
 #: A code from the authenticator app, or a recovery code where one is taken.
 #: ``SecretStr``: a ``repr`` of the body, in a log or a traceback, shows stars.
-Code = Annotated[SecretStr, Field(min_length=1, max_length=64)]
+#: Stripped first, so a blank code is refused here, before any prompt counts it.
+Code = Annotated[SecretStr, BeforeValidator(_stripped), Field(min_length=1, max_length=64)]
 #: The login password. Only its length is checked here; never echoed back.
 Password = Annotated[SecretStr, Field(min_length=1, max_length=1024)]
 

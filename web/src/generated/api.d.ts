@@ -217,12 +217,12 @@ export interface paths {
         put?: never;
         /**
          * Start setting up two-factor authentication
-         * @description Mints a factor that guards nothing until a code confirms it, and answers with its key and QR code, once. A setup that was started and not confirmed is replaced. Where the factor is hosted the login password is required; a wrong one answers 422 `mfa_password_wrong`. Already on answers 409. Wrong passwords lock the prompt (429 `too_many_attempts`). For cookie sessions only: a bearer token is refused with 401.
+         * @description Mints a factor that guards nothing until a code confirms it, and answers with its key and QR code, once. A setup that was started and not confirmed is replaced. Where the factor is hosted the login password is required; a wrong one answers 422 `mfa_password_wrong`. Already on answers 409. Wrong passwords lock the prompt (429 `too_many_attempts`). A factor written under another secret key answers 409 `mfa_unreadable`. For cookie sessions only: a bearer token is refused with 401.
          */
         post: operations["begin_enrolment_api_v1_auth_mfa_enrolment_post"];
         /**
          * Abandon a two-factor setup
-         * @description Drops a factor that was started and not confirmed; nothing to drop is not an error. A confirmed factor is left alone. For cookie sessions only: a bearer token is refused with 401.
+         * @description Drops a factor that was started and not confirmed; nothing to drop is not an error. A confirmed factor is left alone. A factor written under another secret key answers 409 `mfa_unreadable`. For cookie sessions only: a bearer token is refused with 401.
          */
         delete: operations["abandon_enrolment_api_v1_auth_mfa_enrolment_delete"];
         options?: never;
@@ -241,7 +241,7 @@ export interface paths {
         put?: never;
         /**
          * Turn two-factor authentication on
-         * @description Checks a code from the authenticator app against the factor being set up and turns it on. Answers with ten recovery codes, once. Every other session of the member is signed out; this one stays signed in and counts as freshly stepped up. A wrong code answers 422 `mfa_code_wrong`, and wrong codes lock the prompt (429); a setup that is gone answers 409. For cookie sessions only: a bearer token is refused with 401.
+         * @description Checks a code from the authenticator app against the factor being set up and turns it on. Answers with ten recovery codes, once. Every other session of the member is signed out; this one stays signed in and counts as freshly stepped up. A wrong code answers 422 `mfa_code_wrong`, and wrong codes lock the prompt (429); a setup that is gone answers 409. A factor written under another secret key answers 409 `mfa_unreadable`. For cookie sessions only: a bearer token is refused with 401.
          */
         post: operations["confirm_enrolment_api_v1_auth_mfa_enrolment_confirm_post"];
         delete?: never;
@@ -261,7 +261,7 @@ export interface paths {
         put?: never;
         /**
          * Replace the recovery codes
-         * @description Ten new recovery codes, once; the old set stops working. Needs a fresh step-up (`POST /session/step-up`), else 403 `step_up_required`. Every other session of the member is signed out; this one stays. For cookie sessions only: a bearer token is refused with 401.
+         * @description Ten new recovery codes, once; the old set stops working. Needs a fresh step-up (`POST /session/step-up`), else 403 `step_up_required`. Every other session of the member is signed out; this one stays. A factor written under another secret key answers 409 `mfa_unreadable`. For cookie sessions only: a bearer token is refused with 401.
          */
         post: operations["regenerate_recovery_codes_api_v1_auth_mfa_recovery_codes_post"];
         delete?: never;
@@ -281,7 +281,7 @@ export interface paths {
         put?: never;
         /**
          * Turn two-factor authentication off
-         * @description Needs the login password and a current code (or a recovery code) in the same request: that pair is the fresh proof. A wrong password and a wrong code give the same 422 `mfa_disable_failed`; wrong tries lock the prompt (429). Already off answers 409. Every other session of the member is signed out; this one stays. For cookie sessions only: a bearer token is refused with 401.
+         * @description Needs the login password and a current code (or a recovery code) in the same request: that pair is the fresh proof. A wrong password and a wrong code give the same 422 `mfa_disable_failed`; wrong tries lock the prompt (429). Already off answers 409. Every other session of the member is signed out; this one stays. A factor written under another secret key answers 409 `mfa_unreadable`. For cookie sessions only: a bearer token is refused with 401.
          */
         post: operations["disable_api_v1_auth_mfa_disable_post"];
         delete?: never;

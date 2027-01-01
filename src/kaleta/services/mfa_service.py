@@ -209,7 +209,7 @@ class MfaService:
         ).one_or_none()
         if existing is not None and existing.enabled_at is not None:
             msg = "Two-factor authentication is already enabled."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
 
         secret = pyotp.random_base32()
         if existing is None:
@@ -222,7 +222,7 @@ class MfaService:
                 # branch gives, rather than a driver error the view cannot read.
                 await self.session.rollback()
                 msg = "Two-factor authentication is already enabled."
-                raise ConflictError(msg) from exc
+                raise ConflictError(msg, message_key="settings.mfa_stale") from exc
         else:
             # A restarted enrolment replaces the unconfirmed secret, so a QR
             # abandoned in a closed tab stops being usable.
@@ -237,7 +237,7 @@ class MfaService:
             )
             if not self._claimed(result):
                 msg = "Two-factor authentication is already enabled."
-                raise ConflictError(msg)
+                raise ConflictError(msg, message_key="settings.mfa_stale")
         await self.session.commit()
 
         uri = pyotp.TOTP(secret, interval=TOTP_INTERVAL).provisioning_uri(
@@ -277,10 +277,10 @@ class MfaService:
             # and must not count this, or a stale setup dialog would lock the
             # login prompt out of a failure nobody could have avoided.
             msg = "Start the two-factor setup before confirming it."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         if row.is_enabled:
             msg = "Two-factor authentication is already enabled."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         counter = self._matching_counter(row, code)
         if counter is None:
             await self._record_failure(user_id, event="mfa_enrol_failure")
@@ -317,7 +317,7 @@ class MfaService:
         await self.session.commit()
         if not claimed:
             msg = "Two-factor authentication is already enabled."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         await self.session.refresh(row)
         return codes
 
@@ -531,7 +531,7 @@ class MfaService:
         await self.session.commit()
         if not claimed:
             msg = "Your recovery codes changed while this page was open. Try again."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         await self.session.refresh(row)
         return codes
 
@@ -560,7 +560,7 @@ class MfaService:
         row = await self._row(user_id)
         if row is None or not row.is_enabled:
             msg = "Two-factor authentication is not enabled."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         user = await self.session.get(User, user_id)
         if user is None:
             msg = "User not found"
@@ -626,7 +626,7 @@ class MfaService:
         await self.session.commit()
         if not claimed:
             msg = "Two-factor authentication is not enabled."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
 
     async def _login_password_matches(self, user_id: int, password: str) -> bool:
         """``password`` is the member's local login password (ADR-38).

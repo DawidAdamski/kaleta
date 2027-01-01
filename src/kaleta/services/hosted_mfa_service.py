@@ -106,7 +106,7 @@ class HostedMfaService(MfaService):
         wrong code.
         """
         if await self.is_enabled(user_id):
-            raise ConflictError(_ALREADY_ON)
+            raise ConflictError(_ALREADY_ON, message_key="settings.mfa_stale")
         try:
             signed = await self._gateway.sign_in(email, password)
         except UnauthorizedError as exc:
@@ -123,7 +123,7 @@ class HostedMfaService(MfaService):
             # does not know about. Enrolling a second would leave the first
             # guarding the login with no recovery codes behind it.
             await self._end(signed.identity)
-            raise ConflictError(_ALREADY_ON)
+            raise ConflictError(_ALREADY_ON, message_key="settings.mfa_stale")
         try:
             factor = await self._gateway.mfa_enrol(signed)
         except Exception:
@@ -221,7 +221,7 @@ class HostedMfaService(MfaService):
             # Two tabs confirmed at once. The provider now holds two verified
             # factors; the one this tab added goes, the other tab's stays.
             await self._unenrol_quietly(identity.subject, enrolment.factor_id)
-            raise ConflictError(_ALREADY_ON)
+            raise ConflictError(_ALREADY_ON, message_key="settings.mfa_stale")
         await self._record(user_id, event="mfa_enabled", success=True, commit=False)
         await AuthService(self.session).revoke_sessions(user_id, commit=False)
         await self.session.commit()
@@ -283,7 +283,7 @@ class HostedMfaService(MfaService):
         if not self._claimed(result):
             await self.session.rollback()
             msg = "That recovery code was used in another tab."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         await self._record(user_id, event="mfa_recovered", success=True, commit=False)
         # Whoever holds the lost authenticator may be signed in elsewhere.
         await AuthService(self.session).revoke_sessions(user_id, commit=False)
@@ -304,7 +304,7 @@ class HostedMfaService(MfaService):
         """
         wrong = "That password or code is not right."
         if not await self.is_enabled(user_id):
-            raise ConflictError(_NOT_ON)
+            raise ConflictError(_NOT_ON, message_key="settings.mfa_stale")
         try:
             signed = await self._gateway.sign_in(email, password)
         except UnauthorizedError as exc:
@@ -341,7 +341,7 @@ class HostedMfaService(MfaService):
             await AuthService(self.session).revoke_sessions(user_id, commit=False)
         await self.session.commit()
         if not claimed:
-            raise ConflictError(_NOT_ON)
+            raise ConflictError(_NOT_ON, message_key="settings.mfa_stale")
 
     # ── internals ────────────────────────────────────────────────────────
 
@@ -387,5 +387,5 @@ class HostedMfaService(MfaService):
     def _identity_of(enrolment: HostedEnrolment) -> Identity:
         if enrolment.identity is None:
             msg = "Start the two-factor setup before confirming it."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         return enrolment.identity

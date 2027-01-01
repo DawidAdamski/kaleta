@@ -31,7 +31,10 @@ from kaleta.schemas.two_factor import (
 
 router = APIRouter(prefix="/auth/mfa", tags=["Auth"])
 
-_COOKIE_ONLY = "For cookie sessions only: a bearer token is refused with 401."
+_COOKIE_ONLY = (
+    "A factor written under another secret key answers 409 `mfa_unreadable`. "
+    "For cookie sessions only: a bearer token is refused with 401."
+)
 
 
 def _no_store(response: Response) -> None:

@@ -21,6 +21,7 @@ from typing import Any
 import httpx
 import pyotp
 import pytest
+from redis.exceptions import ConnectionError as RedisConnectionError
 
 from kaleta.auth import session as session_mod
 from kaleta.auth.login_rate_limit import MemoryStore
@@ -32,6 +33,8 @@ from kaleta.auth.providers import (
     set_auth_provider,
 )
 from kaleta.auth.secret_guard import secret_guard, step_up_guard
+from kaleta.crypto import key_ring
+from kaleta.db import types as types_mod
 from kaleta.exceptions import UnauthorizedError, ValidationError
 from kaleta.services.mfa_service import RECOVERY_CODE_COUNT, TOTP_INTERVAL
 from tests.household_helpers import PASSWORD
@@ -177,6 +180,124 @@ async def test_new_recovery_codes_need_a_fresh_step_up(laptop: Browser, phone: B
     assert (await laptop.http.get(SESSION)).status_code == 200
 
 
+async def _second_browser(world: World, family: Family) -> Browser:
+    """The same member signed in elsewhere after the factor went on (which signed out the rest)."""
+    other = world.new_browser()
+    await other.sign_in(family)
+    assert (await other.http.get(SESSION)).status_code == 200
+    return other
+
+
+async def test_reissuing_signs_the_other_sessions_out(
+    world: World, family: Family, laptop: Browser
+) -> None:
+    """Covers: KAL-AUTH-019"""
+    await _turn_on(laptop)
+    tablet = await _second_browser(world, family)
+    assert (await _post(laptop, RECOVERY)).status_code == 200
+    assert (await tablet.http.get(SESSION)).status_code == 401
+    assert (await laptop.http.get(SESSION)).status_code == 200
+
+
+async def test_turning_off_signs_the_other_sessions_out(
+    world: World, family: Family, laptop: Browser
+) -> None:
+    """Covers: KAL-AUTH-020"""
+    codes = await _turn_on(laptop)
+    tablet = await _second_browser(world, family)
+    turned_off = await _post(laptop, DISABLE, {"password": PASSWORD, "code": codes[0]})
+    assert turned_off.status_code == 204
+    assert (await tablet.http.get(SESSION)).status_code == 401
+    assert (await laptop.http.get(SESSION)).status_code == 200
+
+
+async def test_no_recovery_codes_without_a_factor(laptop: Browser) -> None:
+    assert _error(await _post(laptop, RECOVERY)) == (422, "validation_error")
+
+
+async def test_a_blank_code_is_refused_before_any_prompt_counts_it(
+    laptop: Browser, family: Family
+) -> None:
+    await _post(laptop, ENROLMENT, {})
+    blank = await _post(laptop, CONFIRM, {"code": "   "})
+    assert _error(blank) == (422, "validation_error")
+    key = f"tenant:{family.member.tenant_id}:user:{family.member.user_id}"
+    assert _counted(step_up_guard.limiter.store, key) == (0, False)  # type: ignore[arg-type]
+
+
+async def test_an_unreadable_factor_says_so(
+    laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A secret written under another KALETA_SECRET_KEY is 409 ``mfa_unreadable``, not 500."""
+    codes = await _turn_on(laptop)
+    monkeypatch.setattr(types_mod, "_key_source", lambda: b"a-different-key-" + b"x" * 16)
+    answers = [
+        _error(await _post(laptop, RECOVERY)),
+        _error(await _post(laptop, DISABLE, {"password": PASSWORD, "code": codes[0]})),
+    ]
+    assert answers == [(409, "mfa_unreadable")] * 2
+
+
+async def test_an_unreadable_setup_says_so(
+    laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _post(laptop, ENROLMENT, {})
+    monkeypatch.setattr(types_mod, "_key_source", lambda: b"a-different-key-" + b"x" * 16)
+    assert _error(await _post(laptop, CONFIRM, {"code": "123456"})) == (409, "mfa_unreadable")
+
+
+async def test_a_locked_family_cannot_change_the_factor(laptop: Browser) -> None:
+    proof = await laptop.proof()
+    key_ring.lock(laptop.session_id)
+    for method, url, body in WRITES:
+        response = await laptop.http.request(method, url, json=body, headers=proof)
+        assert _error(response) == (423, "tenant_locked"), (method, url)
+
+
+class DownStore:
+    """A counter store whose backend does not answer."""
+
+    def add_failure(self, key: str, *, window_seconds: float, now: float) -> int:
+        raise RedisConnectionError("down")
+
+    def reset_failures(self, key: str) -> None:
+        raise RedisConnectionError("down")
+
+    def take_back(self, key: str) -> None:
+        raise RedisConnectionError("down")
+
+    def lock(self, key: str, *, until: float, now: float) -> None:
+        raise RedisConnectionError("down")
+
+    def locked_until(self, key: str) -> float:
+        raise RedisConnectionError("down")
+
+    def clear(self, key: str) -> None:
+        raise RedisConnectionError("down")
+
+
+async def test_a_counter_store_that_is_down_checks_no_secret(
+    laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-AUTH-045"""
+    codes = await _turn_on(laptop)
+    monkeypatch.setattr(secret_guard.limiter, "store", DownStore())
+    refused = await _post(laptop, DISABLE, {"password": PASSWORD, "code": codes[0]})
+    assert _error(refused) == (503, "attempts_unavailable")
+    assert (await _status(laptop))["enabled"] is True
+
+
+async def test_a_setup_code_is_not_checked_with_the_store_down(
+    laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-AUTH-045"""
+    begun = await _post(laptop, ENROLMENT, {})
+    monkeypatch.setattr(step_up_guard.limiter, "store", DownStore())
+    refused = await _post(laptop, CONFIRM, {"code": _code(begun.json()["secret"])})
+    assert _error(refused) == (503, "attempts_unavailable")
+    assert (await _status(laptop))["enabled"] is False
+
+
 async def test_turning_off_needs_the_password_and_a_code(laptop: Browser) -> None:
     """Covers: KAL-AUTH-020, KAL-AUTH-047"""
     codes = await _turn_on(laptop)
@@ -233,7 +354,7 @@ async def test_wrong_setup_codes_lock_the_prompt(laptop: Browser) -> None:
 
 
 async def test_wrong_turn_off_tries_lock_the_prompt(laptop: Browser) -> None:
-    """Covers: KAL-AUTH-045"""
+    """Covers: KAL-AUTH-020, KAL-AUTH-045"""
     codes = await _turn_on(laptop)
     answers = [
         _error(await _post(laptop, DISABLE, {"password": "not it", "code": codes[0]}))
@@ -501,6 +622,32 @@ async def test_a_member_keeps_one_hosted_setup(
     assert len(session_mod.hosted_enrolments._items) == 1
     assert _error(await _post(laptop, CONFIRM, {"code": RIGHT_CODE})) == (409, "conflict")
     assert (await _post(phone, CONFIRM, {"code": RIGHT_CODE})).status_code == 200
+
+
+async def test_a_hosted_setup_expires(
+    laptop: Browser, gotrue: FakeGoTrue, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _post(laptop, ENROLMENT, {"password": PASSWORD})
+    monkeypatch.setattr(session_mod.hosted_enrolments, "_ttl", -1)
+    assert _error(await _post(laptop, CONFIRM, {"code": RIGHT_CODE})) == (409, "conflict")
+    assert list(gotrue.factors.values()) == ["unverified"]
+
+
+async def test_another_familys_member_cannot_use_a_hosted_setup(
+    world: World, laptop: Browser, gotrue: FakeGoTrue
+) -> None:
+    """The same user id in another family, holding this browser's reference, gets nothing."""
+    await _post(laptop, ENROLMENT, {"password": PASSWORD})
+    ref = laptop.bucket[session_mod.SESSION_HOSTED_ENROLMENT_REF]
+    neighbour = world.new_browser()
+    await neighbour.sign_in(world.nowakowie)
+    assert world.nowakowie.member.user_id == world.kowalscy.member.user_id
+    neighbour.bucket[session_mod.SESSION_HOSTED_ENROLMENT_REF] = ref
+    assert _error(await _post(neighbour, CONFIRM, {"code": RIGHT_CODE})) == (409, "conflict")
+    dropped = await neighbour.http.delete(ENROLMENT, headers=await neighbour.proof())
+    assert dropped.status_code == 204
+    assert gotrue.unenrolled == []
+    assert (await _post(laptop, CONFIRM, {"code": RIGHT_CODE})).status_code == 200
 
 
 async def test_an_old_hosted_setup_goes_on_any_two_factor_request(
