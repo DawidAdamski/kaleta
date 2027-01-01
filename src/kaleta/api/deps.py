@@ -20,6 +20,7 @@ from kaleta.auth.session import (
     session_csrf_token,
     session_data_key,
     session_family_current,
+    session_log_ref,
     session_tenant,
     touch_session,
     user_id_from_request,
@@ -31,6 +32,7 @@ from kaleta.db.tenant_context import TenantContext, current_tenant, set_tenant
 from kaleta.db.types import set_data_key
 from kaleta.exceptions import ForbiddenError, TenantLockedError, UnauthorizedError
 from kaleta.models.tenant import TenantStatus
+from kaleta.observability import bind_session_id
 from kaleta.services.api_token_service import (
     ApiTokenService,
     env_token_membership,
@@ -196,6 +198,13 @@ async def _cookie_user_id(request: Request) -> int:
         _unauthorized("Choose your own password in the browser first.")
     if request.method.upper() not in _SAFE_METHODS:
         _require_own_page(request)
+    # From here the request's log lines go to this browser's ring buffer, where
+    # a problem report it files may attach them (``POST /bug-reports``).
+    # Also on the request: NiceGUI's middleware runs the route in a task of its
+    # own, so the handler of an unhandled exception does not see this binding.
+    ref = session_log_ref()
+    bind_session_id(ref)
+    request.state.session_ref = ref
     return user_id
 
 

@@ -2,15 +2,25 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic_core import PydanticCustomError
 
 __all__ = [
     "ImportRuleCreate",
     "ImportRuleResponse",
     "ImportRuleUpdate",
 ]
+
+
+def _not_null[T](value: T | None) -> T:
+    """A field may be left out of an update, but not set to null: its column needs a value."""
+    if value is None:
+        raise PydanticCustomError(
+            "blank", "This field must not be null", {"message_key": "errors.field.blank"}
+        )
+    return value
 
 
 class ImportRuleCreate(BaseModel):
@@ -23,12 +33,15 @@ class ImportRuleCreate(BaseModel):
 
 
 class ImportRuleUpdate(BaseModel):
-    filename_pattern: str | None = Field(default=None, min_length=1, max_length=200)
-    account_id: int | None = None
-    column_mapping: dict[str, Any] | None = None
+    # No min_length: a blank pattern is the service's refusal, with its own message key.
+    filename_pattern: Annotated[str | None, AfterValidator(_not_null)] = Field(
+        default=None, max_length=200
+    )
+    account_id: Annotated[int | None, AfterValidator(_not_null)] = None
+    column_mapping: Annotated[dict[str, Any] | None, AfterValidator(_not_null)] = None
     encoding: str | None = None
     delimiter: str | None = None
-    is_active: bool | None = None
+    is_active: Annotated[bool | None, AfterValidator(_not_null)] = None
 
 
 class ImportRuleResponse(BaseModel):

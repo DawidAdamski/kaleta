@@ -292,7 +292,11 @@ async def export_ledger(session: AsyncSession = Depends(get_session)) -> Respons
     return Response(
         content=body,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            # The whole ledger: no cache on the way may keep a copy.
+            "Cache-Control": "no-store",
+        },
     )
 
 

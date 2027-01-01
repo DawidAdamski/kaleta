@@ -76,6 +76,17 @@ def bind_event_id(event_id: str | None) -> None:
     _event_id.set(event_id)
 
 
+def bind_session_id(session_id: str | None) -> None:
+    """Name the browser session for the rest of this request.
+
+    For a request whose session is known only once its cookie is read (the API's
+    cookie sessions), after :func:`bind_request` ran in the middleware. The
+    ring buffer files the request's log lines under it, so a problem report the
+    same browser files later can attach them.
+    """
+    _session_id.set(session_id)
+
+
 def set_session_resolver(resolver: SessionResolver | None) -> None:
     """Install a fallback that knows the session id outside an HTTP request."""
     global _session_resolver

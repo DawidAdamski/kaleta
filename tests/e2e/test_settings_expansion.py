@@ -11,24 +11,21 @@ from playwright.sync_api import Page, expect
 
 def test_settings_privacy_tab_is_available(page: Page) -> None:
     """Covers: KAL-SET-024 — Privacy & diagnostics tab exposes event capture controls."""
-    page.goto("/settings")
-    page.get_by_role("tab", name="Privacy & diagnostics").click()
-    expect(page.get_by_text("Capture anonymous error events")).to_be_visible()
+    page.goto("/settings/privacy")
+    expect(page.get_by_text("Capture anonymous error events")).to_be_visible(timeout=10000)
     expect(page.get_by_role("button", name="Copy session ID")).to_be_visible()
 
 
 def test_settings_features_transfer_pairing_controls(page: Page) -> None:
     """Covers: KAL-SET-025 — Features tab exposes transfer pairing thresholds."""
-    page.goto("/settings")
-    page.get_by_role("tab", name="Features").click()
+    page.goto("/settings/features")
     expect(page.get_by_text("Transfer pairing")).to_be_visible()
     expect(page.get_by_text("Max days apart")).to_be_visible()
 
 
 def test_settings_features_upcoming_planned_window(page: Page) -> None:
     """Covers: KAL-SET-026 — Features tab exposes the upcoming-planned window."""
-    page.goto("/settings")
-    page.get_by_role("tab", name="Features").click()
+    page.goto("/settings/features")
 
     card = page.locator(".q-card").filter(has_text="Upcoming planned transactions")
     expect(card).to_be_visible(timeout=10000)
@@ -49,8 +46,7 @@ def test_settings_features_upcoming_planned_window(page: Page) -> None:
     card.get_by_role("button", name="30 days", exact=True).click()
     expect(page.get_by_text("Settings saved").first).to_be_visible(timeout=5000)
     try:
-        page.goto("/settings")
-        page.get_by_role("tab", name="Features").click()
+        page.goto("/settings/features")
         card = page.locator(".q-card").filter(has_text="Upcoming planned transactions")
         expect(card.get_by_role("button", name="30 days", exact=True)).to_have_attribute(
             "aria-pressed", "true"

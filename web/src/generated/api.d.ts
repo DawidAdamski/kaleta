@@ -47,9 +47,29 @@ export interface paths {
         head?: never;
         /**
          * Save how this browser shows Kaleta
-         * @description Dark mode, the collapsed sidebar, the grouping and folded groups of the accounts page, how the ledger opens, and the closed demo notice, kept with this browser's session; the same values Settings writes. Nothing is kept when one field is refused: a `default_account_id` the family does not have answers 404. Works while the family is locked.
+         * @description Dark mode, the collapsed sidebar, the grouping and folded groups of the accounts page, how the ledger opens, the closed demo notice, and the preferences of Settings' General and Features tabs (language, currency, budget month, detector windows, transfer pairing, payee auto-merge), kept with this browser's session; the same values Settings writes. Nothing is kept when one field is refused: a `default_account_id` the family does not have answers 404. Works while the family is locked.
          */
         patch: operations["save_preferences_api_v1_session_patch"];
+        trace?: never;
+    };
+    "/api/v1/session/getting-started/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show Getting started again
+         * @description Brings back every suggestion of the financial wizard the member dismissed, and opens its Setup section again in this browser, as Settings' reset does. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["reset_getting_started_api_v1_session_getting_started_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/session/new-transaction": {
@@ -69,6 +89,30 @@ export interface paths {
          * @description Send after a transaction was saved from the add form, so that the next one starts on the same account, and on the same date until midnight on the server. An account the family does not have answers 404.
          */
         put: operations["remember_new_transaction_api_v1_session_new_transaction_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The member's privacy choices
+         * @description Whether this member's errors are recorded as anonymous events, and the name logs and reports know this browser session by. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["privacy_preferences_api_v1_session_privacy_get"];
+        /**
+         * Change the member's privacy choices
+         * @description Turn the recording of anonymous error events of this member's requests on or off; the same switch Settings writes. Works while the family is locked. For cookie sessions only: a bearer token is refused with 401.
+         */
+        put: operations["save_privacy_preferences_api_v1_session_privacy_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -398,6 +442,44 @@ export interface paths {
         post?: never;
         /** Delete an import rule */
         delete: operations["delete_import_rule_api_v1_import_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the change history
+         * @description The family's newest changes, newest first. In a household each entry names the member who made it.
+         */
+        get: operations["list_history_api_v1_audit_get"];
+        put?: never;
+        post?: never;
+        /** Clear the change history */
+        delete: operations["clear_history_api_v1_audit_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/{audit_id}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revert one change */
+        post: operations["revert_change_api_v1_audit__audit_id__revert_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1388,6 +1470,26 @@ export interface paths {
         get: operations["list_recent_merges_api_v1_payees_merges_recent_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payees/merges/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the payee merge scan
+         * @description Scores every pair of payees. With auto-merge on in this browser's Settings, the pairs at or above its threshold are merged (and can be undone for 7 days); otherwise the scan only proposes. For cookie sessions only: the preferences belong to the browser, so a bearer token is refused with 401.
+         */
+        post: operations["scan_merges_api_v1_payees_merges_scan_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3384,6 +3486,54 @@ export interface paths {
         patch: operations["update_asset_api_v1_assets__asset_id__patch"];
         trace?: never;
     };
+    "/api/v1/notifications/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The family's reminder schedule
+         * @description Whether reminders are on, the hour of the daily run and how far ahead each kind comes; the defaults while nobody saved them.
+         */
+        get: operations["read_settings_api_v1_notifications_settings_get"];
+        /**
+         * Save the family's reminder schedule
+         * @description Every field at once, for the whole family. From the browser session only: a bearer token is refused with 401.
+         */
+        put: operations["save_settings_api_v1_notifications_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the caller receives reminders
+         * @description The member's channels, muted kinds and quiet hours, with what the form needs: the member's address, whether e-mail can be sent and whether own channels are allowed. A webhook address and an SMTP password are reported only as set.
+         */
+        get: operations["read_preferences_api_v1_notifications_preferences_get"];
+        /**
+         * Save how the caller receives reminders
+         * @description The whole form in one write: a refusal keeps nothing. A blank webhook address or SMTP password keeps the stored one, as a missing SMTP port does; other blank SMTP fields clear theirs. Quiet hours need both ends or neither. E-mail stays off without an address. While the instance does not allow own channels, their fields are refused unless blank. Reminders are written in the language of this browser session. From the browser session only: a bearer token is refused with 401.
+         */
+        put: operations["save_preferences_api_v1_notifications_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/": {
         parameters: {
             query?: never;
@@ -3435,6 +3585,174 @@ export interface paths {
          * @description Hide it for the caller; the same event is never written again.
          */
         post: operations["dismiss_api_v1_notifications__notification_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currency-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent exchange rates for the member's currencies
+         * @description Up to five recent rates per pair, newest first: the stored pairs that end in `currency`, and one for each other currency of the family's accounts. The family's own rates are `deletable`; NBP rows are the instance's and are not. Also what the add form offers and preselects.
+         */
+        get: operations["list_rates_api_v1_currency_rates_get"];
+        put?: never;
+        /**
+         * Record an exchange rate
+         * @description 1 `from_currency` is `rate` `to_currency` on `date`. With `also_inverse` (the default) `1 / rate` is stored the other way round as well, in the same commit. Answers the rows stored. The date is required.
+         */
+        post: operations["create_rate_api_v1_currency_rates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currency-rates/{rate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete one of the family's own rates
+         * @description An NBP row's id is not one of the family's rates, so it answers 404.
+         */
+        delete: operations["delete_rate_api_v1_currency_rates__rate_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currency-rates/nbp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch the latest NBP Table A for the instance
+         * @description Stores one mid per currency in the instance's NBP rates, which every family reads. At most once every 15 minutes per instance, counted from the last fetch that succeeded or is under way: earlier it answers 409 `nbp_throttled` with the minutes and seconds left. NBP unreachable answers 503, and the next fetch may follow at once.
+         */
+        post: operations["fetch_nbp_rates_api_v1_currency_rates_nbp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the family's backup
+         * @description The family's data as JSON in one ZIP, with the schema revision it fits; logins, tokens, second factors and each member's own settings are not in it. The values are plain, read with this session's key: keep the file as carefully as the passphrase. The filename is in `Content-Disposition`. For a browser session only: a bearer token is refused with 401, since the file holds all of it.
+         */
+        get: operations["download_backup_api_v1_backup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the family's data with a backup
+         * @description Logins, tokens, second factors and each member's own settings stay as they are; rows the file has for them are ignored, and rows that name a login this family does not have lose that reference. Send the ZIP itself as the body, not multipart, at most 100 MB. What it is gets read from its first bytes: a file that is not a ZIP, a backup of another schema revision and a damaged one answer 422 and change nothing. For a browser session only: a bearer token is refused with 401.
+         */
+        post: operations["restore_backup_api_v1_backup_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete all of the family's data
+         * @description Accounts, transactions, budgets, plans and everything else the example data can occupy; members, logins and tokens stay. `confirm` must be the word `DELETE`, or nothing happens (422). For a browser session only: a bearer token is refused with 401.
+         */
+        post: operations["clear_data_api_v1_data_clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/seed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which features hold example data
+         * @description Every feature with example data, in the order its seeder runs, and its rows.
+         */
+        get: operations["seed_status_api_v1_data_seed_get"];
+        put?: never;
+        /**
+         * Add example data to some features
+         * @description Fills in the named features and what they stand on, and leaves alone any that already have example data (`skipped`). Nothing is deleted. A key that names no feature is refused (422) before anything is written. For a browser session only: a bearer token is refused with 401.
+         */
+        post: operations["seed_api_v1_data_seed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/seed/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace all data with a fresh example dataset
+         * @description Deletes what `POST /data/clear` deletes, then seeds every feature and empties the change history. For a browser session only: a bearer token is refused with 401.
+         */
+        post: operations["reset_to_example_data_api_v1_data_seed_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4512,6 +4830,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What this install is
+         * @description The version, the runtime mode, whether debug, encryption, problem reports and error events are on, and the languages the pages come in.
+         */
+        get: operations["instance_info_api_v1_instance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instance/debug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The debug report for an issue
+         * @description Versions, the `KALETA_*` variables set, the settings in force, the keys this browser session holds (by type only), the member's own feature settings and the session's last log lines. Secrets are masked by the name they are stored under. Only while `KALETA_DEBUG` is on; otherwise 404.
+         */
+        get: operations["debug_report_api_v1_instance_debug_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instance/debug/test-error": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fail on purpose
+         * @description Answers 500 with an event id, as an unexpected failure does, so the error tray and the problem report can be tried. Only while `KALETA_DEBUG` is on; otherwise 404.
+         */
+        post: operations["test_error_api_v1_instance_debug_test_error_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bug-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The member's own problem reports
+         * @description The newest 20 reports the signed-in member filed, newest first. For cookie sessions only: a bearer token is refused with 401, because a report belongs to the browser session it was filed from.
+         */
+        get: operations["list_own_reports_api_v1_bug_reports_get"];
+        put?: never;
+        /**
+         * File a problem report
+         * @description Stores the report in the family's schema and hands it to the instance's delivery (webhook or e-mail, when configured). With `attach_logs` the last redacted log lines of this browser session go with it. Refused with 403 `bug_reports_disabled` while `KALETA_BUG_REPORTS_ENABLED` is off, and with 422 after five reports from one member in an hour (withdrawing one gives no place back). For cookie sessions only: a bearer token is refused with 401, because a report belongs to the browser session it was filed from.
+         */
+        post: operations["file_report_api_v1_bug_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bug-reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Withdraw one of the member's own reports
+         * @description Deletes the report for good. Another member's report, or one of another family, answers 404 as an unknown id does. Works while filing is turned off: a member may always take their words back. For cookie sessions only: a bearer token is refused with 401, because a report belongs to the browser session it was filed from.
+         */
+        delete: operations["withdraw_report_api_v1_bug_reports__report_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4842,6 +5264,39 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["AttentionRow"][];
         };
+        /** AuditEntryResponse */
+        AuditEntryResponse: {
+            /** Id */
+            id: number;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Operation */
+            operation: string;
+            /** Table Name */
+            table_name: string;
+            /** Record Id */
+            record_id: number | null;
+            /** Reverted */
+            reverted: boolean;
+            /** Revertible */
+            revertible: boolean;
+            /** Changed Fields */
+            changed_fields: string[];
+            /** Member Name */
+            member_name?: string | null;
+        };
+        /** AuditHistoryResponse */
+        AuditHistoryResponse: {
+            /** Entries */
+            entries: components["schemas"]["AuditEntryResponse"][];
+            /** Household */
+            household: boolean;
+            /** Max Entries */
+            max_entries: number;
+        };
         /**
          * BalanceCardResponse
          * @description The ``balance_card`` widget.
@@ -5008,6 +5463,26 @@ export interface components {
              * @description How far apart the legs' amounts may be, 0 to 100; for suggesting and accepting transfer pairs
              */
             transfer_amount_tolerance: string;
+            /**
+             * Budget Month Start Day
+             * @description The day of the month a budget month starts on, 1 to 28
+             */
+            budget_month_start_day: number;
+            /**
+             * Auto Post Due On Startup
+             * @description Whether due planned transactions are posted when a session starts
+             */
+            auto_post_due_on_startup: boolean;
+            /**
+             * Payee Automerge Enabled
+             * @description Whether `POST /payees/merges/scan` merges look-alike payees on its own
+             */
+            payee_automerge_enabled: boolean;
+            /**
+             * Payee Automerge Threshold
+             * @description The confidence, 0.80 to 0.99, at which the scan merges on its own
+             */
+            payee_automerge_threshold: number;
             /**
              * Demo Banner
              * @description Show the demo instance's notice: the instance resets its data daily and this session has not closed the notice
@@ -5525,6 +6000,108 @@ export interface components {
             surplus: string;
             /** Buffer */
             buffer: string;
+        };
+        /**
+         * BugReportCreate
+         * @description What the member typed and what the page knows about itself.
+         *
+         *     The log lines are not in the request: with `attach_logs` the server attaches
+         *     the last lines it logged for this browser session, already redacted.
+         */
+        BugReportCreate: {
+            /**
+             * Summary
+             * @description One line, the member's own; required
+             */
+            summary: string;
+            /**
+             * Description
+             * @description What happened, in the member's words; required, and stored unencrypted as operator data
+             */
+            description: string;
+            /**
+             * Contact Email
+             * @description Where the maintainer may answer; blank by default
+             */
+            contact_email?: string | null;
+            /**
+             * Event Ids
+             * @description Error ids this browser saw and the member kept
+             */
+            event_ids?: string[];
+            /**
+             * Route
+             * @description The page's path
+             */
+            route?: string | null;
+            /** User Agent */
+            user_agent?: string | null;
+            /**
+             * Viewport
+             * @description `<width>x<height>`
+             */
+            viewport?: string | null;
+            /**
+             * Locale
+             * @description The browser's language
+             */
+            locale?: string | null;
+            /**
+             * Attach Logs
+             * @description Attach the last log lines of this browser session (redacted)
+             * @default false
+             */
+            attach_logs: boolean;
+        };
+        /**
+         * BugReportFiled
+         * @description A report just filed, with the public issue form it may be copied to.
+         */
+        BugReportFiled: {
+            /** Report Id */
+            report_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "seen" | "closed";
+            /**
+             * Github Issue Url
+             * @description A prefilled GitHub issue: the report id, summary, version, page and error ids, never the description, the contact address or the log lines
+             */
+            github_issue_url: string;
+            /**
+             * Logs Attached
+             * @description Whether any log lines were attached
+             */
+            logs_attached: boolean;
+        };
+        /**
+         * BugReportResponse
+         * @description One of the member's own reports, as their list shows it.
+         */
+        BugReportResponse: {
+            /** Report Id */
+            report_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "seen" | "closed";
         };
         /**
          * CalendarCharge
@@ -6084,6 +6661,14 @@ export interface components {
             parent_id?: number | null;
         };
         /**
+         * ClearDataRequest
+         * @description The typed confirmation, checked here and not only by the page's button.
+         */
+        ClearDataRequest: {
+            /** Confirm */
+            confirm: string;
+        };
+        /**
          * Commitment
          * @description Step 3, one row: a subscription or an irregular-fund item, to keep, adjust or drop.
          */
@@ -6189,6 +6774,110 @@ export interface components {
             currency: string;
             /** Net */
             net: string;
+        };
+        /**
+         * CurrencyRateEntry
+         * @description A rate a member types: 1 ``from_currency`` is ``rate`` ``to_currency`` on ``date``.
+         *
+         *     The date is required and must be a real one; the old form put today in place of a
+         *     date it could not read, without a word.
+         */
+        CurrencyRateEntry: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** From Currency */
+            from_currency: string;
+            /** To Currency */
+            to_currency: string;
+            /** Rate */
+            rate: number | string;
+            /**
+             * Also Inverse
+             * @default true
+             */
+            also_inverse: boolean;
+        };
+        /** CurrencyRateResponse */
+        CurrencyRateResponse: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** From Currency */
+            from_currency: string;
+            /** To Currency */
+            to_currency: string;
+            /** Rate */
+            rate: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** @default family */
+            source: components["schemas"]["RateSource"];
+        };
+        /**
+         * CurrencyRateRow
+         * @description One line of the rate list.
+         */
+        CurrencyRateRow: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** From Currency */
+            from_currency: string;
+            /** To Currency */
+            to_currency: string;
+            /** Rate */
+            rate: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** @default family */
+            source: components["schemas"]["RateSource"];
+            /** Key */
+            key: string;
+            /** Deletable */
+            deletable: boolean;
+        };
+        /**
+         * CurrencyRatesOverview
+         * @description What the rate card shows: recent rates of the pairs that matter to the member.
+         */
+        CurrencyRatesOverview: {
+            /** Default Currency */
+            default_currency: string;
+            /** Foreign Currencies */
+            foreign_currencies: string[];
+            /** Rates */
+            rates: components["schemas"]["CurrencyRateRow"][];
+            /** Form Currencies */
+            form_currencies: string[];
+            /** Form From Currency */
+            form_from_currency: string;
         };
         /**
          * CurrencyTotalsResponse
@@ -6502,6 +7191,40 @@ export interface components {
             allowed_sizes: components["schemas"]["WidgetSizeResponse"][];
         };
         /**
+         * DebugReportResponse
+         * @description Everything an issue needs, secrets masked on the server.
+         */
+        DebugReportResponse: {
+            /** Sections */
+            sections: components["schemas"]["DebugSectionResponse"][];
+            /**
+             * Markdown
+             * @description The same report, ready to paste into a GitHub issue
+             */
+            markdown: string;
+        };
+        /** DebugRow */
+        DebugRow: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * DebugSectionResponse
+         * @description One titled block: `key: value` rows, or free-form lines, or neither.
+         */
+        DebugSectionResponse: {
+            /** Title */
+            title: string;
+            /** Rows */
+            rows: components["schemas"]["DebugRow"][];
+            /** Lines */
+            lines: string[];
+            /** Empty Note */
+            empty_note: string;
+        };
+        /**
          * DerivedFundItem
          * @description A fund line whose yearly amount is owned by another feature.
          *
@@ -6580,6 +7303,71 @@ export interface components {
              * @description An account of the family to preselect for a new transaction; null forgets it, left out keeps it
              */
             default_account_id?: number | null;
+            /**
+             * Language
+             * @description Interface language, one of the shipped locales
+             */
+            language?: string | null;
+            /**
+             * Currency
+             * @description Default currency, one of those the account form offers
+             */
+            currency?: string | null;
+            /**
+             * Budget Month Start Day
+             * @description Day of the month a budget month starts on, 1 to 28
+             */
+            budget_month_start_day?: number | null;
+            /**
+             * Payee Dedupe Max Distance
+             * @description How far apart look-alike payee names may be, 1 to 5
+             */
+            payee_dedupe_max_distance?: number | null;
+            /**
+             * Housekeeping Duplicate Days
+             * @description Days back to look for duplicate transactions, 30 to 1825
+             */
+            housekeeping_duplicate_days?: number | null;
+            /**
+             * Subscriptions Detector Days
+             * @description Days back the subscription detector looks, 30 to 1825
+             */
+            subscriptions_detector_days?: number | null;
+            /**
+             * Payment Calendar Overdue Days
+             * @description Days back due planned payments are looked for, 1 to 180
+             */
+            payment_calendar_overdue_days?: number | null;
+            /**
+             * Auto Post Due On Startup
+             * @description Post due planned transactions when a session starts
+             */
+            auto_post_due_on_startup?: boolean | null;
+            /**
+             * Import Skip Duplicates Default
+             * @description Start a new import file with Skip duplicates ticked
+             */
+            import_skip_duplicates_default?: boolean | null;
+            /**
+             * Transfer Pairing Days
+             * @description Days apart the legs of a suggested transfer may be, 0 to 30
+             */
+            transfer_pairing_days?: number | null;
+            /**
+             * Transfer Amount Tolerance
+             * @description How far apart the legs' amounts may be, 0 to 100
+             */
+            transfer_amount_tolerance?: (number | string) | null;
+            /**
+             * Payee Automerge Enabled
+             * @description Let the merge scan merge look-alike payees on its own
+             */
+            payee_automerge_enabled?: boolean | null;
+            /**
+             * Payee Automerge Threshold
+             * @description Confidence for an automatic merge, 0.80 to 0.99
+             */
+            payee_automerge_threshold?: number | null;
         };
         /** DuplicateMerge */
         DuplicateMerge: {
@@ -7939,6 +8727,41 @@ export interface components {
          * @enum {string}
          */
         InstallmentKind: "equal" | "decreasing";
+        /**
+         * InstanceInfoResponse
+         * @description The facts a member may know about the install they use.
+         */
+        InstanceInfoResponse: {
+            /** Version */
+            version: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "web" | "api";
+            /**
+             * Debug
+             * @description Whether `GET /instance/debug` answers
+             */
+            debug: boolean;
+            /**
+             * Encryption Enabled
+             * @description Whether the family's data is encrypted with the members' passphrases
+             */
+            encryption_enabled: boolean;
+            /** Languages */
+            languages: components["schemas"]["LanguageOption"][];
+            /**
+             * Bug Reports Enabled
+             * @description Whether `POST /bug-reports` takes reports
+             */
+            bug_reports_enabled: boolean;
+            /**
+             * Events Enabled
+             * @description Whether the instance records anonymous error events at all
+             */
+            events_enabled: boolean;
+        };
         /** InstitutionCreate */
         InstitutionCreate: {
             /** Color */
@@ -8362,6 +9185,19 @@ export interface components {
             due_month?: number | null;
             /** Category Id */
             category_id?: number | null;
+        };
+        /** LanguageOption */
+        LanguageOption: {
+            /**
+             * Code
+             * @description The locale file's name, e.g. `pl`
+             */
+            code: string;
+            /**
+             * Name
+             * @description The language's own name for itself
+             */
+            name: string;
         };
         /** LargeExpenseResponse */
         LargeExpenseResponse: {
@@ -9018,6 +9854,29 @@ export interface components {
             bills: components["schemas"]["ReadinessBillsStage"];
         };
         /**
+         * NbpFetchResult
+         * @description Outcome of importing one NBP Table A publication into ``public.nbp_rates``.
+         *
+         *     ``rows_written`` counts the currencies new for that date; a second fetch
+         *     of the same table writes none.
+         */
+        NbpFetchResult: {
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /**
+             * Table No
+             * @default
+             */
+            table_no: string;
+            /** Currencies Stored */
+            currencies_stored: number;
+            /** Rows Written */
+            rows_written: number;
+        };
+        /**
          * NetWorthAccountLine
          * @description One account on its side of the sheet.
          */
@@ -9210,6 +10069,83 @@ export interface components {
          */
         NotificationKind: "monthly_readiness_plan" | "subs_review" | "loan_due_soon" | "loan_overdue" | "custom";
         /**
+         * NotificationPreferencesForm
+         * @description ``PUT /notifications/preferences``: the member's whole form, saved at once.
+         *
+         *     The webhook address and the SMTP password are secrets the answer never
+         *     repeats, so a blank or missing one keeps the stored value. The other SMTP
+         *     text fields are shown and sent back, so a blank one clears it; a missing
+         *     port keeps the saved one. Quiet hours take both ends or neither. While the
+         *     instance does not allow a member's own channels, those fields must be
+         *     blank or missing.
+         */
+        NotificationPreferencesForm: {
+            /** In App */
+            in_app: boolean;
+            /** Email */
+            email: boolean;
+            /** Messenger */
+            messenger?: boolean | null;
+            /** Muted Kinds */
+            muted_kinds?: components["schemas"]["NotificationKind"][];
+            /** Quiet Start */
+            quiet_start?: string | null;
+            /** Quiet End */
+            quiet_end?: string | null;
+            /** Webhook Url */
+            webhook_url?: string | null;
+            /** Smtp Host */
+            smtp_host?: string | null;
+            /** Smtp Port */
+            smtp_port?: number | null;
+            /** Smtp Username */
+            smtp_username?: string | null;
+            /** Smtp Password */
+            smtp_password?: string | null;
+            /** Smtp From */
+            smtp_from?: string | null;
+        };
+        /**
+         * NotificationPreferencesResponse
+         * @description The member's channels as their form shows them, and what the form needs to know.
+         *
+         *     Secrets are reported only as set or not: ``webhook_set``, ``smtp_password_set``.
+         */
+        NotificationPreferencesResponse: {
+            /** In App */
+            in_app: boolean;
+            /** Email */
+            email: boolean;
+            /** Messenger */
+            messenger: boolean;
+            /** Muted Kinds */
+            muted_kinds: components["schemas"]["NotificationKind"][];
+            /** Quiet Start */
+            quiet_start: string | null;
+            /** Quiet End */
+            quiet_end: string | null;
+            /** Webhook Set */
+            webhook_set: boolean;
+            /** Smtp Host */
+            smtp_host: string | null;
+            /** Smtp Port */
+            smtp_port: number;
+            /** Smtp Username */
+            smtp_username: string | null;
+            /** Smtp Password Set */
+            smtp_password_set: boolean;
+            /** Smtp From */
+            smtp_from: string | null;
+            /** Email Address */
+            email_address: string | null;
+            /** Custom Channels Allowed */
+            custom_channels_allowed: boolean;
+            /** Email Ready */
+            email_ready: boolean;
+            /** Mutable Kinds */
+            mutable_kinds: components["schemas"]["NotificationKind"][];
+        };
+        /**
          * NotificationResponse
          * @description One notification as one member sees it: rendered, with their receipt.
          */
@@ -9244,6 +10180,38 @@ export interface components {
             read_at?: string | null;
             /** Dismissed At */
             dismissed_at?: string | null;
+        };
+        /**
+         * NotificationSettingsForm
+         * @description ``PUT /notifications/settings``: the family's whole schedule, saved at once.
+         */
+        NotificationSettingsForm: {
+            /** Enabled */
+            enabled: boolean;
+            /** Run Hour */
+            run_hour: number;
+            /** Readiness Days Before */
+            readiness_days_before: number;
+            /** Subs Review Months */
+            subs_review_months: number;
+            /** Loan Due Days Before */
+            loan_due_days_before: number;
+        };
+        /**
+         * NotificationSettingsResponse
+         * @description The family's switch and schedule; the defaults while nobody saved them.
+         */
+        NotificationSettingsResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Run Hour */
+            run_hour: number;
+            /** Readiness Days Before */
+            readiness_days_before: number;
+            /** Subs Review Months */
+            subs_review_months: number;
+            /** Loan Due Days Before */
+            loan_due_days_before: number;
         };
         /**
          * NotificationSource
@@ -9511,6 +10479,22 @@ export interface components {
          * @enum {string}
          */
         PayeeMergeReason: "name" | "identity" | "merchant_key";
+        /**
+         * PayeeMergeScanResponse
+         * @description What one merge scan did: how many pairs it merged, and how many it proposes.
+         */
+        PayeeMergeScanResponse: {
+            /**
+             * Merged
+             * @description Pairs merged by the scan itself; each can be undone
+             */
+            merged: number;
+            /**
+             * Proposals
+             * @description Pairs left as proposals for the member to decide
+             */
+            proposals: number;
+        };
         /**
          * PayeeResponse
          * @description A stored payee. No rules of the forms above: an old row stays readable.
@@ -9994,6 +10978,33 @@ export interface components {
             balance_30d: string | null;
         };
         /**
+         * PrivacyPreferences
+         * @description The member's choices on the Privacy tab, kept with this browser's session.
+         */
+        PrivacyPreferences: {
+            /**
+             * Events Enabled
+             * @description Record anonymous error events of this member's requests
+             */
+            events_enabled: boolean;
+            /**
+             * Session Ref
+             * @description This browser session's name in logs, error events and problem reports: derived from the session, not the session's own id
+             */
+            session_ref: string | null;
+        };
+        /**
+         * PrivacyPreferencesUpdate
+         * @description A change of the member's privacy choices.
+         */
+        PrivacyPreferencesUpdate: {
+            /**
+             * Events Enabled
+             * @description Record anonymous error events of this member's requests
+             */
+            events_enabled: boolean;
+        };
+        /**
          * PulledLine
          * @description A row from another page, read-only here, with its figures for a month and the year.
          */
@@ -10223,6 +11234,12 @@ export interface components {
             /** Monthly Equivalent */
             monthly_equivalent: string;
         };
+        /**
+         * RateSource
+         * @description Where a rate comes from: the family's own table, or the instance's NBP rates.
+         * @enum {string}
+         */
+        RateSource: "family" | "nbp";
         /** ReadinessAllocateStage */
         ReadinessAllocateStage: {
             /** Done */
@@ -11063,6 +12080,18 @@ export interface components {
          */
         ReservoirState: "unavailable" | "empty" | "partial" | "full" | "overflow";
         /**
+         * RestoreResponse
+         * @description Rows restored per table, and all of them together.
+         */
+        RestoreResponse: {
+            /** Tables */
+            tables: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+        };
+        /**
          * RuleMatchMode
          * @enum {string}
          */
@@ -11404,6 +12433,67 @@ export interface components {
             pulled: string | null;
             /** Total */
             total: string;
+        };
+        /**
+         * SeedFeature
+         * @description One button of the Example data card.
+         */
+        SeedFeature: {
+            /** Key */
+            key: string;
+            /** Label Key */
+            label_key: string;
+            /** Icon */
+            icon: string;
+            /** Rows */
+            rows: number;
+        };
+        /** SeedOutcomeResponse */
+        SeedOutcomeResponse: {
+            /** Key */
+            key: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Skipped */
+            skipped: boolean;
+            /** Total */
+            total: number;
+        };
+        /**
+         * SeedRequest
+         * @description The features to fill in; what they stand on is filled in as well.
+         */
+        SeedRequest: {
+            /** Keys */
+            keys: string[];
+        };
+        /**
+         * SeedResetResponse
+         * @description The demo reset: rows per table after the wipe, and the transactions among them.
+         */
+        SeedResetResponse: {
+            /** Tables */
+            tables: {
+                [key: string]: number;
+            };
+            /** Transactions */
+            transactions: number;
+        };
+        /** SeedResponse */
+        SeedResponse: {
+            /** Outcomes */
+            outcomes: components["schemas"]["SeedOutcomeResponse"][];
+            /** Written */
+            written: number;
+            /** Skipped */
+            skipped: string[];
+        };
+        /** SeedStatusResponse */
+        SeedStatusResponse: {
+            /** Features */
+            features: components["schemas"]["SeedFeature"][];
         };
         /** SetupSectionUpdate */
         SetupSectionUpdate: {
@@ -12860,6 +13950,24 @@ export interface operations {
             };
         };
     };
+    reset_getting_started_api_v1_session_getting_started_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     new_transaction_defaults_api_v1_session_new_transaction_get: {
         parameters: {
             query?: never;
@@ -12890,6 +13998,57 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["QuickEntrySave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    privacy_preferences_api_v1_session_privacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyPreferences"];
+                };
+            };
+        };
+    };
+    save_privacy_preferences_api_v1_session_privacy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacyPreferencesUpdate"];
             };
         };
         responses: {
@@ -13931,6 +15090,94 @@ export interface operations {
             };
             /** @description Import rule not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_history_api_v1_audit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditHistoryResponse"];
+                };
+            };
+        };
+    };
+    clear_history_api_v1_audit_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revert_change_api_v1_audit__audit_id__revert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                audit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No browser session; a bearer token may not revert */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The history holds no such entry */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already reverted (already_reverted), not a change (not_revertible), the record is gone (record_gone), or the data no longer allows it (revert_failed) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16157,6 +17404,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PayeeAutoMergeResponse"][];
+                };
+            };
+        };
+    };
+    scan_merges_api_v1_payees_merges_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayeeMergeScanResponse"];
                 };
             };
         };
@@ -21134,6 +22401,112 @@ export interface operations {
             };
         };
     };
+    read_settings_api_v1_notifications_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettingsResponse"];
+                };
+            };
+        };
+    };
+    save_settings_api_v1_notifications_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationSettingsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_preferences_api_v1_notifications_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferencesResponse"];
+                };
+            };
+        };
+    };
+    save_preferences_api_v1_notifications_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferencesForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferencesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_notifications_api_v1_notifications__get: {
         parameters: {
             query?: {
@@ -21238,6 +22611,336 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_rates_api_v1_currency_rates_get: {
+        parameters: {
+            query?: {
+                /** @description The member's default currency, which the listed pairs end in */
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyRatesOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rate_api_v1_currency_rates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CurrencyRateEntry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyRateResponse"][];
+                };
+            };
+            /** @description One currency twice, or a rate that cannot be stored */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_rate_api_v1_currency_rates__rate_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rate_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The family has no rate with this id (NBP rows are never deletable) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_nbp_rates_api_v1_currency_rates_nbp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NbpFetchResult"];
+                };
+            };
+            /** @description Fetched less than 15 minutes ago */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NBP could not be reached or answered something unusable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    download_backup_api_v1_backup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The backup ZIP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                };
+            };
+            /** @description No browser session, or a bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    restore_backup_api_v1_backup_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/zip": unknown;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreResponse"];
+                };
+            };
+            /** @description No browser session, or a bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Larger than 100 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a ZIP, or not a backup this version can restore */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    clear_data_api_v1_data_clear_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearDataRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No browser session, or a bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seed_status_api_v1_data_seed_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedStatusResponse"];
+                };
+            };
+        };
+    };
+    seed_api_v1_data_seed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedResponse"];
+                };
+            };
+            /** @description No browser session, or a bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_to_example_data_api_v1_data_seed_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedResetResponse"];
+                };
+            };
+            /** @description No browser session, or a bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -22979,6 +24682,181 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DashboardLayoutResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    instance_info_api_v1_instance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceInfoResponse"];
+                };
+            };
+        };
+    };
+    debug_report_api_v1_instance_debug_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebugReportResponse"];
+                };
+            };
+            /** @description Debug is off on this instance */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    test_error_api_v1_instance_debug_test_error_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Debug is off on this instance */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Always, while debug is on */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_own_reports_api_v1_bug_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BugReportResponse"][];
+                };
+            };
+        };
+    };
+    file_report_api_v1_bug_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BugReportCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BugReportFiled"];
+                };
+            };
+            /** @description Problem reports are turned off on this instance */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_report_api_v1_bug_reports__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No report of the member's own has this id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

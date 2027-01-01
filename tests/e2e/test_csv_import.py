@@ -718,12 +718,16 @@ def test_disabled_import_rule_stops_matching(page: Page, base_url: str) -> None:
     seed_income_category("Other Income Disable")
     rule_id = seed_import_rule("disable-mbank-*.csv", account_id)
 
-    page.goto(f"{base_url}/settings")
-    page.get_by_role("tab", name="Import").click()
-    expect(page.get_by_text("Saved import rules")).to_be_visible(timeout=5000)
-    expect(page.get_by_role("cell", name="disable-mbank-*.csv").first).to_be_visible()
-
-    update_import_rule(rule_id, is_active=False)
+    # Settings → Import, in the SPA: the rule is switched off there.
+    page.goto(f"{base_url}/settings/import")
+    panel = page.locator('[data-settings-panel="import"]')
+    expect(panel.get_by_text("Saved import rules")).to_be_visible(timeout=15000)
+    row = panel.get_by_role("row").filter(has_text="disable-mbank-*.csv")
+    expect(row).to_contain_text("Yes")
+    row.get_by_role("button", name="Switch on or off").click()
+    expect(page.get_by_text("Import rule active: No.")).to_be_visible(timeout=5000)
+    expect(row).to_contain_text("No")
+    assert next(r for r in list_import_rules() if r["id"] == rule_id)["is_active"] is False
 
     # Seed an active rule with the real pattern used by uploads, then disable
     # it — along with any other rule of that pattern an earlier import in this
@@ -743,9 +747,15 @@ def test_disabled_import_rule_stops_matching(page: Page, base_url: str) -> None:
     expect(queue_card.get_by_text("mbank-2025-12.csv").first).to_be_visible(timeout=5000)
     expect(queue_card.get_by_text("Rule: mbank-*.csv")).to_have_count(0)
 
-    page.goto(f"{base_url}/settings")
-    page.get_by_role("tab", name="Import").click()
-    expect(page.get_by_role("cell", name="mbank-*.csv").first).to_be_visible()
+    # Switched off, it is still listed; deleted, it is gone.
+    page.goto(f"{base_url}/settings/import")
+    row = panel.get_by_role("row").filter(has_text="disable-mbank-*.csv")
+    expect(row).to_contain_text("No", timeout=15000)
+    row.get_by_role("button", name="Delete").click()
+    page.get_by_role("dialog").get_by_role("button", name="Delete").click()
+    expect(page.get_by_text("Import rule deleted.")).to_be_visible(timeout=5000)
+    expect(row).to_have_count(0)
+    assert all(r["id"] != rule_id for r in list_import_rules())
 
 
 def test_bulk_default_skips_matched_rule(page: Page, base_url: str) -> None:

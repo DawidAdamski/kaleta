@@ -403,8 +403,8 @@ def test_the_owner_deletes_the_account_from_settings(
     _choose_data_passphrase(page)
     (mine,) = set(hosted.tenant_schemas()) - schemas_before
 
-    page.goto(f"{base}/settings")
-    page.get_by_role("tab", name="Data").click()
+    # On NiceGUI's Household tab until wave B ports it; the Data tab is the SPA's.
+    page.goto(f"{base}/settings?tab=household")
     page.get_by_role("button", name="Delete my account").click()
     members = page.get_by_test_id("delete-account-members")
     expect(members).to_contain_text(f"{address} · owner", timeout=10000)

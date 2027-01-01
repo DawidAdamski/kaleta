@@ -235,6 +235,7 @@ export const portedPaths = [
   "/reports/yoy",
   "/reports/ytd-summary",
   "/rules",
+  "/settings/{tab}",
   "/tags",
   "/transactions",
   "/wizard",
@@ -249,6 +250,75 @@ export const portedPaths = [
   "/wizard/scenarios",
   "/wizard/subscriptions",
   "/wizard/unplanned-radar"
+] as const;
+
+export const settingsTabs = [
+  {
+    "name": "general",
+    "icon": "tune",
+    "labelKey": "settings.tab_general",
+    "ported": true
+  },
+  {
+    "name": "appearance",
+    "icon": "palette",
+    "labelKey": "settings.tab_appearance",
+    "ported": true
+  },
+  {
+    "name": "features",
+    "icon": "toggle_on",
+    "labelKey": "settings.tab_features",
+    "ported": true
+  },
+  {
+    "name": "notifications",
+    "icon": "notifications",
+    "labelKey": "settings.tab_notifications",
+    "ported": true
+  },
+  {
+    "name": "privacy",
+    "icon": "shield",
+    "labelKey": "settings.tab_privacy",
+    "ported": true
+  },
+  {
+    "name": "import",
+    "icon": "upload_file",
+    "labelKey": "settings.tab_import",
+    "ported": true
+  },
+  {
+    "name": "data",
+    "icon": "storage",
+    "labelKey": "settings.tab_data",
+    "ported": true
+  },
+  {
+    "name": "security",
+    "icon": "security",
+    "labelKey": "settings.tab_security",
+    "ported": false
+  },
+  {
+    "name": "household",
+    "icon": "group",
+    "labelKey": "settings.tab_household",
+    "ported": false
+  },
+  {
+    "name": "history",
+    "icon": "history",
+    "labelKey": "settings.tab_history",
+    "ported": true
+  },
+  {
+    "name": "about",
+    "icon": "info",
+    "labelKey": "settings.tab_about",
+    "ported": true
+  }
 ] as const;
 
 export const accountCurrencies = {
@@ -266,6 +336,40 @@ export const accountCurrencies = {
     "SEK",
     "DKK"
   ]
+} as const;
+
+export const languages = [
+  {
+    "code": "en",
+    "name": "English"
+  },
+  {
+    "code": "pl",
+    "name": "Polski"
+  }
+] as const;
+
+export const preferenceChoices = {
+  "pageSizes": [
+    50,
+    100,
+    200,
+    500
+  ],
+  "groupings": [
+    "none",
+    "week",
+    "month"
+  ],
+  "upcomingDays": [
+    0,
+    7,
+    30
+  ],
+  "autoMergeThreshold": {
+    "min": 0.8,
+    "max": 0.99
+  }
 } as const;
 
 export const tagDefaults = {
@@ -300,3 +404,13 @@ export const logoFile = {
   "formats": "SVG, PNG, JPG, WEBP",
   "maxBytes": 2097152
 } as const;
+
+export const backupFile = {
+  "suffixes": [
+    ".zip"
+  ],
+  "formats": "ZIP",
+  "maxBytes": 104857600
+} as const;
+
+export const clearConfirmation = "DELETE" as const;

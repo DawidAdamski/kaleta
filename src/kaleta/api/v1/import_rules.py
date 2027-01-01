@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kaleta.api.deps import get_session
+from kaleta.exceptions import NotFoundError
 from kaleta.schemas.import_rule import ImportRuleCreate, ImportRuleResponse, ImportRuleUpdate
 from kaleta.services.import_rule_service import ImportRuleService
 
@@ -65,7 +66,11 @@ async def get_import_rule(
 ) -> ImportRuleResponse:
     rule = await ImportRuleService(session).get(rule_id)
     if rule is None:
-        raise HTTPException(status_code=404, detail="Import rule not found")
+        raise NotFoundError(
+            f"Import rule {rule_id} not found.",
+            message_key="errors.import_rule.not_found",
+            params={"rule_id": rule_id},
+        )
     return _to_response(rule)
 
 
@@ -96,4 +101,8 @@ async def delete_import_rule(
 ) -> None:
     deleted = await ImportRuleService(session).delete(rule_id)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Import rule not found")
+        raise NotFoundError(
+            f"Import rule {rule_id} not found.",
+            message_key="errors.import_rule.not_found",
+            params={"rule_id": rule_id},
+        )

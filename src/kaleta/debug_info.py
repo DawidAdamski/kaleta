@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import sys
 from dataclasses import dataclass, field
 from importlib.metadata import PackageNotFoundError
@@ -34,6 +35,7 @@ __all__ = [
     "env_rows",
     "mask_db_url",
     "mask_env_value",
+    "mask_value",
     "sections_as_markdown",
     "version_rows",
 ]
@@ -55,6 +57,19 @@ _SECRET_MARKERS = (
     "DSN",
     "WEBHOOK",
 )
+
+#: ``scheme://user:password@`` (or ``scheme://:password@``) in any value: a
+#: Redis, SMTP or webhook URL carries its password where a name rule misses it.
+_URL_CREDENTIALS = re.compile(r"(?P<head>[A-Za-z][A-Za-z0-9+.-]*://[^:/@\s]*):[^/\s]+@")
+#: A query parameter that holds a credential, whatever the URL's variable is called.
+_SECRET_QUERY = re.compile(
+    r"(?P<head>[?&;](?:password|passwd|pwd|pass|token|access_token|api_key|apikey|key|"
+    r"secret|sig|signature|auth)=)[^&;#\s]*",
+    re.IGNORECASE,
+)
+#: An e-mail address keeps only its domain: an administrator's or a sender's
+#: address is personal data, and the debug report is shown to every member.
+_EMAIL = re.compile(r"[\w.+-]+@(?P<domain>[\w-]+(?:\.[\w-]+)+)")
 
 #: Packages whose versions decide how a bug reproduces.
 _REPORTED_PACKAGES = ("nicegui", "fastapi", "sqlalchemy", "pydantic", "alembic")
@@ -87,6 +102,18 @@ def mask_db_url(url: str) -> str:
     return f"{scheme}://{user}:{MASK}@{host_part}"
 
 
+def mask_value(value: str) -> str:
+    """Credentials and addresses taken out of a value, whatever its name.
+
+    URL passwords, credential query parameters and the local part of e-mail
+    addresses become :data:`MASK`. The name rule of :func:`mask_env_value`
+    comes first; this catches what a harmless-looking name holds.
+    """
+    masked = _URL_CREDENTIALS.sub(lambda m: f"{m.group('head')}:{MASK}@", value)
+    masked = _SECRET_QUERY.sub(lambda m: f"{m.group('head')}{MASK}", masked)
+    return _EMAIL.sub(lambda m: f"{MASK}@{m.group('domain')}", masked)
+
+
 def mask_env_value(name: str, value: str) -> str:
     """The value as it may be printed, given the name it is stored under."""
     upper = name.upper()
@@ -94,7 +121,7 @@ def mask_env_value(name: str, value: str) -> str:
         return MASK if value else ""
     if upper.endswith(("DB_URL", "MIGRATE_URL")):
         return mask_db_url(value)
-    return value
+    return mask_value(value)
 
 
 def version_rows() -> list[tuple[str, str]]:

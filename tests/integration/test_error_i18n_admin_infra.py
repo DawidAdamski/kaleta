@@ -14,10 +14,10 @@ raises whose ``exc.message`` reaches a key-resolving path
 - **instance_admin_service** (5 of 10): ``for_actor`` is caught by type (404),
   and the CLI-only / UI-gated guards stay English; the family create / delete /
   not-found / reset-login raises toast via ``admin._act``.
-- **backup_service** (0 of 8): the Data tab catches a bare ``Exception`` and
-  renders ``str(exc)`` inline, so a key would be dead — backup migrates nothing.
+- **backup_service**: its restore refusals carry ``errors.data.*`` keys since the
+  SPA's Data tab shows them (plan ``spa-identity-wave-a``); no ``errors.backup`` block.
 - **nbp_rate_service** (all 11): every raise surfaces through the Settings
-  "Fetch NBP" button (``data_tab._fetch_nbp`` → ``notify_kaleta_error``).
+  "Fetch NBP" button (``POST /currency-rates/nbp``).
 - **bug_report_service** (3 of 5): the report dialog's submit toasts; ``get`` /
   ``delete`` have no user-facing view.
 
@@ -109,8 +109,7 @@ class TestAdminInfraKeysInterpolate:
                 _resolve(lang, key).format(**params)
 
     def test_backup_gets_no_block(self) -> None:
-        # Backup migrates zero raises (its restore errors render inline), so it
-        # deliberately has no ``errors.backup`` block in either locale.
+        # The restore's keys live under ``errors.data``, with the rest of the Data tab.
         for lang in ("en", "pl"):
             errors = json.loads((_LOCALES / f"{lang}.json").read_text(encoding="utf-8"))["errors"]
             assert "backup" not in errors
@@ -193,27 +192,22 @@ class TestMigratedBugReportRaiseCarriesWorkingKey:
         assert caught.value.message == "Summary is required"
 
     async def test_missing_report_not_found(self, session: AsyncSession) -> None:
-        # The privacy tab's "my reports" delete reaches ``get`` →
-        # ``privacy_tab._remove`` → ``notify_kaleta_error``.
+        # The Privacy tab's "my reports" delete reaches ``get`` through
+        # ``DELETE /bug-reports/{id}``; the SPA's toast resolves the key.
         with pytest.raises(NotFoundError) as caught:
             await BugReportService(session).get("ab12cd")
         _assert_localizes(caught.value, "errors.bug_report.report_not_found")
         assert caught.value.message == "Bug report ab12cd not found"
 
 
-class TestBackupRaiseStaysEnglish:
-    """The deliberate zero-migration decision: backup restore has no key.
+class TestBackupRaiseCarriesItsKey:
+    """A restore refusal keeps its English message and carries a key the SPA resolves."""
 
-    The Data tab (`data_tab._do_restore`) catches a bare ``Exception`` and
-    renders ``str(exc)`` inline, never calling ``resolve_toast_text``; a
-    ``message_key`` would be dead, so none is added.
-    """
-
-    async def test_missing_metadata_restore_has_no_key(self, session: AsyncSession) -> None:
+    async def test_missing_metadata_restore_has_its_key(self, session: AsyncSession) -> None:
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as zf:
             zf.writestr("accounts.json", "[]")
         with pytest.raises(ValidationError) as caught:
             await BackupService(session).restore(buf.getvalue())
-        assert caught.value.message_key is None
+        assert caught.value.message_key == "errors.data.backup_missing_metadata"
         assert caught.value.message == "Invalid backup: missing metadata.json"

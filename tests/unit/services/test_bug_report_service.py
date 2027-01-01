@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,9 +16,9 @@ from kaleta.models.bug_report import BugReport, BugReportStatus
 from kaleta.models.user import User
 from kaleta.services import bug_report_delivery
 from kaleta.services.bug_report_service import (
-    RATE_LIMIT_PER_SESSION,
     BugReportService,
     decode_log_excerpt,
+    github_issue_url,
     webhook_payload,
 )
 
@@ -76,22 +77,6 @@ class TestCreate:
     async def test_an_empty_description_is_refused(self, session: AsyncSession) -> None:
         with pytest.raises(ValidationError):
             await _create(BugReportService(session), description="")
-
-    @pytest.mark.asyncio
-    async def test_a_session_may_file_five_reports_an_hour(self, session: AsyncSession) -> None:
-        service = BugReportService(session)
-        for _ in range(RATE_LIMIT_PER_SESSION):
-            await _create(service)
-        with pytest.raises(ValidationError):
-            await _create(service)
-
-    @pytest.mark.asyncio
-    async def test_the_limit_is_per_session(self, session: AsyncSession) -> None:
-        service = BugReportService(session)
-        for _ in range(RATE_LIMIT_PER_SESSION):
-            await _create(service)
-        other = await _create(service, session_id="sess-2")
-        assert other.report_id
 
 
 class TestListAndTriage:
@@ -236,3 +221,17 @@ class TestDelivery:
         monkeypatch.setattr(bug_report_delivery, "webhook_url", lambda: None)
         monkeypatch.setattr(bug_report_delivery, "email_recipient", lambda: None)
         assert await bug_report_delivery.deliver({"report_id": "AB123456"}) is False
+
+
+def test_the_issue_link_holds_the_summary_and_ids_and_nothing_more() -> None:
+    url = github_issue_url(
+        report_id="AB12CD34",
+        summary="x" * 200,
+        event_ids=["7K3M9QX2"],
+        version="1.2.3",
+        route="/tags",
+    )
+
+    query = parse_qs(urlsplit(url).query)
+    assert len(query["title"][0]) == 120
+    assert list(query) == ["template", "title", "report_id", "version", "route", "events"]

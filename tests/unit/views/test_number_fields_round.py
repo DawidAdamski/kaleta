@@ -46,12 +46,12 @@ def _is_ui_number(call: ast.Call) -> bool:
     )
 
 
-def _formatted_fields() -> list[tuple[str, ast.Call]]:
+def _formatted_fields(root: Path = VIEWS) -> list[tuple[str, ast.Call]]:
     fields: list[tuple[str, ast.Call]] = []
-    for path in sorted(VIEWS.rglob("*.py")):
+    for path in sorted(root.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         fields.extend(
-            (f"{path.relative_to(VIEWS)}:{node.lineno}", node)
+            (f"{path.relative_to(root)}:{node.lineno}", node)
             for node in ast.walk(tree)
             if isinstance(node, ast.Call)
             and _is_ui_number(node)
@@ -75,17 +75,21 @@ def test_an_unknown_format_is_refused() -> None:
         precision_for("%e")
 
 
-def test_the_scan_finds_the_views_number_fields() -> None:
+def test_the_scan_finds_a_formatted_number_field(tmp_path: Path) -> None:
     """A scan that matched nothing would pass every check below.
 
-    There were 41; 37 after /transactions moved, 28 after /budgets, /wizard/budget-builder
-    and /forecast, 25 after /wizard/pay-yourself and /wizard/subscriptions, 20 after the
-    safety funds, 19 after /wizard/gifts, 17 after the loans and scenarios, 15 after the
-    radar and the annual review, 6 after /credit, 2 after /credit-calculator. Each page
-    that moves to the SPA takes its own along: lower the number with it, to the count
-    that is left.
+    There were 41 such fields in the views; the last one left with the Features and
+    Data tabs of Settings (plan spa-identity-wave-a), so the views hold none today and
+    the scan is proved on a sample instead. A field added to a view that is still
+    NiceGUI's is checked by the test below.
     """
-    assert len(_formatted_fields()) >= 2
+    (tmp_path / "sample.py").write_text(
+        "from nicegui import ui\n"
+        "ui.number(value=1, format='%.2f', precision=2)\n"
+        "ui.number(value=1)\n",
+        encoding="utf-8",
+    )
+    assert [where for where, _ in _formatted_fields(tmp_path)] == ["sample.py:2"]
 
 
 def test_every_formatted_number_field_has_the_matching_precision() -> None:

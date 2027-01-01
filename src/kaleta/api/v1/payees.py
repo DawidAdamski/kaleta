@@ -6,7 +6,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.api.deps import get_session
+from kaleta.api.deps import get_browser_user_id, get_session
+from kaleta.auth.settings_preferences import SettingsPreferenceStore
 from kaleta.exceptions import NotFoundError
 from kaleta.models.payee import Payee
 from kaleta.models.transaction import TransactionType
@@ -27,6 +28,7 @@ from kaleta.schemas.payee_identity import (
     PayeeIdentityUpdate,
     PayeeMergeDismiss,
     PayeeMergeProposalResponse,
+    PayeeMergeScanResponse,
 )
 from kaleta.services.dedupe_service import (
     DEFAULT_PAYEE_MAX_DISTANCE,
@@ -123,6 +125,26 @@ async def list_recent_merges(
 ) -> list[PayeeAutoMergeResponse]:
     entries = await PayeeMergeService(session).recent_auto_merges()
     return [PayeeAutoMergeResponse.model_validate(entry) for entry in entries[:100]]
+
+
+@router.post(
+    "/merges/scan",
+    response_model=PayeeMergeScanResponse,
+    summary="Run the payee merge scan",
+    description=(
+        "Scores every pair of payees. With auto-merge on in this browser's Settings, the "
+        "pairs at or above its threshold are merged (and can be undone for 7 days); "
+        "otherwise the scan only proposes. For cookie sessions only: the preferences "
+        "belong to the browser, so a bearer token is refused with 401."
+    ),
+)
+async def scan_merges(
+    _browser_user_id: int = Depends(get_browser_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> PayeeMergeScanResponse:
+    threshold = SettingsPreferenceStore.auto_merge().scan_threshold
+    result = await PayeeMergeService(session).scan(auto_merge_threshold=threshold)
+    return PayeeMergeScanResponse(merged=len(result.merged), proposals=len(result.proposals))
 
 
 @router.post(

@@ -74,3 +74,10 @@ class PayeeAutoMergeResponse(BaseModel):
 class PayeeMergeDismiss(BaseModel):
     left_id: int = Field(ge=1, le=2**31 - 1)
     right_id: int = Field(ge=1, le=2**31 - 1)
+
+
+class PayeeMergeScanResponse(BaseModel):
+    """What one merge scan did: how many pairs it merged, and how many it proposes."""
+
+    merged: int = Field(description="Pairs merged by the scan itself; each can be undone")
+    proposals: int = Field(description="Pairs left as proposals for the member to decide")

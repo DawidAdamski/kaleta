@@ -60,6 +60,7 @@ PORTED_PATHS: tuple[str, ...] = (
     "/reports/yoy",
     "/reports/ytd-summary",
     "/rules",
+    "/settings/{tab}",
     "/tags",
     "/transactions",
     "/wizard",
@@ -85,6 +86,52 @@ MOVED_PATHS: dict[str, str] = {
     # The owner merged the net-worth statement into Net Worth (2026-12-29).
     "/reports/net-worth-statement": "/net-worth",
 }
+
+#: The tabs of Settings, in the order they stand, with their icons.
+SETTINGS_TABS: tuple[tuple[str, str], ...] = (
+    ("general", "tune"),
+    ("appearance", "palette"),
+    ("features", "toggle_on"),
+    ("notifications", "notifications"),
+    ("privacy", "shield"),
+    ("import", "upload_file"),
+    ("data", "storage"),
+    ("security", "security"),
+    ("household", "group"),
+    ("history", "history"),
+    ("about", "info"),
+)
+
+#: The tabs the SPA shows at ``/settings/{tab}``, one per line. The others stay on
+#: NiceGUI's ``/settings?tab=<name>`` until they are ported (plan spa-identity-wave-a).
+SETTINGS_PORTED_TABS: frozenset[str] = frozenset(
+    {
+        "general",
+        "appearance",
+        "features",
+        "import",
+        "history",
+        "notifications",
+        "data",
+        "privacy",
+        "about",
+    }
+)
+
+#: The tab an unknown name opens, as ``?tab=`` always did.
+SETTINGS_FIRST_TAB = SETTINGS_TABS[0][0]
+
+
+def settings_tab(tab: str) -> str:
+    """The tab a name opens: a bare or unknown one the first, as it always did."""
+    return tab if any(name == tab for name, _icon in SETTINGS_TABS) else SETTINGS_FIRST_TAB
+
+
+def settings_tab_path(tab: str) -> str | None:
+    """Where ``/settings?tab=<tab>`` goes now: the SPA's path, or ``None`` for NiceGUI."""
+    name = settings_tab(tab)
+    return f"/settings/{name}" if name in SETTINGS_PORTED_TABS else None
+
 
 #: Where ``npm run build`` puts the frontend (``build.outDir`` in
 #: ``web/vite.config.ts``). Ignored by git; the container build copies it in.
@@ -156,6 +203,19 @@ async def _shell() -> Response:
     return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
 
+async def _settings_tab(tab: str) -> Response:
+    """A ported tab is the SPA's; another is NiceGUI's; an unknown one is the first."""
+    if tab in SETTINGS_PORTED_TABS:
+        return await _shell()
+    name = settings_tab(tab)
+    target = settings_tab_path(name) or f"/settings?tab={name}"
+    return RedirectResponse(target, status_code=302)
+
+
+#: Ported paths that answer more than the shell.
+_HANDLERS: dict[str, Callable[..., Awaitable[Response]]] = {"/settings/{tab}": _settings_tab}
+
+
 def _moved_to(path: str) -> Callable[[], Awaitable[RedirectResponse]]:
     """A 302, so that nothing keeps the move as permanent."""
 
@@ -180,7 +240,7 @@ def register_spa(app: FastAPI | None = None) -> None:
             len(PORTED_PATHS),
         )
     for path in PORTED_PATHS:
-        target.get(path, include_in_schema=False)(_shell)
+        target.get(path, include_in_schema=False)(_HANDLERS.get(path, _shell))
     for old, new in MOVED_PATHS.items():
         target.get(old, include_in_schema=False)(_moved_to(new))
     # Not checked now: a build made while the app runs is picked up.

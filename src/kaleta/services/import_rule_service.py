@@ -244,6 +244,7 @@ class ImportRuleService:
                 f"Account {account_id} not found.",
                 message_key="errors.import_rule.account_not_found",
                 params={"account_id": account_id},
+                field="account_id",
             )
         return account
 
@@ -254,15 +255,18 @@ class ImportRuleService:
             raise ValidationError(
                 "Import rule filename pattern must not be empty.",
                 message_key="errors.import_rule.pattern_empty",
+                field="filename_pattern",
             )
         if len(cleaned) > 200:
             raise ValidationError(
                 "Import rule filename pattern is too long.",
                 message_key="errors.import_rule.pattern_too_long",
+                field="filename_pattern",
             )
         if is_wildcard_only(cleaned):
             raise ValidationError(
                 "Import rule filename pattern would match every file.",
                 message_key="errors.import_rule.pattern_matches_everything",
+                field="filename_pattern",
             )
         return cleaned

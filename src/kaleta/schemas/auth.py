@@ -19,6 +19,18 @@ from kaleta.schemas.ledger_preferences import (
     UpcomingDays,
     UpcomingDaysInput,
 )
+from kaleta.schemas.settings_preferences import (
+    AutoMergeThreshold,
+    BudgetMonthStartDay,
+    DetectorDays,
+    DuplicateDays,
+    InterfaceLanguage,
+    OfferedCurrency,
+    OverdueDays,
+    PayeeDistance,
+    TransferPairingDays,
+    TransferTolerance,
+)
 
 __all__ = ["BrowserSessionResponse", "DisplayPreferencesUpdate", "MfaStatusResponse"]
 
@@ -108,6 +120,18 @@ class BrowserSessionResponse(BaseModel):
         description="How far apart the legs' amounts may be, 0 to 100; for suggesting and "
         "accepting transfer pairs"
     )
+    budget_month_start_day: int = Field(
+        description="The day of the month a budget month starts on, 1 to 28"
+    )
+    auto_post_due_on_startup: bool = Field(
+        description="Whether due planned transactions are posted when a session starts"
+    )
+    payee_automerge_enabled: bool = Field(
+        description="Whether `POST /payees/merges/scan` merges look-alike payees on its own"
+    )
+    payee_automerge_threshold: float = Field(
+        description="The confidence, 0.80 to 0.99, at which the scan merges on its own"
+    )
     demo_banner: bool = Field(
         description="Show the demo instance's notice: the instance resets its data daily "
         "and this session has not closed the notice"
@@ -160,4 +184,43 @@ class DisplayPreferencesUpdate(BaseModel):
         default=None,
         description="An account of the family to preselect for a new transaction; "
         "null forgets it, left out keeps it",
+    )
+    language: InterfaceLanguage | None = Field(
+        default=None, description="Interface language, one of the shipped locales"
+    )
+    currency: OfferedCurrency | None = Field(
+        default=None, description="Default currency, one of those the account form offers"
+    )
+    budget_month_start_day: BudgetMonthStartDay | None = Field(
+        default=None, description="Day of the month a budget month starts on, 1 to 28"
+    )
+    payee_dedupe_max_distance: PayeeDistance | None = Field(
+        default=None, description="How far apart look-alike payee names may be, 1 to 5"
+    )
+    housekeeping_duplicate_days: DuplicateDays | None = Field(
+        default=None, description="Days back to look for duplicate transactions, 30 to 1825"
+    )
+    subscriptions_detector_days: DetectorDays | None = Field(
+        default=None, description="Days back the subscription detector looks, 30 to 1825"
+    )
+    payment_calendar_overdue_days: OverdueDays | None = Field(
+        default=None, description="Days back due planned payments are looked for, 1 to 180"
+    )
+    auto_post_due_on_startup: StrictBool | None = Field(
+        default=None, description="Post due planned transactions when a session starts"
+    )
+    import_skip_duplicates_default: StrictBool | None = Field(
+        default=None, description="Start a new import file with Skip duplicates ticked"
+    )
+    transfer_pairing_days: TransferPairingDays | None = Field(
+        default=None, description="Days apart the legs of a suggested transfer may be, 0 to 30"
+    )
+    transfer_amount_tolerance: TransferTolerance | None = Field(
+        default=None, description="How far apart the legs' amounts may be, 0 to 100"
+    )
+    payee_automerge_enabled: StrictBool | None = Field(
+        default=None, description="Let the merge scan merge look-alike payees on its own"
+    )
+    payee_automerge_threshold: AutoMergeThreshold | None = Field(
+        default=None, description="Confidence for an automatic merge, 0.80 to 0.99"
     )

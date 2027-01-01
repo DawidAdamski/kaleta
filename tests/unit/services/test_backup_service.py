@@ -17,12 +17,14 @@ from kaleta.db.base import Base
 from kaleta.exceptions import ValidationError
 from kaleta.models import Payee
 from kaleta.services.backup_service import (
+    RESTORABLE_TABLES,
     BackupService,
     _backup_tables,
     _current_alembic_revision,
     _deserialize_value,
+    _restorable_tables,
 )
-from tests.backup_helpers import row_counts, seed_every_model, wipe_all
+from tests.backup_helpers import row_counts, seed_every_model, wipe_family_data
 
 
 class TestBackupService:
@@ -73,7 +75,7 @@ class TestBackupService:
             meta = json.loads(zf.read("metadata.json"))
         assert meta["version"] == "1"
         assert meta["alembic_revision"] == _current_alembic_revision()
-        assert set(meta["tables"]) == set(_backup_tables())
+        assert set(meta["tables"]) == RESTORABLE_TABLES
 
     @pytest.mark.asyncio
     async def test_round_trip_preserves_all_table_counts(self, session: AsyncSession) -> None:
@@ -82,14 +84,15 @@ class TestBackupService:
         assert all(count >= 1 for count in before.values()), before
 
         data = await BackupService(session).export()
-        await wipe_all(session)
-        assert all(count == 0 for count in (await row_counts(session)).values())
+        await wipe_family_data(session)
+        wiped = await row_counts(session)
+        assert all(wiped[table] == 0 for table in RESTORABLE_TABLES)
 
         restored = await BackupService(session).restore(data)
         after = await row_counts(session)
 
         assert before == after
-        assert restored == before
+        assert restored == {table: before[table] for table in _restorable_tables()}
 
     @pytest.mark.asyncio
     async def test_restore_refuses_missing_alembic_revision(self, session: AsyncSession) -> None:

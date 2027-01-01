@@ -290,7 +290,7 @@ KALETA_LOG_LEVEL=INFO                 # Python level name; KALETA_DEBUG=true for
 KALETA_EVENTS_ENABLED=true            # Anonymous error events (docs/privacy.md)
 KALETA_EVENT_RETENTION_DAYS=7         # Rolling deletion window for events
 KALETA_NBP_FETCH=false                # Fetch NBP Table A at start-up and daily (shared)
-KALETA_BUG_REPORTS_ENABLED=true       # In-app "Report a problem" retention reaper
+KALETA_BUG_REPORTS_ENABLED=true       # Filing "Report a problem" reports, and their retention reaper
 KALETA_BUG_REPORT_RETENTION_DAYS=90   # Rolling deletion window for filed reports
 KALETA_BUG_REPORT_WEBHOOK=            # POST each report as JSON (n8n, generic endpoint)
 KALETA_BUG_REPORT_WEBHOOK_INCLUDE_LOGS=false  # Include the log excerpt in that POST

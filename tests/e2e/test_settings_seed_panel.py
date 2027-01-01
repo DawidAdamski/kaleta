@@ -3,7 +3,7 @@
 
 Covers: KAL-SET-033
 
-Page URL: /settings (Data tab)
+Page URL: /settings/data (the SPA)
 
 Seeding lives in a single "Example data" card: the additive per-feature buttons
 and "Seed everything", plus the one destructive "Populate with example data"
@@ -20,8 +20,7 @@ from playwright.sync_api import Page, expect
 
 
 def _open_data_tab(page: Page, base_url: str) -> None:
-    page.goto(f"{base_url}/settings")
-    page.get_by_role("tab", name="Data").click()
+    page.goto(f"{base_url}/settings/data")
 
 
 def test_seeding_lives_in_one_example_data_card(page: Page, base_url: str) -> None:

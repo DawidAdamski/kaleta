@@ -4814,7 +4814,7 @@ Feature: Localized error messages
     And the English message reads "NBP Table A response was empty or unexpected."
     And a blank bug-report summary carries the key "errors.bug_report.field_required" reading in English "Summary is required"
     And a too-long family name of 100 reads in Polish "Nazwa rodziny może mieć najwyżej 100 znaków."
-    And a backup-restore raise keeps its English message, as the Data tab renders it inline
+    And a backup-restore refusal keeps its English message and carries the key "errors.data.backup_missing_metadata"
     And every admin and infrastructure error key interpolates its parameters without a missing-placeholder error
 
   KAL-ERR-010 @automated
@@ -5358,7 +5358,7 @@ Feature: Hosted accounts (multi-tenant)
   KAL-TEN-009 @automated
   Scenario: The owner deletes the account from Settings
     Given I am signed in as the owner of a hosted account
-    When I open Settings, Data and choose "Delete my account"
+    When I open Settings, Household and choose "Delete my account"
     Then I see every member who will lose access
     When I confirm, type my data passphrase and confirm a second time
     Then the account's data and every member's identity are deleted
@@ -6093,6 +6093,13 @@ Feature: Anonymous error events
     When the retention purge runs with a 7-day window
     Then each active family keeps only today's event
     And the suspended family's event is left until the family is resumed
+  KAL-OBS-005 @automated
+  Scenario: A member who opts out leaves no event behind an API failure
+    Given KALETA_EVENTS_ENABLED is true
+    And I turned off "Capture anonymous error events" in Settings → Privacy & diagnostics
+    When a request of my browser fails with a server error
+    Then the error answer carries no event id
+    And this holds for an unexpected exception as well as for a domain error
 ```
 
 ## Feature: Bug reports
@@ -6129,12 +6136,27 @@ Feature: Bug reports
     When I delete it in Settings → Privacy & diagnostics
     Then it no longer appears among my reports
 
-  KAL-BUG-005 @manual
+  KAL-BUG-005 @automated
   Scenario: A filed report reaches the maintainer
-    Given KALETA_BUG_REPORT_WEBHOOK points at an n8n webhook
-    When a report is filed
+    Given KALETA_BUG_REPORT_WEBHOOK points at a webhook
+    When a report is filed with log lines attached
     Then the webhook receives the report JSON without the log excerpt
-    And the flow turns it into a GitHub issue and an e-mail
+    # What an n8n flow does with it (a GitHub issue, an e-mail) is the flow's own.
+
+  KAL-BUG-006 @automated
+  Scenario: Filing is refused while problem reports are off
+    Given KALETA_BUG_REPORTS_ENABLED is false
+    When I send a report
+    Then it is refused and nothing is stored
+    But I still see my earlier reports in Settings → Privacy & diagnostics
+    And I can still withdraw them
+
+  KAL-BUG-007 @automated
+  Scenario: A member files at most five reports an hour
+    Given I filed five reports in the last hour
+    When I withdraw one and send another
+    Then it is refused
+    And a second browser signed in as me is refused too
 ```
 
 ## Feature: Settings — Data safety
@@ -6162,7 +6184,8 @@ Feature: Settings — Data safety
     Then a ZIP file download starts
     And the filename matches the pattern "kaleta_backup_*.zip"
     And the archive metadata records the current alembic revision
-    And every ORM table is included in the archive
+    And every table of the family's data is included in the archive
+    And no login, password hash, API token or second factor is in it
 
   KAL-SET-015 @automated
   Scenario: Restore from a backup file restores the full database
@@ -6172,6 +6195,7 @@ Feature: Settings — Data safety
     When I upload the backup ZIP and confirm restore
     Then every table's row count matches the backup
     And every value reads back as it did before, encrypted columns included
+    And a row that names a member this family does not have comes back without that member
 
   KAL-SET-016 @automated
   Scenario: Restore refuses a backup from a different schema revision
@@ -6180,6 +6204,11 @@ Feature: Settings — Data safety
     When I upload the backup ZIP and confirm restore
     Then restore fails with a clear schema-mismatch error
     And my existing data is unchanged
+    When I upload a file that is not a ZIP, or a damaged backup
+    Then restore fails with "The file is not a ZIP archive." or "The backup is damaged and cannot be read. Your data is unchanged."
+    And my existing data is unchanged
+    When I restore a backup that carries an API token of its own and no second factor
+    Then the family's API tokens, second factors and logins are as they were
 
   KAL-SET-017 @removed
     # Removed by ADR-38 (postgres-only B2b): the SQLite backup scheduler is gone; a PostgreSQL server is backed up by its own tools.
@@ -6400,6 +6429,15 @@ Feature: Currency rates — NBP Table A
     And the user is told the next refresh is available in about 15 minutes
     When 15 minutes have passed
     Then pressing "Fetch NBP rates" fetches from NBP again
+
+  KAL-FXR-006 @automated
+  Scenario: A rate typed by hand is stored with its inverse, and one that cannot be is refused
+    Given I have an account in EUR and count in PLN
+    When I add the rate 4,10 for EUR on 2024-07-19 and keep "Also store inverse rate"
+    Then the rate list shows 1 EUR = ? PLN at 4.100000 on 2024-07-19
+    And PLN→EUR is stored at 0.243902
+    When I add a rate without a date, or with PLN on both sides
+    Then the form says what is wrong at that field and nothing is stored
 ```
 
 ## Feature: Housekeeping — Duplicate transactions
@@ -7748,6 +7786,13 @@ Feature: Reminders across the wizard sections
     Given a "loan due soon" reminder is due
     When I turn off "Bell in the app"
     Then my drawer lists nothing and the bell shows no count
+
+  KAL-NTF-020 @automated
+  Scenario: Quiet hours need both ends
+    Given I have no quiet hours
+    When I set quiet hours from 22:00 with no end and save
+    Then I see "Set both ends of the quiet hours, or neither." at the end field
+      And nothing of the form is saved
 ```
 
 ## Feature: Interaction feedback

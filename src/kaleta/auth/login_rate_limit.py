@@ -265,6 +265,31 @@ class SendThrottle:
         current = now if now is not None else time.time()
         self.store.lock(key, until=current + self.interval_seconds, now=current)
 
+    def release(self, key: str) -> None:
+        """End the interval for *key*: the action :meth:`allow` reserved it for failed."""
+        self.store.clear(key)
+
+
+@dataclass
+class WindowQuota:
+    """At most ``limit`` uses of a key in ``window_seconds``, the window from its first use.
+
+    A use is counted before the action it guards, and nothing gives it back: an
+    undone action (a withdrawn report) does not free a place, and of parallel
+    requests only the first ``limit`` get one (Redis ``INCR`` is atomic; the
+    memory store runs between awaits). A refused try counts too.
+    """
+
+    limit: int
+    window_seconds: float
+    store: AttemptStore = field(default_factory=MemoryStore)
+
+    def take(self, key: str, *, now: float | None = None) -> bool:
+        """Count one use; False when it is over the limit."""
+        current = now if now is not None else time.time()
+        used = self.store.add_failure(key, window_seconds=self.window_seconds, now=current)
+        return used <= self.limit
+
 
 #: Failed passwords, keyed by client IP.
 login_rate_limiter = LoginRateLimiter(store=default_store("login"))
@@ -291,3 +316,9 @@ resend_throttle = SendThrottle(store=default_store("resend"))
 #: — it has its own once-a-day cadence. Best-effort: callers fail open on a
 #: backend error (one extra NBP call) rather than block the button.
 nbp_fetch_throttle = SendThrottle(interval_seconds=15 * 60, store=default_store("nbp_fetch"))
+
+#: Problem reports, keyed by family and member (``auth.report_quota``).
+REPORTS_PER_HOUR = 5
+bug_report_quota = WindowQuota(
+    limit=REPORTS_PER_HOUR, window_seconds=60 * 60, store=default_store("bug_report")
+)

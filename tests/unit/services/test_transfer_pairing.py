@@ -26,12 +26,6 @@ from kaleta.services.transaction_service import (
     DEFAULT_TRANSFER_AMOUNT_TOLERANCE,
     DEFAULT_TRANSFER_PAIRING_DAYS,
 )
-from kaleta.views.settings.constants import (
-    DEFAULT_TRANSFER_AMOUNT_TOLERANCE as SETTINGS_TOLERANCE,
-)
-from kaleta.views.settings.constants import (
-    DEFAULT_TRANSFER_PAIRING_DAYS as SETTINGS_PAIRING_DAYS,
-)
 
 DAY = datetime.date(2026, 7, 1)
 
@@ -334,8 +328,7 @@ class TestTransactionServicePairing:
 
     async def test_one_tolerance_for_pairing_by_hand_and_accepting(self, ledger: _Ledger) -> None:
         assert Decimal("0.01") == DEFAULT_TRANSFER_AMOUNT_TOLERANCE
-        assert SETTINGS_TOLERANCE is DEFAULT_TRANSFER_AMOUNT_TOLERANCE
-        assert SETTINGS_PAIRING_DAYS == DEFAULT_TRANSFER_PAIRING_DAYS == 3
+        assert DEFAULT_TRANSFER_PAIRING_DAYS == 3
         # pair_as_transfer used to default to 0: a grosz apart now pairs by default.
         out = await ledger.row(ledger.mbank, TransactionType.EXPENSE, "500.00")
         inc = await ledger.row(ledger.pko, TransactionType.INCOME, "499.99")

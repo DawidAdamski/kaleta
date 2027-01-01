@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import re
 import secrets
@@ -22,6 +24,7 @@ from kaleta.auth.csrf import derive_csrf_token
 from kaleta.auth.key_share import rebuild_from_request
 from kaleta.auth.ledger_preferences import LedgerPreferenceStore
 from kaleta.auth.revocation_cache import revocation_cache
+from kaleta.auth.settings_preferences import SettingsPreferenceStore
 from kaleta.config import settings
 from kaleta.core.weeks import WeekStartMode
 from kaleta.crypto import key_ring, tenant_member_ref
@@ -583,6 +586,26 @@ def session_csrf_token() -> str | None:
     return derive_csrf_token(settings.secret_key, session_id)
 
 
+#: Keeps the log reference apart from every other value derived from the storage id.
+_LOG_REF_INFO = b"kaleta/session-log-ref/v1"
+
+
+def session_log_ref() -> str | None:
+    """An opaque name for this browser's session in logs, events and problem reports.
+
+    Not the storage id itself: that one is what the key ring files an unlock
+    under, and a log line or a report is read by whoever runs the instance.
+    The same browser session always gets the same reference.
+    """
+    session_id = storage_session_key()
+    if session_id is None:
+        return None
+    digest = hmac.new(
+        settings.secret_key.encode(), _LOG_REF_INFO + session_id.encode(), hashlib.sha256
+    )
+    return f"s-{digest.hexdigest()[:24]}"
+
+
 #: Set once the member closes the demo instance's notice, for the rest of the session.
 DEMO_BANNER_DISMISSED = "demo_banner_dismissed"
 
@@ -612,6 +635,10 @@ class BrowserSession:
     import_skip_duplicates_default: bool
     transfer_pairing_days: int
     transfer_amount_tolerance: Decimal
+    budget_month_start_day: int
+    auto_post_due_on_startup: bool
+    payee_automerge_enabled: bool
+    payee_automerge_threshold: float
     demo_banner: bool
     locked: bool
     csrf_token: str
@@ -625,6 +652,7 @@ class BrowserSession:
         if tenant is None or raw_user is None or csrf_token is None:
             return None
         ledger = LedgerPreferenceStore.read()
+        auto_merge = SettingsPreferenceStore.auto_merge()
         return cls(
             member_user_id=int(raw_user),
             username=str(app.storage.user.get(SESSION_USERNAME, "")),
@@ -665,6 +693,10 @@ class BrowserSession:
             transfer_amount_tolerance=ImportPreferences.amount_tolerance(
                 app.storage.user.get("transfer_amount_tolerance")
             ),
+            budget_month_start_day=SettingsPreferenceStore.budget_month_start_day(),
+            auto_post_due_on_startup=SettingsPreferenceStore.auto_post_due_on_startup(),
+            payee_automerge_enabled=auto_merge.enabled,
+            payee_automerge_threshold=auto_merge.threshold,
             demo_banner=settings.demo
             and not bool(app.storage.user.get(DEMO_BANNER_DISMISSED, False)),
             locked=not is_unlocked(),

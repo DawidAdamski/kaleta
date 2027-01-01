@@ -25,6 +25,7 @@ from collections import defaultdict
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kaleta.exceptions import ValidationError
 from kaleta.models.account import Account
 from kaleta.models.asset import Asset
 from kaleta.models.audit_log import AuditLog
@@ -49,7 +50,20 @@ from kaleta.models.reserve_fund import ReserveFund
 from kaleta.models.subscription import Subscription
 from kaleta.models.tag import Tag, transaction_tags
 from kaleta.models.transaction import Transaction, TransactionSplit
-from kaleta.seeders import SeedOutcome, seed_all, seed_features, seed_status
+from kaleta.schemas.data import (
+    SeedFeature,
+    SeedOutcomeResponse,
+    SeedResponse,
+    SeedStatusResponse,
+)
+from kaleta.seeders import (
+    SEED_FEATURE_KEYS,
+    SEEDERS,
+    SeedOutcome,
+    seed_all,
+    seed_features,
+    seed_status,
+)
 
 #: Every table the example data can occupy, dependants before what they hang
 #: off. Users, API tokens and bug reports are deliberately absent: wiping the
@@ -114,7 +128,18 @@ class DataService:
         *,
         replace: bool = False,
     ) -> list[SeedOutcome]:
-        """Fill in the named features (and what they stand on) without wiping."""
+        """Fill in the named features (and what they stand on) without wiping.
+
+        A key no seeder has is refused before anything is written, not skipped.
+        """
+        unknown = sorted(set(keys) - set(SEED_FEATURE_KEYS))
+        if unknown:
+            raise ValidationError(
+                f"No example data is called {', '.join(unknown)}.",
+                message_key="errors.data.unknown_seeder",
+                params={"keys": ", ".join(unknown)},
+                field="keys",
+            )
         return await seed_features(self.session, keys, replace=replace)
 
     async def seed_everything(self, *, replace: bool = False) -> list[SeedOutcome]:
@@ -124,6 +149,38 @@ class DataService:
     async def seed_status(self) -> dict[str, int]:
         """Rows already owned per feature, so a button can say what it would skip."""
         return await seed_status(self.session)
+
+    async def seed_features_status(self) -> SeedStatusResponse:
+        """Every feature with example data, in the order its seeder runs, and its rows."""
+        status = await self.seed_status()
+        return SeedStatusResponse(
+            features=[
+                SeedFeature(
+                    key=seeder.key,
+                    label_key=seeder.label_key,
+                    icon=seeder.icon,
+                    rows=status.get(seeder.key, 0),
+                )
+                for seeder in SEEDERS
+            ]
+        )
+
+    async def seed_and_report(self, keys: list[str]) -> SeedResponse:
+        """:meth:`seed_features`, told the way the card tells it."""
+        outcomes = await self.seed_features(keys)
+        return SeedResponse(
+            outcomes=[
+                SeedOutcomeResponse(
+                    key=outcome.key,
+                    counts=outcome.counts,
+                    skipped=outcome.skipped,
+                    total=outcome.total,
+                )
+                for outcome in outcomes
+            ],
+            written=sum(outcome.total for outcome in outcomes if not outcome.skipped),
+            skipped=[outcome.key for outcome in outcomes if outcome.skipped],
+        )
 
     async def seed(self) -> dict[str, int]:
         """Wipe, then write the whole example dataset. Returns rows per table."""

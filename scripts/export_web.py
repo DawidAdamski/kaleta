@@ -25,12 +25,24 @@ from pathlib import Path
 os.environ.setdefault("KALETA_DEBUG", "true")
 
 from kaleta.api.docs import build_api_spec
+from kaleta.i18n import available_languages
 from kaleta.schemas.account import DEFAULT_ACCOUNT_CURRENCY, OFFERED_CURRENCIES
+from kaleta.schemas.data import CLEAR_CONFIRMATION
 from kaleta.schemas.institution import DEFAULT_INSTITUTION_COLOR, InstitutionType
+from kaleta.schemas.ledger_preferences import (
+    LEDGER_GROUPINGS,
+    LEDGER_PAGE_SIZES,
+    UPCOMING_DAYS_CHOICES,
+)
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.services.account_service import STALE_ACTIVITY_DAYS
+from kaleta.services.backup_service import MAX_RESTORE_BYTES
 from kaleta.services.institution_service import LOGO_FORMATS, LOGO_MIME_BY_SUFFIX, MAX_LOGO_BYTES
-from kaleta.spa import PORTED_PATHS
+from kaleta.services.payee_merge_service import (
+    AUTO_MERGE_THRESHOLD_MAX,
+    AUTO_MERGE_THRESHOLD_MIN,
+)
+from kaleta.spa import PORTED_PATHS, SETTINGS_PORTED_TABS, SETTINGS_TABS
 from kaleta.views.layout import (
     _DEFAULT_COLLAPSED,
     _NAV_EXACT,
@@ -75,8 +87,36 @@ def shared_ts() -> str:
             _const("tabBar", tabs),
             _const("portedPaths", list(PORTED_PATHS)),
             _const(
+                "settingsTabs",
+                [
+                    {
+                        "name": name,
+                        "icon": icon,
+                        "labelKey": f"settings.tab_{name}",
+                        "ported": name in SETTINGS_PORTED_TABS,
+                    }
+                    for name, icon in SETTINGS_TABS
+                ],
+            ),
+            _const(
                 "accountCurrencies",
                 {"default": DEFAULT_ACCOUNT_CURRENCY, "offered": OFFERED_CURRENCIES},
+            ),
+            _const(
+                "languages",
+                [{"code": code, "name": name} for code, name in available_languages().items()],
+            ),
+            _const(
+                "preferenceChoices",
+                {
+                    "pageSizes": list(LEDGER_PAGE_SIZES),
+                    "groupings": list(LEDGER_GROUPINGS),
+                    "upcomingDays": list(UPCOMING_DAYS_CHOICES),
+                    "autoMergeThreshold": {
+                        "min": AUTO_MERGE_THRESHOLD_MIN,
+                        "max": AUTO_MERGE_THRESHOLD_MAX,
+                    },
+                },
             ),
             _const("tagDefaults", {"color": DEFAULT_TAG_COLOR, "icon": DEFAULT_TAG_ICON}),
             _const("accountStaleDays", STALE_ACTIVITY_DAYS),
@@ -93,6 +133,11 @@ def shared_ts() -> str:
                     "maxBytes": MAX_LOGO_BYTES,
                 },
             ),
+            _const(
+                "backupFile",
+                {"suffixes": [".zip"], "formats": "ZIP", "maxBytes": MAX_RESTORE_BYTES},
+            ),
+            _const("clearConfirmation", CLEAR_CONFIRMATION),
         )
     )
 

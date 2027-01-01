@@ -122,6 +122,10 @@ export const screens: Readonly<Record<string, Screen>> = {
     titleKey: 'nav.rules',
     load: () => import('./screens/rules/RulesScreen.vue'),
   },
+  '/settings/{tab}': {
+    titleKey: 'settings.title',
+    load: () => import('./screens/settings/SettingsScreen.vue'),
+  },
   '/tags': {
     titleKey: 'nav.tags',
     load: () => import('./screens/tags/TagsScreen.vue'),

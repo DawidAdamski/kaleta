@@ -85,6 +85,9 @@ def configure_logging() -> None:
 
     logging.basicConfig(level=level, handlers=[stream, ring], force=True)
     logging.getLogger("uvicorn.access").setLevel(logging.INFO)
+    # httpx logs every request's full URL at INFO: a webhook's URL is a secret,
+    # and a line in a session's ring buffer may go with a problem report.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 class RequestContextMiddleware:

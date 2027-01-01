@@ -16,8 +16,6 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 - `src/kaleta/views/settings/appearance_tab.py`
 - `src/kaleta/views/settings/features_tab.py`
 - `src/kaleta/views/settings/payee_automerge.py`
-- `src/kaleta/views/settings/import_tab.py`
-- `src/kaleta/views/settings/history_tab.py`
 - `src/kaleta/views/settings/about_tab.py`
 - `src/kaleta/views/settings/privacy_tab.py`
 - `src/kaleta/views/settings/user_prefs.py`
@@ -48,10 +46,7 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 **API gaps**
 
 - `app.storage.user preferences (General, Appearance, Features, Privacy)`: No endpoint or schema reads or writes any preference; all 25 or so keys live only in the NiceGUI session store. spa-session-writes plans GET /api/v1/session with the preferences the shell needs, but no write and not the full set.
-- `AuditService.list_for_display`: No audit router or schema exists. The page needs id, timestamp, operation, table, record id, reverted flag, changed field names and the member who made the change.
-- `AuditService.revert`: No endpoint. The service also returns silently for an unknown or already reverted entry, so an endpoint could not tell the client that nothing happened.
-- `AuditService.clear`: No endpoint to clear the history.
-- `MemberNameService.names`: No endpoint returns member names or says whether the family is a household; the History tab needs both to show the Who column.
+- `AuditService.history / revert / clear`, `MemberNameService.names`: closed in wave A (lane L2). `GET /audit` lists the entries with the member's name in a household; `POST /audit/{id}/revert` (404 unknown; 409 already reverted, not revertible, record gone, revert failed) and `DELETE /audit` take a browser session only. Only ledger tables are revertible (`REVERTIBLE_TABLES`).
 - `PayeeMergeService.scan`: GET /payees/merges/proposals only covers the scan with auto-merge off. Nothing runs a scan with a threshold and returns the merged and remaining counts.
 - `BugReportService.list`: No bug report router or schema. The page needs the signed-in member's own last 20 reports with report id, date, summary and status.
 - `BugReportService.delete`: No endpoint to withdraw one's own report.
@@ -59,7 +54,7 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 - `debug_info.build_sections / sections_as_markdown`: No endpoint for the debug report. It must stay available only under KALETA_DEBUG and keep its masking on the server.
 - `config settings (mode, debug, host, port, encryption_enabled)`: GET /health gives version and auth backend but not mode, debug, host, port or whether encryption is on, which the About and Privacy tabs show.
 - `i18n.available_languages`: No endpoint lists the languages found in the locale files; an SPA that bundles the locales could supply this itself.
-- `ImportRuleService.update / ImportRuleService.delete`: PUT and DELETE /import-rules/{id} cover the edit, the active toggle and the delete, but a cookie session cannot call them: get_current_user_id accepts cookies for safe methods only. This applies to every write on the page and is covered by spa-session-writes.
+- `ImportRuleService.update / ImportRuleService.delete`: closed in wave A (lane L2); PUT and DELETE /import-rules/{id} take the cookie session with its CSRF token, and the SPA's Import panel uses them.
 - `CurrencyRateService.list_pairs / build_relevant_pairs / list_recent_for_pairs`: No currency-rate router exists. One GET should return recent rates for the pairs relevant to the default currency; CurrencyRateResponse already exists with its source field.
 - `CurrencyRateService.create_with_inverse`: No endpoint. CurrencyRateCreate exists but has no also_inverse field, and the service method returns None rather than the created rows.
 - `CurrencyRateService.delete`: No endpoint. The method returns False for an unknown id, so a route must turn that into 404 and must not accept NBP row ids, which come from another table.
@@ -193,6 +188,21 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 **Scenarios:** KAL-SET-024, KAL-SET-025, KAL-SET-026, KAL-SET-027, KAL-SET-028, KAL-SET-029, KAL-SET-032, KAL-CSV-017, KAL-CSV-035, KAL-PID-014, KAL-PLN-018, KAL-HHS-015, KAL-ENC-008, KAL-BUG-001, KAL-BUG-002, KAL-BUG-004, KAL-BUG-005 (@manual), KAL-NAV-007, KAL-UIX-002, KAL-UIX-003, KAL-SET-013, KAL-SET-014, KAL-SET-015, KAL-SET-016, KAL-SET-020, KAL-SET-033, KAL-FXR-001, KAL-FXR-002, KAL-FXR-004, KAL-FXR-005, KAL-PLT-006, KAL-PLT-007, KAL-PLT-008, KAL-TEN-009, KAL-ENC-010, KAL-NTF-006, KAL-NTF-008, KAL-NTF-012, KAL-NTF-015, KAL-NTF-018, KAL-NTF-019, KAL-PID-010, KAL-PID-014 (@manual, Features tab), KAL-HHS-001, KAL-HHS-003, KAL-HHS-004, KAL-HHS-005, KAL-HHS-006, KAL-HHS-007, KAL-HHS-008, KAL-HHS-009, KAL-HHS-012, KAL-HHS-013, KAL-ENC-006, KAL-ENC-007, KAL-ENC-013, KAL-ENC-014, KAL-AUTH-013, KAL-AUTH-017, KAL-AUTH-019, KAL-AUTH-020, KAL-AUTH-029, KAL-AUTH-030, KAL-AUTH-035, KAL-AUTH-036, KAL-AUTH-038, KAL-AUTH-039, KAL-AUTH-040, KAL-ERR-006, KAL-ERR-007
 
 **End-to-end tests:** `tests/e2e/test_settings_expansion.py`, `tests/e2e/test_settings_week_debug.py`, `tests/e2e/test_settings_ledger_defaults.py`, `tests/e2e/test_bug_report.py`, `tests/e2e/test_csv_import.py`, `tests/e2e/test_import_link_to_saved_mappings.py`, `tests/e2e/test_planned_transactions.py`, `tests/e2e/test_household.py`, `tests/e2e/test_encryption_unlock.py`, `tests/e2e/test_dashboard_desktop.py`, `tests/e2e/test_page_shell.py`, `tests/e2e/test_accessibility.py`, `tests/e2e/test_navigation.py`, `tests/e2e/test_settings_data_safety.py`, `tests/e2e/test_settings_seed_panel.py`, `tests/e2e/test_nbp_rates.py`, `tests/e2e/test_notifications.py`, `tests/e2e/test_tenant_signup.py`, `tests/e2e/test_mfa.py`, `tests/e2e/test_auth.py`
+
+### `/settings/{tab}` {#page-settings-tab}
+
+The SPA's half of Settings while it is ported in waves (plan
+`spa-identity-wave-a`). All eleven tabs stand in its bar; a tab not ported yet
+is a link to `/settings?tab=<name>`. `/settings` and `?tab=` of a ported tab,
+and a bare `/settings`, answer a 302 to `/settings/<name>`; an unknown name goes
+to `/settings/general`. The ported tabs are `SETTINGS_PORTED_TABS` in
+`src/kaleta/spa.py`, their panels `web/src/screens/settings/panels.ts`.
+
+- Moved to the SPA: General, Appearance, Features (with the payee auto-merge
+  panel), Import, History, Notifications, Data (without account deletion, which
+  stays on NiceGUI's Household tab until wave B), Privacy, About. Dropped: the
+  date format, week start and number format controls, and the event retention
+  field. NiceGUI keeps Security and Household.
 
 ## `/login` {#page-login}
 

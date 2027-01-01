@@ -30,7 +30,7 @@ MAX_TRANSFER_PAIRING_DAYS = 30
 
 
 class ImportPreferences:
-    """Reads each stored value as Settings means it (``views/settings/user_prefs``)."""
+    """Reads each stored value as Settings means it (``schemas/settings_preferences``)."""
 
     @staticmethod
     def skip_duplicates_default(stored: object) -> bool:
