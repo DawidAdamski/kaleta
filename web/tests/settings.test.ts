@@ -9,6 +9,7 @@ import { createAppRouter } from '../src/router';
 import { screens } from '../src/screens';
 import { panels } from '../src/screens/settings/panels';
 import { settingsTabHref, settingsTabName } from '../src/screens/settings/settingsTabs';
+import { mockFetch } from './support';
 
 beforeEach(async () => {
   await loadLanguage('en');
@@ -75,6 +76,9 @@ test('an unknown tab in the address becomes the first', async () => {
 test('the Security and Household tabs stay in the SPA', async () => {
   const assign = vi.fn();
   vi.stubGlobal('location', { ...window.location, assign });
+  // The panels' own reads stay unanswered: this is about the route, not their content.
+  const pending = new Promise<Response>(() => undefined);
+  mockFetch({ '/api/v1/household': pending });
   for (const tab of ['security', 'household']) {
     const { page, router } = await open(`/settings/${tab}`);
     expect(router.currentRoute.value.path).toBe(`/settings/${tab}`);
