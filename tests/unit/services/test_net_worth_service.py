@@ -980,11 +980,15 @@ class TestDeltas:
     ):
         """YTD delta uses the first history entry in the current year as baseline."""
         await _make_account(session, balance=Decimal("2000.00"))
-        # 13 months of history covers last Jan through this month; history[0]
-        # will typically be prior year, and there WILL be a Jan-of-this-year entry.
+        # 13 months of history reach back to January of this year. In January
+        # itself the only in-year entry is the current month, so there is no
+        # baseline and the documented answer is None.
         summary = await svc.get_summary(history_months=13)
-        # With no transactions, net worth is constant → YTD delta = 0.
-        assert summary.delta_ytd == Decimal("0")
+        if TODAY.month == 1:
+            assert summary.delta_ytd is None
+        else:
+            # With no transactions, net worth is constant → YTD delta = 0.
+            assert summary.delta_ytd == Decimal("0")
 
 
 class TestMonthlySplit:
