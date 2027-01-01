@@ -42,6 +42,7 @@ from kaleta.api.v1.reserve_funds import router as reserve_funds_router
 from kaleta.api.v1.salary import router as salary_router
 from kaleta.api.v1.subscriptions import router as subscriptions_router
 from kaleta.api.v1.tags import router as tags_router
+from kaleta.api.v1.tokens import router as tokens_router
 from kaleta.api.v1.transactions import router as transactions_router
 from kaleta.api.v1.transfer_pairs import router as transfer_pairs_router
 from kaleta.api.v1.two_factor import router as two_factor_router
@@ -53,6 +54,7 @@ v1_router = APIRouter(prefix="/v1", dependencies=[Depends(require_api_auth)])
 v1_router.include_router(accounts_router)
 v1_router.include_router(auth_router)
 v1_router.include_router(two_factor_router)
+v1_router.include_router(tokens_router)
 v1_router.include_router(institutions_router)
 v1_router.include_router(categories_router)
 v1_router.include_router(category_templates_router)

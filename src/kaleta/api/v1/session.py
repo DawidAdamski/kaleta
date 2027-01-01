@@ -10,15 +10,29 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.api.deps import get_browser_user_id, get_current_user_id, get_session
+from kaleta.api.deps import (
+    get_browser_user_id,
+    get_current_user_id,
+    get_session,
+    require_fresh_step_up,
+)
 from kaleta.auth.ledger_preferences import LedgerPreferenceStore
 from kaleta.auth.session import BrowserSession, save_display_preferences, sign_out_request
+from kaleta.auth.session_security import SessionSecurity
 from kaleta.auth.settings_preferences import SettingsPreferenceStore
 from kaleta.auth.step_up import StepUp
+from kaleta.auth.unlock import lock_this_session
 from kaleta.auth.wizard_preferences import WizardPreferences, WizardPreferenceStore
+from kaleta.config import settings
 from kaleta.exceptions import UnauthorizedError
 from kaleta.schemas.auth import BrowserSessionResponse, DisplayPreferencesUpdate, StepUpRequest
 from kaleta.schemas.ledger_preferences import NewTransactionDefaultsResponse, QuickEntrySave
+from kaleta.schemas.security import (
+    PassphraseChange,
+    RecoveryCodeRequest,
+    RecoveryCodeResponse,
+    SessionKeysResponse,
+)
 from kaleta.services.auth_service import AuthService
 from kaleta.services.ledger_preferences import NewTransactionDefaultsService
 
@@ -199,6 +213,107 @@ async def remember_new_transaction(
         data.account_id, field="account_id"
     )
     LedgerPreferenceStore.remember_quick_entry(data.account_id, data.date)
+
+
+@router.get(
+    "/keys",
+    response_model=SessionKeysResponse,
+    summary="The data passphrase, as Settings shows it",
+    description=(
+        "Whether the instance encrypts the family's data, and whether the member's key "
+        "can also be opened with a recovery code. For cookie sessions only: a bearer "
+        "token is refused with 401."
+    ),
+)
+async def session_keys(
+    _browser_user_id: int = Depends(get_browser_user_id),
+    _user_id: int = Depends(get_current_user_id),
+) -> SessionKeysResponse:
+    return SessionKeysResponse(
+        encryption=settings.encryption_enabled,
+        has_recovery=await SessionSecurity.has_recovery(),
+    )
+
+
+@router.post(
+    "/passphrase",
+    status_code=204,
+    summary="Change the data passphrase",
+    description=(
+        "Takes the current passphrase and the new one; the recovery code stays as it is. "
+        "A wrong current passphrase answers `wrong_passphrase`; a new one shorter than "
+        "12 characters `passphrase_too_short`; a new one that is the member's login "
+        "password `passphrase_is_login_password`. A wrong current passphrase or a reused "
+        "password counts on the member's attempt limit: 429 `too_many_attempts` once it "
+        "locks. Past a right current passphrase, at most three changes an hour are "
+        "checked, successful ones included; the fourth answers 429 too. For cookie "
+        "sessions only."
+    ),
+)
+async def change_passphrase(
+    data: PassphraseChange,
+    _browser_user_id: int = Depends(get_browser_user_id),
+    _user_id: int = Depends(get_current_user_id),
+) -> None:
+    await SessionSecurity.change_passphrase(
+        data.current_passphrase.get_secret_value(), data.new_passphrase.get_secret_value()
+    )
+
+
+@router.post(
+    "/recovery-code",
+    response_model=RecoveryCodeResponse,
+    summary="Replace the recovery code",
+    description=(
+        "Takes the data passphrase and answers with a new recovery code, once; the old "
+        "code stops working. A wrong passphrase answers `wrong_passphrase` and counts on "
+        "the member's attempt limit (429 `too_many_attempts`). For cookie sessions only."
+    ),
+)
+async def new_recovery_code(
+    data: RecoveryCodeRequest,
+    response: Response,
+    _browser_user_id: int = Depends(get_browser_user_id),
+    _user_id: int = Depends(get_current_user_id),
+) -> RecoveryCodeResponse:
+    # The code is in the body: no cache may keep it.
+    response.headers["Cache-Control"] = "no-store"
+    return RecoveryCodeResponse(
+        recovery_code=await SessionSecurity.new_recovery_code(data.passphrase.get_secret_value())
+    )
+
+
+@router.post(
+    "/lock",
+    status_code=204,
+    summary="Lock this browser now",
+    description=(
+        "Forgets the key this browser unlocked: its next page asks for the data "
+        "passphrase, and the API answers 423 until then. The session stays signed in. "
+        "Locking a locked session changes nothing. For cookie sessions only."
+    ),
+)
+async def lock_now(_browser_user_id: int = Depends(get_browser_user_id)) -> None:
+    lock_this_session()
+
+
+@router.post(
+    "/sign-out-everywhere",
+    status_code=204,
+    summary="Sign out every browser",
+    description=(
+        "Ends every session of the member, this one included, and locks the member's "
+        "data on every worker. With two-factor on it needs a code given in the last "
+        "minutes (`POST /session/step-up`); without one it answers 403 `step_up_required`. "
+        "For cookie sessions only."
+    ),
+)
+async def sign_out_everywhere(
+    request: Request,
+    user_id: int = Depends(require_fresh_step_up),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    await SessionSecurity.sign_out_everywhere(request, session, user_id)
 
 
 @router.delete(

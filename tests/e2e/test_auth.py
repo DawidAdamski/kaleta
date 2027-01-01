@@ -206,10 +206,9 @@ def test_sign_out_everywhere_ends_every_browser(
         before = other_context.request.get(f"{base_url}/api/v1/accounts/")
         assert before.status == 200
 
-        here.goto(f"{base_url}/settings")
-        here.get_by_role("tab", name="Security").click()
+        here.goto(f"{base_url}/settings/security")
         here.get_by_role("button", name="Sign out everywhere").click()
-        here.locator(".q-dialog:visible").get_by_role("button", name="Sign out everywhere").click()
+        here.get_by_role("dialog").get_by_role("button", name="Sign out everywhere").click()
 
         # KAL-AUTH-029 — this browser is signed out…
         expect(here).to_have_url(f"{base_url}/login", timeout=15000)

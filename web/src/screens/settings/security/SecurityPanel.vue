@@ -6,11 +6,17 @@
  * one line here; a section that needs a fresh code uses `../StepUpDialog.vue`.
  */
 import TwoFactorSection from './TwoFactorSection.vue';
+import ApiTokensSection from './ApiTokensSection.vue';
+import PassphraseSection from './PassphraseSection.vue';
+import SessionsSection from './SessionsSection.vue';
 </script>
 
 <template>
   <div class="security-panel" data-testid="security-panel">
     <two-factor-section />
+    <passphrase-section />
+    <sessions-section />
+    <api-tokens-section />
   </div>
 </template>
 

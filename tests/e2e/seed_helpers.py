@@ -1050,6 +1050,44 @@ def disable_mfa_for_all() -> int:
     return _run_async_worker(_disable)
 
 
+def enrol_mfa_keeping_sessions() -> list[str]:
+    """Turn two-factor on for the e2e login; return its recovery codes.
+
+    A real confirmation ends every session of the login. Here the revocation
+    watermark is put back afterwards, so that a browser already signed in with
+    the password alone stays in, with no fresh second factor: the state in which
+    a sensitive action asks for a step-up. Undo with ``disable_mfa_for_all``.
+    """
+    import time
+
+    import pyotp
+
+    async def _enrol() -> list[str]:
+        from sqlalchemy import update
+
+        from kaleta.db import AsyncSessionFactory
+        from kaleta.models.user import User
+        from kaleta.services import MfaService
+        from kaleta.services.mfa_service import TOTP_INTERVAL
+
+        if _family is None or _family.member_user_id is None:
+            msg = "seed_helpers.configure was not given the e2e family"
+            raise RuntimeError(msg)
+        user_id = _family.member_user_id
+        async with AsyncSessionFactory() as session:
+            mfa = MfaService(session)
+            enrolment = await mfa.begin_enrolment(user_id)
+            code = pyotp.TOTP(enrolment.secret, interval=TOTP_INTERVAL).at(int(time.time()))
+            codes = await mfa.confirm_enrolment(user_id, str(code))
+            await session.execute(
+                update(User).where(User.id == user_id).values(sessions_valid_from=None)
+            )
+            await session.commit()
+            return codes
+
+    return _run_async_worker(_enrol)
+
+
 def seed_nbp_rate(on: datetime.date, currency: str, mid: str) -> int:
     """An NBP mid in the instance's ``public.nbp_rates``; return its ID."""
     from decimal import Decimal

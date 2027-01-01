@@ -5291,6 +5291,26 @@ Feature: Two-factor authentication
     And my browser's step-up stamp goes with the factor
     And a bearer token, a request without a session or without the CSRF token
       cannot set up, confirm, abandon, reissue or turn off a factor
+  KAL-AUTH-048 @automated
+  Scenario: A bearer token cannot change a passphrase, a factor, a token, a member or the account
+    Given I have an API token, and my browser is signed in and unlocked
+    When a script sends that token to a route of Settings → Security, such as
+      changing the data passphrase, a new recovery code, locking, signing out
+      everywhere, or listing, creating and revoking API tokens
+    Then each answers 401 and nothing changes
+    And the same routes answer 401 without a session
+    And a write from my browser without the CSRF token answers 403 "csrf_failed"
+
+  KAL-AUTH-049 @automated
+  Scenario: API tokens in Settings → Security
+    Given I am signed in and unlocked
+    When I create an API token labelled "Home Assistant on the shelf"
+    Then the token is shown once, and the list shows its label, "Active" and "Never" used
+    And a script can use it as a bearer token
+    When I revoke it
+    Then the list shows "Revoked" and the script is refused with 401
+    And a blank label, one over 100 characters or one with control characters is refused
+    And another member's token, or another family's, is neither listed nor revocable
 ```
 
 ## Feature: Hosted accounts (multi-tenant)
@@ -5898,6 +5918,12 @@ Feature: Data encryption (user-held passphrase)
     Then I see "Data passphrase changed."
     And only the new passphrase unlocks from then on
     And my recovery code still works
+    But a wrong current passphrase is refused at its field with
+      "That is not your current data passphrase."
+    And a new passphrase that is my login password is refused
+    And five wrong current passphrases make me wait, and a too-short new one costs no try
+    And past a right current passphrase, at most three changes an hour are checked,
+      successful ones included, so the login password cannot be guessed through it
 
   KAL-ENC-007 @automated
   Scenario: Locking
@@ -5985,7 +6011,13 @@ Feature: Data encryption (user-held passphrase)
     And another member signing in from another address is not held up
     And after 30 wrong attempts from one address every member there waits
     And when the attempt counter cannot be reached, no attempt is tried
-```
+
+  KAL-ENC-017 @automated
+  Scenario: Replacing the recovery code
+    Given I am unlocked
+    When I ask for a new recovery code in Settings → Security, giving my data passphrase
+    Then a new recovery code is shown once, and it sets a new passphrase on the unlock page
+    But a wrong passphrase gets no code, and five wrong ones make me wait
 
 ## Feature: Demo instance
 
