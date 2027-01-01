@@ -4954,6 +4954,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/household": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The household
+         * @description The members (role, status, when they joined, their key's fingerprint) with what the signed-in member may do to each, and, for the owner, the open invitations. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["household_api_v1_household_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite someone
+         * @description A link for the address to join as a member, valid for 72 hours; an earlier open invitation to the same address stops working. The link carries a one-time token: it is returned this once, never stored, and the answer is not cached. Only the household's owner may; anyone else is refused with 403.
+         */
+        post: operations["invite_api_v1_household_invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/invitations/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an invitation
+         * @description The open invitation to this address stops working. Nothing happens when there is none. The address goes in the body, so that it stays out of access logs. Only the household's owner may; anyone else is refused with 403.
+         */
+        post: operations["cancel_api_v1_household_invitations_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/members/{member_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a waiting member
+         * @description Seals the household's key to the member's keypair. With encryption on it takes the owner's data passphrase (a wrong one answers 422 `wrong_passphrase`) and the fingerprint the owner compared; a key that changed since answers 409. Only the household's owner may; anyone else is refused with 403.
+         */
+        post: operations["approve_api_v1_household_members__member_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/members/{member_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a waiting member away
+         * @description Their membership goes, and a login the invitation made for them. Only the household's owner may; anyone else is refused with 403.
+         */
+        post: operations["decline_api_v1_household_members__member_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a member
+         * @description Signs the member out everywhere and revokes their API tokens. With encryption on and `rekey` (the default) the household moves to a new key inside the request, which may take a while. Only the household's owner may; anyone else is refused with 403.
+         */
+        delete: operations["remove_api_v1_household_members__member_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/members/{member_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand the household over
+         * @description The member becomes the owner and the caller a member. With two-factor on it needs a code given within the step-up window (`POST /session/step-up`); without one it answers 403 `step_up_required`. Only the household's owner may; anyone else is refused with 403.
+         */
+        post: operations["hand_over_api_v1_household_members__member_id__owner_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change your display name
+         * @description What the household sees the signed-in member as. For cookie sessions only: a bearer token is refused with 401.
+         */
+        put: operations["rename_api_v1_household_me_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave the household
+         * @description Re-keys the household behind the caller, ends this browser's session and answers with a cookie for a new session id. The owner hands the household over first (409). For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["leave_api_v1_household_leave_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5171,6 +5351,21 @@ export interface components {
              * @description Planned minus actual over every row.
              */
             readonly difference_total: string;
+        };
+        /** ApproveMemberRequest */
+        ApproveMemberRequest: {
+            /**
+             * Passphrase
+             * Format: password
+             * @description The owner's data passphrase; ignored with encryption off
+             * @default
+             */
+            passphrase: string;
+            /**
+             * Fingerprint
+             * @description The fingerprint the owner compared; required with encryption on, and the approval is refused when the member's key no longer has it
+             */
+            fingerprint?: string | null;
         };
         /** AssetCreate */
         AssetCreate: {
@@ -7290,6 +7485,11 @@ export interface components {
              */
             readonly monthly_contribution: string;
         };
+        /** DisplayNameUpdate */
+        DisplayNameUpdate: {
+            /** Display Name */
+            display_name: string;
+        };
         /**
          * DisplayPreferencesUpdate
          * @description How this browser shows Kaleta. A field left out, or null, stays as it is,
@@ -8157,6 +8357,71 @@ export interface components {
             archived?: boolean | null;
         };
         /**
+         * HouseholdAction
+         * @description What the signed-in member may do to one member, decided by the server.
+         * @enum {string}
+         */
+        HouseholdAction: "approve" | "decline" | "make_owner" | "remove";
+        /** HouseholdInvitationResponse */
+        HouseholdInvitationResponse: {
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** HouseholdMemberResponse */
+        HouseholdMemberResponse: {
+            /** Member Id */
+            member_id: number;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            role: components["schemas"]["TenantRole"];
+            status: components["schemas"]["TenantMemberStatus"];
+            /** Joined At */
+            joined_at: string | null;
+            /**
+             * Fingerprint
+             * @description Of the member's public key; null before they set a data passphrase
+             */
+            fingerprint: string | null;
+            /**
+             * Has Keys
+             * @description A keypair is set up, which approving seals the key to
+             */
+            has_keys: boolean;
+            /** Is Me */
+            is_me: boolean;
+            /**
+             * Actions
+             * @description What the signed-in member may do to this member; empty for most
+             */
+            actions: components["schemas"]["HouseholdAction"][];
+        };
+        /** HouseholdResponse */
+        HouseholdResponse: {
+            /** Me Member Id */
+            me_member_id: number;
+            /** Is Owner */
+            is_owner: boolean;
+            /**
+             * Can Leave
+             * @description False for the owner, who hands the household over first
+             */
+            can_leave: boolean;
+            /** Members */
+            members: components["schemas"]["HouseholdMemberResponse"][];
+            /**
+             * Invitations
+             * @description Open invitations; only the owner sees them, everyone else gets []
+             */
+            invitations: components["schemas"]["HouseholdInvitationResponse"][];
+        };
+        /**
          * ImportColumnMapping
          * @description Which column of a generic CSV holds what (0-based), and how values are written.
          *
@@ -8867,6 +9132,31 @@ export interface components {
          * @enum {string}
          */
         InstrumentKind: "etf" | "stock" | "bond" | "fund" | "other";
+        /** InvitationCancel */
+        InvitationCancel: {
+            /** Email */
+            email: string;
+        };
+        /** InvitationCreate */
+        InvitationCreate: {
+            /** Email */
+            email: string;
+        };
+        /**
+         * InvitationCreated
+         * @description A new invitation. The link holds a one-time token and is shown this once.
+         */
+        InvitationCreated: {
+            /** Email */
+            email: string;
+            /** Link */
+            link: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
         /**
          * IrregularContributionPreview
          * @description What a yearly amount asks for each month, before it is saved.
@@ -13165,6 +13455,16 @@ export interface components {
             /** Selections */
             selections: components["schemas"]["TemplateSelection"][];
         };
+        /**
+         * TenantMemberStatus
+         * @enum {string}
+         */
+        TenantMemberStatus: "pending" | "active" | "removed";
+        /**
+         * TenantRole
+         * @enum {string}
+         */
+        TenantRole: "owner" | "member";
         /**
          * TransactionBulkCategory
          * @description One category for many rows, applied to all of them or to none.
@@ -24991,6 +25291,261 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    household_api_v1_household_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdResponse"];
+                };
+            };
+        };
+    };
+    invite_api_v1_household_invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_household_invitations_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationCancel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_household_members__member_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_api_v1_household_members__member_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_v1_household_members__member_id__delete: {
+        parameters: {
+            query?: {
+                rekey?: boolean;
+            };
+            header?: never;
+            path: {
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hand_over_api_v1_household_members__member_id__owner_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_api_v1_household_me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisplayNameUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_api_v1_household_leave_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

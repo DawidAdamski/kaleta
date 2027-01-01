@@ -25,6 +25,7 @@ from kaleta.db.tenant_context import use_tenant
 from kaleta.exceptions import (
     ConflictError,
     EncryptionError,
+    ForbiddenError,
     NotFoundError,
     TenantLockedError,
     UnauthorizedError,
@@ -159,7 +160,7 @@ async def test_the_invitee_waits_without_seeing_any_data(household_db: str) -> N
     async def _members(service: HouseholdService) -> object:
         return await service.members()
 
-    with pytest.raises(UnauthorizedError):
+    with pytest.raises(ForbiddenError):
         await act(partner, _members)
 
 

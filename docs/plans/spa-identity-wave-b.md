@@ -247,3 +247,55 @@ gets `reviewer` and `security-auditor` before its merge.
   by `tests/integration/test_session_step_up.py`. KAL-API-005 names the new
   fields. The plan's other two new scenarios (routes refusing without a step-up;
   a bearer token refused) need L2 to L4's routes and are theirs to add.
+
+### Lane L4 notes
+
+- Routes: `GET /household`; `POST /household/invitations` (201, `no-store`, the finished
+  link from `public_url` or the request's base URL); `DELETE /household/invitations/{email}`;
+  `POST /household/members/{id}/approve` (`passphrase`, `fingerprint`);
+  `POST /household/members/{id}/decline`; `DELETE /household/members/{id}?rekey=true`;
+  `POST /household/members/{id}/owner`; `PUT /household/me`; `POST /household/leave`. All on
+  the authenticated v1 router (423 while locked) and `get_browser_user_id` (a bearer token
+  gets 401), cookie writes with CSRF.
+- `HouseholdService` now raises `ForbiddenError` (403) for "only the owner" and "membership
+  pending". It raised `UnauthorizedError`, a 401, which the SPA reads as a lost session and
+  answers by leaving for the sign-in page.
+- The allowed actions per member come from `HouseholdService.actions_on` (approve only for a
+  pending member with keys, or with encryption off; make-owner and remove for other active
+  members; nothing for a member who is not the owner).
+- Handing over: the route takes L1's `require_fresh_step_up`, so `StepUp.require` is the one
+  rule (403 `step_up_required`); the service no longer checks it itself.
+- Approve's passphrase goes through `secret_guard`, keyed by `session_key()`: checked before
+  the key service opens, counted on a wrong one, cleared on a right one. Five wrong tries
+  answer 429; a counter store that is down answers 503 and seals nothing.
+- Approve: with encryption on the fingerprint is required (422 `fingerprint_required`); a
+  wrong passphrase is 422 `wrong_passphrase` on the field `passphrase`; another fingerprint
+  than the member's key has now is 409.
+- Remove keeps re-keying synchronous (open question default); the SPA waits with a spinner.
+- Leave: the service re-keys and revokes, `forget_revoked_member` drops the cached watermark,
+  then `sign_out_request` ends the session, forgets this browser's key and rotates the id.
+- Approve uses `secret_guard.attempt(session_key(), proof)` only (L1's race fix); a wrong
+  passphrase is the proof's `False`, so nothing of it is free.
+- The SPA: `household/HouseholdPanel.vue` loads `GET /household` and shows `MembersCard`
+  (rows, approve/decline/make-owner/remove dialogs, `StepUpDialog` for the hand-over),
+  `MeCard` (name, leave, which signs out like the account menu) and, for the owner,
+  `InviteCard` (the link dialog keeps the link only while open). `encryption` and
+  `household_max_members` are read from the session store inside `MembersCard`, which is
+  drawn only after the household loaded (the settings shell test mounts the panel without
+  Pinia).
+- E2e: `tests/e2e/test_household.py` opens `/settings/household`; KAL-HHS-013, -014, -015,
+  -016 and -018 moved with it. `views/settings/household_tab.py` is deleted; page.py keeps
+  `render_delete_account_section` under the Household tab panel for L5.
+  Account deletion is unreachable until L5 ports it (every `?tab=` goes to the SPA).
+  For L5: `tests/e2e/test_tenant_signup.py:407` and `scripts/hosted_smoke.py:224-225` still
+  open `?tab=household` and click "Delete my account".
+- After review: cancel moved to `POST /household/invitations/cancel {email}` (the address
+  stays out of URLs and access logs, and an address with `/` can be cancelled); the approve
+  passphrase is a `SecretStr`; `HouseholdService.check_approvable` refuses a non-owner,
+  another family's member, a member not waiting and a changed key (409
+  `member_key_changed`) before the passphrase, so none of them costs a try; `can_leave`
+  comes from the service's overview. The approve dialog forgets the passphrase on close and
+  reloads the list on a 409; removing reloads it after a refusal too.
+- New scenarios: KAL-HHS-019 (only the owner's browser session changes the household; the
+  bearer/no-session/CSRF/foreign-id refusals) and KAL-HHS-020 (handing over needs a fresh
+  step-up), `@automated` by `tests/integration/test_household_api.py`.

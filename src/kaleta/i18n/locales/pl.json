@@ -410,6 +410,7 @@
       "household_rekeying": "Twoje gospodarstwo jest w trakcie zmiany kluczy. Spróbuj ponownie za chwilę.",
       "membership_pending": "Twoje członkostwo oczekuje na zatwierdzenie przez właściciela.",
       "only_owner": "Tylko właściciel gospodarstwa może to zrobić.",
+      "fingerprint_required": "Przed zatwierdzeniem porównaj odcisk klucza tej osoby.",
       "unlock_first": "Najpierw odblokuj swoje dane za pomocą hasła.",
       "email_has_login": "Ten adres e-mail ma już tutaj konto logowania. Zaloguj się nim, aby zaakceptować.",
       "invitation_just_used": "To zaproszenie zostało właśnie wykorzystane. Zaloguj się zamiast tego."
