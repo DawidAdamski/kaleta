@@ -264,6 +264,20 @@ gets `reviewer` and `security-auditor` before its merge.
 - Remove keeps re-keying synchronous (open question default); the SPA waits with a spinner.
 - Leave: the service re-keys and revokes, `forget_revoked_member` drops the cached watermark,
   then `sign_out_request` ends the session, forgets this browser's key and rotates the id.
+- Approve uses `secret_guard.attempt(session_key(), proof)` only (L1's race fix); a wrong
+  passphrase is the proof's `False`, so nothing of it is free.
+- The SPA: `household/HouseholdPanel.vue` loads `GET /household` and shows `MembersCard`
+  (rows, approve/decline/make-owner/remove dialogs, `StepUpDialog` for the hand-over),
+  `MeCard` (name, leave, which signs out like the account menu) and, for the owner,
+  `InviteCard` (the link dialog keeps the link only while open). `encryption` and
+  `household_max_members` are read from the session store inside `MembersCard`, which is
+  drawn only after the household loaded (the settings shell test mounts the panel without
+  Pinia).
+- E2e: `tests/e2e/test_household.py` opens `/settings/household`; KAL-HHS-013, -014, -015,
+  -016 and -018 moved with it. `views/settings/household_tab.py` is deleted; page.py keeps
+  `render_delete_account_section` under the Household tab panel for L5.
+  `tests/e2e/test_tenant_signup.py` still opens `?tab=household` for account deletion,
+  which now lands on the SPA: L5's to port.
 - New scenarios: KAL-HHS-019 (only the owner's browser session changes the household; the
   bearer/no-session/CSRF/foreign-id refusals) and KAL-HHS-020 (handing over needs a fresh
   step-up), `@automated` by `tests/integration/test_household_api.py`.

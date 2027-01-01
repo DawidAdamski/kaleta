@@ -9,7 +9,6 @@ from kaleta.i18n import t
 from kaleta.spa import SETTINGS_PORTED_TABS, SETTINGS_TABS, settings_tab
 from kaleta.views.layout import page_layout
 from kaleta.views.settings.delete_account_section import render_delete_account_section
-from kaleta.views.settings.household_tab import render_household_tab
 from kaleta.views.settings.security_tab import render_security_tab
 
 
@@ -34,6 +33,6 @@ async def settings_page(*, tab: str = "") -> None:
             with ui.tab_panel("security"):
                 await render_security_tab()
             with ui.tab_panel("household"):
-                await render_household_tab()
-                # Until wave B ports it with this tab: the Data tab is the SPA's now.
+                # The SPA serves this tab; account deletion stays here until lane L5
+                # moves it to the SPA's Household panel.
                 await render_delete_account_section()

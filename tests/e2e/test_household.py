@@ -142,8 +142,10 @@ def _sees_payees(page: Page, *names: str) -> None:
 
 
 def _household_tab(page: Page) -> None:
-    page.goto(f"{BASE}/settings?tab=household")
-    expect(page.get_by_text("Members", exact=True)).to_be_visible(timeout=15000)
+    """The SPA's Household panel (wave B); the old ``?tab=`` address leads there too."""
+    page.goto(f"{BASE}/settings/household")
+    panel = page.get_by_test_id("household-panel")
+    expect(panel.get_by_text("Members", exact=True)).to_be_visible(timeout=15000)
 
 
 def test_the_owner_invites_and_the_partner_joins_and_waits(
@@ -171,7 +173,7 @@ def test_the_owner_invites_and_the_partner_joins_and_waits(
     link = owner.get_by_test_id("invite-link").inner_text(timeout=10000).strip()
     assert re.fullmatch(rf"{re.escape(BASE)}/join\?token=[\w-]+", link)
     owner.get_by_role("dialog").get_by_role("button", name="Close").click()
-    expect(owner.get_by_text("Open invitations")).to_be_visible()
+    expect(owner.get_by_text("Open invitations", exact=True)).to_be_visible()
     household.shared["link"] = link
 
     partner = partner_page

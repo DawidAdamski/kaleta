@@ -9,6 +9,8 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 
 Wave B (lane L1): the SPA serves `/settings/security` and `/settings/household` as empty panels for the other lanes to fill; `POST /session/step-up`, the step-up fields of `GET /auth/mfa` and `encryption` / `household_max_members` of `GET /session` are in the API.
 
+Wave B (lane L4): the Household tab is the SPA's (`web/src/screens/settings/household/`) on `GET`/`POST`/`PUT`/`DELETE /household…`: the members with the actions allowed on each, invitations with the link returned once (`no-store`), approve through the secret guard, hand over behind `require_fresh_step_up`, rename yourself, leave. `household_tab.py` is deleted; account deletion stays on NiceGUI's Household tab until lane L5.
+
 **Verdict:** port, size XL. It is linked from the sidebar and is the only screen for these preferences, import rules, history and own reports. Four controls inside it are candidates to drop or wire up, for the owner to decide: date_format, week_start, number_format and event_retention_days are saved but no code outside Settings uses them. The five listed files total 964 lines, both tabs are reachable, and I found no other page that offers backup, restore, clearing, seeding, rates, account deletion or reminder settings. The auto-merge panel should be ported with the Features tab, where it is rendered. The tabs total 1,431 lines (L), moved up one step for the chained security dialogs. The page is reachable by tab and by ?tab= links, and I found no other page offering these functions.
 
 **View files**
@@ -34,7 +36,7 @@ Wave B (lane L1): the SPA serves `/settings/security` and `/settings/household` 
 - `src/kaleta/views/settings/user_prefs.py (auto-merge getters)`
 - `src/kaleta/views/settings/helpers.py (set_user_key)`
 - `src/kaleta/views/accounts.py (COMMON_CURRENCIES only)`; since the port of `/accounts`, `OFFERED_CURRENCIES` in `src/kaleta/schemas/account.py`
-- `src/kaleta/views/settings/household_tab.py (412 lines)`
+- `src/kaleta/views/settings/household_tab.py (412 lines)`; deleted in wave B (lane L4)
 - `src/kaleta/views/settings/security_tab.py (891 lines)`
 - `src/kaleta/views/settings/data_passphrase_card.py (128 lines)`
 - `src/kaleta/views/settings/page.py (108 lines, shared: opens a tab from ?tab=)`
