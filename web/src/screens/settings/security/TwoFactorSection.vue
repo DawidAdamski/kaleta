@@ -10,7 +10,7 @@
  * their dialog is open. A setup closed before its code was confirmed is dropped.
  */
 import { Notify } from 'quasar';
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { api } from '../../../api/client';
 import { useFieldErrors } from '../../../components/fieldErrors';
 import FormDialog from '../../../components/FormDialog.vue';
@@ -97,11 +97,25 @@ async function saveCode(): Promise<boolean> {
   return true;
 }
 
-// The key leaves memory with the dialog; an unconfirmed factor leaves the server.
-watch(setupOpen, (now) => {
-  if (now) return;
+function abandonSetup(): void {
   enrolment.value = null;
   if (!confirmed) void api.DELETE('/api/v1/auth/mfa/enrolment');
+}
+
+// The key leaves memory with the dialog; an unconfirmed factor leaves the server.
+// The dialog cannot close while its code is being checked (`FormDialog`).
+watch(setupOpen, (now) => {
+  if (!now) abandonSetup();
+});
+
+// Leaving the page with the dialog open is a close as well.
+onBeforeUnmount(() => {
+  if (setupOpen.value) abandonSetup();
+});
+
+// A typed password is held only while its dialog is open.
+watch(passwordOpen, (now) => {
+  if (!now) begin.password = '';
 });
 
 // ── Recovery codes ──────────────────────────────────────────────────────────
@@ -141,6 +155,10 @@ function resetDisable(): void {
   disableForm.password = '';
   disableForm.code = '';
 }
+
+watch(disableOpen, (now) => {
+  if (!now) resetDisable();
+});
 
 async function saveDisable(): Promise<boolean> {
   disableErrors.clear();

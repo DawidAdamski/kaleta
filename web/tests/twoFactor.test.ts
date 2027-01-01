@@ -143,6 +143,16 @@ test('a setup closed before its code is dropped on the server', async () => {
   await vi.waitFor(() => expect(sentTo(sent, ENROLMENT, 'DELETE')).toHaveLength(1));
 });
 
+test('leaving the page with the setup open drops it on the server', async () => {
+  const sent = await mountSection({
+    [MFA]: mfa(),
+    [ENROLMENT]: [enrolment(), new Response(null, { status: 204 })],
+  });
+  await click('Set up');
+  for (const wrapper of mounted.splice(0)) wrapper.unmount();
+  await vi.waitFor(() => expect(sentTo(sent, ENROLMENT, 'DELETE')).toHaveLength(1));
+});
+
 test('a hosted factor asks for the password before the setup', async () => {
   const sent = await mountSection({
     [MFA]: mfa({ factor: 'hosted' }),
