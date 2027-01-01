@@ -59,7 +59,9 @@ async def begin_enrolment(
     session: AsyncSession = Depends(get_session),
 ) -> MfaEnrolmentResponse:
     _no_store(response)
-    enrolment = await two_factor_for(session).begin(user_id, password=data.password)
+    enrolment = await two_factor_for(session).begin(
+        user_id, password=data.password.get_secret_value() if data.password else None
+    )
     return MfaEnrolmentResponse(secret=enrolment.secret, uri=enrolment.uri, qr_svg=enrolment.qr_svg)
 
 
@@ -100,7 +102,7 @@ async def confirm_enrolment(
     session: AsyncSession = Depends(get_session),
 ) -> RecoveryCodesResponse:
     _no_store(response)
-    codes = await two_factor_for(session).confirm(user_id, data.code)
+    codes = await two_factor_for(session).confirm(user_id, data.code.get_secret_value())
     keep_session_after_revocation(user_id)
     mark_mfa_verified()
     return RecoveryCodesResponse(codes=codes)
@@ -145,5 +147,7 @@ async def disable(
     _user_id: int = Depends(get_current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> None:
-    await two_factor_for(session).disable(user_id, password=data.password, code=data.code)
+    await two_factor_for(session).disable(
+        user_id, password=data.password.get_secret_value(), code=data.code.get_secret_value()
+    )
     keep_session_after_revocation(user_id)

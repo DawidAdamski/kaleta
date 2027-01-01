@@ -23,7 +23,7 @@ import json
 import logging
 import secrets
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
@@ -79,11 +79,15 @@ class MfaStatus:
 
 @dataclass(frozen=True)
 class MfaEnrolment:
-    """Everything the enrolment dialog needs; shown once, never stored."""
+    """Everything the enrolment dialog needs; shown once, never stored.
 
-    secret: str
-    uri: str
-    qr_svg: str
+    Out of the ``repr``: each field spells the secret out, and a ``repr`` is what
+    ends up in a log line or a traceback.
+    """
+
+    secret: str = field(repr=False)
+    uri: str = field(repr=False)
+    qr_svg: str = field(repr=False)
 
 
 def normalise_code(code: str) -> str:

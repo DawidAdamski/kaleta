@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 __all__ = [
     "MfaCodeBody",
@@ -16,9 +16,10 @@ __all__ = [
 ]
 
 #: A code from the authenticator app, or a recovery code where one is taken.
-Code = Annotated[str, Field(min_length=1, max_length=64)]
+#: ``SecretStr``: a ``repr`` of the body, in a log or a traceback, shows stars.
+Code = Annotated[SecretStr, Field(min_length=1, max_length=64)]
 #: The login password. Only its length is checked here; never echoed back.
-Password = Annotated[str, Field(min_length=1, max_length=1024)]
+Password = Annotated[SecretStr, Field(min_length=1, max_length=1024)]
 
 
 class MfaEnrolmentBody(BaseModel):

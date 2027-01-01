@@ -9832,7 +9832,10 @@ export interface components {
          * @description A code from the authenticator app.
          */
         MfaCodeBody: {
-            /** Code */
+            /**
+             * Code
+             * Format: password
+             */
             code: string;
         };
         /**
@@ -9840,9 +9843,15 @@ export interface components {
          * @description Turning the factor off: the login password and a current or recovery code.
          */
         MfaDisableBody: {
-            /** Password */
+            /**
+             * Password
+             * Format: password
+             */
             password: string;
-            /** Code */
+            /**
+             * Code
+             * Format: password
+             */
             code: string;
         };
         /**
