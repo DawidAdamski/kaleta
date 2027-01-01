@@ -202,3 +202,26 @@ test('an ordinary instance shows no demo notice', async () => {
   await open(shellAnswers);
   expect(document.querySelector('.k-info-banner')).toBeNull();
 });
+
+test('an administrator of an instance with API docs gets both below the index', async () => {
+  await open({
+    ...shellAnswers,
+    '/api/v1/session': Response.json(session({ instance_admin: true, api_docs: true })),
+  });
+  const docs = find('.k-nav-item[aria-label="Dokumentacja API"]');
+  expect(docs.getAttribute('href')).toBe('/api-docs');
+  expect(docs.getAttribute('target')).toBe('_blank');
+  expect(docs.getAttribute('rel')).toBe('noopener');
+  const admin = find('.k-nav-item[aria-label="Administracja"]');
+  expect(admin.tagName).toBe('A');
+  expect(admin.getAttribute('href')).toBe('/admin');
+  expect(admin.getAttribute('target')).toBeNull();
+  expect(document.querySelector('.nav-rule--tail')).not.toBeNull();
+});
+
+test('a member of an instance without API docs gets neither, nor the rule', async () => {
+  await open(shellAnswers);
+  expect(document.querySelector('.k-nav-item[aria-label="Dokumentacja API"]')).toBeNull();
+  expect(document.querySelector('.k-nav-item[aria-label="Administracja"]')).toBeNull();
+  expect(document.querySelector('.nav-rule--tail')).toBeNull();
+});

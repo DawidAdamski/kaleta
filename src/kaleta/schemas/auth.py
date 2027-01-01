@@ -136,6 +136,11 @@ class BrowserSessionResponse(BaseModel):
         description="Show the demo instance's notice: the instance resets its data daily "
         "and this session has not closed the notice"
     )
+    instance_admin: bool = Field(
+        description="Whether the sign-in found this member an instance administrator; a hint "
+        "for the navigation, `/admin` itself asks the registry"
+    )
+    api_docs: bool = Field(description="Whether this instance serves its API docs at `/api-docs`")
     locked: bool = Field(
         description="True while the data passphrase is needed; data routes then answer 423"
     )

@@ -31,6 +31,8 @@ export function session(changes: Partial<Session> = {}): Session {
     payee_automerge_enabled: false,
     payee_automerge_threshold: 0.92,
     demo_banner: false,
+    instance_admin: false,
+    api_docs: false,
     csrf_token: 'token-1',
     locked: false,
     ...changes,

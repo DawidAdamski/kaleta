@@ -8,7 +8,7 @@ import { isPorted } from '../router';
 import { useShellStore } from '../stores/shell';
 import { isActive, type Destination } from './navigation';
 
-const props = defineProps<{ entry: Destination; pinned?: boolean }>();
+const props = defineProps<{ entry: Destination; pinned?: boolean; newTab?: boolean }>();
 const route = useRoute();
 const router = useRouter();
 const active = computed(() => isActive(props.entry.path, route.path));
@@ -23,9 +23,10 @@ function closeOverlay(): void {
   if (active.value && $q.screen.width < 768) shell.drawerOpen = false;
 }
 
-const link = computed(() =>
-  isPorted(router, props.entry.path) ? { to: props.entry.path } : { href: props.entry.path },
-);
+const link = computed(() => {
+  if (props.newTab) return { href: props.entry.path, target: '_blank', rel: 'noopener' };
+  return isPorted(router, props.entry.path) ? { to: props.entry.path } : { href: props.entry.path };
+});
 </script>
 
 <template>

@@ -237,6 +237,24 @@ async def test_an_ordinary_instance_has_no_demo_notice(laptop: Browser) -> None:
     assert (await laptop.http.get(SESSION)).json()["demo_banner"] is False
 
 
+async def test_the_session_tells_the_drawer_what_sits_below_the_index(
+    laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The flags the NiceGUI drawer reads, so both drawers show the same entries.
+
+    Covers: KAL-ADM-007, KAL-NAV-010
+    """
+    laptop.bucket[session_mod.SESSION_INSTANCE_ADMIN] = False
+    monkeypatch.setattr(session_mod.settings, "api_docs", False)
+    session = (await laptop.http.get(SESSION)).json()
+    assert (session["instance_admin"], session["api_docs"]) == (False, False)
+
+    laptop.bucket[session_mod.SESSION_INSTANCE_ADMIN] = True
+    monkeypatch.setattr(session_mod.settings, "api_docs", True)
+    session = (await laptop.http.get(SESSION)).json()
+    assert (session["instance_admin"], session["api_docs"]) == (True, True)
+
+
 async def test_the_look_can_change_while_the_data_is_locked(laptop: Browser) -> None:
     """Covers: KAL-SPA-016"""
     key_ring.lock(laptop.session_id)
