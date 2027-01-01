@@ -112,7 +112,7 @@ class HostedMfaService(MfaService):
         except UnauthorizedError as exc:
             await self._record_failure(user_id, event="mfa_enrol_failure")
             msg = "That password is not right."
-            raise ValidationError(msg) from exc
+            raise ValidationError(msg, code="mfa_password_wrong") from exc
         if isinstance(signed, MfaRequired):
             # The provider already has a verified factor this account's row
             # does not know about. Enrolling a second would leave the first
@@ -162,7 +162,7 @@ class HostedMfaService(MfaService):
         except ValidationError as exc:
             await self._record_failure(user_id, event="mfa_enrol_failure")
             msg = "That code is not right. Check the app and try the current code."
-            raise ValidationError(msg) from exc
+            raise ValidationError(msg, code="mfa_code_wrong") from exc
         # The verified session is the enrolment's own, lifted to aal2: ending
         # it ends the one the password opened.
         await self._end(lifted)
@@ -299,12 +299,12 @@ class HostedMfaService(MfaService):
             signed = await self._gateway.sign_in(email, password)
         except UnauthorizedError as exc:
             await self._record_failure(user_id, event="mfa_disable_failure")
-            raise ValidationError(wrong) from exc
+            raise ValidationError(wrong, code="mfa_disable_failed") from exc
         if isinstance(signed, MfaRequired):
             lifted = await self._verify_quietly(signed, code)
             if lifted is None:
                 await self._record_failure(user_id, event="mfa_disable_failure")
-                raise ValidationError(wrong)
+                raise ValidationError(wrong, code="mfa_disable_failed")
             await self._end(lifted)
             await self._gateway.mfa_unenrol(lifted.subject, signed.factor_id)
         else:

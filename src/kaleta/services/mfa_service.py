@@ -271,7 +271,7 @@ class MfaService:
         if counter is None:
             await self._record_failure(user_id, event="mfa_enrol_failure")
             msg = "That code is not right. Check the app and try the current code."
-            raise ValidationError(msg)
+            raise ValidationError(msg, code="mfa_code_wrong")
         codes = [self._new_recovery_code() for _ in range(RECOVERY_CODE_COUNT)]
         # `recovery`, not `code`: this method's `code` parameter is the TOTP
         # code, and the two are not the same secret. Ten argon2 hashes are
@@ -493,7 +493,9 @@ class MfaService:
             raise ValidationError(msg, message_key="errors.mfa.enable_before_recovery_codes")
         if not self.step_up_is_fresh(mfa_verified_at):
             msg = "Confirm with a two-factor code before reissuing recovery codes."
-            raise ValidationError(msg, message_key="errors.mfa.confirm_before_recovery_codes")
+            raise ValidationError(
+                msg, code="step_up_required", message_key="errors.mfa.confirm_before_recovery_codes"
+            )
         codes = [self._new_recovery_code() for _ in range(RECOVERY_CODE_COUNT)]
         # Ten argon2 hashes, roughly a second of CPU, kept off the event loop.
         hashed = await asyncio.to_thread(self._hash_recovery_codes, codes)
@@ -567,7 +569,7 @@ class MfaService:
         recovery_index = await self._find_recovery_code_off_thread(row, code)
         if not password_ok or (counter is None and recovery_index is None):
             await self._record_failure(user_id, event="mfa_disable_failure")
-            raise ValidationError(wrong)
+            raise ValidationError(wrong, code="mfa_disable_failed")
 
         if (
             counter is None
@@ -576,7 +578,7 @@ class MfaService:
         ):
             # Somebody else spent that code between the check and here.
             await self._record_failure(user_id, event="mfa_disable_failure")
-            raise ValidationError(wrong)
+            raise ValidationError(wrong, code="mfa_disable_failed")
         # A conditional DELETE, like every other write in this module: two
         # tabs turning the factor off at once, or a `--disable-mfa` landing
         # between the read above and this line, would otherwise raise
