@@ -272,3 +272,15 @@ gets `reviewer` and `security-auditor` before its merge.
 - Distinct error codes on the services' raises, for the SPA to word:
   `mfa_code_wrong`, `mfa_password_wrong`, `mfa_disable_failed`,
   `password_required`; a setup gone stale is a 409 `conflict`.
+- The guard's `attempt` is called with `free=(KaletaError,)`: a domain error other
+  than the wrong secret gives the try back. A turn-off nests the two guards; when
+  the inner one refuses, the outer gives its try back.
+- Moved: `tests/e2e/test_mfa.py` opens `/settings/security`, so KAL-AUTH-013,
+  -014, -015, -016, -019, -020, -022 and -026 stay `@automated` against the SPA.
+  The wrong-answer message of the turn-off dialog now stands at its code field,
+  and the locking fifth try is a toast. New: KAL-AUTH-047 (the factor's routes need
+  a fresh proof and a browser session), `@automated` by
+  `tests/integration/test_api_two_factor.py`.
+- Removed: the NiceGUI two-factor card in `views/settings/security_tab.py` and the
+  key `settings.mfa_password_required` it alone used. `mfa_step_up` and its dialog
+  stay there for the sessions and token cards and the Household tab (L3, L4, L5).

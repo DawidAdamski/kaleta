@@ -9,6 +9,8 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 
 Wave B (lane L1): the SPA serves `/settings/security` and `/settings/household` as empty panels for the other lanes to fill; `POST /session/step-up`, the step-up fields of `GET /auth/mfa` and `encryption` / `household_max_members` of `GET /session` are in the API.
 
+Wave B (lane L2): two-factor setup, confirm, abandon, new recovery codes and turn-off moved to the SPA (`security/TwoFactorSection.vue`) over `/api/v1/auth/mfa/*`; the NiceGUI two-factor card is gone, and `security_tab.py` keeps only the step-up dialog the remaining cards use.
+
 **Verdict:** port, size XL. It is linked from the sidebar and is the only screen for these preferences, import rules, history and own reports. Four controls inside it are candidates to drop or wire up, for the owner to decide: date_format, week_start, number_format and event_retention_days are saved but no code outside Settings uses them. The five listed files total 964 lines, both tabs are reachable, and I found no other page that offers backup, restore, clearing, seeding, rates, account deletion or reminder settings. The auto-merge panel should be ported with the Features tab, where it is rendered. The tabs total 1,431 lines (L), moved up one step for the chained security dialogs. The page is reachable by tab and by ?tab= links, and I found no other page offering these functions.
 
 **View files**
