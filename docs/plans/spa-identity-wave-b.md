@@ -57,6 +57,9 @@ another family's id where the route takes one.
   - The SPA's Security and Household panels as empty shells in
     `web/src/screens/settings/panels.ts`, and a step-up dialog the other lanes
     reuse.
+  - `security` and `household` join `SETTINGS_PORTED_TABS`: from here the SPA
+    serves both tabs on the plan branch, and the other lanes fill the panels.
+    Nothing ships before the whole wave merges.
 - **L2 Two-factor** (Security, part one): set up, confirm, abandon, new
   recovery codes and turn off, for a local factor (`MfaService`) and a hosted
   one (`HostedMfaService`). The provider is chosen by one factory, not by
