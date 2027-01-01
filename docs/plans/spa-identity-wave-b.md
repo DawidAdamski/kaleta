@@ -1,0 +1,180 @@
+---
+plan_id: spa-identity-wave-b
+title: Port Settings, wave B (Security, Household, account deletion)
+area: frontend
+effort: large
+status: draft
+roadmap_ref: ../roadmap.md#leave-nicegui
+---
+
+# Port Settings, wave B (Security, Household, account deletion)
+
+Parent: [spa-screens-identity](spa-screens-identity.md). Decision:
+[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+`docs/architecture/porting-a-screen.md`. Inventory:
+`docs/architecture/screens/identity.md#page-settings`. Previous wave:
+[spa-identity-wave-a](archive/spa-identity-wave-a.md).
+
+## Intent
+
+Wave A moved nine of the eleven Settings tabs to the Vue SPA. This wave moves
+the last two, Security and Household, and account deletion. With it,
+`/settings` itself becomes the SPA's, and `src/kaleta/views/settings/` goes.
+
+These tabs take secrets: the login password, two-factor codes, the data
+passphrase and its recovery code. Today they cross the NiceGUI websocket; from
+here they are in request bodies. The parent plan's points to watch apply in
+full: a secret never in a log, an error event or a URL; an attempt limit on
+every prompt; a fresh proof (step-up) checked by the API, not only by the
+screen; `security-auditor` on every lane.
+
+## Lanes
+
+Five lanes, each in its own worktree with its own PostgreSQL, as in wave A.
+L1 lands first: it builds the guard and the step-up that the other lanes use.
+L2 to L4 build their API meanwhile and rebase on L1 before they wire the
+guard. L5 comes last: it removes the NiceGUI page once the others are merged.
+
+Every route here takes the cookie session with its CSRF token. A bearer token
+cannot change a passphrase, a factor, a token, a member or the account: each
+such route has a refusal test for a bearer token, for no session, and for
+another family's id where the route takes one.
+
+- **L1 The guard and step-up** (and the panel shells):
+  - One attempt guard in `kaleta.auth` for every route that takes a secret.
+    It checks the lock first, fails closed when the counter store is down,
+    clears on success, and keys the counter by `tenant_member_ref`, so that
+    two families' members never share a count. It answers 429 with the seconds
+    left. The guard is built on `LoginRateLimiter` and a store of its own.
+  - `POST /session/step-up`: takes a code (and the login password when the
+    factor is hosted). It checks the code on `mfa_rate_limiter`, refuses when
+    the factor was turned off meanwhile, and stamps `mfa_verified_at`.
+  - `GET /auth/mfa` gains `reenrolment_required`, `step_up_due` and `factor`
+    (`local` or `hosted`). The factor decides which dialogs also ask for the
+    password.
+  - `GET /session` gains `encryption` and `household_max_members`, which the
+    tabs read from `settings` today.
+  - The SPA's Security and Household panels as empty shells in
+    `web/src/screens/settings/panels.ts`, and a step-up dialog the other lanes
+    reuse.
+- **L2 Two-factor** (Security, part one): set up, confirm, abandon, new
+  recovery codes and turn off, for a local factor (`MfaService`) and a hosted
+  one (`HostedMfaService`). The provider is chosen by one factory, not by
+  branches in the routes. Confirming counts as a fresh step-up. Confirming,
+  new codes and turning off keep the acting session signed in. Recovery codes
+  and the setup secret come back once, with `Cache-Control: no-store`.
+- **L3 Passphrase, sessions and API tokens** (Security, part two):
+  - `GET /session/keys` (whether a recovery code exists, and whether
+    encryption is on).
+  - `POST /session/passphrase`: the current passphrase, the new one, at least 12
+    characters, and its confirmation, checked in the client only. The new passphrase
+    must not equal a local login's password. Separate error codes for a wrong
+    current passphrase and for a new one that is too short or reused; today the view
+    turns every service error into "current passphrase is wrong".
+  - `POST /session/recovery-code`: a new recovery code, returned once with
+    `no-store`.
+  - `POST /session/sign-out-everywhere`: needs a fresh step-up. It revokes every
+    session, fills the revocation cache, locks the member's keys on every
+    worker and signs the caller out.
+  - `GET`, `POST` and `DELETE /auth/tokens`: list, create (the token shown
+    once, `no-store`) and revoke the member's own API tokens.
+- **L4 Household**:
+  - `GET /household`: my member id, whether I am the owner, the members (role,
+    status, joined, key fingerprint, has keys, and the actions allowed on
+    each, so that the SPA does not repeat the rules) and, for the owner, the
+    open invitations.
+  - `POST /household/invitations`: returns the finished link (from
+    `public_url`, or from the request's base URL when that is unset) and its
+    expiry, with `no-store`. `DELETE /household/invitations/{email}`:
+    `PendingInvitation` has no id.
+  - Approve: takes the owner's passphrase and the fingerprint the owner saw,
+    through the browser session's key ring. Decline, remove (re-key on by
+    default, as in the service), hand over ownership (needs a fresh step-up),
+    rename yourself, leave (ends the session and drops the member's cached
+    key and watermark).
+  - The member limit comes from `GET /session` (L1).
+- **L5 Account deletion and the end of NiceGUI Settings**:
+  - `GET /account/deletion` (whether I may delete, and the members that go
+    with the family) and `POST /account/delete` (the passphrase, with the guard;
+    a wrong passphrase has its own error code; a success signs the browser out).
+    The Danger zone goes on the Household panel, where wave A put it.
+  - `/settings` joins `PORTED_PATHS`. `src/kaleta/views/settings/` and the
+    `data_passphrase_card` go. `/settings?tab=<name>` keeps a 302 to
+    `/settings/<name>` for old links in e-mails and toasts.
+  - The navigation and instance-admin e2e tests stop opening
+    `/settings?tab=security` as a NiceGUI page.
+
+Each lane, for its part: the panel in `web/src/screens/settings/`, the
+end-to-end tests of those controls ported, the scenario wording updated where
+it names a NiceGUI control, and its view code deleted where nothing else
+uses it. The unlock page (`views/unlock.py`) stays on NiceGUI until wave C; a
+helper it shares with the passphrase card stays in that file.
+
+## Scope
+
+- In: the API above with integration tests and refusal tests; the Security and
+  Household tabs and account deletion in the SPA; `/settings` served by the SPA;
+  `src/kaleta/views/settings/` deleted; their e2e tests ported; the inventory
+  updated.
+- Not in scope: sign-in, registration, joining, password pages and unlock
+  (wave C); the admin page (wave D); moving preferences to the database
+  (`spa-session-store`); re-keying in a background job; new features; a new look
+  (Settings has no artboard: the panels follow wave A's components and the
+  `spa-text-*` sizes).
+
+## Acceptance criteria
+
+- `test ! -e src/kaleta/views/settings`
+- `uv run python scripts/screen_inventory.py check`
+- `uv run python scripts/spec_coverage.py`
+- `./scripts/verify.sh --e2e`
+- [manual] `security-auditor` reports no open high or medium finding on any lane.
+- [manual] The owner tries Security, Household and account deletion on the trial app and accepts their look and behaviour.
+
+## BDD
+
+The scenarios whose tests open these tabs move to the SPA with them: those of
+`tests/e2e/test_mfa.py` (KAL-AUTH-013, -014, -015, -016, -019, -020, -022,
+-026), `test_household.py` (KAL-HHS-013 to -016, -018), the Settings steps of
+`test_encryption_unlock.py` (KAL-ENC-002 to -008), KAL-TEN-009 (account
+deletion) and KAL-AUTH-043. Each lane lists the ones it moved in its notes. New ids, `@automated` by integration tests:
+
+- A secret prompt locks after too many wrong tries, for this member only, and
+  stays shut while the counter store is down.
+- Sign out everywhere, handing over ownership and turning two-factor off
+  refuse without a fresh step-up.
+- A bearer token cannot change a passphrase, a factor, a token, a member or
+  the account.
+
+## Open questions
+
+- Account deletion shows on every instance, while KAL-TEN-009 speaks of hosted
+  accounts only. Default: keep today's behaviour (every instance) and reword
+  the scenario; on a local instance an administrator's login is kept, as now.
+- Removing a member with encryption on re-keys the family inside the request
+  (up to about 30 s in e2e). Default: keep it synchronous, with a spinner and a
+  longer client timeout; a background job is its own plan.
+- Old `/settings?tab=` links. Default: keep the 302 for good; it costs one
+  route and saves broken links in old e-mails.
+- The guard's limits. Default: those `mfa_rate_limiter` uses today, for every
+  secret.
+
+## Touchpoints
+
+- `src/kaleta/auth/` (new guard module, step-up, `session.py`, `household.py`,
+  `account_deletion.py`), `src/kaleta/api/v1/` (`session.py`, `auth.py`, new
+  `household.py`, `account.py`, `tokens.py`), `src/kaleta/schemas/`,
+  `src/kaleta/services/` (`mfa_service.py`, `household_service.py`,
+  `key_service.py`, `api_token_service.py`)
+- `web/src/screens/settings/`, `src/kaleta/spa.py`, `src/kaleta/views/settings/`,
+  `src/kaleta/views/unlock.py` (only if a shared helper moves)
+- `tests/integration/`, `tests/e2e/` (`test_mfa.py`, `test_household.py`,
+  `test_encryption_unlock.py`, `test_tenant_signup.py`, `test_navigation.py`,
+  `test_instance_admin.py`), `docs/bdd.md`, `docs/privacy.md`,
+  `docs/architecture/screens/identity.md`, `docs/architecture/screen-inventory.md`
+
+Read `docs/privacy.md`, `docs/security/` and ADR-35 before starting. Every lane
+gets `reviewer` and `security-auditor` before its merge.
+
+## Implementation notes
+
