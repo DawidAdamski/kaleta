@@ -3,14 +3,15 @@ plan_id: spa-identity-wave-a
 title: Port Settings, wave A (the tabs without secrets)
 area: frontend
 effort: large
-status: draft
-roadmap_ref: ../roadmap.md#leave-nicegui
+status: archived
+archived_at: 2027-01-01
+roadmap_ref: ../../roadmap.md#leave-nicegui
 ---
 
 # Port Settings, wave A (the tabs without secrets)
 
-Parent: [spa-screens-identity](spa-screens-identity.md). Decision:
-[ADR-42](../adr/042-vue-spa-replaces-nicegui.md). Method:
+Parent: [spa-screens-identity](../spa-screens-identity.md). Decision:
+[ADR-42](../../adr/042-vue-spa-replaces-nicegui.md). Method:
 `docs/architecture/porting-a-screen.md`. Inventory:
 `docs/architecture/screens/identity.md#page-settings`.
 
@@ -367,3 +368,188 @@ clear, restore) before their merge.
   n8n flow's own part is a comment in the scenario now.
 - `tests/e2e/test_settings_shell.py` (L1) used About as the unported tab; it now
   uses Security, which stays on NiceGUI until wave B.
+
+## Implementation
+
+Landed on 2027-01-01 (PR #605).
+
+| SHA | Author | Date | Message |
+|---|---|---|---|
+| `a7416915` | Dawid Adamski | 2027-01-01 | Merge pull request #605 from DawidAdamski/plan/spa-identity-wave-a |
+
+**Files changed:**
+- SECURITY.md
+- docs/architecture/screen-inventory.md
+- docs/architecture/screens/identity.md
+- docs/architecture/screens/import.md
+- docs/bdd.md
+- docs/deployment.md
+- docs/plans/chores.md
+- docs/plans/spa-identity-wave-a.md
+- docs/privacy.md
+- docs/tech-stack.md
+- scripts/export_web.py
+- scripts/hosted_smoke.py
+- src/kaleta/api/__init__.py
+- src/kaleta/api/deps.py
+- src/kaleta/api/errors.py
+- src/kaleta/api/v1/__init__.py
+- src/kaleta/api/v1/audit.py
+- src/kaleta/api/v1/backup.py
+- src/kaleta/api/v1/bug_reports.py
+- src/kaleta/api/v1/currency_rates.py
+- src/kaleta/api/v1/data.py
+- src/kaleta/api/v1/import_rules.py
+- src/kaleta/api/v1/instance.py
+- src/kaleta/api/v1/notifications.py
+- src/kaleta/api/v1/payees.py
+- src/kaleta/api/v1/privacy.py
+- src/kaleta/api/v1/session.py
+- src/kaleta/api/v1/transactions.py
+- src/kaleta/auth/account_deletion.py
+- src/kaleta/auth/login_rate_limit.py
+- src/kaleta/auth/privacy_preferences.py
+- src/kaleta/auth/report_quota.py
+- src/kaleta/auth/session.py
+- src/kaleta/auth/settings_preferences.py
+- src/kaleta/db/audit.py
+- src/kaleta/debug_info.py
+- src/kaleta/i18n/locales/en.json
+- src/kaleta/i18n/locales/pl.json
+- src/kaleta/logging_config.py
+- src/kaleta/observability/__init__.py
+- src/kaleta/observability/context.py
+- src/kaleta/schemas/audit.py
+- src/kaleta/schemas/auth.py
+- src/kaleta/schemas/bug_report.py
+- src/kaleta/schemas/currency_rate.py
+- src/kaleta/schemas/data.py
+- src/kaleta/schemas/import_rule.py
+- src/kaleta/schemas/instance.py
+- src/kaleta/schemas/notification.py
+- src/kaleta/schemas/payee_identity.py
+- src/kaleta/schemas/settings_preferences.py
+- src/kaleta/services/account_deletion_service.py
+- src/kaleta/services/audit_service.py
+- src/kaleta/services/backup_service.py
+- src/kaleta/services/bug_report_delivery.py
+- src/kaleta/services/bug_report_service.py
+- src/kaleta/services/currency_rate_service.py
+- src/kaleta/services/data_service.py
+- src/kaleta/services/import_preferences.py
+- src/kaleta/services/import_rule_service.py
+- src/kaleta/services/instance_info_service.py
+- src/kaleta/services/notification_service.py
+- src/kaleta/services/payee_merge_service.py
+- src/kaleta/services/planned_price_drift_service.py
+- src/kaleta/spa.py
+- src/kaleta/views/auto_post.py
+- src/kaleta/views/bug_report_dialog.py
+- src/kaleta/views/error_handling.py
+- src/kaleta/views/settings/__init__.py
+- src/kaleta/views/settings/about_tab.py
+- src/kaleta/views/settings/appearance_tab.py
+- src/kaleta/views/settings/constants.py
+- src/kaleta/views/settings/data_tab.py
+- src/kaleta/views/settings/delete_account_section.py
+- src/kaleta/views/settings/example_data_section.py
+- src/kaleta/views/settings/features_tab.py
+- src/kaleta/views/settings/general_tab.py
+- src/kaleta/views/settings/helpers.py
+- src/kaleta/views/settings/history_tab.py
+- src/kaleta/views/settings/import_tab.py
+- src/kaleta/views/settings/notifications_tab.py
+- src/kaleta/views/settings/page.py
+- src/kaleta/views/settings/payee_automerge.py
+- src/kaleta/views/settings/privacy_tab.py
+- src/kaleta/views/settings/user_prefs.py
+- tests/backup_helpers.py
+- tests/e2e/test_accessibility.py
+- tests/e2e/test_bug_report.py
+- tests/e2e/test_csv_import.py
+- tests/e2e/test_dashboard_desktop.py
+- tests/e2e/test_encryption_unlock.py
+- tests/e2e/test_household.py
+- tests/e2e/test_housekeeping.py
+- tests/e2e/test_instance_admin.py
+- tests/e2e/test_navigation.py
+- tests/e2e/test_nbp_rates.py
+- tests/e2e/test_notifications.py
+- tests/e2e/test_page_shell.py
+- tests/e2e/test_planned_transactions.py
+- tests/e2e/test_settings_data_safety.py
+- tests/e2e/test_settings_expansion.py
+- tests/e2e/test_settings_history.py
+- tests/e2e/test_settings_ledger_defaults.py
+- tests/e2e/test_settings_seed_panel.py
+- tests/e2e/test_settings_shell.py
+- tests/e2e/test_settings_week_debug.py
+- tests/e2e/test_spa_shell.py
+- tests/e2e/test_tenant_signup.py
+- tests/integration/test_api_about_privacy.py
+- tests/integration/test_api_settings_history.py
+- tests/integration/test_backup.py
+- tests/integration/test_error_i18n_admin_infra.py
+- tests/integration/test_notification_settings_api.py
+- tests/integration/test_session_settings_preferences.py
+- tests/integration/test_session_writes.py
+- tests/integration/test_settings_data_api.py
+- tests/integration/test_spa_shell.py
+- tests/unit/auth/test_login_rate_limit.py
+- tests/unit/services/test_backup_service.py
+- tests/unit/services/test_bug_report_service.py
+- tests/unit/services/test_transfer_pairing.py
+- tests/unit/test_debug_info.py
+- tests/unit/test_settings_preferences.py
+- tests/unit/test_spa.py
+- tests/unit/views/test_auto_post.py
+- tests/unit/views/test_number_fields_round.py
+- tests/unit/views/test_user_prefs.py
+- web/src/generated/api.d.ts
+- web/src/generated/shared.ts
+- web/src/screens.ts
+- web/src/screens/settings/AppearancePanel.vue
+- web/src/screens/settings/FeaturesPanel.vue
+- web/src/screens/settings/GeneralPanel.vue
+- web/src/screens/settings/PayeeAutoMerge.vue
+- web/src/screens/settings/PreferenceCard.vue
+- web/src/screens/settings/SettingsScreen.vue
+- web/src/screens/settings/about/AboutPanel.vue
+- web/src/screens/settings/about/DebugCard.vue
+- web/src/screens/settings/data/BackupCard.vue
+- web/src/screens/settings/data/DataCard.vue
+- web/src/screens/settings/data/DataPanel.vue
+- web/src/screens/settings/data/ExampleDataCard.vue
+- web/src/screens/settings/data/RateForm.vue
+- web/src/screens/settings/data/RatesCard.vue
+- web/src/screens/settings/history/HistoryPanel.vue
+- web/src/screens/settings/history/HistoryRow.vue
+- web/src/screens/settings/history/historyText.ts
+- web/src/screens/settings/import/ImportPanel.vue
+- web/src/screens/settings/import/ImportRuleForm.vue
+- web/src/screens/settings/import/ImportRuleRow.vue
+- web/src/screens/settings/import/columnSummary.ts
+- web/src/screens/settings/notifications/FamilySchedule.vue
+- web/src/screens/settings/notifications/MemberChannels.vue
+- web/src/screens/settings/notifications/NotificationsPanel.vue
+- web/src/screens/settings/notifications/notificationForm.ts
+- web/src/screens/settings/panels.ts
+- web/src/screens/settings/preferences.ts
+- web/src/screens/settings/privacy/EncryptionCard.vue
+- web/src/screens/settings/privacy/MyReports.vue
+- web/src/screens/settings/privacy/PrivacyPanel.vue
+- web/src/screens/settings/settingsTabs.ts
+- web/src/shell/BugReportDialog.vue
+- web/src/shell/githubIssue.ts
+- web/src/stores/shell.ts
+- web/tests/settings.test.ts
+- web/tests/settingsHistory.test.ts
+- web/tests/settingsPanels.test.ts
+- web/tests/support.ts
+- web/tests/texts.test.ts
+
+**Acceptance criteria run:**
+
+| Command | Exit |
+|---|---|
+| _(skipped: --fast, validated by PR CI)_ | – |
