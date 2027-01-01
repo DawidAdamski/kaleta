@@ -998,6 +998,16 @@ class TestArgon2RunsOffTheEventLoop:
         assert await mfa.is_enabled(user.id) is False
 
     @pytest.mark.asyncio
+    async def test_a_step_up_spends_a_recovery_code_off_the_loop(
+        self, mfa: MfaService, user, thread_spy: list[str]
+    ) -> None:
+        """``verify_challenge`` (``POST /session/step-up``) searches the codes in a worker."""
+        _secret, codes = await enrol(mfa, user.id)
+        thread_spy.clear()
+        assert await mfa.verify_challenge(user.id, codes[4]) is True
+        assert "_match_recovery_hash" in thread_spy
+
+    @pytest.mark.asyncio
     async def test_a_mismatch_in_the_worker_is_still_the_same_typed_error(
         self, mfa: MfaService, user, thread_spy: list[str]
     ) -> None:
