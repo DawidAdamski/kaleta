@@ -237,3 +237,29 @@ gets `reviewer` and `security-auditor` before its merge.
   by `tests/integration/test_session_step_up.py`. KAL-API-005 names the new
   fields. The plan's other two new scenarios (routes refusing without a step-up;
   a bearer token refused) need L2 to L4's routes and are theirs to add.
+
+### Lane L2 notes
+
+- Routes under `/api/v1/auth/mfa`: `POST /enrolment` (201, key and QR once,
+  `no-store`; hosted: the login password), `DELETE /enrolment` (abandon; a
+  confirmed factor is left alone), `POST /enrolment/confirm` (ten recovery codes
+  once, `no-store`; stamps `mfa_verified_at` and keeps this session past the
+  revocation), `POST /recovery-codes` (fresh step-up, else 422 `step_up_required`),
+  `POST /disable`. They sit in the authenticated v1 router (423 while the family
+  is locked) behind `get_browser_user_id`, so a bearer token gets 401 and a write
+  without the CSRF token 403.
+- One factory, `kaleta.auth.two_factor.two_factor_for`, returns `LocalTwoFactor`
+  or `HostedTwoFactor`; `factor_kind()` is the `local`/`hosted` answer `GET
+  /auth/mfa` can report.
+- A hosted setup spans two requests and the provider's `aal1` token must outlive
+  the first. As with the login's code prompt, it waits in process memory
+  (`hosted_enrolments`, 15 minutes) and the session holds only a random
+  reference, bound to the member; it never reaches the session store. Replicas
+  need sticky sessions for it, as they already do for the login prompt.
+- Turning the factor off takes the login password and a code in the same request
+  and does not also ask for a step-up: that pair is a stronger proof than a
+  step-up, and a second code prompt would only repeat it. "Refused without a fresh
+  proof" is tested as a wrong password or code being refused with one message.
+- Distinct error codes on the services' raises, for the SPA to word:
+  `mfa_code_wrong`, `mfa_password_wrong`, `mfa_disable_failed`,
+  `step_up_required`, `password_required`; a setup gone stale is a 409 `conflict`.

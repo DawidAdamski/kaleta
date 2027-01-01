@@ -206,6 +206,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/mfa/enrolment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start setting up two-factor authentication
+         * @description Mints a factor that guards nothing until a code confirms it, and answers with its key and QR code, once. A setup that was started and not confirmed is replaced. Where the factor is hosted the login password is required; a wrong one answers 422 `mfa_password_wrong`. Already on answers 409. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["begin_enrolment_api_v1_auth_mfa_enrolment_post"];
+        /**
+         * Abandon a two-factor setup
+         * @description Drops a factor that was started and not confirmed; nothing to drop is not an error. A confirmed factor is left alone. For cookie sessions only: a bearer token is refused with 401.
+         */
+        delete: operations["abandon_enrolment_api_v1_auth_mfa_enrolment_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/enrolment/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn two-factor authentication on
+         * @description Checks a code from the authenticator app against the factor being set up and turns it on. Answers with ten recovery codes, once. Every other session of the member is signed out; this one stays signed in and counts as freshly stepped up. A wrong code answers 422 `mfa_code_wrong`; a setup that is gone answers 409. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["confirm_enrolment_api_v1_auth_mfa_enrolment_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the recovery codes
+         * @description Ten new recovery codes, once; the old set stops working. Needs a fresh step-up (`POST /session/step-up`), else 422 `step_up_required`. Every other session of the member is signed out; this one stays. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["regenerate_recovery_codes_api_v1_auth_mfa_recovery_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn two-factor authentication off
+         * @description Needs the login password and a current code (or a recovery code) in the same request: that pair is the fresh proof. A wrong password and a wrong code give the same 422 `mfa_disable_failed`. Already off answers 409. Every other session of the member is signed out; this one stays. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["disable_api_v1_auth_mfa_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/institutions/": {
         parameters: {
             query?: never;
@@ -9744,6 +9828,56 @@ export interface components {
             deleted: number;
         };
         /**
+         * MfaCodeBody
+         * @description A code from the authenticator app.
+         */
+        MfaCodeBody: {
+            /** Code */
+            code: string;
+        };
+        /**
+         * MfaDisableBody
+         * @description Turning the factor off: the login password and a current or recovery code.
+         */
+        MfaDisableBody: {
+            /** Password */
+            password: string;
+            /** Code */
+            code: string;
+        };
+        /**
+         * MfaEnrolmentBody
+         * @description Start a setup. The password is asked only where the factor is hosted.
+         */
+        MfaEnrolmentBody: {
+            /**
+             * Password
+             * @description The login password; required when `GET /auth/mfa` says the factor is hosted
+             */
+            password?: string | null;
+        };
+        /**
+         * MfaEnrolmentResponse
+         * @description The new factor's secret, shown once to be put into an authenticator app.
+         */
+        MfaEnrolmentResponse: {
+            /**
+             * Secret
+             * @description The key spelled out, for apps that cannot scan
+             */
+            secret: string;
+            /**
+             * Uri
+             * @description The otpauth:// URI the QR code encodes
+             */
+            uri: string;
+            /**
+             * Qr Svg
+             * @description The QR code of `uri`, as an SVG document
+             */
+            qr_svg: string;
+        };
+        /**
          * MfaStatusResponse
          * @description Whether the signed-in user has a second factor, and how healthy it is.
          *
@@ -11408,6 +11542,14 @@ export interface components {
          * @enum {string}
          */
         RealizationStatus: "on_track" | "warning" | "over";
+        /**
+         * RecoveryCodesResponse
+         * @description Ten one-time recovery codes, shown once. Any set given earlier stops working.
+         */
+        RecoveryCodesResponse: {
+            /** Codes */
+            codes: string[];
+        };
         /**
          * RecurrenceFrequency
          * @enum {string}
@@ -14392,6 +14534,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MfaStatusResponse"];
+                };
+            };
+        };
+    };
+    begin_enrolment_api_v1_auth_mfa_enrolment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaEnrolmentBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaEnrolmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abandon_enrolment_api_v1_auth_mfa_enrolment_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirm_enrolment_api_v1_auth_mfa_enrolment_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerate_recovery_codes_api_v1_auth_mfa_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+        };
+    };
+    disable_api_v1_auth_mfa_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaDisableBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

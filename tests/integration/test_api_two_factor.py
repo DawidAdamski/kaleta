@@ -1,0 +1,375 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Settings' two-factor card through the API, for a local and a hosted factor.
+
+Through the real session middleware (``tests.integration.browser_sessions``): the
+routes take the cookie session and its CSRF token, and refuse a bearer token.
+
+Covers: KAL-AUTH-013, KAL-AUTH-019, KAL-AUTH-020
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import logging
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx
+import pyotp
+import pytest
+
+from kaleta.auth import session as session_mod
+from kaleta.auth.providers import (
+    FactorEnrolment,
+    Identity,
+    MfaRequired,
+    get_auth_provider,
+    set_auth_provider,
+)
+from kaleta.exceptions import UnauthorizedError, ValidationError
+from kaleta.services.mfa_service import RECOVERY_CODE_COUNT, TOTP_INTERVAL
+from tests.household_helpers import PASSWORD
+from tests.integration.browser_sessions import SAME_ORIGIN, SESSION, Browser, Family, World
+
+MFA = "/api/v1/auth/mfa"
+ENROLMENT = f"{MFA}/enrolment"
+CONFIRM = f"{ENROLMENT}/confirm"
+RECOVERY = f"{MFA}/recovery-codes"
+DISABLE = f"{MFA}/disable"
+
+#: Neither a current TOTP code nor a recovery code: letters a TOTP never has.
+WRONG_CODE = "ZZZZZZZZZZ"
+
+
+@pytest.fixture
+def family(world: World) -> Family:
+    return world.kowalscy
+
+
+@pytest.fixture
+async def laptop(world: World, family: Family) -> Browser:
+    """Signed in to ``family`` and unlocked."""
+    signed_in = world.new_browser()
+    await signed_in.sign_in(family)
+    return signed_in
+
+
+@pytest.fixture
+async def phone(world: World, family: Family) -> Browser:
+    """The same member in a second browser."""
+    signed_in = world.new_browser()
+    await signed_in.sign_in(family)
+    return signed_in
+
+
+async def _post(browser: Browser, url: str, body: object | None = None) -> httpx.Response:
+    return await browser.http.post(url, json=body, headers=await browser.proof())
+
+
+async def _status(browser: Browser) -> dict[str, Any]:
+    response = await browser.http.get(MFA)
+    assert response.status_code == 200, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def _code(secret: str) -> str:
+    return pyotp.TOTP(secret, interval=TOTP_INTERVAL).now()
+
+
+def _error(response: httpx.Response) -> tuple[int, str]:
+    return response.status_code, response.json()["error"]["code"]
+
+
+async def _turn_on(browser: Browser) -> list[str]:
+    begun = await _post(browser, ENROLMENT, {})
+    assert begun.status_code == 201, begun.text
+    confirmed = await _post(browser, CONFIRM, {"code": _code(begun.json()["secret"])})
+    assert confirmed.status_code == 200, confirmed.text
+    codes: list[str] = confirmed.json()["codes"]
+    return codes
+
+
+# ── A local factor ───────────────────────────────────────────────────────────
+
+
+async def test_setting_up_shows_the_key_once_and_a_code_turns_it_on(
+    laptop: Browser, phone: Browser
+) -> None:
+    """Covers: KAL-AUTH-013"""
+    begun = await _post(laptop, ENROLMENT, {})
+    assert begun.status_code == 201, begun.text
+    assert begun.headers["cache-control"] == "no-store"
+    body = begun.json()
+    assert body["uri"].startswith("otpauth://totp/")
+    assert body["secret"] in body["uri"]
+    assert body["qr_svg"].lstrip().startswith("<")
+    assert (await _status(laptop))["enabled"] is False
+
+    wrong = await _post(laptop, CONFIRM, {"code": WRONG_CODE})
+    assert _error(wrong) == (422, "mfa_code_wrong")
+
+    confirmed = await _post(laptop, CONFIRM, {"code": _code(body["secret"])})
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.headers["cache-control"] == "no-store"
+    codes = confirmed.json()["codes"]
+    assert len(codes) == RECOVERY_CODE_COUNT == 10
+    status = await _status(laptop)
+    assert (status["enabled"], status["recovery_codes_remaining"]) == (True, 10)
+
+    # Confirming is a fresh step-up, and keeps this browser in; the other is out.
+    assert session_mod.SESSION_MFA_VERIFIED_AT in laptop.bucket
+    assert (await laptop.http.get(SESSION)).status_code == 200
+    assert (await phone.http.get(SESSION)).status_code == 401
+
+
+async def test_an_abandoned_setup_is_gone(laptop: Browser) -> None:
+    """Covers: KAL-AUTH-013"""
+    begun = await _post(laptop, ENROLMENT, {})
+    secret = begun.json()["secret"]
+
+    dropped = await laptop.http.delete(ENROLMENT, headers=await laptop.proof())
+    assert dropped.status_code == 204, dropped.text
+    assert _error(await _post(laptop, CONFIRM, {"code": _code(secret)})) == (409, "conflict")
+    # Nothing to drop is not an error.
+    again = await laptop.http.delete(ENROLMENT, headers=await laptop.proof())
+    assert again.status_code == 204
+
+
+async def test_abandoning_leaves_a_confirmed_factor_alone(laptop: Browser) -> None:
+    await _turn_on(laptop)
+    dropped = await laptop.http.delete(ENROLMENT, headers=await laptop.proof())
+    assert dropped.status_code == 204
+    assert (await _status(laptop))["enabled"] is True
+    assert _error(await _post(laptop, ENROLMENT, {})) == (409, "conflict")
+
+
+async def test_new_recovery_codes_need_a_fresh_step_up(laptop: Browser, phone: Browser) -> None:
+    """Covers: KAL-AUTH-019"""
+    first = await _turn_on(laptop)
+    del laptop.bucket[session_mod.SESSION_MFA_VERIFIED_AT]
+
+    refused = await _post(laptop, RECOVERY)
+    assert _error(refused) == (422, "step_up_required")
+
+    laptop.bucket[session_mod.SESSION_MFA_VERIFIED_AT] = datetime.now(UTC).isoformat()
+    reissued = await _post(laptop, RECOVERY)
+    assert reissued.status_code == 200, reissued.text
+    assert reissued.headers["cache-control"] == "no-store"
+    second = reissued.json()["codes"]
+    assert len(second) == 10
+    assert not set(first) & set(second)
+    assert (await _status(laptop))["recovery_codes_remaining"] == 10
+    assert (await laptop.http.get(SESSION)).status_code == 200
+
+
+async def test_turning_off_needs_the_password_and_a_code(laptop: Browser) -> None:
+    """Covers: KAL-AUTH-020"""
+    codes = await _turn_on(laptop)
+
+    wrong_password = await _post(laptop, DISABLE, {"password": "not it", "code": codes[0]})
+    wrong_code = await _post(laptop, DISABLE, {"password": PASSWORD, "code": WRONG_CODE})
+    assert _error(wrong_password) == _error(wrong_code) == (422, "mfa_disable_failed")
+    assert wrong_password.json()["error"]["message"] == wrong_code.json()["error"]["message"]
+    missing = await _post(laptop, DISABLE, {"password": PASSWORD})
+    assert missing.status_code == 422
+    assert (await _status(laptop))["enabled"] is True
+
+    turned_off = await _post(laptop, DISABLE, {"password": PASSWORD, "code": codes[1]})
+    assert turned_off.status_code == 204, turned_off.text
+    assert (await _status(laptop))["enabled"] is False
+    assert (await laptop.http.get(SESSION)).status_code == 200
+    assert _error(await _post(laptop, DISABLE, {"password": PASSWORD, "code": codes[2]})) == (
+        409,
+        "conflict",
+    )
+
+
+async def test_no_secret_reaches_the_log(laptop: Browser, caplog: pytest.LogCaptureFixture) -> None:
+    codes = await _turn_on(laptop)
+    caplog.set_level(logging.DEBUG)
+    await _post(laptop, DISABLE, {"password": "hunter2-not-it", "code": codes[0]})
+    await _post(laptop, DISABLE, {"password": PASSWORD, "code": "QQQQQQQQQQ"})
+    assert "hunter2-not-it" not in caplog.text
+    assert PASSWORD not in caplog.text
+    assert "QQQQQQQQQQ" not in caplog.text
+    assert codes[0] not in caplog.text
+
+
+# ── Who may ask ──────────────────────────────────────────────────────────────
+
+WRITES = [
+    ("POST", ENROLMENT, {}),
+    ("DELETE", ENROLMENT, None),
+    ("POST", CONFIRM, {"code": "123456"}),
+    ("POST", RECOVERY, None),
+    ("POST", DISABLE, {"password": PASSWORD, "code": "123456"}),
+]
+
+
+@pytest.mark.parametrize(("method", "url", "body"), WRITES)
+async def test_a_bearer_token_cannot_change_the_factor(
+    world: World, family: Family, laptop: Browser, method: str, url: str, body: object
+) -> None:
+    """The family is unlocked by ``laptop``, so only the missing session refuses it."""
+    token = await family.bearer_token()
+    client = world.new_browser().http
+    response = await client.request(
+        method, url, json=body, headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 401, response.text
+
+
+@pytest.mark.parametrize(("method", "url", "body"), WRITES)
+async def test_a_browser_not_signed_in_cannot_change_the_factor(
+    world: World, method: str, url: str, body: object
+) -> None:
+    client = world.new_browser().http
+    response = await client.request(method, url, json=body, headers=SAME_ORIGIN)
+    assert response.status_code == 401, response.text
+
+
+@pytest.mark.parametrize(("method", "url", "body"), WRITES)
+async def test_a_write_without_the_csrf_token_is_refused(
+    laptop: Browser, method: str, url: str, body: object
+) -> None:
+    response = await laptop.http.request(method, url, json=body, headers=SAME_ORIGIN)
+    assert _error(response) == (403, "csrf_failed")
+
+
+async def test_one_family_does_not_see_anothers_factor(world: World, laptop: Browser) -> None:
+    await _turn_on(laptop)
+    neighbour = world.new_browser()
+    await neighbour.sign_in(world.nowakowie)
+    assert (await _status(neighbour))["enabled"] is False
+
+
+# ── A hosted factor ──────────────────────────────────────────────────────────
+
+RIGHT_CODE = "123456"
+
+
+class FakeGoTrue:
+    """One account's factors, the way GoTrue keeps them; any e-mail signs in with PASSWORD."""
+
+    name = "supabase"
+
+    def __init__(self) -> None:
+        self.factors: dict[str, str] = {}
+        self.unenrolled: list[str] = []
+        self._minted = 0
+
+    def _me(self, email: str, aal: str) -> Identity:
+        claims = {"sub": "4a1c2e9b-7d3f-4b2a-9c1e-5f6a7b8c9d0e", "email": email, "aal": aal}
+        payload = base64.urlsafe_b64encode(json.dumps(claims).encode()).rstrip(b"=").decode()
+        return Identity(
+            subject=claims["sub"],
+            email=email,
+            email_verified=True,
+            access_token=f"eyJhbGciOiJIUzI1NiJ9.{payload}.c2ln",
+        )
+
+    async def sign_in(self, email: str, password: str) -> Identity | MfaRequired:
+        if password != PASSWORD:
+            msg = "Invalid e-mail or password."
+            raise UnauthorizedError(msg)
+        verified = [fid for fid, status in self.factors.items() if status == "verified"]
+        if verified:
+            return MfaRequired(identity=self._me(email, "aal1"), factor_id=verified[0])
+        return self._me(email, "aal1")
+
+    async def sign_out(self, identity: Identity) -> None:
+        return None
+
+    async def mfa_enrol(self, identity: Identity) -> FactorEnrolment:
+        self._minted += 1
+        factor_id = f"00000000-0000-4000-8000-{self._minted:012d}"
+        self.factors[factor_id] = "unverified"
+        return FactorEnrolment(
+            factor_id=factor_id,
+            secret="JBSWY3DPEHPK3PXP",
+            uri="otpauth://totp/Kaleta:jan@example.com?secret=JBSWY3DPEHPK3PXP",
+        )
+
+    async def mfa_challenge_verify(self, identity: Identity, factor_id: str, code: str) -> Identity:
+        if code != RIGHT_CODE or factor_id not in self.factors:
+            msg = "That code is not right."
+            raise ValidationError(msg)
+        self.factors[factor_id] = "verified"
+        return self._me(identity.email or "", "aal2")
+
+    async def mfa_unenrol(self, subject: str, factor_id: str) -> None:
+        self.unenrolled.append(factor_id)
+        self.factors.pop(factor_id, None)
+
+
+@pytest.fixture
+def gotrue() -> Iterator[FakeGoTrue]:
+    before = get_auth_provider()
+    fake = FakeGoTrue()
+    set_auth_provider(fake)  # type: ignore[arg-type]
+    try:
+        yield fake
+    finally:
+        set_auth_provider(before)
+
+
+async def test_a_hosted_setup_asks_for_the_password(laptop: Browser, gotrue: FakeGoTrue) -> None:
+    """Covers: KAL-AUTH-013"""
+    missing = await _post(laptop, ENROLMENT, {})
+    assert _error(missing) == (422, "password_required")
+    assert missing.json()["error"]["field"] == "password"
+    wrong = await _post(laptop, ENROLMENT, {"password": "not the password"})
+    assert _error(wrong) == (422, "mfa_password_wrong")
+    assert gotrue.factors == {}
+
+    begun = await _post(laptop, ENROLMENT, {"password": PASSWORD})
+    assert begun.status_code == 201, begun.text
+    assert begun.headers["cache-control"] == "no-store"
+    assert begun.json()["secret"] == "JBSWY3DPEHPK3PXP"
+    # The provider's token stays in this process: the session keeps a reference.
+    assert "eyJ" not in json.dumps(dict(laptop.bucket))
+
+    assert _error(await _post(laptop, CONFIRM, {"code": "654321"})) == (422, "mfa_code_wrong")
+    confirmed = await _post(laptop, CONFIRM, {"code": RIGHT_CODE})
+    assert confirmed.status_code == 200, confirmed.text
+    assert len(confirmed.json()["codes"]) == 10
+    assert list(gotrue.factors.values()) == ["verified"]
+    assert (await _status(laptop))["enabled"] is True
+
+
+async def test_a_hosted_setup_belongs_to_its_browser(
+    laptop: Browser, phone: Browser, gotrue: FakeGoTrue
+) -> None:
+    await _post(laptop, ENROLMENT, {"password": PASSWORD})
+    assert _error(await _post(phone, CONFIRM, {"code": RIGHT_CODE})) == (409, "conflict")
+
+
+async def test_a_hosted_setup_abandoned_is_removed_at_the_provider(
+    laptop: Browser, gotrue: FakeGoTrue
+) -> None:
+    await _post(laptop, ENROLMENT, {"password": PASSWORD})
+    (factor_id,) = gotrue.factors
+    dropped = await laptop.http.delete(ENROLMENT, headers=await laptop.proof())
+    assert dropped.status_code == 204
+    assert gotrue.unenrolled == [factor_id]
+    assert _error(await _post(laptop, CONFIRM, {"code": RIGHT_CODE})) == (409, "conflict")
+
+
+async def test_a_hosted_factor_turns_off_with_password_and_code(
+    laptop: Browser, gotrue: FakeGoTrue
+) -> None:
+    """Covers: KAL-AUTH-020"""
+    await _post(laptop, ENROLMENT, {"password": PASSWORD})
+    await _post(laptop, CONFIRM, {"code": RIGHT_CODE})
+
+    wrong_password = await _post(laptop, DISABLE, {"password": "nope-nope", "code": RIGHT_CODE})
+    wrong_code = await _post(laptop, DISABLE, {"password": PASSWORD, "code": "654321"})
+    assert _error(wrong_password) == _error(wrong_code) == (422, "mfa_disable_failed")
+
+    turned_off = await _post(laptop, DISABLE, {"password": PASSWORD, "code": RIGHT_CODE})
+    assert turned_off.status_code == 204, turned_off.text
+    assert gotrue.factors == {}
+    assert (await _status(laptop))["enabled"] is False
