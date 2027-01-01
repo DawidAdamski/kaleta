@@ -193,6 +193,7 @@ async def remove(
 async def hand_over(
     member_id: int,
     _user_id: int = Depends(require_fresh_step_up),
+    _session: AsyncSession = Depends(get_session),
 ) -> None:
     await hand_over_household(member_id)
 

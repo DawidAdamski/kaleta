@@ -22,6 +22,7 @@ __all__ = [
     "RegistryAuthProvider",
     "SignUpResult",
     "SupabaseAuthProvider",
+    "auth_provider_name",
     "get_auth_provider",
     "set_auth_provider",
 ]
@@ -52,6 +53,18 @@ def get_auth_provider() -> AuthProvider:
     if _provider is None:
         _provider = _build()
     return _provider
+
+
+def auth_provider_name() -> str:
+    """The name of the provider in use, without building one.
+
+    ``get_auth_provider`` builds the provider on first use, which needs its
+    settings complete; a caller that only asks which kind it is must not fail
+    on that.
+    """
+    if _provider is not None:
+        return _provider.name
+    return settings.auth_backend
 
 
 def set_auth_provider(provider: AuthProvider | None) -> None:

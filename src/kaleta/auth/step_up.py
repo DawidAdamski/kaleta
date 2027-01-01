@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from kaleta.auth.providers import get_auth_provider
+from kaleta.auth.providers import auth_provider_name, get_auth_provider
 from kaleta.auth.secret_guard import step_up_guard
 from kaleta.auth.session import mark_mfa_verified, mfa_verified_at, session_tenant
 from kaleta.exceptions import (
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 
 def mfa_factor() -> MfaFactor:
     """``hosted`` when Supabase Auth holds the factor, ``local`` otherwise."""
-    return "hosted" if get_auth_provider().name == "supabase" else "local"
+    return "hosted" if auth_provider_name() == "supabase" else "local"
 
 
 @dataclass(frozen=True)

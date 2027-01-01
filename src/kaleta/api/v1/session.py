@@ -228,6 +228,7 @@ async def remember_new_transaction(
 async def session_keys(
     _browser_user_id: int = Depends(get_browser_user_id),
     _user_id: int = Depends(get_current_user_id),
+    _session: AsyncSession = Depends(get_session),
 ) -> SessionKeysResponse:
     return SessionKeysResponse(
         encryption=settings.encryption_enabled,
@@ -254,6 +255,7 @@ async def change_passphrase(
     data: PassphraseChange,
     _browser_user_id: int = Depends(get_browser_user_id),
     _user_id: int = Depends(get_current_user_id),
+    _session: AsyncSession = Depends(get_session),
 ) -> None:
     await SessionSecurity.change_passphrase(
         data.current_passphrase.get_secret_value(), data.new_passphrase.get_secret_value()
@@ -275,6 +277,7 @@ async def new_recovery_code(
     response: Response,
     _browser_user_id: int = Depends(get_browser_user_id),
     _user_id: int = Depends(get_current_user_id),
+    _session: AsyncSession = Depends(get_session),
 ) -> RecoveryCodeResponse:
     # The code is in the body: no cache may keep it.
     response.headers["Cache-Control"] = "no-store"
@@ -293,7 +296,10 @@ async def new_recovery_code(
         "Locking a locked session changes nothing. For cookie sessions only."
     ),
 )
-async def lock_now(_browser_user_id: int = Depends(get_browser_user_id)) -> None:
+async def lock_now(
+    _browser_user_id: int = Depends(get_browser_user_id),
+    _session: AsyncSession = Depends(get_session),
+) -> None:
     lock_this_session()
 
 
