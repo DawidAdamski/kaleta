@@ -10,18 +10,37 @@ Covers: KAL-TEN-009, KAL-AUTH-045, KAL-AUTH-048
 
 from __future__ import annotations
 
+import time
 from dataclasses import replace
 
 import httpx
+import pyotp
 import pytest
 from sqlalchemy import text
 
 from kaleta.auth.login_rate_limit import MemoryStore
-from kaleta.auth.secret_guard import secret_guard
-from kaleta.crypto import key_ring
+from kaleta.auth.providers import RegistryAuthProvider
+from kaleta.auth.secret_guard import secret_guard, step_up_guard
+from kaleta.config import settings
+from kaleta.crypto import DataKey, key_ring
+from kaleta.crypto.keyring import SharedUnlocksUnavailableError
 from kaleta.db import AsyncSessionFactory
+from kaleta.db.tenant_context import use_tenant
+from kaleta.db.types import use_data_key
+from kaleta.exceptions import ConflictError, UnauthorizedError
 from kaleta.models.tenant import Tenant
-from tests.household_helpers import PARTNER, PARTNER_PASSPHRASE, accept, invite, set_up_passphrase
+from kaleta.services.household_service import HouseholdService
+from kaleta.services.key_service import KeyService, TenantKeyStore
+from kaleta.services.mfa_service import TOTP_INTERVAL, MfaService
+from tests.household_helpers import (
+    PARTNER,
+    PARTNER_PASSPHRASE,
+    PASSWORD,
+    accept,
+    act,
+    invite,
+    set_up_passphrase,
+)
 from tests.household_helpers import sign_in as sign_in_member
 from tests.integration.browser_sessions import SAME_ORIGIN, Browser, Family, World
 from tests.integration.test_session_step_up import DownStore
@@ -29,6 +48,7 @@ from tests.integration.test_session_step_up import DownStore
 DELETION = "/api/v1/account/deletion"
 DELETE = "/api/v1/account/delete"
 HOUSEHOLD = "/api/v1/household"
+STEP_UP = "/api/v1/session/step-up"
 OWNER_PASSPHRASE = "the passphrase of jan@example.com"
 
 
@@ -53,6 +73,40 @@ async def laptop(world: World, family: Family) -> Browser:
 def fresh_counters(monkeypatch: pytest.MonkeyPatch) -> None:
     """Counts of another test's families (numbered from 1 too) must not carry over."""
     monkeypatch.setattr(secret_guard.limiter, "store", MemoryStore())
+    monkeypatch.setattr(step_up_guard.limiter, "store", MemoryStore())
+
+
+class CountingStore(MemoryStore):
+    """Remembers the tries reserved and given back."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.taken: list[str] = []
+        self.given_back: list[str] = []
+
+    def add_failure(self, key: str, *, window_seconds: float, now: float) -> int:
+        self.taken.append(key)
+        return super().add_failure(key, window_seconds=window_seconds, now=now)
+
+    def take_back(self, key: str) -> None:
+        self.given_back.append(key)
+        super().take_back(key)
+
+
+def _code_at(secret: str, steps: int) -> str:
+    """The code ``steps`` periods from now: each one is accepted once."""
+    moment = int(time.time()) + steps * TOTP_INTERVAL
+    return str(pyotp.TOTP(secret, interval=TOTP_INTERVAL).at(moment))
+
+
+async def _turn_on_two_factor(family: Family) -> str:
+    """Two-factor on for the family's member; the TOTP secret."""
+    with use_tenant(family.member.context(family.key)), use_data_key(family.key):
+        async with AsyncSessionFactory() as session:
+            mfa = MfaService(session)
+            enrolment = await mfa.begin_enrolment(family.member.user_id)
+            await mfa.confirm_enrolment(family.member.user_id, _code_at(enrolment.secret, 0))
+    return enrolment.secret
 
 
 async def _tenant_exists(tenant_id: int) -> bool:
@@ -254,3 +308,153 @@ async def test_the_passphrase_stays_out_of_the_answer_and_the_log(
 
     assert wrong not in answer.text
     assert wrong not in caplog.text
+
+
+# ── Step-up, the guard's give-back, races and the store ──────────────────────
+
+
+async def test_with_two_factor_on_deleting_needs_a_fresh_step_up(
+    world: World, family: Family
+) -> None:
+    """Covers: KAL-TEN-009
+
+    With the factor off no step-up is asked for
+    (``test_the_owner_deletes_the_account_and_is_signed_out``).
+    """
+    secret = await _turn_on_two_factor(family)
+    laptop = world.new_browser()
+    await laptop.sign_in(family)
+
+    refused = await _delete(laptop, OWNER_PASSPHRASE)
+
+    assert _error(refused) == (403, "step_up_required")
+    assert await _tenant_exists(family.member.tenant_id)
+
+    stepped_up = await laptop.http.post(
+        STEP_UP, json={"code": _code_at(secret, 1)}, headers=await laptop.proof()
+    )
+    assert stepped_up.status_code == 204, stepped_up.text
+    deleted = await _delete(laptop, OWNER_PASSPHRASE)
+    assert deleted.status_code == 204, deleted.text
+    assert not await _tenant_exists(family.member.tenant_id)
+
+
+async def test_no_key_block_gives_the_try_back(
+    family: Family, laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-AUTH-045"""
+    store = CountingStore()
+    monkeypatch.setattr(secret_guard.limiter, "store", store)
+
+    async def _none(_self: TenantKeyStore) -> None:
+        return None
+
+    monkeypatch.setattr(TenantKeyStore, "load", _none)
+
+    answer = await _delete(laptop, OWNER_PASSPHRASE)
+
+    assert _error(answer) == (404, "not_found")
+    assert store.taken == store.given_back != []
+    assert await _tenant_exists(family.member.tenant_id)
+
+
+async def test_a_household_being_re_keyed_gives_the_try_back(
+    family: Family, laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-AUTH-045"""
+    store = CountingStore()
+    monkeypatch.setattr(secret_guard.limiter, "store", store)
+
+    async def _rekeying(_self: KeyService, _passphrase: str) -> tuple[DataKey, bytes]:
+        raise ConflictError("The household is being re-keyed.")
+
+    monkeypatch.setattr(KeyService, "open", _rekeying)
+
+    answer = await _delete(laptop, OWNER_PASSPHRASE)
+
+    assert _error(answer) == (409, "conflict")
+    assert store.taken == store.given_back != []
+    assert await _tenant_exists(family.member.tenant_id)
+
+
+async def test_an_owner_who_hands_over_meanwhile_deletes_nothing(
+    world: World, family: Family, laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-TEN-009"""
+    await _approved_partner(world, family, laptop)
+    members = {m["email"]: m for m in (await laptop.http.get(HOUSEHOLD)).json()["members"]}
+    partner_id = int(members[PARTNER]["member_id"])
+    opened = KeyService.open
+
+    async def _open_then_hand_over(self: KeyService, passphrase: str) -> tuple[DataKey, bytes]:
+        result = await opened(self, passphrase)
+
+        async def _hand_over(service: HouseholdService) -> None:
+            await service.transfer_ownership(partner_id)
+
+        await act(family.member, _hand_over)
+        return result
+
+    monkeypatch.setattr(KeyService, "open", _open_then_hand_over)
+
+    answer = await _delete(laptop, OWNER_PASSPHRASE)
+
+    assert _error(answer) == (403, "forbidden")
+    assert await _tenant_exists(family.member.tenant_id)
+
+
+async def test_a_shared_store_that_is_down_still_deletes_and_signs_out(
+    family: Family, laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-TEN-009"""
+    old_session = laptop.session_id
+
+    def _down(_member_ref: str) -> int:
+        raise SharedUnlocksUnavailableError("down")
+
+    monkeypatch.setattr(key_ring, "lock_member", _down)
+
+    deleted = await _delete(laptop, OWNER_PASSPHRASE)
+
+    assert deleted.status_code == 204, deleted.text
+    assert not await _tenant_exists(family.member.tenant_id)
+    assert laptop.session_id != old_session
+    assert key_ring.get(old_session) is None
+
+
+async def test_the_administrators_login_is_kept_and_starts_an_empty_account(
+    world: World, family: Family, laptop: Browser
+) -> None:
+    """Covers: KAL-TEN-009 — "jan@example.com" signed up first and runs the instance."""
+    old_tenant = family.member.tenant_id
+
+    deleted = await _delete(laptop, OWNER_PASSPHRASE)
+
+    assert deleted.status_code == 204, deleted.text
+    again = await sign_in_member(world.url, "jan@example.com")
+    assert again.tenant_id != old_tenant
+    assert await _tenant_exists(again.tenant_id)
+    assert await _schema_exists(again.schema)
+
+
+async def test_anyone_elses_login_goes_with_the_account(world: World) -> None:
+    """Covers: KAL-TEN-009"""
+    other = world.new_browser()
+    await other.sign_in(world.nowakowie)
+
+    deleted = await _delete(other, "the passphrase of ewa@example.com")
+
+    assert deleted.status_code == 204, deleted.text
+    with pytest.raises(UnauthorizedError):
+        await RegistryAuthProvider().sign_in("ewa@example.com", PASSWORD)
+
+
+async def test_with_encryption_off_the_danger_zone_is_not_offered(
+    laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-TEN-009 — there is no passphrase to prove the deletion with."""
+    monkeypatch.setattr(settings, "encryption", "off")
+
+    response = await laptop.http.get(DELETION)
+
+    assert response.json() == {"allowed": False, "members": []}

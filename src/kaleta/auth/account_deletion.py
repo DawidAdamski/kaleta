@@ -18,7 +18,9 @@ from kaleta.auth.providers import get_auth_provider
 from kaleta.auth.secret_guard import secret_guard
 from kaleta.auth.session import SessionTenant, session_tenant
 from kaleta.auth.unlock import with_key_service
+from kaleta.config import settings
 from kaleta.crypto import key_ring, tenant_member_ref
+from kaleta.crypto.keyring import SharedUnlocksUnavailableError
 from kaleta.db import AsyncSessionFactory
 from kaleta.exceptions import (
     ConflictError,
@@ -57,9 +59,13 @@ class DeletionOverview:
 
 
 async def deletion_overview() -> DeletionOverview:
-    """Owner-only: anyone else sees no button."""
+    """Owner-only: anyone else sees no button.
+
+    Nor does anyone with encryption off: the deletion is proved by the data
+    passphrase, and without a key block there is none to type.
+    """
     tenant = session_tenant()
-    if tenant is None:
+    if tenant is None or not settings.encryption_enabled:
         return DeletionOverview(allowed=False, members=[])
     async with AsyncSessionFactory.public() as public:
         service = AccountDeletionService(public, get_auth_provider())
@@ -119,12 +125,29 @@ async def delete_signed_in_account(passphrase: str) -> AccountDeletion:
             raise _not_the_owner()
         members = await service.members(tenant.tenant_id)
         deleted = await service.delete(tenant.tenant_id)
-    for member in members:
-        if member.user_id is not None:
-            key_ring.lock_member(tenant_member_ref(tenant.tenant_id, member.user_id))
+    _forget_members(tenant.tenant_id, members)
     logger.info(
         "Account %s deleted by its owner (%d identities)",
         deleted.tenant_id,
         deleted.identities_removed,
     )
     return deleted
+
+
+def _forget_members(tenant_id: int, members: list[AccountMember]) -> None:
+    """Drop every member's unlocks, as far as the shared store lets us.
+
+    The account is gone already: a store that is down must not turn that into
+    an error, nor keep this browser from being signed out. An unlock it leaves
+    on another replica opens nothing, since the schema and the key are gone.
+    """
+    for member in members:
+        if member.user_id is None:
+            continue
+        try:
+            key_ring.lock_member(tenant_member_ref(tenant_id, member.user_id))
+        except SharedUnlocksUnavailableError:
+            logger.warning(
+                "Account %s deleted, but a member's unlocks could not be dropped everywhere",
+                tenant_id,
+            )

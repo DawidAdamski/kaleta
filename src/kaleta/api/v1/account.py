@@ -11,7 +11,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.api.deps import get_browser_user_id, get_session
+from kaleta.api.deps import get_browser_user_id, get_session, require_fresh_step_up
 from kaleta.auth.account_deletion import delete_signed_in_account, deletion_overview
 from kaleta.auth.session import sign_out_request
 from kaleta.schemas.account_deletion import (
@@ -50,7 +50,9 @@ async def deletion(
     description=(
         "Deletes the account's data and every member's sign-in, for good, once the owner's "
         "data passphrase opens the key. A wrong one answers 422 `wrong_passphrase`; too many "
-        "wrong ones answer 429. Anyone but the owner is refused with 403. On success this "
+        "wrong ones answer 429. Anyone but the owner is refused with 403. With two-factor on "
+        "it needs a code given within the step-up window (`POST /session/step-up`); without "
+        "one it answers 403 `step_up_required`. On success this "
         "browser's session ends and the answer sets a cookie for a new session id. "
         "For cookie sessions only: a bearer token is refused with 401."
     ),
@@ -58,8 +60,11 @@ async def deletion(
 async def delete(
     data: AccountDeleteRequest,
     request: Request,
-    _user_id: int = Depends(get_browser_user_id),
-    _session: AsyncSession = Depends(get_session),
+    _user_id: int = Depends(require_fresh_step_up),
+    session: AsyncSession = Depends(get_session),
 ) -> None:
+    # The step-up check read the family's schema on this session: its transaction
+    # would hold a lock the schema's drop waits for, for ever.
+    await session.close()
     await delete_signed_in_account(data.passphrase.get_secret_value())
     await sign_out_request(request)

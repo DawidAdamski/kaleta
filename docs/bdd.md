@@ -5422,10 +5422,13 @@ Feature: Hosted accounts (multi-tenant)
     When I open Settings, Household and choose "Delete my account" in its Danger zone
     Then I see every member who will lose access
     When I confirm, type my data passphrase and confirm a second time
+    And, with two-factor on, give a fresh second-factor code when asked
     Then the account's data and every member's identity are deleted
     And I am signed out
     And signing in with my old password is refused
     But on a self-hosted instance an administrator's login is kept, and their next sign-in starts a new, empty account
+    And without a fresh code the deletion is refused while two-factor is on
+    And with encryption off there is no passphrase to prove it with, so the button is not offered
     And a wrong passphrase deletes nothing, and too many wrong ones lock the prompt for a while
     And a member who is not the owner is not offered the button, and is refused by the API
     And only a browser session may delete: a bearer token is refused

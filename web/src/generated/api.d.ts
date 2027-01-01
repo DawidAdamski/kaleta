@@ -5393,7 +5393,7 @@ export interface paths {
         put?: never;
         /**
          * Delete the account
-         * @description Deletes the account's data and every member's sign-in, for good, once the owner's data passphrase opens the key. A wrong one answers 422 `wrong_passphrase`; too many wrong ones answer 429. Anyone but the owner is refused with 403. On success this browser's session ends and the answer sets a cookie for a new session id. For cookie sessions only: a bearer token is refused with 401.
+         * @description Deletes the account's data and every member's sign-in, for good, once the owner's data passphrase opens the key. A wrong one answers 422 `wrong_passphrase`; too many wrong ones answer 429. Anyone but the owner is refused with 403. With two-factor on it needs a code given within the step-up window (`POST /session/step-up`); without one it answers 403 `step_up_required`. On success this browser's session ends and the answer sets a cookie for a new session id. For cookie sessions only: a bearer token is refused with 401.
          */
         post: operations["delete_api_v1_account_delete_post"];
         delete?: never;
