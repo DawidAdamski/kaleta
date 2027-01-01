@@ -76,14 +76,15 @@ def open_dialog(page: Page, heading: str) -> Locator:
 
 
 def read_recovery_codes(dialog: Locator) -> list[str]:
-    codes = [line.strip() for line in dialog.locator(".font-mono > div").all_inner_texts()]
-    return [code for code in codes if code]
+    listed = dialog.get_by_test_id("mfa-recovery-codes").locator("li").all_inner_texts()
+    return [code.strip() for code in listed if code.strip()]
 
 
 def open_security_tab(page: Page) -> None:
-    page.goto("/settings")
-    page.get_by_role("tab", name="Security").click()
-    expect(page.get_by_text("Two-factor authentication").first).to_be_visible(timeout=10000)
+    page.goto("/settings/security")
+    section = page.get_by_test_id("two-factor-section")
+    expect(section.get_by_text("Two-factor authentication")).to_be_visible(timeout=10000)
+    expect(section.get_by_test_id("mfa-status")).to_be_visible(timeout=10000)
 
 
 def enrol(page: Page) -> tuple[str, list[str]]:
@@ -95,8 +96,8 @@ def enrol(page: Page) -> tuple[str, list[str]]:
     setup = open_dialog(page, "Set up two-factor authentication")
     # The QR is the whole point of the dialog: without it the secret has to be
     # typed into the phone by hand.
-    expect(setup.locator("svg").first).to_be_visible()
-    secret = setup.locator(".break-all").inner_text().strip()
+    expect(setup.get_by_test_id("mfa-qr")).to_be_visible()
+    secret = setup.get_by_test_id("mfa-secret").inner_text().strip()
     assert secret, "the dialog must also show the key for apps that cannot scan"
 
     setup.get_by_label("Code", exact=True).fill(next_totp(secret))
@@ -276,16 +277,17 @@ def test_two_factor_authentication(
 
     password_field = disable.get_by_label("Password", exact=True)
     code_field = disable.get_by_label("Code", exact=True)
-    message = disable.locator(".text-negative")
+    message = disable.locator(".q-field__messages")
 
     def attempt(password: str, code: str) -> str:
         password_field.fill(password)
         code_field.fill(code)
         disable.get_by_role("button", name="Turn off").click()
-        # The handler empties the code field once it has judged the attempt,
-        # which is the signal that the message on screen belongs to this try
-        # and is not the one left over from the last.
+        # The screen empties the code field once the server has judged the
+        # attempt, which is the signal that the message on screen belongs to
+        # this try and is not the one left over from the last.
         expect(code_field).to_have_value("", timeout=10000)
+        expect(message.filter(has_text=re.compile(r"\S"))).to_be_visible(timeout=10000)
         return message.inner_text().strip()
 
     wrong_password = attempt("definitely-wrong", next_totp(second_secret))
@@ -295,6 +297,11 @@ def test_two_factor_authentication(
 
     for _ in range(2):
         assert attempt(E2E_PASSWORD, "000000") == wrong_code
-    locked = attempt(E2E_PASSWORD, "000000")
-    assert "try again in" in locked.casefold(), locked
+    # The fifth wrong answer locks the prompt: a toast says how long to wait.
+    code_field.fill("000000")
+    disable.get_by_role("button", name="Turn off").click()
+    expect(page.locator(".q-notification").filter(has_text="Try again in")).to_be_visible(
+        timeout=10000
+    )
+    disable.get_by_role("button", name="Cancel").click()
     expect(page.get_by_text("On since").first).to_be_visible(timeout=10000)
