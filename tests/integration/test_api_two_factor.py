@@ -21,6 +21,7 @@ import pyotp
 import pytest
 
 from kaleta.auth import session as session_mod
+from kaleta.auth.login_rate_limit import MemoryStore
 from kaleta.auth.providers import (
     FactorEnrolment,
     Identity,
@@ -28,6 +29,7 @@ from kaleta.auth.providers import (
     get_auth_provider,
     set_auth_provider,
 )
+from kaleta.auth.secret_guard import secret_guard, step_up_guard
 from kaleta.exceptions import UnauthorizedError, ValidationError
 from kaleta.services.mfa_service import RECOVERY_CODE_COUNT, TOTP_INTERVAL
 from tests.household_helpers import PASSWORD
@@ -41,6 +43,13 @@ DISABLE = f"{MFA}/disable"
 
 #: Neither a current TOTP code nor a recovery code: letters a TOTP never has.
 WRONG_CODE = "ZZZZZZZZZZ"
+
+
+@pytest.fixture(autouse=True)
+def fresh_counters(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Counts of another test's families (numbered from 1 too) must not carry over."""
+    monkeypatch.setattr(step_up_guard.limiter, "store", MemoryStore())
+    monkeypatch.setattr(secret_guard.limiter, "store", MemoryStore())
 
 
 @pytest.fixture
@@ -152,7 +161,7 @@ async def test_new_recovery_codes_need_a_fresh_step_up(laptop: Browser, phone: B
     del laptop.bucket[session_mod.SESSION_MFA_VERIFIED_AT]
 
     refused = await _post(laptop, RECOVERY)
-    assert _error(refused) == (422, "step_up_required")
+    assert _error(refused) == (403, "step_up_required")
 
     laptop.bucket[session_mod.SESSION_MFA_VERIFIED_AT] = datetime.now(UTC).isoformat()
     reissued = await _post(laptop, RECOVERY)
@@ -185,6 +194,52 @@ async def test_turning_off_needs_the_password_and_a_code(laptop: Browser) -> Non
         409,
         "conflict",
     )
+
+
+async def test_turning_off_forgets_the_step_up_of_the_old_factor(laptop: Browser) -> None:
+    """A stamp of the factor that went must not vouch for the next one."""
+    codes = await _turn_on(laptop)
+    assert session_mod.SESSION_MFA_VERIFIED_AT in laptop.bucket
+    turned_off = await _post(laptop, DISABLE, {"password": PASSWORD, "code": codes[0]})
+    assert turned_off.status_code == 204
+    assert session_mod.SESSION_MFA_VERIFIED_AT not in laptop.bucket
+
+    await _turn_on(laptop)
+    # Confirming the new factor proves it, so it stamps again on purpose.
+    assert session_mod.SESSION_MFA_VERIFIED_AT in laptop.bucket
+
+
+async def test_stale_answers_cost_no_try(laptop: Browser) -> None:
+    """No setup to confirm and a factor already off are not wrong secrets."""
+    for _ in range(6):
+        assert _error(await _post(laptop, CONFIRM, {"code": WRONG_CODE})) == (409, "conflict")
+        stale = await _post(laptop, DISABLE, {"password": "not it", "code": WRONG_CODE})
+        assert _error(stale) == (409, "conflict")
+    assert len(await _turn_on(laptop)) == 10
+
+
+async def test_wrong_setup_codes_lock_the_prompt(laptop: Browser) -> None:
+    """Covers: KAL-AUTH-045"""
+    begun = await _post(laptop, ENROLMENT, {})
+    answers = [_error(await _post(laptop, CONFIRM, {"code": WRONG_CODE})) for _ in range(5)]
+    assert answers == [(422, "mfa_code_wrong")] * 4 + [(429, "too_many_attempts")]
+    # Locked: even the right code is not looked at.
+    right = await _post(laptop, CONFIRM, {"code": _code(begun.json()["secret"])})
+    assert _error(right) == (429, "too_many_attempts")
+    assert (await _status(laptop))["enabled"] is False
+
+
+async def test_wrong_turn_off_tries_lock_the_prompt(laptop: Browser) -> None:
+    """Covers: KAL-AUTH-045"""
+    codes = await _turn_on(laptop)
+    answers = [
+        _error(await _post(laptop, DISABLE, {"password": "not it", "code": codes[0]}))
+        for _ in range(5)
+    ]
+    assert answers == [(422, "mfa_disable_failed")] * 4 + [(429, "too_many_attempts")]
+    right = await _post(laptop, DISABLE, {"password": PASSWORD, "code": codes[1]})
+    assert _error(right) == (429, "too_many_attempts")
+    assert (await _status(laptop))["enabled"] is True
 
 
 async def test_no_secret_reaches_the_log(laptop: Browser, caplog: pytest.LogCaptureFixture) -> None:
@@ -338,6 +393,17 @@ async def test_a_hosted_setup_asks_for_the_password(laptop: Browser, gotrue: Fak
     assert len(confirmed.json()["codes"]) == 10
     assert list(gotrue.factors.values()) == ["verified"]
     assert (await _status(laptop))["enabled"] is True
+
+
+async def test_wrong_hosted_passwords_lock_the_setup(laptop: Browser, gotrue: FakeGoTrue) -> None:
+    """Covers: KAL-AUTH-045"""
+    answers = [_error(await _post(laptop, ENROLMENT, {"password": "not it"})) for _ in range(5)]
+    assert answers == [(422, "mfa_password_wrong")] * 4 + [(429, "too_many_attempts")]
+    assert _error(await _post(laptop, ENROLMENT, {"password": PASSWORD})) == (
+        429,
+        "too_many_attempts",
+    )
+    assert gotrue.factors == {}
 
 
 async def test_a_hosted_setup_belongs_to_its_browser(

@@ -249,8 +249,17 @@ gets `reviewer` and `security-auditor` before its merge.
   is locked) behind `get_browser_user_id`, so a bearer token gets 401 and a write
   without the CSRF token 403.
 - One factory, `kaleta.auth.two_factor.two_factor_for`, returns `LocalTwoFactor`
-  or `HostedTwoFactor`; `factor_kind()` is the `local`/`hosted` answer `GET
-  /auth/mfa` can report.
+  or `HostedTwoFactor`, chosen by L1's `kaleta.auth.step_up.mfa_factor()`: one
+  answer for the step-up, `GET /auth/mfa` and these routes.
+- The guards, through `SecretGuard.attempt` only: setup codes on `step_up_guard`,
+  the hosted setup's password on `secret_guard`, a turn-off on both (one answer
+  for a wrong password and a wrong code, so both count). A setup that is gone and
+  a factor already on or off are decided before the guard and cost no try.
+- `POST /recovery-codes` takes `require_fresh_step_up` (403 `step_up_required`).
+- Turning the factor off drops `mfa_verified_at` from the acting session (audit
+  F4): the stamp proved the factor that went, and must not count as a step-up of
+  one set up within its ten minutes. Confirming a new factor stamps it again, on
+  purpose: the code that confirmed it is that proof.
 - A hosted setup spans two requests and the provider's `aal1` token must outlive
   the first. As with the login's code prompt, it waits in process memory
   (`hosted_enrolments`, 15 minutes) and the session holds only a random
@@ -262,4 +271,4 @@ gets `reviewer` and `security-auditor` before its merge.
   proof" is tested as a wrong password or code being refused with one message.
 - Distinct error codes on the services' raises, for the SPA to word:
   `mfa_code_wrong`, `mfa_password_wrong`, `mfa_disable_failed`,
-  `step_up_required`, `password_required`; a setup gone stale is a 409 `conflict`.
+  `password_required`; a setup gone stale is a 409 `conflict`.

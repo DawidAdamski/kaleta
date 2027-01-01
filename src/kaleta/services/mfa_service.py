@@ -162,6 +162,16 @@ class MfaService:
         )
         return result.scalar_one_or_none() is not None
 
+    async def enrolment_pending(self, user_id: int) -> bool:
+        """Whether a setup was begun and not confirmed (a row with no ``enabled_at``).
+
+        Reads no secret, like ``is_enabled``.
+        """
+        result = await self.session.execute(
+            select(UserMfa.id).where(UserMfa.user_id == user_id, UserMfa.enabled_at.is_(None))
+        )
+        return result.scalar_one_or_none() is not None
+
     async def step_up_required(self, user_id: int, verified_at: datetime | None) -> bool:
         """Whether a sensitive action should ask for a code first.
 
@@ -493,9 +503,7 @@ class MfaService:
             raise ValidationError(msg, message_key="errors.mfa.enable_before_recovery_codes")
         if not self.step_up_is_fresh(mfa_verified_at):
             msg = "Confirm with a two-factor code before reissuing recovery codes."
-            raise ValidationError(
-                msg, code="step_up_required", message_key="errors.mfa.confirm_before_recovery_codes"
-            )
+            raise ValidationError(msg, message_key="errors.mfa.confirm_before_recovery_codes")
         codes = [self._new_recovery_code() for _ in range(RECOVERY_CODE_COUNT)]
         # Ten argon2 hashes, roughly a second of CPU, kept off the event loop.
         hashed = await asyncio.to_thread(self._hash_recovery_codes, codes)

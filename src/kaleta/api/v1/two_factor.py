@@ -13,7 +13,12 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.api.deps import get_browser_user_id, get_current_user_id, get_session
+from kaleta.api.deps import (
+    get_browser_user_id,
+    get_current_user_id,
+    get_session,
+    require_fresh_step_up,
+)
 from kaleta.auth.session import keep_session_after_revocation, mark_mfa_verified, mfa_verified_at
 from kaleta.auth.two_factor import two_factor_for
 from kaleta.schemas.two_factor import (
@@ -42,7 +47,8 @@ def _no_store(response: Response) -> None:
         "Mints a factor that guards nothing until a code confirms it, and answers with "
         "its key and QR code, once. A setup that was started and not confirmed is "
         "replaced. Where the factor is hosted the login password is required; a wrong "
-        "one answers 422 `mfa_password_wrong`. Already on answers 409. " + _COOKIE_ONLY
+        "one answers 422 `mfa_password_wrong`. Already on answers 409. Wrong passwords "
+        "lock the prompt (429 `too_many_attempts`). " + _COOKIE_ONLY
     ),
 )
 async def begin_enrolment(
@@ -82,8 +88,8 @@ async def abandon_enrolment(
         "Checks a code from the authenticator app against the factor being set up and "
         "turns it on. Answers with ten recovery codes, once. Every other session of the "
         "member is signed out; this one stays signed in and counts as freshly stepped up. "
-        "A wrong code answers 422 `mfa_code_wrong`; a setup that is gone answers 409. "
-        + _COOKIE_ONLY
+        "A wrong code answers 422 `mfa_code_wrong`, and wrong codes lock the prompt (429); "
+        "a setup that is gone answers 409. " + _COOKIE_ONLY
     ),
 )
 async def confirm_enrolment(
@@ -106,14 +112,13 @@ async def confirm_enrolment(
     summary="Replace the recovery codes",
     description=(
         "Ten new recovery codes, once; the old set stops working. Needs a fresh step-up "
-        "(`POST /session/step-up`), else 422 `step_up_required`. Every other session of the "
+        "(`POST /session/step-up`), else 403 `step_up_required`. Every other session of the "
         "member is signed out; this one stays. " + _COOKIE_ONLY
     ),
 )
 async def regenerate_recovery_codes(
     response: Response,
-    user_id: int = Depends(get_browser_user_id),
-    _user_id: int = Depends(get_current_user_id),
+    user_id: int = Depends(require_fresh_step_up),
     session: AsyncSession = Depends(get_session),
 ) -> RecoveryCodesResponse:
     _no_store(response)
@@ -129,7 +134,8 @@ async def regenerate_recovery_codes(
     description=(
         "Needs the login password and a current code (or a recovery code) in the same "
         "request: that pair is the fresh proof. A wrong password and a wrong code give "
-        "the same 422 `mfa_disable_failed`. Already off answers 409. Every other session "
+        "the same 422 `mfa_disable_failed`; wrong tries lock the prompt (429). Already off "
+        "answers 409. Every other session "
         "of the member is signed out; this one stays. " + _COOKIE_ONLY
     ),
 )
