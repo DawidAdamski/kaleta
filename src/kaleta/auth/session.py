@@ -521,6 +521,17 @@ class HostedEnrolments:
 hosted_enrolments = HostedEnrolments(HOSTED_ENROLMENT_TTL_MINUTES * 60)
 
 
+def park_hosted_enrolment(member: str, enrolment: HostedEnrolment) -> list[HostedEnrolment]:
+    """Keep a hosted setup for its confirming code; the setups of ``member`` it replaced.
+
+    The bucket gets a random reference, never the setup: it holds the provider's
+    ``aal1`` token.
+    """
+    ref, replaced = hosted_enrolments.put(member, enrolment)
+    app.storage.user[SESSION_HOSTED_ENROLMENT_REF] = ref
+    return replaced
+
+
 def drop_hosted_enrolment() -> None:
     """Forget this session's hosted setup, if it has one (sign-out)."""
     ref = app.storage.user.pop(SESSION_HOSTED_ENROLMENT_REF, None)

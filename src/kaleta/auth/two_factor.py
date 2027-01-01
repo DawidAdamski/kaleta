@@ -19,7 +19,8 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 from nicegui import app
@@ -30,6 +31,7 @@ from kaleta.auth.session import (
     SESSION_HOSTED_ENROLMENT_REF,
     SESSION_MFA_VERIFIED_AT,
     hosted_enrolments,
+    park_hosted_enrolment,
     session_member_ref,
     session_tenant,
 )
@@ -91,9 +93,10 @@ class TwoFactor(ABC):
             raise ConflictError(_ALREADY_ON, message_key="settings.mfa_stale")
         if not await self._pending(user_id):
             raise ConflictError(_STALE_SETUP, message_key="settings.mfa_stale")
-        return await _guarded(
-            (step_up_guard,), "mfa_code_wrong", lambda: self._confirm(user_id, code)
-        )
+        with _readable():
+            return await _guarded(
+                (step_up_guard,), "mfa_code_wrong", lambda: self._confirm(user_id, code)
+            )
 
     @abstractmethod
     async def abandon(self, user_id: int) -> None:
@@ -108,11 +111,12 @@ class TwoFactor(ABC):
         """
         if not await self._service.is_enabled(user_id):
             raise ConflictError(_NOT_ON, message_key="settings.mfa_stale")
-        await _guarded(
-            (step_up_guard, secret_guard),
-            "mfa_disable_failed",
-            lambda: self._disable(user_id, password=password, code=code),
-        )
+        with _readable():
+            await _guarded(
+                (step_up_guard, secret_guard),
+                "mfa_disable_failed",
+                lambda: self._disable(user_id, password=password, code=code),
+            )
         # The stamp proved the factor that is now gone. Left behind, it would count
         # as a fresh step-up for a factor set up within its ten minutes, which no
         # code of the new factor has proved yet.
@@ -120,7 +124,10 @@ class TwoFactor(ABC):
 
     async def regenerate(self, user_id: int, *, verified_at: datetime | None) -> list[str]:
         """Ten new recovery codes in place of the old set; needs a fresh step-up."""
-        return await self._service.regenerate_recovery_codes(user_id, mfa_verified_at=verified_at)
+        with _readable():
+            return await self._service.regenerate_recovery_codes(
+                user_id, mfa_verified_at=verified_at
+            )
 
     @abstractmethod
     async def _pending(self, user_id: int) -> bool:
@@ -134,6 +141,23 @@ class TwoFactor(ABC):
 
     @abstractmethod
     async def _disable(self, user_id: int, *, password: str, code: str) -> None: ...
+
+
+@contextmanager
+def _readable() -> Iterator[None]:
+    """A secret written under another ``KALETA_SECRET_KEY`` is a 409 ``mfa_unreadable``.
+
+    Not a wrong guess (the guard gives the try back), and not a 500: the member is
+    told how to get past it, as the step-up tells them.
+    """
+    try:
+        yield
+    except EncryptionError as exc:
+        raise ConflictError(
+            "This second factor cannot be read on this install.",
+            code="mfa_unreadable",
+            message_key="settings.mfa_unreadable",
+        ) from exc
 
 
 #: Errors raised before the secret was judged: they give the reserved try back.
@@ -264,9 +288,7 @@ class HostedTwoFactor(TwoFactor):
                 user_id, email=self._email, password=password
             ),
         )
-        ref, replaced = hosted_enrolments.put(SecretGuard.session_key(), enrolment)
-        app.storage.user[SESSION_HOSTED_ENROLMENT_REF] = ref
-        for old in replaced:
+        for old in park_hosted_enrolment(SecretGuard.session_key(), enrolment):
             # One setup per member: one begun in another browser goes.
             await self._unenrol(old)
         return enrolment
