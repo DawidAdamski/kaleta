@@ -247,12 +247,22 @@ gets `reviewer` and `security-auditor` before its merge.
   reachable while locked. `POST /session/lock` takes only the first.
 - Error codes: `wrong_passphrase` (field `current_passphrase`, or `passphrase`
   for a new recovery code), `passphrase_too_short` and
-  `passphrase_is_login_password` (field `new_passphrase`), and
-  `step_up_required` for a missing fresh step-up (tokens, sign out everywhere).
-  The login-password check runs only after the current passphrase opened the
-  key, so the route cannot be used to test password guesses.
-- Sign out everywhere: the step-up rule is `AuthService.sign_out_everywhere`;
-  the session steps (cache, `lock_member`, sign-out) are in
-  `kaleta.auth.session_security`.
-- Replacing the recovery code from Settings has no scenario yet; its tests
-  name none.
+  `passphrase_is_login_password` (field `new_passphrase`). The login-password
+  check runs only after the current passphrase opened the key, so the route
+  cannot be used to test password guesses.
+- The guard (`kaleta.auth.session_security._guarded`): one `secret_guard.attempt`
+  per request. A wrong passphrase and a reused login password cost a try (the
+  second checks a password); a too-short new passphrase is refused before the
+  attempt and costs none; `NotFoundError`, `ConflictError` and
+  `UnauthorizedError` are `free`.
+- Step-up: sign out everywhere and creating or revoking a token take
+  `require_fresh_step_up` (403 `step_up_required`). `ApiTokenService` still asks
+  `MfaService` itself for callers that are not routes (its 422 stays for those).
+- The SPA sections reuse `../data/DataCard.vue` for their frame rather than a new
+  card component. `passphraseMinLength` joined `generated/shared.ts`.
+- BDD: KAL-AUTH-047 (a bearer token is refused; L2 and L4 may add their routes to
+  its test in `tests/integration/test_session_security_api.py`) and KAL-ENC-017
+  (replacing the recovery code) are new; KAL-ENC-006 gained the refusals.
+- Ported e2e: the Settings steps of `test_encryption_unlock.py` and
+  `test_auth.py::test_sign_out_everywhere_ends_every_browser` open
+  `/settings/security`.

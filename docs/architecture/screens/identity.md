@@ -9,6 +9,8 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 
 Wave B (lane L1): the SPA serves `/settings/security` and `/settings/household` as empty panels for the other lanes to fill; `POST /session/step-up`, the step-up fields of `GET /auth/mfa` and `encryption` / `household_max_members` of `GET /session` are in the API.
 
+Wave B (lane L3): the Security panel's data passphrase (change, new recovery code, lock now), sign out everywhere and API tokens are SPA sections over `GET /session/keys`, `POST /session/passphrase`, `/session/recovery-code`, `/session/lock`, `/session/sign-out-everywhere` and `GET`/`POST`/`DELETE /auth/tokens`; `data_passphrase_card.py` and those cards of `security_tab.py` are gone.
+
 **Verdict:** port, size XL. It is linked from the sidebar and is the only screen for these preferences, import rules, history and own reports. Four controls inside it are candidates to drop or wire up, for the owner to decide: date_format, week_start, number_format and event_retention_days are saved but no code outside Settings uses them. The five listed files total 964 lines, both tabs are reachable, and I found no other page that offers backup, restore, clearing, seeding, rates, account deletion or reminder settings. The auto-merge panel should be ported with the Features tab, where it is rendered. The tabs total 1,431 lines (L), moved up one step for the chained security dialogs. The page is reachable by tab and by ?tab= links, and I found no other page offering these functions.
 
 **View files**
@@ -36,7 +38,6 @@ Wave B (lane L1): the SPA serves `/settings/security` and `/settings/household` 
 - `src/kaleta/views/accounts.py (COMMON_CURRENCIES only)`; since the port of `/accounts`, `OFFERED_CURRENCIES` in `src/kaleta/schemas/account.py`
 - `src/kaleta/views/settings/household_tab.py (412 lines)`
 - `src/kaleta/views/settings/security_tab.py (891 lines)`
-- `src/kaleta/views/settings/data_passphrase_card.py (128 lines)`
 - `src/kaleta/views/settings/page.py (108 lines, shared: opens a tab from ?tab=)`
 - `src/kaleta/views/unlock.py (helpers passphrase_problem and recovery_code_panel, lines 60-111)`
 

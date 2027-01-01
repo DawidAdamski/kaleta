@@ -5277,6 +5277,16 @@ Feature: Two-factor authentication
     Then the prompt answers 409 "mfa_off" and counts no try
     And a bearer token, a request without a session or without the CSRF token
       cannot step up
+
+  KAL-AUTH-047 @automated
+  Scenario: A bearer token cannot change a passphrase, a factor, a token, a member or the account
+    Given I have an API token, and my browser is signed in and unlocked
+    When a script sends that token to a route of Settings → Security, such as
+      changing the data passphrase, a new recovery code, locking, signing out
+      everywhere, or listing, creating and revoking API tokens
+    Then each answers 401 and nothing changes
+    And the same routes answer 401 without a session
+    And a write from my browser without the CSRF token answers 403 "csrf_failed"
 ```
 
 ## Feature: Hosted accounts (multi-tenant)
@@ -5868,6 +5878,10 @@ Feature: Data encryption (user-held passphrase)
     Then I see "Data passphrase changed."
     And only the new passphrase unlocks from then on
     And my recovery code still works
+    But a wrong current passphrase is refused at its field with
+      "That is not your current data passphrase."
+    And a new passphrase that is my login password is refused
+    And five wrong current passphrases make me wait, and a too-short new one costs no try
 
   KAL-ENC-007 @automated
   Scenario: Locking
@@ -5955,7 +5969,13 @@ Feature: Data encryption (user-held passphrase)
     And another member signing in from another address is not held up
     And after 30 wrong attempts from one address every member there waits
     And when the attempt counter cannot be reached, no attempt is tried
-```
+
+  KAL-ENC-017 @automated
+  Scenario: Replacing the recovery code
+    Given I am unlocked
+    When I ask for a new recovery code in Settings → Security, giving my data passphrase
+    Then a new recovery code is shown once, and it sets a new passphrase on the unlock page
+    But a wrong passphrase gets no code, and five wrong ones make me wait
 
 ## Feature: Demo instance
 
