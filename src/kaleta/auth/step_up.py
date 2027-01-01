@@ -64,16 +64,18 @@ class StepUp:
         """Check the code (and password) and stamp the step-up, or raise.
 
         A factor turned off meanwhile is a 409 ``mfa_off`` and costs no try: there
-        is nothing left to prove, and nothing the member did wrong.
+        is nothing left to prove, and nothing the member did wrong. Every answer
+        that is checked goes through ``step_up_guard.attempt``, which reserves the
+        try before the code is looked at.
         """
         key = step_up_guard.session_key()
-        step_up_guard.check(key)
         hosted = mfa_factor() == "hosted"
         service = (
             HostedMfaService(self.session, get_auth_provider())
             if hosted
             else MfaService(self.session)
         )
+        # Decided before a try is reserved: neither costs one.
         if not await service.is_enabled(self.user_id):
             raise ConflictError(
                 "Two-factor authentication is off, so there is nothing to confirm.",
@@ -88,23 +90,25 @@ class StepUp:
                 field="password",
             )
         entered = code.strip()
-        try:
+
+        async def proof() -> bool:
             if isinstance(service, HostedMfaService):
-                passed = await service.prove(
+                return await service.prove(
                     self.user_id, email=self._email(), password=password or "", code=entered
                 )
-            else:
-                passed = await service.verify_challenge(self.user_id, entered)
+            return await service.verify_challenge(self.user_id, entered)
+
+        try:
+            passed = await step_up_guard.attempt(key, proof, free=(EncryptionError,))
         except EncryptionError as exc:
             # A secret written under another KALETA_SECRET_KEY cannot be checked
-            # at all: not a wrong guess, so it does not count.
+            # at all: not a wrong guess, so the try is given back.
             raise ConflictError(
                 "This second factor cannot be read on this install.",
                 code="mfa_unreadable",
                 message_key="settings.mfa_unreadable",
             ) from exc
         if not passed:
-            step_up_guard.fail(key)
             raise ValidationError(
                 "The password or code is not right." if hosted else "That code is not right.",
                 code="step_up_failed",
@@ -115,7 +119,6 @@ class StepUp:
                 ),
                 field=None if hosted else "code",
             )
-        step_up_guard.succeed(key)
         mark_mfa_verified()
 
     @staticmethod

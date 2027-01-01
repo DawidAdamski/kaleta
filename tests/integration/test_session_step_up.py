@@ -10,21 +10,33 @@ Covers: KAL-AUTH-045, KAL-AUTH-046
 
 from __future__ import annotations
 
+import asyncio
 import time
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
+import fakeredis
 import pyotp
 import pytest
 from fastapi import Depends
 from redis.exceptions import ConnectionError as RedisConnectionError
+from redis.exceptions import ReadOnlyError
 
 from kaleta.api.deps import require_fresh_step_up
 from kaleta.auth import session as session_mod
-from kaleta.auth.login_rate_limit import MemoryStore
-from kaleta.auth.secret_guard import secret_guard, step_up_guard
+from kaleta.auth.login_rate_limit import LoginRateLimiter, MemoryStore, RedisStore
+from kaleta.auth.providers import Identity, MfaRequired, set_auth_provider
+from kaleta.auth.secret_guard import SecretGuard, secret_guard, step_up_guard
 from kaleta.db import AsyncSessionFactory
 from kaleta.db.tenant_context import use_tenant
 from kaleta.db.types import use_data_key
+from kaleta.exceptions import (
+    AttemptCounterUnavailableError,
+    EncryptionError,
+    TooManyAttemptsError,
+    UnauthorizedError,
+    ValidationError,
+)
 from kaleta.services.mfa_service import TOTP_INTERVAL, MfaService
 from tests.integration.browser_sessions import SAME_ORIGIN, Browser, Family, World
 
@@ -42,6 +54,9 @@ class DownStore:
     def reset_failures(self, key: str) -> None:
         raise RedisConnectionError("down")
 
+    def take_back(self, key: str) -> None:
+        raise RedisConnectionError("down")
+
     def lock(self, key: str, *, until: float, now: float) -> None:
         raise RedisConnectionError("down")
 
@@ -50,6 +65,58 @@ class DownStore:
 
     def clear(self, key: str) -> None:
         raise RedisConnectionError("down")
+
+
+class ReadOnlyStore(MemoryStore):
+    """A store that answers reads and refuses every write (a Redis replica, say)."""
+
+    def add_failure(self, key: str, *, window_seconds: float, now: float) -> int:
+        raise ReadOnlyError("read only")
+
+    def lock(self, key: str, *, until: float, now: float) -> None:
+        raise ReadOnlyError("read only")
+
+    def take_back(self, key: str) -> None:
+        raise ReadOnlyError("read only")
+
+    def clear(self, key: str) -> None:
+        raise ReadOnlyError("read only")
+
+
+HOSTED_PASSWORD = "the login password"
+HOSTED_CODE = "246810"
+
+
+class FakeProvider:
+    """The hosted identity provider, as far as the step-up asks it."""
+
+    name = "supabase"
+
+    def __init__(self) -> None:
+        self.sign_ins: list[str] = []
+
+    async def sign_in(self, email: str, password: str) -> Identity | MfaRequired:
+        self.sign_ins.append(email)
+        if password != HOSTED_PASSWORD:
+            raise UnauthorizedError("Invalid e-mail or password.")
+        me = Identity(subject="sub-1", email=email, email_verified=True, access_token="t")
+        return MfaRequired(identity=me, factor_id="factor-1")
+
+    async def mfa_challenge_verify(self, identity: Identity, factor_id: str, code: str) -> Identity:
+        if code != HOSTED_CODE:
+            raise ValidationError("That code is not right.")
+        return identity
+
+    async def sign_out(self, identity: Identity) -> None:
+        return None
+
+
+@pytest.fixture
+def hosted() -> Iterator[FakeProvider]:
+    provider = FakeProvider()
+    set_auth_provider(provider)  # type: ignore[arg-type]
+    yield provider
+    set_auth_provider(None)
 
 
 @pytest.fixture(autouse=True)
@@ -284,3 +351,128 @@ class TestAttemptGuard:
         )
         assert session_mod.SESSION_MFA_VERIFIED_AT not in laptop.bucket
         assert (await _status(laptop))["step_up_due"] is True
+
+
+class TestHostedStepUp:
+    async def test_the_password_comes_with_the_code(
+        self, world: World, hosted: FakeProvider
+    ) -> None:
+        """Covers: KAL-AUTH-046"""
+        await _enrol(world.kowalscy)
+        laptop = await _signed_in(world, world.kowalscy)
+        assert (await _status(laptop))["factor"] == "hosted"
+
+        status, code, _ = await _step_up(laptop, HOSTED_CODE)
+        assert (status, code) == (422, "password_required")
+        # Refused before anything was asked: no try counted, nothing sent.
+        assert hosted.sign_ins == []
+
+        response = await laptop.http.post(
+            STEP_UP,
+            json={"code": HOSTED_CODE, "password": HOSTED_PASSWORD},
+            headers=await laptop.proof(),
+        )
+        assert response.status_code == 204
+        assert (await _status(laptop))["step_up_due"] is False
+
+    async def test_a_wrong_password_costs_a_try(self, world: World, hosted: FakeProvider) -> None:
+        """Covers: KAL-AUTH-045, KAL-AUTH-046"""
+        await _enrol(world.kowalscy)
+        laptop = await _signed_in(world, world.kowalscy)
+        answers = []
+        for _ in range(5):
+            response = await laptop.http.post(
+                STEP_UP,
+                json={"code": HOSTED_CODE, "password": "a wrong one"},
+                headers=await laptop.proof(),
+            )
+            error = response.json()["error"]
+            answers.append((response.status_code, error["code"], error.get("field")))
+            assert "a wrong one" not in response.text
+        assert answers == [(422, "step_up_failed", None)] * 4 + [(429, "too_many_attempts", None)]
+        response = await laptop.http.post(
+            STEP_UP,
+            json={"code": HOSTED_CODE, "password": HOSTED_PASSWORD},
+            headers=await laptop.proof(),
+        )
+        assert response.status_code == 429
+        assert len(hosted.sign_ins) == 5
+
+
+def _guard(store: object | None = None) -> SecretGuard:
+    return SecretGuard(LoginRateLimiter(store=store or MemoryStore()))  # type: ignore[arg-type]
+
+
+async def _burst(guards: list[SecretGuard], tries: int) -> tuple[int, list[object]]:
+    """``tries`` parallel attempts, spread over ``guards``; the last secret is right."""
+    evaluated = 0
+
+    async def one(index: int) -> object:
+        async def proof() -> bool:
+            nonlocal evaluated
+            evaluated += 1
+            await asyncio.sleep(0.01)
+            return index == tries - 1
+
+        try:
+            return await guards[index % len(guards)].attempt("tenant:1:user:1", proof)
+        except TooManyAttemptsError as exc:
+            return exc.code
+
+    answers = await asyncio.gather(*(one(index) for index in range(tries)))
+    return evaluated, list(answers)
+
+
+class TestGuardUnderLoad:
+    async def test_parallel_tries_check_no_more_secrets_than_the_limit(self) -> None:
+        """Covers: KAL-AUTH-045"""
+        guard = _guard()
+        evaluated, answers = await _burst([guard], 200)
+        assert evaluated <= guard.limiter.max_failures
+        assert answers.count("too_many_attempts") >= 200 - guard.limiter.max_failures
+        # The right secret came last: refused unchecked, and the key is locked.
+        assert answers[-1] == "too_many_attempts"
+        assert guard.limiter.is_locked("tenant:1:user:1")
+
+    async def test_replicas_sharing_redis_check_no_more_than_the_limit(self) -> None:
+        """Covers: KAL-AUTH-045"""
+        client = fakeredis.FakeRedis()
+        replicas = [_guard(RedisStore("secret", client=client)) for _ in range(3)]
+        evaluated, _answers = await _burst(replicas, 60)
+        assert evaluated <= 5
+        assert replicas[0].limiter.is_locked("tenant:1:user:1")
+
+    async def test_a_store_that_cannot_be_written_checks_no_secret(self) -> None:
+        """Covers: KAL-AUTH-045"""
+        guard = _guard(ReadOnlyStore())
+        evaluated = 0
+
+        async def proof() -> bool:
+            nonlocal evaluated
+            evaluated += 1
+            return True
+
+        for _ in range(3):
+            with pytest.raises(AttemptCounterUnavailableError):
+                await guard.attempt("tenant:1:user:1", proof)
+        assert evaluated == 0
+
+    async def test_a_free_outcome_gives_the_try_back(self) -> None:
+        """Covers: KAL-AUTH-045"""
+        guard = _guard()
+        key = "tenant:1:user:1"
+
+        async def wrong() -> bool:
+            return False
+
+        async def unreadable() -> bool:
+            raise EncryptionError("cannot be read")
+
+        for _ in range(4):
+            assert await guard.attempt(key, wrong) is False
+        for _ in range(3):
+            with pytest.raises(EncryptionError):
+                await guard.attempt(key, unreadable, free=(EncryptionError,))
+        # Still the fifth try: it is the one that locks.
+        with pytest.raises(TooManyAttemptsError):
+            await guard.attempt(key, wrong)
