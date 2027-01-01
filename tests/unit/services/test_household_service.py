@@ -143,7 +143,7 @@ async def test_only_the_owner_runs_the_household(household_db: str) -> None:
         await service.remove(owner_id, partner.unlocked_key())
 
     async def _transfer(service: HouseholdService) -> None:
-        await service.transfer_ownership(owner_id)
+        await service.transfer_ownership(owner_id, mfa_verified_at=None)
 
     for action in (_invite, _remove, _transfer):
         with pytest.raises(ForbiddenError, match="Only the household's owner"):
@@ -161,7 +161,7 @@ async def test_the_household_always_has_exactly_one_owner(household_db: str) -> 
         await service.remove(owner_id, key)
 
     async def _transfer_to_pending(service: HouseholdService) -> None:
-        await service.transfer_ownership(pending_id)
+        await service.transfer_ownership(pending_id, mfa_verified_at=None)
 
     async def _reset(service: HouseholdService) -> None:
         await service.reset_keys()

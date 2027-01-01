@@ -269,7 +269,7 @@ async def test_ownership_is_handed_over_before_the_owner_leaves(household_db: st
     member_id = await member_id_of(owner, PARTNER)
 
     async def _transfer(service: HouseholdService) -> None:
-        await service.transfer_ownership(member_id)
+        await service.transfer_ownership(member_id, mfa_verified_at=None)
 
     await act(owner, _transfer)
     async with AsyncSessionFactory.public() as public:

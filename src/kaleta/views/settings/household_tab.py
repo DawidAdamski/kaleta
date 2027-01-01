@@ -24,7 +24,7 @@ from kaleta.auth.household import (
     remove_member,
     with_household,
 )
-from kaleta.auth.session import SESSION_USER_ID, finish_logout
+from kaleta.auth.session import SESSION_USER_ID, finish_logout, mfa_verified_at
 from kaleta.config import settings
 from kaleta.exceptions import KaletaError, ValidationError
 from kaleta.i18n import t
@@ -227,7 +227,7 @@ async def _make_owner(member: HouseholdMember, refresh: Refresh) -> None:
         return
 
     async def _go(service: HouseholdService) -> None:
-        await service.transfer_ownership(member.member_id)
+        await service.transfer_ownership(member.member_id, mfa_verified_at=mfa_verified_at())
 
     try:
         await with_household(_go)
