@@ -92,13 +92,9 @@ function setPattern(value: string | number | null): void {
         class="import-settings__pattern"
         @update:model-value="setPattern"
       />
-      <a
-        href="/settings/import"
-        target="_blank"
-        rel="noopener"
-        class="spa-text-small k-muted"
-        >{{ t('import.manage_saved_mappings') }}</a
-      >
+      <a href="/settings/import" target="_blank" rel="noopener" class="spa-text-small k-muted">{{
+        t('import.manage_saved_mappings')
+      }}</a>
     </div>
     <slot />
   </q-card>
