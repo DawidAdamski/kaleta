@@ -1,10 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup lang="ts">
 /**
- * Settings, at `/settings/<tab>`. All eleven tabs stand in the bar in their order;
- * one the SPA does not show yet is an ordinary link to NiceGUI's
- * `/settings?tab=<name>`. The server sends an unknown or unported name away before
- * this page loads; here the same holds for a change of address inside the app.
+ * Settings, at `/settings/<tab>`. All eleven tabs stand in the bar in their order.
+ * The server sends an unknown name away before this page loads; here the same holds
+ * for a change of address inside the app, and a bare `/settings` opens the first tab.
  */
 import { computed, defineAsyncComponent, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -26,9 +25,7 @@ const panel = computed(() => {
 watch(
   () => route.params.tab,
   (asked) => {
-    const href = settingsTabHref(tab.value);
-    if (!panels[tab.value]) window.location.assign(href);
-    else if (asked !== tab.value) void router.replace(href);
+    if (asked !== tab.value) void router.replace(settingsTabHref(tab.value));
   },
   { immediate: true },
 );
@@ -48,23 +45,15 @@ watch(
         indicator-color="transparent"
         class="k-tabs"
       >
-        <template v-for="entry in settingsTabs" :key="entry.name">
-          <q-route-tab
-            v-if="entry.name in panels"
-            :name="entry.name"
-            :icon="entry.icon"
-            :label="t(entry.labelKey)"
-            :to="settingsTabHref(entry.name)"
-            replace
-          />
-          <q-route-tab
-            v-else
-            :name="entry.name"
-            :icon="entry.icon"
-            :label="t(entry.labelKey)"
-            :href="settingsTabHref(entry.name)"
-          />
-        </template>
+        <q-route-tab
+          v-for="entry in settingsTabs"
+          :key="entry.name"
+          :name="entry.name"
+          :icon="entry.icon"
+          :label="t(entry.labelKey)"
+          :to="settingsTabHref(entry.name)"
+          replace
+        />
       </q-tabs>
     </div>
     <component :is="panel" v-if="panel !== null" :key="tab" />

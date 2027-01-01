@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from kaleta.services.tenant_service import TenantMembership
 
 #: Where a sign-in lands while the account owes a new second factor.
-MFA_REENROL_TARGET = "/settings?tab=security"
+MFA_REENROL_TARGET = "/settings/security"
 
 
 @dataclass(frozen=True)
