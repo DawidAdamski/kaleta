@@ -181,3 +181,52 @@ gets `reviewer` and `security-auditor` before its merge.
 
 ## Implementation notes
 
+
+### Lane L1 notes
+
+- **Rebase point for L2 to L4: `0fdc7951`** (branch `lane/wave-b-guard`): the guard,
+  the step-up, the new fields and the panel shells.
+- The guard: `kaleta.auth.secret_guard`. `secret_guard` (its own store, namespace
+  `secret`) for passphrases, passwords and recovery codes; `step_up_guard`
+  (`mfa_rate_limiter`) for second-factor codes. Use `key = guard.session_key()`
+  (the session's `tenant_member_ref`), `guard.check(key)` before the secret,
+  `guard.fail(key)` after a wrong one (it raises 429 on the try that locks; raise
+  your own "wrong secret" error after it returns), `guard.succeed(key)` after a
+  right one; or `await guard.attempt(key, proof)`. Limits: five tries, fifteen
+  minutes (the open question's default). A store that is down answers 503
+  `attempts_unavailable` and checks nothing.
+- One refusal for a missing fresh step-up, for every lane:
+  `kaleta.exceptions.StepUpRequiredError`, HTTP 403, code `step_up_required`
+  (403, not 401: the caller is known, and the SPA would read 401 as a lost
+  session; not 422: the request is well formed). Raise it through
+  `await StepUp(session, user_id).require()` (`kaleta.auth.step_up`), or take
+  `Depends(require_fresh_step_up)` from `kaleta.api.deps`, which also asks for a
+  cookie session and the unlocked data and returns the member's user id. With the
+  factor off nothing is required.
+- 429 is `TooManyAttemptsError` (`too_many_attempts`, `params.seconds`, a
+  `Retry-After` header); `errors.session.*` holds the texts.
+- `POST /session/step-up`: 204; 422 `step_up_failed` (field `code` for a local
+  factor); 422 `password_required` (field `password`) when the factor is hosted
+  and no password came; 409 `mfa_off` when the factor was turned off meanwhile
+  (costs no try); 409 `mfa_unreadable` for a secret this install cannot decrypt
+  (costs no try). The code and password are `SecretStr` in the schema.
+- `GET /auth/mfa`: `factor` comes from `kaleta.auth.step_up.mfa_factor()` (the
+  provider's name). L2's `factor_kind()` does the same; the coordinator unifies
+  them. With a bearer token `step_up_due` equals `enabled`: a token has no
+  session a code could be fresh in.
+- The SPA: `web/src/screens/settings/StepUpDialog.vue`. Keep a template ref and
+  send the guarded request through
+  `stepUp.value?.run((middleware) => api.POST(path, { body, middleware }))`: it asks
+  for a code first when one is due, hides a `step_up_required` refusal, asks, and
+  sends the request once more; `null` when the member cancels.
+- The panels: `security/SecurityPanel.vue` and `household/HouseholdPanel.vue`, each
+  an empty `div` with `data-testid="security-panel"` / `"household-panel"`; add one
+  line per section.
+- With `security` and `household` in `SETTINGS_PORTED_TABS`, the e2e tests that open
+  the NiceGUI Security and Household tabs (`test_mfa.py`, `test_household.py`, the
+  Settings steps of `test_encryption_unlock.py`) fail on this branch until the lanes
+  that own them port them.
+- BDD: KAL-AUTH-045 (the guard) and KAL-AUTH-046 (the step-up), both `@automated`
+  by `tests/integration/test_session_step_up.py`. KAL-API-005 names the new
+  fields. The plan's other two new scenarios (routes refusing without a step-up;
+  a bearer token refused) need L2 to L4's routes and are theirs to add.
