@@ -40,6 +40,7 @@ from kaleta.views.settings.data_passphrase_card import render_data_passphrase_ca
 
 logger = logging.getLogger(__name__)
 
+
 def _rate_limiter_unavailable() -> None:
     """Toast shown when the rate limiter's backend (Redis) cannot be reached.
 
