@@ -5278,7 +5278,7 @@ Feature: Two-factor authentication
     And a bearer token, a request without a session or without the CSRF token
       cannot step up
 
-  KAL-AUTH-047 @automated
+  KAL-AUTH-048 @automated
   Scenario: A bearer token cannot change a passphrase, a factor, a token, a member or the account
     Given I have an API token, and my browser is signed in and unlocked
     When a script sends that token to a route of Settings → Security, such as

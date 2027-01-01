@@ -257,10 +257,11 @@ gets `reviewer` and `security-auditor` before its merge.
   `UnauthorizedError` are `free`.
 - Step-up: sign out everywhere and creating or revoking a token take
   `require_fresh_step_up` (403 `step_up_required`). `ApiTokenService` still asks
-  `MfaService` itself for callers that are not routes (its 422 stays for those).
+  `MfaService` itself for callers that are not routes; a route never reaches that
+  check without a fresh proof, so every route answers 403 `step_up_required`.
 - The SPA sections reuse `../data/DataCard.vue` for their frame rather than a new
   card component. `passphraseMinLength` joined `generated/shared.ts`.
-- BDD: KAL-AUTH-047 (a bearer token is refused; L2 and L4 may add their routes to
+- BDD: KAL-AUTH-048 (a bearer token is refused; L2 and L4 may add their routes to
   its test in `tests/integration/test_session_security_api.py`) and KAL-ENC-017
   (replacing the recovery code) are new; KAL-ENC-006 gained the refusals.
 - Ported e2e: the Settings steps of `test_encryption_unlock.py` and

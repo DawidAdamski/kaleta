@@ -6,7 +6,7 @@ two families, encryption on. Every route is the browser session's alone: a beare
 token, a request with no session and a write without the CSRF token are refused.
 
 Covers: KAL-ENC-006, KAL-ENC-007, KAL-ENC-017, KAL-AUTH-017, KAL-AUTH-029, KAL-AUTH-045,
-KAL-AUTH-047
+KAL-AUTH-048
 """
 
 from __future__ import annotations
@@ -442,7 +442,7 @@ _READS = [("GET", KEYS, None), ("GET", TOKENS, None)]
 async def test_a_bearer_token_is_refused(
     world: World, laptop: Browser, family: Family, method: str, url: str, body: object
 ) -> None:
-    """Covers: KAL-AUTH-047"""
+    """Covers: KAL-AUTH-048"""
     raw = await family.bearer_token()
     async with _script(world) as script:
         response = await script.request(
@@ -456,7 +456,7 @@ async def test_a_bearer_token_is_refused(
 
 @pytest.mark.parametrize(("method", "url", "body"), _WRITES + _READS)
 async def test_no_session_is_refused(world: World, method: str, url: str, body: object) -> None:
-    """Covers: KAL-AUTH-047"""
+    """Covers: KAL-AUTH-048"""
     stranger = world.new_browser()
 
     response = await stranger.http.request(method, url, json=body, headers=SAME_ORIGIN)
@@ -468,7 +468,7 @@ async def test_no_session_is_refused(world: World, method: str, url: str, body: 
 async def test_a_write_without_the_csrf_token_is_refused(
     laptop: Browser, family: Family, method: str, url: str, body: object
 ) -> None:
-    """Covers: KAL-AUTH-047"""
+    """Covers: KAL-AUTH-048"""
     await family.bearer_token()
 
     response = await laptop.http.request(method, url, json=body, headers=SAME_ORIGIN)
