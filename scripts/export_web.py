@@ -34,6 +34,7 @@ from kaleta.schemas.ledger_preferences import (
     LEDGER_PAGE_SIZES,
     UPCOMING_DAYS_CHOICES,
 )
+from kaleta.schemas.security import MAX_TOKEN_LABEL_LENGTH
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.services.account_service import STALE_ACTIVITY_DAYS
 from kaleta.services.backup_service import MAX_RESTORE_BYTES
@@ -140,6 +141,7 @@ def shared_ts() -> str:
             ),
             _const("clearConfirmation", CLEAR_CONFIRMATION),
             _const("passphraseMinLength", PASSPHRASE_MIN_LENGTH),
+            _const("apiTokenLabelMaxLength", MAX_TOKEN_LABEL_LENGTH),
         )
     )
 

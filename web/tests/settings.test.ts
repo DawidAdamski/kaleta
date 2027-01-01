@@ -75,6 +75,11 @@ test('an unknown tab in the address becomes the first', async () => {
 test('the Security and Household tabs stay in the SPA', async () => {
   const assign = vi.fn();
   vi.stubGlobal('location', { ...window.location, assign });
+  // The panels read their sections' state; an empty answer is enough here.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json([])),
+  );
   for (const tab of ['security', 'household']) {
     const { page, router } = await open(`/settings/${tab}`);
     expect(router.currentRoute.value.path).toBe(`/settings/${tab}`);

@@ -416,3 +416,5 @@ export const backupFile = {
 export const clearConfirmation = "DELETE" as const;
 
 export const passphraseMinLength = 12 as const;
+
+export const apiTokenLabelMaxLength = 100 as const;

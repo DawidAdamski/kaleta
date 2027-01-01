@@ -11,19 +11,20 @@
  * not the login password.
  */
 import { Notify } from 'quasar';
-import { reactive, ref } from 'vue';
+import { reactive, ref, watch } from 'vue';
 import { api } from '../../../api/client';
 import { useAnswer } from '../../../api/list';
 import { unlockUrl } from '../../../api/session';
 import { leave } from '../../../browser';
 import { claimedByForm, useFieldErrors } from '../../../components/fieldErrors';
 import FormDialog from '../../../components/FormDialog.vue';
+import LoadFailed from '../../../components/LoadFailed.vue';
 import { t } from '../../../i18n';
 import DataCard from '../data/DataCard.vue';
 import { newPassphraseProblem } from './passphraseForm';
 import RecoveryCodeDialog from './RecoveryCodeDialog.vue';
 
-const { value: keys, reload } = useAnswer(() => api.GET('/api/v1/session/keys'));
+const { value: keys, failed, reload } = useAnswer(() => api.GET('/api/v1/session/keys'));
 
 const changing = ref(false);
 const change = reactive({ current: '', next: '', confirm: '' });
@@ -36,6 +37,14 @@ const replacing = ref(false);
 const passphrase = ref('');
 const replaceErrors = useFieldErrors(['passphrase'], replacing);
 const recoveryCode = ref<string | null>(null);
+
+// A closed dialog keeps no passphrase in this tab's memory, however it closed.
+watch(changing, (open) => {
+  if (!open) Object.assign(change, { current: '', next: '', confirm: '' });
+});
+watch(replacing, (open) => {
+  if (!open) passphrase.value = '';
+});
 
 function resetChange(): void {
   changeErrors.clear();
@@ -178,4 +187,5 @@ async function lockNow(): Promise<void> {
 
     <recovery-code-dialog v-model="recoveryCode" />
   </data-card>
+  <load-failed v-else-if="failed" @retry="reload" />
 </template>

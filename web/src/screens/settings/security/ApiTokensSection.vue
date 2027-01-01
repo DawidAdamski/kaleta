@@ -12,6 +12,7 @@ import { useList } from '../../../api/list';
 import DataTable from '../../../components/DataTable.vue';
 import LoadFailed from '../../../components/LoadFailed.vue';
 import type { components } from '../../../generated/api';
+import { apiTokenLabelMaxLength } from '../../../generated/shared';
 import { t } from '../../../i18n';
 import DataCard from '../data/DataCard.vue';
 import StepUpDialog from '../StepUpDialog.vue';
@@ -49,7 +50,20 @@ const columns = computed<QTableColumn<Token>[]>(() => [
   { name: 'actions', label: '', field: 'id', align: 'right', sortable: false },
 ]);
 
+const creating = ref(false);
+
+/** A double click or a held Enter creates one token, not two with one of them unseen. */
 async function create(): Promise<void> {
+  if (creating.value) return;
+  creating.value = true;
+  try {
+    await createOnce();
+  } finally {
+    creating.value = false;
+  }
+}
+
+async function createOnce(): Promise<void> {
   labelError.value = null;
   const wanted = label.value.trim();
   if (wanted === '') {
@@ -96,7 +110,7 @@ async function copy(): Promise<void> {
       <q-input
         v-model="label"
         class="token-label"
-        maxlength="100"
+        :maxlength="apiTokenLabelMaxLength"
         :label="t('settings.security_token_label')"
         :placeholder="t('settings.security_token_label_placeholder')"
         :error="labelError !== null ? true : null"
@@ -106,6 +120,7 @@ async function copy(): Promise<void> {
         type="submit"
         color="primary"
         icon="add"
+        :loading="creating"
         :label="t('settings.security_create_token')"
       />
     </form>
