@@ -151,7 +151,13 @@
     "session": {
       "csrf_failed": "Your session has changed since this page opened. Please try again.",
       "unknown_currency": "This currency is not offered.",
-      "unknown_language": "This language is not available."
+      "unknown_language": "This language is not available.",
+      "too_many_attempts": "Too many wrong tries. Try again in {seconds} seconds.",
+      "attempts_unavailable": "Wrong tries cannot be counted right now, so nothing was checked. Try again shortly.",
+      "step_up_required": "Confirm it is you with a code first.",
+      "step_up_failed": "That code is not right.",
+      "step_up_failed_hosted": "The password or code is not right.",
+      "mfa_off": "Two-factor authentication is off now, so there is nothing to confirm."
     },
     "yearly_plan": {
       "category_not_expense": "Choose an expense category."
