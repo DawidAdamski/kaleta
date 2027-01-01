@@ -33,10 +33,12 @@ from kaleta.db.types import use_data_key
 from kaleta.exceptions import (
     AttemptCounterUnavailableError,
     EncryptionError,
+    ExternalServiceError,
     TooManyAttemptsError,
     UnauthorizedError,
     ValidationError,
 )
+from kaleta.models.user_mfa import MFA_KIND_SUPABASE, UserMfa
 from kaleta.services.mfa_service import TOTP_INTERVAL, MfaService
 from tests.integration.browser_sessions import SAME_ORIGIN, Browser, Family, World
 
@@ -94,9 +96,13 @@ class FakeProvider:
 
     def __init__(self) -> None:
         self.sign_ins: list[str] = []
+        #: The provider answers 5xx (or its own 429) to everything.
+        self.down = False
 
     async def sign_in(self, email: str, password: str) -> Identity | MfaRequired:
         self.sign_ins.append(email)
+        if self.down:
+            raise ExternalServiceError("The sign-in service is not answering properly.")
         if password != HOSTED_PASSWORD:
             raise UnauthorizedError("Invalid e-mail or password.")
         me = Identity(subject="sub-1", email=email, email_verified=True, access_token="t")
@@ -397,6 +403,111 @@ class TestHostedStepUp:
         )
         assert response.status_code == 429
         assert len(hosted.sign_ins) == 5
+
+
+class TestStepUpEdges:
+    async def test_the_shared_dependency_asks_for_a_browser_session_and_its_data(
+        self, world: World, guarded: None
+    ) -> None:
+        """Covers: KAL-AUTH-046"""
+        token = await world.kowalscy.bearer_token()
+        await _enrol(world.kowalscy)
+        laptop = await _signed_in(world, world.kowalscy)
+        bearer = {"Authorization": f"Bearer {token}"}
+        response = await laptop.http.post(GUARDED, headers=bearer)
+        assert (response.status_code, response.json()["error"]["code"]) == (401, "unauthorized")
+
+        nobody = world.new_browser()
+        response = await nobody.http.post(GUARDED, headers=SAME_ORIGIN)
+        assert (response.status_code, response.json()["error"]["code"]) == (401, "unauthorized")
+
+        locked = world.new_browser()
+        await locked.sign_in(world.kowalscy, unlocked=False)
+        response = await locked.http.post(GUARDED, headers=await locked.proof())
+        assert (response.status_code, response.json()["error"]["code"]) == (423, "tenant_locked")
+
+    async def test_an_unreadable_factor_costs_no_try(
+        self, world: World, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Covers: KAL-AUTH-046"""
+        secret = await _enrol(world.kowalscy)
+        laptop = await _signed_in(world, world.kowalscy)
+
+        async def unreadable(self: MfaService, user_id: int, code: str) -> bool:
+            raise EncryptionError("written under another secret key")
+
+        with monkeypatch.context() as patched:
+            patched.setattr(MfaService, "verify_challenge", unreadable)
+            for _ in range(7):
+                status, code, _ = await _step_up(laptop, "000000")
+                assert (status, code) == (409, "mfa_unreadable")
+        # Seven refusals later the prompt is not locked.
+        status, _code, _ = await _step_up(laptop, _code_at(secret, 1))
+        assert status == 204
+
+    async def test_a_spent_hosted_factor_asks_to_enrol_again(self, world: World) -> None:
+        """Covers: KAL-AUTH-046"""
+        family = world.kowalscy
+        with use_tenant(family.member.context(family.key)), use_data_key(family.key):
+            async with AsyncSessionFactory() as session:
+                session.add(
+                    UserMfa(
+                        user_id=family.member.user_id,
+                        kind=MFA_KIND_SUPABASE,
+                        # A provider's row holds its factor id here.
+                        totp_secret="factor-1",
+                        enabled_at=None,
+                    )
+                )
+                await session.commit()
+        laptop = await _signed_in(world, family)
+        status = await _status(laptop)
+        assert (status["enabled"], status["reenrolment_required"], status["step_up_due"]) == (
+            False,
+            True,
+            False,
+        )
+
+    async def test_a_provider_outage_costs_tries(self, world: World, hosted: FakeProvider) -> None:
+        """Covers: KAL-AUTH-045
+
+        Not free, on purpose (lane L1 notes): a caller can provoke the provider's
+        own errors, and one raised after the password was accepted would make a
+        free try a password oracle.
+        """
+        await _enrol(world.kowalscy)
+        laptop = await _signed_in(world, world.kowalscy)
+        hosted.down = True
+        answers = []
+        for _ in range(6):
+            response = await laptop.http.post(
+                STEP_UP,
+                json={"code": HOSTED_CODE, "password": HOSTED_PASSWORD},
+                headers=await laptop.proof(),
+            )
+            answers.append((response.status_code, response.json()["error"]["code"]))
+        assert answers == [(503, "external_service")] * 5 + [(429, "too_many_attempts")]
+        assert len(hosted.sign_ins) == 5
+
+
+class TestRedisStore:
+    def test_take_back_undoes_one_reserved_try(self) -> None:
+        """Covers: KAL-AUTH-045"""
+        client = fakeredis.FakeRedis()
+        store = RedisStore("secret", client=client)
+        now = time.time()
+        for _ in range(3):
+            store.add_failure("tenant:1:user:1", window_seconds=900, now=now)
+        store.take_back("tenant:1:user:1")
+        assert store.add_failure("tenant:1:user:1", window_seconds=900, now=now) == 3
+        assert 0 < int(client.ttl("kaleta:secret:tenant:1:user:1")) <= 900
+
+    def test_take_back_of_an_expired_count_brings_nothing_back(self) -> None:
+        """Covers: KAL-AUTH-045"""
+        client = fakeredis.FakeRedis()
+        store = RedisStore("secret", client=client)
+        store.take_back("tenant:2:user:1")
+        assert client.exists("kaleta:secret:tenant:2:user:1") == 0
 
 
 def _guard(store: object | None = None) -> SecretGuard:

@@ -98,6 +98,10 @@ class StepUp:
                 )
             return await service.verify_challenge(self.user_id, entered)
 
+        # Only an unreadable secret is free. A provider error (ExternalServiceError)
+        # costs its try: a caller can provoke one (the provider's own rate limit),
+        # and one raised after the password was accepted would make a free try a
+        # password oracle. An outage locks the member out for a window at worst.
         try:
             passed = await step_up_guard.attempt(key, proof, free=(EncryptionError,))
         except EncryptionError as exc:
