@@ -27,6 +27,7 @@ from kaleta.db.tenant_context import use_tenant
 from kaleta.db.types import use_data_key
 from kaleta.exceptions import (
     ConflictError,
+    ForbiddenError,
     NotFoundError,
     TenantLockedError,
     UnauthorizedError,
@@ -145,7 +146,7 @@ async def test_only_the_owner_runs_the_household(household_db: str) -> None:
         await service.transfer_ownership(owner_id)
 
     for action in (_invite, _remove, _transfer):
-        with pytest.raises(UnauthorizedError, match="Only the household's owner"):
+        with pytest.raises(ForbiddenError, match="Only the household's owner"):
             await act(partner, action)
 
 

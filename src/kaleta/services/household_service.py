@@ -35,9 +35,9 @@ from kaleta.db.tenant_context import TenantContext, use_tenant
 from kaleta.db.types import also_read_under, use_data_key
 from kaleta.exceptions import (
     ConflictError,
+    ForbiddenError,
     NotFoundError,
     TenantLockedError,
-    UnauthorizedError,
     ValidationError,
 )
 from kaleta.models.tenant import (
@@ -744,13 +744,13 @@ class HouseholdService:
     def _require_active(self) -> None:
         if self.me.member.status is not TenantMemberStatus.ACTIVE:
             msg = "Your membership is waiting for the owner's approval."
-            raise UnauthorizedError(msg, message_key="errors.household.membership_pending")
+            raise ForbiddenError(msg, message_key="errors.household.membership_pending")
 
     def _require_owner(self) -> None:
         self._require_active()
         if not self.is_owner:
             msg = "Only the household's owner can do this."
-            raise UnauthorizedError(msg, message_key="errors.household.only_owner")
+            raise ForbiddenError(msg, message_key="errors.household.only_owner")
 
     @staticmethod
     def _require_key(data_key: DataKey | None) -> DataKey:
