@@ -55,9 +55,22 @@ const qrSource = computed(() =>
     : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(enrolment.value.qr_svg)}`,
 );
 
+/** A request of the card's buttons is running: a second click waits for it. */
+const busy = ref(false);
+
+async function once(act: () => Promise<unknown>): Promise<void> {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    await act();
+  } finally {
+    busy.value = false;
+  }
+}
+
 function startSetup(): void {
   if (hosted.value) passwordOpen.value = true;
-  else void requestEnrolment(null);
+  else void once(() => requestEnrolment(null));
 }
 
 async function requestEnrolment(password: string | null): Promise<boolean> {
@@ -85,11 +98,17 @@ async function savePassword(): Promise<boolean> {
 
 async function saveCode(): Promise<boolean> {
   setupErrors.clear();
-  const { data } = await api.POST('/api/v1/auth/mfa/enrolment/confirm', {
+  const { data, response } = await api.POST('/api/v1/auth/mfa/enrolment/confirm', {
     body: { code: confirmForm.code },
   });
   confirmForm.code = '';
-  if (data === undefined) return false;
+  if (data === undefined) {
+    // 409: the setup is gone (another tab, or too old). No code helps; the toast
+    // says so, the dialog closes and the card catches up.
+    if (response.status !== 409) return false;
+    void load();
+    return true;
+  }
   confirmed = true;
   Notify.create({ type: 'positive', message: t('settings.mfa_enabled_notify') });
   showCodes(data.codes);
@@ -133,11 +152,13 @@ watch(codesOpen, (now) => {
 });
 
 async function reissue(): Promise<void> {
-  const answer = await stepUp.value?.run((middleware) =>
-    api.POST('/api/v1/auth/mfa/recovery-codes', { middleware }),
-  );
-  if (answer?.data !== undefined) showCodes(answer.data.codes);
-  void load();
+  await once(async () => {
+    const answer = await stepUp.value?.run((middleware) =>
+      api.POST('/api/v1/auth/mfa/recovery-codes', { middleware }),
+    );
+    if (answer?.data !== undefined) showCodes(answer.data.codes);
+    void load();
+  });
 }
 
 async function copyCodes(): Promise<void> {
@@ -213,6 +234,7 @@ async function saveDisable(): Promise<boolean> {
           unelevated
           color="primary"
           icon="qr_code_2"
+          :loading="busy"
           :label="t('settings.mfa_setup')"
           @click="startSetup"
         />
@@ -221,6 +243,7 @@ async function saveDisable(): Promise<boolean> {
             outline
             color="primary"
             icon="password"
+            :loading="busy"
             :label="t('settings.mfa_recovery_codes')"
             @click="reissue"
           />

@@ -153,6 +153,34 @@ test('leaving the page with the setup open drops it on the server', async () => 
   await vi.waitFor(() => expect(sentTo(sent, ENROLMENT, 'DELETE')).toHaveLength(1));
 });
 
+test('new recovery codes ask for a code first when one is due', async () => {
+  const sent = await mountSection({ [MFA]: mfa({ ...ON, step_up_due: true }) });
+  await click('Recovery codes');
+  expect(document.querySelector('[data-testid="step-up-code"]')).not.toBeNull();
+  expect(sentTo(sent, `${MFA}/recovery-codes`)).toHaveLength(0);
+});
+
+test('a double click starts one setup', async () => {
+  const sent = await mountSection({ [MFA]: mfa(), [ENROLMENT]: enrolment() });
+  button('Set up').click();
+  button('Set up').click();
+  await flushPromises();
+  expect(sentTo(sent, ENROLMENT)).toHaveLength(1);
+});
+
+test('a setup gone stale closes its dialog', async () => {
+  const sent = await mountSection({
+    [MFA]: mfa(),
+    [ENROLMENT]: [enrolment(), new Response(null, { status: 204 })],
+    [CONFIRM]: refusal(409, 'conflict', { message_key: 'settings.mfa_stale' }),
+  });
+  await click('Set up');
+  await fill('Code', '123456');
+  await submit();
+  await vi.waitFor(() => expect(document.querySelector('[data-testid="mfa-secret"]')).toBeNull());
+  expect(sentTo(sent, MFA, 'GET').length).toBeGreaterThan(1);
+});
+
 test('a hosted factor asks for the password before the setup', async () => {
   const sent = await mountSection({
     [MFA]: mfa({ factor: 'hosted' }),
