@@ -5418,15 +5418,17 @@ Feature: Hosted accounts (multi-tenant)
 
   KAL-TEN-009 @automated
   Scenario: The owner deletes the account from Settings
-    Given I am signed in as the owner of a hosted account
-    When I open Settings, Household and choose "Delete my account"
+    Given I am signed in as the owner of an account, on any instance, hosted or self-hosted
+    When I open Settings, Household and choose "Delete my account" in its Danger zone
     Then I see every member who will lose access
     When I confirm, type my data passphrase and confirm a second time
     Then the account's data and every member's identity are deleted
     And I am signed out
     And signing in with my old password is refused
-    And a wrong passphrase deletes nothing
-    And a member who is not the owner is not offered the button
+    But on a self-hosted instance an administrator's login is kept, and their next sign-in starts a new, empty account
+    And a wrong passphrase deletes nothing, and too many wrong ones lock the prompt for a while
+    And a member who is not the owner is not offered the button, and is refused by the API
+    And only a browser session may delete: a bearer token is refused
 
   KAL-TEN-010 @automated
   Scenario: An account whose migration fails at startup is suspended, the rest start
