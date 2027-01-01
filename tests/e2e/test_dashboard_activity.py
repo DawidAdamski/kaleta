@@ -72,10 +72,14 @@ def spending(base_url: str) -> Iterator[dict[str, int]]:
     ids = {
         "account_id": seed_account("Konto Pulpit DSHA E2E"),
         "category_id": seed_category("Wakacje DSHA E2E"),
+        # Budgeted on its own, with only today's spend: on the 1st of a month the
+        # spend of yesterday belongs to the month before.
+        "budgeted_id": seed_category("Telewizory DSHA E2E"),
     }
     yield ids
     for tx in list_transactions(ids["account_id"]):
         delete_transaction(tx["id"])
+    delete_category(ids["budgeted_id"])
     delete_category(ids["category_id"])
     delete_account(ids["account_id"])
 
@@ -92,6 +96,7 @@ def test_the_activity_cards_show_what_was_spent(
     """
     today = datetime.date.today()
     account, category = spending["account_id"], spending["category_id"]
+    budgeted = spending["budgeted_id"]
     yesterday_payee = get_or_seed_payee("Sklep Wczoraj DSHA E2E")
     today_payee = get_or_seed_payee("Sklep Dzisiaj DSHA E2E")
     seed_transaction(
@@ -105,8 +110,8 @@ def test_the_activity_cards_show_what_was_spent(
     seed_transaction(
         account, category, 96420.13, date=today, description="Zakupy dziś", payee_id=today_payee
     )
-    budget_id = seed_budget(category, 200000.00, today.month, today.year)
-    seed_transaction(account, category, 84000.00, date=today, description="Telewizor DSHA E2E")
+    budget_id = seed_budget(budgeted, 60000.00, today.month, today.year)
+    seed_transaction(account, budgeted, 84000.00, date=today, description="Telewizor DSHA E2E")
     try:
         cards = ActivityCards(page, base_url)
 
@@ -119,12 +124,12 @@ def test_the_activity_cards_show_what_was_spent(
 
         variance = cards.card("budget_variance_month")
         expect(variance.get_by_text("Budget variances", exact=True)).to_be_visible()
-        # 97,531.24 + 96,420.13 + 84,000.00 = 277,951.37 of a 200,000.00 plan: 139%.
-        expect(variance).to_contain_text("Wakacje DSHA E2E", timeout=10000)
-        expect(variance).to_contain_text("+77,951.37")
-        expect(variance).to_contain_text("277,951.37")
-        expect(variance).to_contain_text("200,000.00")
-        expect(variance).to_contain_text("139%")
+        # 84,000.00 of a 60,000.00 plan: +24,000.00, 140%.
+        expect(variance).to_contain_text("Telewizory DSHA E2E", timeout=10000)
+        expect(variance).to_contain_text("+24,000.00")
+        expect(variance).to_contain_text("84,000.00")
+        expect(variance).to_contain_text("60,000.00")
+        expect(variance).to_contain_text("140%")
 
         largest = cards.card("largest_transactions")
         expect(largest.get_by_text("Largest Expenses", exact=True)).to_be_visible()
