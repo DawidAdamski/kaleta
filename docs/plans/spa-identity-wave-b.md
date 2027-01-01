@@ -237,3 +237,22 @@ gets `reviewer` and `security-auditor` before its merge.
   by `tests/integration/test_session_step_up.py`. KAL-API-005 names the new
   fields. The plan's other two new scenarios (routes refusing without a step-up;
   a bearer token refused) need L2 to L4's routes and are theirs to add.
+
+### Lane L3 notes
+
+- `POST /session/lock` was added beside the plan's routes: "Lock now" on the
+  passphrase card (KAL-ENC-007) had no route, and the SPA panel needs one.
+- The passphrase and token routes take both `get_browser_user_id` (no bearer
+  token) and `get_current_user_id` (423 while locked), as Settings was never
+  reachable while locked. `POST /session/lock` takes only the first.
+- Error codes: `wrong_passphrase` (field `current_passphrase`, or `passphrase`
+  for a new recovery code), `passphrase_too_short` and
+  `passphrase_is_login_password` (field `new_passphrase`), and
+  `step_up_required` for a missing fresh step-up (tokens, sign out everywhere).
+  The login-password check runs only after the current passphrase opened the
+  key, so the route cannot be used to test password guesses.
+- Sign out everywhere: the step-up rule is `AuthService.sign_out_everywhere`;
+  the session steps (cache, `lock_member`, sign-out) are in
+  `kaleta.auth.session_security`.
+- Replacing the recovery code from Settings has no scenario yet; its tests
+  name none.
