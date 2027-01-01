@@ -36,12 +36,11 @@ _last_step = -1
 def no_enrolment_left_behind(renew_shared_login: None) -> Generator[None]:
     """Clear every enrolment either side of the test.
 
-    What this cannot clear is the code limiter, which lives in the app
-    process: the test ends by deliberately burning five wrong answers, so the
-    e2e user is locked out of the code prompt for fifteen minutes afterwards.
-    The default ephemeral server is thrown away with it, so this only bites a
-    run pointed at a reused instance with ``KALETA_E2E_BASE_URL`` — there,
-    this file cannot be run twice inside a quarter of an hour.
+    What this cannot clear is the attempt counters, which live in the app
+    process. So the test leaves none behind: its wrong turn-off answers stop
+    one short of the lock and end with a right one, which clears the counts of
+    both prompts. The wrong code and recovery code given at ``/login/mfa`` count
+    on the login's own key, two of its five tries.
 
     Clearing enrolments revokes every session, the shared login included, so
     this depends on ``renew_shared_login``: set up first, it is torn down
@@ -297,11 +296,10 @@ def test_two_factor_authentication(
 
     for _ in range(2):
         assert attempt(E2E_PASSWORD, "000000") == wrong_code
-    # The fifth wrong answer locks the prompt: a toast says how long to wait.
-    code_field.fill("000000")
+    # Four wrong answers, one short of the lock (the fifth's 429 is covered by
+    # tests/integration/test_api_two_factor.py). A right answer ends the count on
+    # both prompts, so the shared user leaves this test with no try spent.
+    password_field.fill(E2E_PASSWORD)
+    code_field.fill(next_totp(second_secret))
     disable.get_by_role("button", name="Turn off").click()
-    expect(page.locator(".q-notification").filter(has_text="Try again in")).to_be_visible(
-        timeout=10000
-    )
-    disable.get_by_role("button", name="Cancel").click()
-    expect(page.get_by_text("On since").first).to_be_visible(timeout=10000)
+    expect(page.get_by_text("Off", exact=True).first).to_be_visible(timeout=10000)
