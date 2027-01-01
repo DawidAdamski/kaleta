@@ -420,13 +420,18 @@
       "confirm_before_recovery_codes": "Confirm with a two-factor code before reissuing recovery codes."
     },
     "api_token": {
-      "confirm_code_before_changing": "Confirm with a two-factor code before changing API tokens."
+      "confirm_code_before_changing": "Confirm with a two-factor code before changing API tokens.",
+      "not_found": "No such API token."
     },
     "key": {
       "no_membership": "This sign-in has no membership in the account.",
       "no_passphrase_set_up": "No data passphrase is set up yet.",
       "data_key_not_shared": "Your data key has not been shared with you yet.",
-      "rekeying": "Your household is being re-keyed. Try again in a moment."
+      "rekeying": "Your household is being re-keyed. Try again in a moment.",
+      "wrong_current_passphrase": "That is not your current data passphrase.",
+      "wrong_passphrase": "That passphrase does not unlock your data.",
+      "passphrase_too_short": "Choose a data passphrase of at least {min} characters.",
+      "passphrase_is_login_password": "Choose a data passphrase that is not your login password."
     },
     "local_identity": {
       "email_required": "Enter an e-mail address.",

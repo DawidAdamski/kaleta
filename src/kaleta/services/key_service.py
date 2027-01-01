@@ -24,10 +24,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from functools import partial
-from typing import Literal, Protocol
+from typing import Literal, NoReturn, Protocol
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -216,10 +216,15 @@ class KeyService:
     def validate_passphrase(passphrase: str, *, login_password_matches: bool = False) -> None:
         if len(passphrase) < PASSPHRASE_MIN_LENGTH:
             msg = f"Choose a data passphrase of at least {PASSPHRASE_MIN_LENGTH} characters."
-            raise ValidationError(msg)
+            raise ValidationError(
+                msg,
+                code="passphrase_too_short",
+                message_key="errors.key.passphrase_too_short",
+                params={"min": PASSPHRASE_MIN_LENGTH},
+                field="new_passphrase",
+            )
         if login_password_matches:
-            msg = "Choose a data passphrase that is not your login password."
-            raise ValidationError(msg)
+            _refuse_login_password()
 
     async def setup(
         self,
@@ -312,15 +317,34 @@ class KeyService:
 
     # ── Change and recover ───────────────────────────────────────────────────
 
-    async def change_passphrase(self, current: str, new: str) -> None:
-        """Re-wrap the private key; the recovery wrap and the sealed key stay as they are."""
+    async def change_passphrase(
+        self,
+        current: str,
+        new: str,
+        *,
+        is_login_password: Callable[[str], Awaitable[bool]] | None = None,
+    ) -> None:
+        """Re-wrap the private key; the recovery wrap and the sealed key stay as they are.
+
+        ``is_login_password`` asks whether ``new`` is the member's login password.
+        It is asked only once ``current`` has opened the key: asked before, a
+        session would learn whether a guess is the login password without
+        knowing the passphrase.
+        """
         self.validate_passphrase(new)
         material = await self._material()
         try:
             private_key = await _derive(partial(open_private_key, material, current))
         except EncryptionError as exc:
             msg = "That is not your current data passphrase."
-            raise ValidationError(msg) from exc
+            raise ValidationError(
+                msg,
+                code="wrong_passphrase",
+                message_key="errors.key.wrong_current_passphrase",
+                field="current_passphrase",
+            ) from exc
+        if is_login_password is not None and await is_login_password(new):
+            _refuse_login_password()
         updated = await _derive(partial(with_passphrase, material, private_key, new))
         await self.store.save(updated)
 
@@ -331,7 +355,12 @@ class KeyService:
             private_key = await _derive(partial(open_private_key, material, passphrase))
         except EncryptionError as exc:
             msg = "That passphrase does not unlock your data."
-            raise ValidationError(msg) from exc
+            raise ValidationError(
+                msg,
+                code="wrong_passphrase",
+                message_key="errors.key.wrong_passphrase",
+                field="passphrase",
+            ) from exc
         code = new_recovery_code()
         await self.store.save(
             await _derive(partial(with_recovery_code, material, private_key, code))
@@ -362,6 +391,16 @@ class KeyService:
                 session_key, data_key, member_ref=self.store.member_ref, private_key=private_key
             )
         return fresh
+
+
+def _refuse_login_password() -> NoReturn:
+    msg = "Choose a data passphrase that is not your login password."
+    raise ValidationError(
+        msg,
+        code="passphrase_is_login_password",
+        message_key="errors.key.passphrase_is_login_password",
+        field="new_passphrase",
+    )
 
 
 async def open_family_data_key(

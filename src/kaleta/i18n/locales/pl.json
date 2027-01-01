@@ -420,13 +420,18 @@
       "confirm_before_recovery_codes": "Potwierdź kodem uwierzytelniania dwuskładnikowego, zanim wygenerujesz nowe kody zapasowe."
     },
     "api_token": {
-      "confirm_code_before_changing": "Potwierdź kodem uwierzytelniania dwuskładnikowego, zanim zmienisz tokeny API."
+      "confirm_code_before_changing": "Potwierdź kodem uwierzytelniania dwuskładnikowego, zanim zmienisz tokeny API.",
+      "not_found": "Nie ma takiego tokenu API."
     },
     "key": {
       "no_membership": "To logowanie nie ma członkostwa w tym koncie.",
       "no_passphrase_set_up": "Nie ustawiono jeszcze hasła do danych.",
       "data_key_not_shared": "Twój klucz do danych nie został Ci jeszcze udostępniony.",
-      "rekeying": "Twoje gospodarstwo jest w trakcie zmiany kluczy. Spróbuj ponownie za chwilę."
+      "rekeying": "Twoje gospodarstwo jest w trakcie zmiany kluczy. Spróbuj ponownie za chwilę.",
+      "wrong_current_passphrase": "To nie jest Twoje obecne hasło do danych.",
+      "wrong_passphrase": "To hasło nie odblokowuje Twoich danych.",
+      "passphrase_too_short": "Wybierz hasło do danych o długości co najmniej {min} znaków.",
+      "passphrase_is_login_password": "Wybierz hasło do danych inne niż hasło logowania."
     },
     "local_identity": {
       "email_required": "Podaj adres e-mail.",
