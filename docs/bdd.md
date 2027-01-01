@@ -5277,6 +5277,20 @@ Feature: Two-factor authentication
     Then the prompt answers 409 "mfa_off" and counts no try
     And a bearer token, a request without a session or without the CSRF token
       cannot step up
+
+  KAL-AUTH-047 @automated
+  Scenario: Changing the second factor needs a fresh proof, from the browser only
+    Given two-factor authentication is on
+    And I am signed in in the browser
+    When I ask for new recovery codes more than ten minutes after my last code
+    Then I am refused with 403 "step_up_required" until I step up again
+    When I turn two-factor authentication off
+    Then the password and a current or recovery code in that same request are the proof
+      and no separate step-up is asked for
+    And without both of them right it is refused, with one sentence for either half
+    And my browser's step-up stamp goes with the factor
+    And a bearer token, a request without a session or without the CSRF token
+      cannot set up, confirm, abandon, reissue or turn off a factor
 ```
 
 ## Feature: Hosted accounts (multi-tenant)

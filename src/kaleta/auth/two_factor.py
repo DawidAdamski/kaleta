@@ -120,9 +120,9 @@ class TwoFactor(ABC):
         asked: neither is a wrong code, so neither costs a try.
         """
         if await self._service.is_enabled(user_id):
-            raise ConflictError(_ALREADY_ON)
+            raise ConflictError(_ALREADY_ON, message_key="settings.mfa_stale")
         if not await self._pending(user_id):
-            raise ConflictError(_STALE_SETUP)
+            raise ConflictError(_STALE_SETUP, message_key="settings.mfa_stale")
         return await _guarded(
             (step_up_guard,), "mfa_code_wrong", lambda: self._confirm(user_id, code)
         )
@@ -139,7 +139,7 @@ class TwoFactor(ABC):
         already off is decided first and costs no try.
         """
         if not await self._service.is_enabled(user_id):
-            raise ConflictError(_NOT_ON)
+            raise ConflictError(_NOT_ON, message_key="settings.mfa_stale")
         await _guarded(
             (step_up_guard, secret_guard),
             "mfa_disable_failed",
@@ -236,7 +236,7 @@ class HostedTwoFactor(TwoFactor):
                 msg, code="password_required", message_key="errors.field.required", field="password"
             )
         if await self._hosted.is_enabled(user_id):
-            raise ConflictError(_ALREADY_ON)
+            raise ConflictError(_ALREADY_ON, message_key="settings.mfa_stale")
         # A second setup replaces the first, as a restarted local setup does.
         await self.abandon(user_id)
         enrolment = await _guarded(
@@ -257,7 +257,7 @@ class HostedTwoFactor(TwoFactor):
         ref = self._ref()
         enrolment = hosted_enrolments.get(ref, user_id) if ref is not None else None
         if ref is None or enrolment is None:
-            raise ConflictError(_STALE_SETUP)
+            raise ConflictError(_STALE_SETUP, message_key="settings.mfa_stale")
         codes = await self._hosted.confirm_hosted_enrolment(user_id, enrolment, code)
         hosted_enrolments.drop(ref)
         app.storage.user.pop(SESSION_HOSTED_ENROLMENT_REF, None)

@@ -281,7 +281,12 @@ class MfaService:
         if counter is None:
             await self._record_failure(user_id, event="mfa_enrol_failure")
             msg = "That code is not right. Check the app and try the current code."
-            raise ValidationError(msg, code="mfa_code_wrong")
+            raise ValidationError(
+                msg,
+                code="mfa_code_wrong",
+                message_key="settings.mfa_enrol_failed",
+                field="code",
+            )
         codes = [self._new_recovery_code() for _ in range(RECOVERY_CODE_COUNT)]
         # `recovery`, not `code`: this method's `code` parameter is the TOTP
         # code, and the two are not the same secret. Ten argon2 hashes are
@@ -577,7 +582,12 @@ class MfaService:
         recovery_index = await self._find_recovery_code_off_thread(row, code)
         if not password_ok or (counter is None and recovery_index is None):
             await self._record_failure(user_id, event="mfa_disable_failure")
-            raise ValidationError(wrong, code="mfa_disable_failed")
+            raise ValidationError(
+                wrong,
+                code="mfa_disable_failed",
+                message_key="settings.mfa_disable_failed",
+                field="code",
+            )
 
         if (
             counter is None
@@ -586,7 +596,12 @@ class MfaService:
         ):
             # Somebody else spent that code between the check and here.
             await self._record_failure(user_id, event="mfa_disable_failure")
-            raise ValidationError(wrong, code="mfa_disable_failed")
+            raise ValidationError(
+                wrong,
+                code="mfa_disable_failed",
+                message_key="settings.mfa_disable_failed",
+                field="code",
+            )
         # A conditional DELETE, like every other write in this module: two
         # tabs turning the factor off at once, or a `--disable-mfa` landing
         # between the read above and this line, would otherwise raise

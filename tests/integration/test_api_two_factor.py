@@ -4,7 +4,7 @@
 Through the real session middleware (``tests.integration.browser_sessions``): the
 routes take the cookie session and its CSRF token, and refuse a bearer token.
 
-Covers: KAL-AUTH-013, KAL-AUTH-019, KAL-AUTH-020
+Covers: KAL-AUTH-013, KAL-AUTH-019, KAL-AUTH-020, KAL-AUTH-045, KAL-AUTH-047
 """
 
 from __future__ import annotations
@@ -156,7 +156,7 @@ async def test_abandoning_leaves_a_confirmed_factor_alone(laptop: Browser) -> No
 
 
 async def test_new_recovery_codes_need_a_fresh_step_up(laptop: Browser, phone: Browser) -> None:
-    """Covers: KAL-AUTH-019"""
+    """Covers: KAL-AUTH-019, KAL-AUTH-047"""
     first = await _turn_on(laptop)
     del laptop.bucket[session_mod.SESSION_MFA_VERIFIED_AT]
 
@@ -175,7 +175,7 @@ async def test_new_recovery_codes_need_a_fresh_step_up(laptop: Browser, phone: B
 
 
 async def test_turning_off_needs_the_password_and_a_code(laptop: Browser) -> None:
-    """Covers: KAL-AUTH-020"""
+    """Covers: KAL-AUTH-020, KAL-AUTH-047"""
     codes = await _turn_on(laptop)
 
     wrong_password = await _post(laptop, DISABLE, {"password": "not it", "code": codes[0]})
@@ -197,7 +197,7 @@ async def test_turning_off_needs_the_password_and_a_code(laptop: Browser) -> Non
 
 
 async def test_turning_off_forgets_the_step_up_of_the_old_factor(laptop: Browser) -> None:
-    """A stamp of the factor that went must not vouch for the next one."""
+    """Covers: KAL-AUTH-047 — a stamp of the factor that went must not vouch for the next."""
     codes = await _turn_on(laptop)
     assert session_mod.SESSION_MFA_VERIFIED_AT in laptop.bucket
     turned_off = await _post(laptop, DISABLE, {"password": PASSWORD, "code": codes[0]})
@@ -268,7 +268,8 @@ WRITES = [
 async def test_a_bearer_token_cannot_change_the_factor(
     world: World, family: Family, laptop: Browser, method: str, url: str, body: object
 ) -> None:
-    """The family is unlocked by ``laptop``, so only the missing session refuses it."""
+    """Covers: KAL-AUTH-047 — the family is unlocked by ``laptop``, so only the
+    missing session refuses it."""
     token = await family.bearer_token()
     client = world.new_browser().http
     response = await client.request(
@@ -281,6 +282,7 @@ async def test_a_bearer_token_cannot_change_the_factor(
 async def test_a_browser_not_signed_in_cannot_change_the_factor(
     world: World, method: str, url: str, body: object
 ) -> None:
+    """Covers: KAL-AUTH-047"""
     client = world.new_browser().http
     response = await client.request(method, url, json=body, headers=SAME_ORIGIN)
     assert response.status_code == 401, response.text
@@ -290,6 +292,7 @@ async def test_a_browser_not_signed_in_cannot_change_the_factor(
 async def test_a_write_without_the_csrf_token_is_refused(
     laptop: Browser, method: str, url: str, body: object
 ) -> None:
+    """Covers: KAL-AUTH-047"""
     response = await laptop.http.request(method, url, json=body, headers=SAME_ORIGIN)
     assert _error(response) == (403, "csrf_failed")
 

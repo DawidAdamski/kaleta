@@ -2685,6 +2685,7 @@
     "mfa_rate_limited": "Za dużo błędnych kodów. Spróbuj ponownie za {seconds} s.",
     "mfa_setup_password_hint": "Najpierw podaj hasło: usługa logowania prosi o nie przed dodaniem drugiego składnika.",
     "mfa_password_required": "Podaj hasło.",
+    "mfa_password_wrong": "To hasło jest nieprawidłowe.",
     "mfa_continue": "Dalej",
     "mfa_step_up_hint_hosted": "Podaj hasło i kod z aplikacji uwierzytelniającej.",
     "mfa_disable_hint_hosted": "Twoje hasło i aktualny kod z aplikacji uwierzytelniającej.",

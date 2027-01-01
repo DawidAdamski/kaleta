@@ -2685,6 +2685,7 @@
     "mfa_rate_limited": "Too many wrong codes. Try again in {seconds} seconds.",
     "mfa_setup_password_hint": "Enter your password first: the sign-in service asks for it before it adds a second factor.",
     "mfa_password_required": "Enter your password.",
+    "mfa_password_wrong": "That password is not right.",
     "mfa_continue": "Continue",
     "mfa_step_up_hint_hosted": "Enter your password and a code from your authenticator app.",
     "mfa_disable_hint_hosted": "Your password and a current code from your authenticator app.",
