@@ -45,6 +45,7 @@ from tests.integration.test_session_step_up import DownStore
 HOUSEHOLD = "/api/v1/household"
 STEP_UP = "/api/v1/session/step-up"
 INVITATIONS = f"{HOUSEHOLD}/invitations"
+CANCEL = f"{INVITATIONS}/cancel"
 OWNER_PASSPHRASE = "the passphrase of jan@example.com"
 
 
@@ -69,10 +70,10 @@ async def laptop(world: World, family: Family) -> Browser:
     return signed_in
 
 
-async def _joined_partner(world: World, family: Family) -> Family:
+async def _joined_partner(world: World, family: Family, email: str = PARTNER) -> Family:
     """Invited, signed up through the link, passphrase set: waiting for approval."""
-    await accept(await invite(family.member, PARTNER))
-    partner = await sign_in(world.url, PARTNER)
+    await accept(await invite(family.member, email))
+    partner = await sign_in(world.url, email)
     assert await set_up_passphrase(partner, PARTNER_PASSPHRASE) is None
     key_ring.lock(partner.browser)
     return Family(replace(partner, browser="none"), family.key)
@@ -234,7 +235,9 @@ async def test_cancelling_an_invitation_takes_it_off_the_list(laptop: Browser) -
     """Covers: KAL-HHS-001"""
     await laptop.http.post(INVITATIONS, json={"email": PARTNER}, headers=await laptop.proof())
 
-    cancelled = await laptop.http.delete(f"{INVITATIONS}/{PARTNER}", headers=await laptop.proof())
+    cancelled = await laptop.http.post(
+        CANCEL, json={"email": PARTNER}, headers=await laptop.proof()
+    )
 
     assert cancelled.status_code == 204, cancelled.text
     assert (await laptop.http.get(HOUSEHOLD)).json()["invitations"] == []
@@ -301,7 +304,7 @@ async def test_approving_with_a_wrong_passphrase_or_another_fingerprint_is_refus
     assert _error(wrong) == (422, "wrong_passphrase")
     assert wrong.json()["error"]["field"] == "passphrase"
     assert "not the passphrase" not in wrong.text
-    assert _error(other_key) == (409, "conflict")
+    assert _error(other_key) == (409, "member_key_changed")
     assert _error(no_fingerprint) == (422, "fingerprint_required")
     assert (await _roles(family.member.tenant_id))[PARTNER] == "member/pending"
 
@@ -343,16 +346,18 @@ async def test_approving_locks_after_too_many_wrong_passphrases(
     assert _error(locked) == (429, "too_many_attempts")
     assert int(locked.headers["Retry-After"]) > 0
     assert (await _roles(family.member.tenant_id))[PARTNER] == "member/pending"
-    # Another family's owner keeps their own count.
+    # Another family's owner, whose member ids and user ids are numbered alike,
+    # keeps their own count: their wrong try is a wrong passphrase, not a lock.
+    await _joined_partner(world, world.nowakowie, "ola@example.com")
     other = world.new_browser()
     await other.sign_in(world.nowakowie)
-    assert (await other.http.get(HOUSEHOLD)).status_code == 200
-    assert (
-        secret_guard.limiter.is_locked(
-            f"tenant:{world.nowakowie.member.tenant_id}:user:{world.nowakowie.member.user_id}"
-        )
-        is False
+    theirs = _members((await other.http.get(HOUSEHOLD)).json())["ola@example.com"]
+    their_try = await other.http.post(
+        f"{HOUSEHOLD}/members/{theirs['member_id']}/approve",
+        json={"passphrase": "not the passphrase", "fingerprint": theirs["fingerprint"]},
+        headers=await other.proof(),
     )
+    assert _error(their_try) == (422, "wrong_passphrase")
 
 
 async def test_approving_fails_closed_while_the_counter_store_is_down(
@@ -550,7 +555,7 @@ async def test_no_session_a_bearer_token_or_a_missing_csrf_token_is_refused(
     bearer = {"Authorization": f"Bearer {token}"}
     writes: list[tuple[str, str, dict[str, Any] | None]] = [
         ("POST", INVITATIONS, {"email": "ola@example.com"}),
-        ("DELETE", f"{INVITATIONS}/{PARTNER}", None),
+        ("POST", CANCEL, {"email": PARTNER}),
         ("POST", f"{HOUSEHOLD}/members/{member_id}/approve", {"passphrase": OWNER_PASSPHRASE}),
         ("POST", f"{HOUSEHOLD}/members/{member_id}/decline", None),
         ("DELETE", f"{HOUSEHOLD}/members/{member_id}", None),
@@ -576,3 +581,85 @@ async def test_no_session_a_bearer_token_or_a_missing_csrf_token_is_refused(
 
     assert (await _roles(family.member.tenant_id))[PARTNER] == "member/pending"
     assert [i["email"] for i in (await laptop.http.get(HOUSEHOLD)).json()["invitations"]] == []
+
+
+async def test_a_member_cannot_approve_or_cancel_and_spends_no_try(
+    world: World, family: Family, laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-HHS-019"""
+    counted: list[str] = []
+
+    class CountingStore(MemoryStore):
+        def add_failure(self, key: str, *, window_seconds: float, now: float) -> int:
+            counted.append(key)
+            return super().add_failure(key, window_seconds=window_seconds, now=now)
+
+    partner = await _approved_partner(world, family, laptop)
+    await _joined_partner(world, family, "ola@example.com")
+    await invite(family.member, "piotr@example.com")
+    pending = _members((await laptop.http.get(HOUSEHOLD)).json())["ola@example.com"]
+    phone = world.new_browser()
+    await phone.sign_in(partner)
+    # From here: the tries the member's refused requests would spend.
+    monkeypatch.setattr(secret_guard.limiter, "store", CountingStore())
+
+    approve = await phone.http.post(
+        f"{HOUSEHOLD}/members/{pending['member_id']}/approve",
+        json={"passphrase": "not the passphrase", "fingerprint": pending["fingerprint"]},
+        headers=await phone.proof(),
+    )
+    cancel = await phone.http.post(
+        CANCEL, json={"email": "piotr@example.com"}, headers=await phone.proof()
+    )
+
+    assert _error(approve) == (403, "forbidden")
+    assert _error(cancel) == (403, "forbidden")
+    assert counted == []
+    invitations = (await laptop.http.get(HOUSEHOLD)).json()["invitations"]
+    assert [i["email"] for i in invitations] == ["piotr@example.com"]
+
+
+async def test_cancelling_another_familys_invitation_leaves_it_open(
+    world: World, laptop: Browser
+) -> None:
+    """Covers: KAL-HHS-019"""
+    await invite(world.nowakowie.member, "ola@example.com")
+
+    cancelled = await laptop.http.post(
+        CANCEL, json={"email": "ola@example.com"}, headers=await laptop.proof()
+    )
+
+    assert cancelled.status_code == 204, cancelled.text
+    other = world.new_browser()
+    await other.sign_in(world.nowakowie)
+    invitations = (await other.http.get(HOUSEHOLD)).json()["invitations"]
+    assert [i["email"] for i in invitations] == ["ola@example.com"]
+
+
+async def test_a_locked_session_is_told_to_unlock(world: World, family: Family) -> None:
+    """Covers: KAL-HHS-019"""
+    locked = world.new_browser()
+    await locked.sign_in(family, unlocked=False)
+
+    assert _error(await locked.http.get(HOUSEHOLD)) == (423, "tenant_locked")
+    invited = await locked.http.post(
+        INVITATIONS, json={"email": "ola@example.com"}, headers=await locked.proof()
+    )
+    assert _error(invited) == (423, "tenant_locked")
+
+
+async def test_with_encryption_off_approving_asks_for_no_passphrase(
+    world: World, family: Family, laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-HHS-003"""
+    await accept(await invite(family.member, PARTNER))
+    await sign_in(world.url, PARTNER)
+    member_id = await _member_id(laptop, PARTNER)
+    monkeypatch.setattr(settings, "encryption", "off")
+
+    approved = await laptop.http.post(
+        f"{HOUSEHOLD}/members/{member_id}/approve", json={}, headers=await laptop.proof()
+    )
+
+    assert approved.status_code == 204, approved.text
+    assert (await _roles(family.member.tenant_id))[PARTNER] == "member/active"

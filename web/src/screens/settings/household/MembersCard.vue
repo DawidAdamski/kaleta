@@ -10,7 +10,7 @@
  * code (`../StepUpDialog.vue`).
  */
 import { Notify } from 'quasar';
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { api } from '../../../api/client';
 import ConfirmDialog from '../../../components/ConfirmDialog.vue';
 import { useFieldErrors } from '../../../components/fieldErrors';
@@ -42,6 +42,10 @@ const target = ref<Member | null>(null);
 const approveOpen = ref(false);
 const approveForm = reactive({ passphrase: '' });
 const approveErrors = useFieldErrors(['passphrase'], approveOpen);
+// Closed any way, the passphrase goes: it is not kept for the next dialog.
+watch(approveOpen, (now) => {
+  if (!now) approveForm.passphrase = '';
+});
 
 function startApprove(member: Member): void {
   target.value = member;
@@ -60,6 +64,12 @@ async function approve(): Promise<boolean> {
     },
   });
   approveForm.passphrase = '';
+  if (response.status === 409) {
+    // The member's key changed, or they are no longer waiting: the toast says which,
+    // and the list shows them as they are now, with a fingerprint to compare afresh.
+    emit('changed');
+    return true;
+  }
   if (!response.ok) return false;
   Notify.create({ type: 'positive', message: t('household.approved', { email: member.email }) });
   emit('changed');
@@ -130,10 +140,11 @@ async function remove(): Promise<void> {
     },
   });
   removing.value = false;
+  // Also after a refusal: the member may have left or been removed meanwhile.
+  emit('changed');
   if (!response.ok) return;
   removeOpen.value = false;
   Notify.create({ type: 'positive', message: t('household.removed', { email: member.email }) });
-  emit('changed');
 }
 </script>
 

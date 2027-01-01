@@ -33,6 +33,6 @@ async def settings_page(*, tab: str = "") -> None:
             with ui.tab_panel("security"):
                 await render_security_tab()
             with ui.tab_panel("household"):
-                # The SPA serves this tab; account deletion stays here until lane L5
-                # moves it to the SPA's Household panel.
+                # Unreachable: every ?tab= goes to the SPA, whose Household panel has no
+                # account deletion until lane L5 ports it. Kept for L5 to move.
                 await render_delete_account_section()

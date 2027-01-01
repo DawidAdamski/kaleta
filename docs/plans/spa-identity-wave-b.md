@@ -276,8 +276,16 @@ gets `reviewer` and `security-auditor` before its merge.
 - E2e: `tests/e2e/test_household.py` opens `/settings/household`; KAL-HHS-013, -014, -015,
   -016 and -018 moved with it. `views/settings/household_tab.py` is deleted; page.py keeps
   `render_delete_account_section` under the Household tab panel for L5.
-  `tests/e2e/test_tenant_signup.py` still opens `?tab=household` for account deletion,
-  which now lands on the SPA: L5's to port.
+  Account deletion is unreachable until L5 ports it (every `?tab=` goes to the SPA).
+  For L5: `tests/e2e/test_tenant_signup.py:407` and `scripts/hosted_smoke.py:224-225` still
+  open `?tab=household` and click "Delete my account".
+- After review: cancel moved to `POST /household/invitations/cancel {email}` (the address
+  stays out of URLs and access logs, and an address with `/` can be cancelled); the approve
+  passphrase is a `SecretStr`; `HouseholdService.check_approvable` refuses a non-owner,
+  another family's member, a member not waiting and a changed key (409
+  `member_key_changed`) before the passphrase, so none of them costs a try; `can_leave`
+  comes from the service's overview. The approve dialog forgets the passphrase on close and
+  reloads the list on a 409; removing reloads it after a refusal too.
 - New scenarios: KAL-HHS-019 (only the owner's browser session changes the household; the
   bearer/no-session/CSRF/foreign-id refusals) and KAL-HHS-020 (handing over needs a fresh
   step-up), `@automated` by `tests/integration/test_household_api.py`.

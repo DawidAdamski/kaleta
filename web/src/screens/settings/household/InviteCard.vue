@@ -47,9 +47,7 @@ async function copyLink(): Promise<void> {
 }
 
 async function cancel(address: string): Promise<void> {
-  await api.DELETE('/api/v1/household/invitations/{email}', {
-    params: { path: { email: address } },
-  });
+  await api.POST('/api/v1/household/invitations/cancel', { body: { email: address } });
   emit('changed');
 }
 </script>

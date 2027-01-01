@@ -124,6 +124,8 @@ class HouseholdOverview:
 
     me_id: int
     is_owner: bool
+    #: The owner hands the household over before leaving it.
+    can_leave: bool
     members: list[HouseholdMember]
     #: By ``member_id``; a member missing here allows nothing.
     actions: dict[int, list[HouseholdAction]]
@@ -388,6 +390,7 @@ class HouseholdService:
         return HouseholdOverview(
             me_id=self.me.member.id,
             is_owner=self.is_owner,
+            can_leave=not self.is_owner,
             members=members,
             actions={m.member_id: self.actions_on(m) for m in members},
             invitations=await self.invitations() if self.is_owner else [],
@@ -526,13 +529,28 @@ class HouseholdService:
         ``expected_fingerprint`` is the one the owner was shown: a keypair
         replaced between showing it and the click is refused, not sealed to.
         """
+        member = await self._approvable(member_id, expected_fingerprint)
+        if settings.encryption_enabled and member.public_key is not None:
+            key = self._require_key(data_key)
+            await self._require_current_key(key)
+            member.dek_sealed = seal(key.dek, member.public_key)
+        member.status = TenantMemberStatus.ACTIVE
+        member.joined_at = self._clock()
+        await self.public.commit()
+        log.info("Tenant %s approved member %s", self.tenant.id, member.id)
+
+    async def check_approvable(self, member_id: int, expected_fingerprint: str | None) -> None:
+        """What ``approve`` refuses before it needs a key: for a caller that asks a secret
+        first, so that a refusal here costs no try at it."""
+        await self._approvable(member_id, expected_fingerprint)
+
+    async def _approvable(self, member_id: int, expected_fingerprint: str | None) -> TenantMember:
         self._require_owner()
         member = await self._member(member_id)
         if member.status is not TenantMemberStatus.PENDING:
             msg = "Only a member waiting for approval can be approved."
             raise ConflictError(msg, message_key="errors.household.only_pending_can_be_approved")
         if settings.encryption_enabled:
-            key = self._require_key(data_key)
             if member.public_key is None:
                 msg = "This member has not set up their data passphrase yet."
                 raise ConflictError(msg, message_key="errors.household.member_no_passphrase")
@@ -542,13 +560,12 @@ class HouseholdService:
                 msg = (
                     "This member's key changed since the list was shown. Reload and compare again."
                 )
-                raise ConflictError(msg, message_key="errors.household.member_key_changed")
-            await self._require_current_key(key)
-            member.dek_sealed = seal(key.dek, member.public_key)
-        member.status = TenantMemberStatus.ACTIVE
-        member.joined_at = self._clock()
-        await self.public.commit()
-        log.info("Tenant %s approved member %s", self.tenant.id, member.id)
+                raise ConflictError(
+                    msg,
+                    code="member_key_changed",
+                    message_key="errors.household.member_key_changed",
+                )
+        return member
 
     async def decline(self, member_id: int) -> None:
         """Turn a pending member away: their membership goes, and a login the invitation made."""

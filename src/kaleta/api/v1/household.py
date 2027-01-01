@@ -31,6 +31,7 @@ from kaleta.schemas.household import (
     HouseholdInvitationResponse,
     HouseholdMemberResponse,
     HouseholdResponse,
+    InvitationCancel,
     InvitationCreate,
     InvitationCreated,
 )
@@ -59,7 +60,7 @@ async def household(
     return HouseholdResponse(
         me_member_id=overview.me_id,
         is_owner=overview.is_owner,
-        can_leave=not overview.is_owner,
+        can_leave=overview.can_leave,
         members=[
             HouseholdMemberResponse(
                 member_id=m.member_id,
@@ -110,21 +111,21 @@ async def invite(
     )
 
 
-@router.delete(
-    "/invitations/{email}",
+@router.post(
+    "/invitations/cancel",
     status_code=204,
     summary="Cancel an invitation",
     description=(
         "The open invitation to this address stops working. Nothing happens when there "
-        "is none. " + _OWNER_ONLY
+        "is none. The address goes in the body, so that it stays out of access logs. " + _OWNER_ONLY
     ),
 )
 async def cancel(
-    email: str,
+    data: InvitationCancel,
     _user_id: int = Depends(get_browser_user_id),
     _session: AsyncSession = Depends(get_session),
 ) -> None:
-    await cancel_invitation(email)
+    await cancel_invitation(data.email)
 
 
 @router.post(
@@ -143,7 +144,7 @@ async def approve(
     _user_id: int = Depends(get_browser_user_id),
     _session: AsyncSession = Depends(get_session),
 ) -> None:
-    await approve_member(member_id, data.passphrase, data.fingerprint)
+    await approve_member(member_id, data.passphrase.get_secret_value(), data.fingerprint)
 
 
 @router.post(

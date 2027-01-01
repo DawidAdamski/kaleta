@@ -6,7 +6,7 @@ from __future__ import annotations
 import enum
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from kaleta.models.tenant import TenantMemberStatus, TenantRole
 
@@ -17,6 +17,7 @@ __all__ = [
     "HouseholdInvitationResponse",
     "HouseholdMemberResponse",
     "HouseholdResponse",
+    "InvitationCancel",
     "InvitationCreate",
     "InvitationCreated",
 ]
@@ -74,6 +75,10 @@ class InvitationCreate(BaseModel):
     email: str = Field(max_length=EMAIL_MAX)
 
 
+class InvitationCancel(BaseModel):
+    email: str = Field(max_length=EMAIL_MAX)
+
+
 class InvitationCreated(BaseModel):
     """A new invitation. The link holds a one-time token and is shown this once."""
 
@@ -83,8 +88,8 @@ class InvitationCreated(BaseModel):
 
 
 class ApproveMemberRequest(BaseModel):
-    passphrase: str = Field(
-        default="",
+    passphrase: SecretStr = Field(
+        default=SecretStr(""),
         max_length=PASSPHRASE_MAX,
         description="The owner's data passphrase; ignored with encryption off",
     )

@@ -4994,7 +4994,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/household/invitations/{email}": {
+    "/api/v1/household/invitations/cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -5003,12 +5003,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
         /**
          * Cancel an invitation
-         * @description The open invitation to this address stops working. Nothing happens when there is none. Only the household's owner may; anyone else is refused with 403.
+         * @description The open invitation to this address stops working. Nothing happens when there is none. The address goes in the body, so that it stays out of access logs. Only the household's owner may; anyone else is refused with 403.
          */
-        delete: operations["cancel_api_v1_household_invitations__email__delete"];
+        post: operations["cancel_api_v1_household_invitations_cancel_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5356,6 +5356,7 @@ export interface components {
         ApproveMemberRequest: {
             /**
              * Passphrase
+             * Format: password
              * @description The owner's data passphrase; ignored with encryption off
              * @default
              */
@@ -9131,6 +9132,11 @@ export interface components {
          * @enum {string}
          */
         InstrumentKind: "etf" | "stock" | "bond" | "fund" | "other";
+        /** InvitationCancel */
+        InvitationCancel: {
+            /** Email */
+            email: string;
+        };
         /** InvitationCreate */
         InvitationCreate: {
             /** Email */
@@ -25341,16 +25347,18 @@ export interface operations {
             };
         };
     };
-    cancel_api_v1_household_invitations__email__delete: {
+    cancel_api_v1_household_invitations_cancel_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                email: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationCancel"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

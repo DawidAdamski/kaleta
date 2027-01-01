@@ -84,6 +84,13 @@ async def approve_member(member_id: int, passphrase: str, shown_fingerprint: str
             )
         session_key = current_session_key()
 
+        async def _check(service: HouseholdService) -> None:
+            await service.check_approvable(member_id, shown_fingerprint)
+
+        # Refused before the passphrase is looked at: a non-owner, another family's
+        # member or a changed key costs no try and opens nothing.
+        await with_household(_check)
+
         async def _opens() -> bool:
             async def _open(service: KeyService) -> None:
                 await service.unlock(session_key, passphrase)
