@@ -461,7 +461,8 @@ class MfaService:
         prompt and a wrong code in the "turn it off" dialog are different
         events, and the audit log should be able to tell them apart.
         """
-        index = self._find_recovery_code(row, code)
+        # Up to ten argon2 verifies: off the event loop, as ``disable`` does.
+        index = await self._find_recovery_code_off_thread(row, code)
         if index is None:
             return False
         return await self._remove_recovery_code(row, index)

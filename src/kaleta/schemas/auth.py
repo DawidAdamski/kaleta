@@ -7,7 +7,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictBool
 
 from kaleta.core.weeks import WeekStartMode
 from kaleta.schemas.account import ACCOUNT_GROUP_KEY, AccountGrouping
@@ -32,7 +32,17 @@ from kaleta.schemas.settings_preferences import (
     TransferTolerance,
 )
 
-__all__ = ["BrowserSessionResponse", "DisplayPreferencesUpdate", "MfaStatusResponse"]
+__all__ = [
+    "BrowserSessionResponse",
+    "DisplayPreferencesUpdate",
+    "MfaFactor",
+    "MfaStatusResponse",
+    "StepUpRequest",
+]
+
+#: Who holds the second factor: Kaleta (``local``) or the hosted identity provider,
+#: which asks for the login password again with every code (``hosted``).
+MfaFactor = Literal["local", "hosted"]
 
 AccountGroupKey = Annotated[str, Field(pattern=ACCOUNT_GROUP_KEY)]
 MAX_COLLAPSED_GROUPS = 1000
@@ -52,6 +62,37 @@ class MfaStatusResponse(BaseModel):
     )
     recovery_codes_remaining: int = Field(
         description="How many one-time recovery codes are still unused"
+    )
+    reenrolment_required: bool = Field(
+        description="A recovery code removed the provider's factor at sign-in, and a new "
+        "one has not been set up yet"
+    )
+    step_up_due: bool = Field(
+        description="A sensitive action would ask for a code now: the factor is on and no "
+        "code was given in this browser session in the last 10 minutes. Always true "
+        "with a bearer token while the factor is on: a token has no session to prove it in"
+    )
+    factor: MfaFactor = Field(
+        description="`local` when Kaleta holds the factor; `hosted` when the identity "
+        "provider does, and every code must come with the login password"
+    )
+
+
+class StepUpRequest(BaseModel):
+    """A current code, to prove the second factor again for a sensitive action."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: SecretStr = Field(
+        min_length=1,
+        max_length=64,
+        description="A current code of the authenticator app; with a `local` factor also "
+        "an unused recovery code, which is then spent",
+    )
+    password: SecretStr | None = Field(
+        default=None,
+        max_length=1024,
+        description="The login password; required when `factor` of `GET /auth/mfa` is `hosted`",
     )
 
 
@@ -143,6 +184,13 @@ class BrowserSessionResponse(BaseModel):
     api_docs: bool = Field(description="Whether this instance serves its API docs at `/api-docs`")
     locked: bool = Field(
         description="True while the data passphrase is needed; data routes then answer 423"
+    )
+    encryption: bool = Field(
+        description="Whether this instance encrypts the families' data with a data passphrase"
+    )
+    household_max_members: int = Field(
+        description="How many members a household may have on this instance, the owner and "
+        "open invitations included"
     )
     csrf_token: str = Field(
         description="Send as `X-Kaleta-CSRF` with every POST, PUT, PATCH and DELETE"

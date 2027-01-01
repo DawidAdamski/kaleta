@@ -108,6 +108,23 @@ class ForbiddenError(KaletaError):
     code = "forbidden"
 
 
+class StepUpRequiredError(ForbiddenError):
+    """The action needs a fresh second-factor proof (``POST /session/step-up``) first.
+
+    403, not 401: the caller is known, only the proof is stale. Raised by
+    ``kaleta.auth.step_up.StepUp.require``; the SPA's step-up dialog answers it by
+    asking for a code and sending the request again.
+    """
+
+    code = "step_up_required"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Confirm it is you with a code first.",
+            message_key="errors.session.step_up_required",
+        )
+
+
 class EmailNotVerifiedError(UnauthorizedError):
     """The password was right, but the e-mail address has not been confirmed yet."""
 
@@ -129,6 +146,29 @@ class TenantLockedError(KaletaError):
     """
 
     code = "tenant_locked"
+
+
+class TooManyAttemptsError(KaletaError):
+    """A prompt for a secret is locked after too many wrong tries (``auth.secret_guard``).
+
+    ``retry_after`` is the seconds left; the API answers 429 with it.
+    """
+
+    code = "too_many_attempts"
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__(
+            f"Too many wrong tries. Try again in {retry_after} seconds.",
+            message_key="errors.session.too_many_attempts",
+            params={"seconds": retry_after},
+        )
+        self.retry_after = retry_after
+
+
+class AttemptCounterUnavailableError(KaletaError):
+    """The store that counts wrong secrets cannot be reached, so no secret is checked."""
+
+    code = "attempts_unavailable"
 
 
 class MigrationError(KaletaError):
@@ -153,6 +193,16 @@ def kaleta_error_http_status(exc: KaletaError) -> int:
         return 409
     if isinstance(exc, PayloadTooLargeError):
         return 413
-    if isinstance(exc, (ForecastUnavailableError, ExternalServiceError, MigrationError)):
+    if isinstance(exc, TooManyAttemptsError):
+        return 429
+    if isinstance(
+        exc,
+        (
+            ForecastUnavailableError,
+            ExternalServiceError,
+            MigrationError,
+            AttemptCounterUnavailableError,
+        ),
+    ):
         return 503
     return 500

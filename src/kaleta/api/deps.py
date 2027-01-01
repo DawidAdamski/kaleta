@@ -25,6 +25,7 @@ from kaleta.auth.session import (
     touch_session,
     user_id_from_request,
 )
+from kaleta.auth.step_up import StepUp
 from kaleta.config import settings
 from kaleta.crypto import key_ring, tenant_member_ref
 from kaleta.db import AsyncSessionFactory
@@ -265,6 +266,27 @@ def _bind_bearer_data_key(user_id: int) -> None:
         return
     entry = key_ring.for_member(tenant_member_ref(ctx.tenant_id, user_id))
     _bind_data_key(entry.data_key if entry is not None else None)
+
+
+async def is_bearer_request(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+) -> bool:
+    """Whether the request is judged by a bearer token rather than a browser session."""
+    return credentials is not None and credentials.scheme.lower() == "bearer"
+
+
+async def require_fresh_step_up(
+    browser_user_id: int = Depends(get_browser_user_id),
+    _user_id: int = Depends(get_current_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> int:
+    """For a route that needs a fresh step-up: the browser session's member, or 403.
+
+    Cookie session only (a bearer token is 401), the data unlocked (else 423), and
+    ``StepUp.require``: 403 ``step_up_required`` while a code is due.
+    """
+    await StepUp(session, browser_user_id).require()
+    return browser_user_id
 
 
 async def require_api_auth(user_id: int = Depends(get_current_user_id)) -> int:

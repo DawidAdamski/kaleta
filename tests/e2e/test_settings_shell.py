@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Settings in two halves while it is ported (plan spa-identity-wave-a).
+"""Settings, ported to the SPA (plans spa-identity-wave-a and -wave-b).
 
-The SPA serves ``/settings/<tab>`` for the ported tabs; NiceGUI keeps
-``/settings?tab=<name>`` for the others, and each half links to the other.
+The SPA serves ``/settings/<tab>`` for every tab; NiceGUI's ``/settings?tab=<name>``
+sends the browser there.
 """
 
 from __future__ import annotations
@@ -28,11 +28,21 @@ def test_an_unknown_tab_opens_the_first(page: Page) -> None:
     expect(page).to_have_url(re.compile(r"/settings/general$"))
 
 
-def test_the_halves_link_to_each_other(page: Page) -> None:
+def test_security_and_household_open_in_the_spa(page: Page) -> None:
+    """Wave B: both tabs are the SPA's; their panels fill as the lanes land."""
     page.goto("/settings/general")
-    # Security stays on NiceGUI until wave B; the tabs of this wave move one by one.
     page.locator(".k-tabs").get_by_role("tab", name="Security").click()
-    expect(page).to_have_url(re.compile(r"/settings\?tab=security$"))
-    # NiceGUI's tab bar sends a ported tab back to the SPA.
-    page.get_by_role("tab", name="General").click()
-    expect(page).to_have_url(re.compile(r"/settings/general$"))
+    expect(page).to_have_url(re.compile(r"/settings/security$"))
+    expect(page.get_by_test_id("security-panel")).to_be_attached()
+    page.locator(".k-tabs").get_by_role("tab", name="Household").click()
+    expect(page).to_have_url(re.compile(r"/settings/household$"))
+    expect(page.get_by_test_id("household-panel")).to_be_attached()
+
+
+def test_old_addresses_of_security_and_household_lead_to_the_spa(page: Page) -> None:
+    page.goto("/settings?tab=security")
+    expect(page).to_have_url(re.compile(r"/settings/security$"))
+    expect(page.get_by_test_id("security-panel")).to_be_attached()
+    page.goto("/settings?tab=household")
+    expect(page).to_have_url(re.compile(r"/settings/household$"))
+    expect(page.get_by_test_id("household-panel")).to_be_attached()

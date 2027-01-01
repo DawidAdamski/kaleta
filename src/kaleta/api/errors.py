@@ -16,6 +16,7 @@ from sqlalchemy.exc import StatementError
 from kaleta.auth.privacy_preferences import PrivacyPreferenceStore
 from kaleta.exceptions import (
     KaletaError,
+    TooManyAttemptsError,
     kaleta_error_http_status,
 )
 from kaleta.observability import bind_session_id
@@ -151,6 +152,10 @@ async def kaleta_error_handler(request: Request, exc: KaletaError) -> JSONRespon
             request_id=request.headers.get("x-request-id"),
             user_events_enabled=PrivacyPreferenceStore.events_enabled_if_known(),
         )
+    # A locked prompt says when it opens again, in the header clients know.
+    headers = (
+        {"Retry-After": str(exc.retry_after)} if isinstance(exc, TooManyAttemptsError) else None
+    )
     return JSONResponse(
         status_code=status,
         content=error_envelope(
@@ -159,6 +164,7 @@ async def kaleta_error_handler(request: Request, exc: KaletaError) -> JSONRespon
             event_id=event_id,
             details=ErrorDetails.of(exc),
         ),
+        headers=headers,
     )
 
 

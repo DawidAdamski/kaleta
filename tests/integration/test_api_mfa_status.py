@@ -34,6 +34,9 @@ class TestMfaStatusOverTheApi:
             "enabled": False,
             "enabled_at": None,
             "recovery_codes_remaining": 0,
+            "reenrolment_required": False,
+            "step_up_due": False,
+            "factor": "local",
         }
 
         factory = make_session_factory(db_engine)
@@ -47,5 +50,7 @@ class TestMfaStatusOverTheApi:
         assert body["enabled"] is True
         assert body["enabled_at"] is not None
         assert body["recovery_codes_remaining"] == 10
+        # A bearer token has no session in which a code could be fresh.
+        assert body["step_up_due"] is True
         # The secret is never part of the answer, whatever else changes here.
         assert "secret" not in str(body).casefold()

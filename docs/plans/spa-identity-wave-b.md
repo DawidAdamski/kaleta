@@ -181,3 +181,69 @@ gets `reviewer` and `security-auditor` before its merge.
 
 ## Implementation notes
 
+
+### Lane L1 notes
+
+- **Rebase point for L2 to L4: `0fdc7951`** (branch `lane/wave-b-guard`): the guard,
+  the step-up, the new fields and the panel shells.
+- The guard: `kaleta.auth.secret_guard`. `secret_guard` (its own store, namespace
+  `secret`) for passphrases, passwords and recovery codes; `step_up_guard`
+  (`mfa_rate_limiter`) for second-factor codes. The whole API for the other lanes:
+  `key = guard.session_key()` (the session's `tenant_member_ref`) and
+  `passed = await guard.attempt(key, proof)`; raise your own "wrong secret" error
+  when it returns false. Decide outcomes that must cost nothing before `attempt`,
+  or raise them from `proof` as a type listed in `free=(...)`, which gives the try
+  back. Limits: five tries, fifteen minutes (the open question's default).
+- Security review fixes (after `92013af8`): `attempt` reserves the try with the
+  store's atomic increment *before* `proof` runs and refuses unchecked once the
+  count is over the limit, so parallel requests on any number of replicas get at
+  most five secrets checked per window; a store that cannot be read or written
+  answers 503 `attempts_unavailable` and checks nothing (a read-only store
+  included); a right secret clears the count. `check` / `fail` / `succeed` are
+  gone. `AttemptStore` gained `take_back` (Redis `DECR`). The step-up's recovery
+  code search runs off the event loop, as `disable` did.
+- One refusal for a missing fresh step-up, for every lane:
+  `kaleta.exceptions.StepUpRequiredError`, HTTP 403, code `step_up_required`
+  (403, not 401: the caller is known, and the SPA would read 401 as a lost
+  session; not 422: the request is well formed). Raise it through
+  `await StepUp(session, user_id).require()` (`kaleta.auth.step_up`), or take
+  `Depends(require_fresh_step_up)` from `kaleta.api.deps`, which also asks for a
+  cookie session and the unlocked data and returns the member's user id. With the
+  factor off nothing is required.
+- 429 is `TooManyAttemptsError` (`too_many_attempts`, `params.seconds`, a
+  `Retry-After` header); `errors.session.*` holds the texts.
+- `POST /session/step-up`: 204; 422 `step_up_failed` (field `code` for a local
+  factor); 422 `password_required` (field `password`) when the factor is hosted
+  and no password came; 409 `mfa_off` when the factor was turned off meanwhile
+  (costs no try); 409 `mfa_unreadable` for a secret this install cannot decrypt
+  (costs no try). The code and password are `SecretStr` in the schema.
+- `GET /auth/mfa`: `factor` comes from `kaleta.auth.step_up.mfa_factor()` (the
+  provider's name). L2's `factor_kind()` does the same; the coordinator unifies
+  them. With a bearer token `step_up_due` equals `enabled`: a token has no
+  session a code could be fresh in.
+- The SPA: `web/src/screens/settings/StepUpDialog.vue`. Keep a template ref and
+  send the guarded request through
+  `stepUp.value?.run((middleware) => api.POST(path, { body, middleware }))`: it asks
+  for a code first when one is due, hides a `step_up_required` refusal, asks, and
+  sends the request once more; `null` when the member cancels.
+- The panels: `security/SecurityPanel.vue` and `household/HouseholdPanel.vue`, each
+  an empty `div` with `data-testid="security-panel"` / `"household-panel"`; add one
+  line per section.
+- With `security` and `household` in `SETTINGS_PORTED_TABS`, the e2e tests that open
+  the NiceGUI Security and Household tabs (`test_mfa.py`, `test_household.py`, the
+  Settings steps of `test_encryption_unlock.py`) fail on this branch until the lanes
+  that own them port them. These also expect the NiceGUI tabs and are assigned to
+  L5: `tests/e2e/test_spa_shell.py:187` and `:207` (KAL-SPA-008),
+  `tests/e2e/test_page_shell.py:77` (KAL-UIX-005), `tests/e2e/test_navigation.py:276`
+  (KAL-NAV-010) and `tests/e2e/test_tenant_signup.py:407`.
+- A hosted provider's `ExternalServiceError` during a step-up costs a try (503
+  `external_service`; the sixth answer is 429), decided after the code review. It
+  is not made free: a caller can provoke the provider's errors (GoTrue's own rate
+  limit on `/token` is answered as one), and one raised after the password was
+  accepted (the challenge step, an incomplete answer) would turn free tries into
+  an unlimited password oracle. The cost: an outage of five requests locks the
+  member out of step-up for fifteen minutes. Only `EncryptionError` is free.
+- BDD: KAL-AUTH-045 (the guard) and KAL-AUTH-046 (the step-up), both `@automated`
+  by `tests/integration/test_session_step_up.py`. KAL-API-005 names the new
+  fields. The plan's other two new scenarios (routes refusing without a step-up;
+  a bearer token refused) need L2 to L4's routes and are theirs to add.

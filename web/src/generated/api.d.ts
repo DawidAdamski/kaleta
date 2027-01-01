@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/session/step-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prove the second factor again
+         * @description Takes a current code (with a `local` factor also an unused recovery code) and, when `factor` of `GET /auth/mfa` is `hosted`, the login password. A right answer counts as a fresh step-up in this browser session for 10 minutes; the actions that need one answer 403 `step_up_required` without it. A wrong one answers 422 `step_up_failed`; after five wrong answers the prompt is locked and answers 429 `too_many_attempts` with the seconds left, for this member only. A counter that cannot be reached answers 503 and checks nothing. Two-factor authentication turned off meanwhile answers 409 `mfa_off`. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["step_up_api_v1_session_step_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session/new-transaction": {
         parameters: {
             query?: never;
@@ -175,7 +195,7 @@ export interface paths {
         };
         /**
          * Two-factor authentication status
-         * @description Reports whether the authenticated user has a confirmed second factor. Enrolment, recovery codes and disabling all happen in the UI — a headless install can read this but cannot change it.
+         * @description Reports whether the authenticated user has a confirmed second factor, whether a sensitive action would ask for a code now, and who holds the factor. Changing the factor needs a browser session; a bearer token can read this only.
          */
         get: operations["mfa_status_api_v1_auth_mfa_get"];
         put?: never;
@@ -5504,6 +5524,16 @@ export interface components {
              */
             locked: boolean;
             /**
+             * Encryption
+             * @description Whether this instance encrypts the families' data with a data passphrase
+             */
+            encryption: boolean;
+            /**
+             * Household Max Members
+             * @description How many members a household may have on this instance, the owner and open invitations included
+             */
+            household_max_members: number;
+            /**
              * Csrf Token
              * @description Send as `X-Kaleta-CSRF` with every POST, PUT, PATCH and DELETE
              */
@@ -9736,6 +9766,22 @@ export interface components {
              * @description How many one-time recovery codes are still unused
              */
             recovery_codes_remaining: number;
+            /**
+             * Reenrolment Required
+             * @description A recovery code removed the provider's factor at sign-in, and a new one has not been set up yet
+             */
+            reenrolment_required: boolean;
+            /**
+             * Step Up Due
+             * @description A sensitive action would ask for a code now: the factor is on and no code was given in this browser session in the last 10 minutes. Always true with a bearer token while the factor is on: a token has no session to prove it in
+             */
+            step_up_due: boolean;
+            /**
+             * Factor
+             * @description `local` when Kaleta holds the factor; `hosted` when the identity provider does, and every code must come with the login password
+             * @enum {string}
+             */
+            factor: "local" | "hosted";
         };
         /** MoneyFlowLinkResponse */
         MoneyFlowLinkResponse: {
@@ -12629,6 +12675,23 @@ export interface components {
             done: boolean;
         };
         /**
+         * StepUpRequest
+         * @description A current code, to prove the second factor again for a sensitive action.
+         */
+        StepUpRequest: {
+            /**
+             * Code
+             * Format: password
+             * @description A current code of the authenticator app; with a `local` factor also an unused recovery code, which is then spent
+             */
+            code: string;
+            /**
+             * Password
+             * @description The login password; required when `factor` of `GET /auth/mfa` is `hosted`
+             */
+            password?: string | null;
+        };
+        /**
          * SubscriptionCandidateAction
          * @description A detected candidate, named by its key, found again over the same window.
          */
@@ -13971,6 +14034,58 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    step_up_api_v1_session_step_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Two-factor authentication is off */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong answers; try again after `Retry-After` seconds */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong answers cannot be counted right now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

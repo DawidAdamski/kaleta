@@ -61,6 +61,10 @@ class AttemptStore(Protocol):
 
     def reset_failures(self, key: str) -> None: ...
 
+    def take_back(self, key: str) -> None:
+        """Undo one ``add_failure``: a reserved try that turned out to cost nothing."""
+        ...
+
     def lock(self, key: str, *, until: float, now: float) -> None:
         """Lock ``key`` until the wall-clock time ``until``."""
         ...
@@ -97,6 +101,11 @@ class MemoryStore:
 
     def reset_failures(self, key: str) -> None:
         self._counters.pop(key, None)
+
+    def take_back(self, key: str) -> None:
+        counter = self._counters.get(key)
+        if counter is not None and counter.failures > 0:
+            counter.failures -= 1
 
     def lock(self, key: str, *, until: float, now: float) -> None:
         self._locks[key] = until
@@ -168,6 +177,15 @@ class RedisStore:
 
     def reset_failures(self, key: str) -> None:
         self._redis().delete(self._count_key(key))
+
+    def take_back(self, key: str) -> None:
+        # A count that expired meanwhile is not brought back as -1. Should it
+        # expire between the two calls, the -1 has no TTL, which the next
+        # ``add_failure`` repairs (its ``ttl == -1`` branch).
+        redis = self._redis()
+        name = self._count_key(key)
+        if redis.exists(name):
+            redis.decr(name)
 
     def lock(self, key: str, *, until: float, now: float) -> None:
         ttl = max(1, int(until - now) + 1)

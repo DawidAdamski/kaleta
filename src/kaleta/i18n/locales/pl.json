@@ -151,7 +151,13 @@
     "session": {
       "csrf_failed": "Sesja zmieniła się od otwarcia tej strony. Spróbuj ponownie.",
       "unknown_currency": "Ta waluta nie jest oferowana.",
-      "unknown_language": "Ten język nie jest dostępny."
+      "unknown_language": "Ten język nie jest dostępny.",
+      "too_many_attempts": "Za dużo błędnych prób. Spróbuj ponownie za {seconds} s.",
+      "attempts_unavailable": "Nie da się teraz policzyć błędnych prób, więc nic nie zostało sprawdzone. Spróbuj za chwilę.",
+      "step_up_required": "Najpierw potwierdź, że to Ty, kodem.",
+      "step_up_failed": "Ten kod jest nieprawidłowy.",
+      "step_up_failed_hosted": "Hasło lub kod są nieprawidłowe.",
+      "mfa_off": "Uwierzytelnianie dwuskładnikowe jest już wyłączone, więc nie ma czego potwierdzać."
     },
     "yearly_plan": {
       "category_not_expense": "Wybierz kategorię wydatków."
