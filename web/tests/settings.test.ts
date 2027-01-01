@@ -15,9 +15,9 @@ beforeEach(async () => {
   await loadLanguage('en');
 });
 
-test('the tabs with a panel are the ones the server calls ported', () => {
-  const ported = settingsTabs.filter((entry) => entry.ported).map((entry) => entry.name);
-  expect(Object.keys(panels).toSorted()).toEqual(ported.toSorted());
+test('every tab the server names has a panel', () => {
+  const names = settingsTabs.map((entry) => entry.name);
+  expect(Object.keys(panels).toSorted()).toEqual(names.toSorted());
 });
 
 test('all eleven tabs stand in the order of the old page', () => {
@@ -67,6 +67,12 @@ test('every tab links to its page in the SPA', async () => {
   page.unmount();
 });
 
+test('a bare /settings opens the first tab', async () => {
+  const { page, router } = await open('/settings');
+  expect(router.currentRoute.value.path).toBe('/settings/general');
+  page.unmount();
+});
+
 test('an unknown tab in the address becomes the first', async () => {
   const { page, router } = await open('/settings/nonsense');
   expect(router.currentRoute.value.path).toBe('/settings/general');
@@ -80,6 +86,7 @@ test('the Security and Household tabs stay in the SPA', async () => {
   const pending = new Promise<Response>(() => undefined);
   mockFetch({
     '/api/v1/household': pending,
+    '/api/v1/account/deletion': pending,
     '/api/v1/auth/mfa': pending,
     '/api/v1/session/keys': pending,
     '/api/v1/auth/tokens': pending,

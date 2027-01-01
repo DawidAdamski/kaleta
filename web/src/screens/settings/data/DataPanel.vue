@@ -2,7 +2,7 @@
 <script setup lang="ts">
 /**
  * Settings → Data: exchange rates, backups and clearing, example data. Deleting the
- * account stays on NiceGUI's Household tab until wave B ports it.
+ * account is the Household tab's Danger zone.
  *
  * Clearing or seeding changes what the other cards show, so they are drawn again.
  */

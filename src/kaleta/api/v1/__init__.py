@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends
 
 from kaleta.api.deps import require_api_auth
+from kaleta.api.v1.account import router as account_router
 from kaleta.api.v1.accounts import router as accounts_router
 from kaleta.api.v1.annual_review import router as annual_review_router
 from kaleta.api.v1.assets import router as assets_router
@@ -98,3 +99,4 @@ v1_router.include_router(dashboard_router)
 v1_router.include_router(instance_router)
 v1_router.include_router(bug_reports_router)
 v1_router.include_router(household_router)
+v1_router.include_router(account_router)

@@ -34,5 +34,5 @@ def test_settings_step_links_to_saved_mappings(page: Page, base_url: str) -> Non
 
     link = panel.get_by_role("link", name="Manage saved mappings")
     expect(link).to_be_visible()
-    expect(link).to_have_attribute("href", "/settings?tab=import")
+    expect(link).to_have_attribute("href", "/settings/import")
     expect(link).to_have_attribute("target", "_blank")

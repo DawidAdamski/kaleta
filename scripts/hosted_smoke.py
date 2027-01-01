@@ -220,8 +220,8 @@ class HostedSmoke:
 
     def _step_delete_account(self, page: Page) -> None:
         def _delete() -> None:
-            # On the Household tab until the SPA ports account deletion (wave B).
-            page.goto(f"{self.base}/settings?tab=household")
+            # The Danger zone of the Household tab.
+            page.goto(f"{self.base}/settings/household")
             page.get_by_role("button", name="Delete my account").click()
             expect(page.get_by_test_id("delete-account-members")).to_contain_text(self.email)
             page.get_by_role("button", name="Continue").click()

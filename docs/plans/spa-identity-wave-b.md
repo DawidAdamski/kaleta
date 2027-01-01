@@ -401,3 +401,46 @@ gets `reviewer` and `security-auditor` before its merge.
 - Ported e2e: the Settings steps of `test_encryption_unlock.py` and
   `test_auth.py::test_sign_out_everywhere_ends_every_browser` open
   `/settings/security`.
+
+### Lane L5 notes
+- Routes: `GET /account/deletion` (`allowed`, and the `members` who lose access, owner
+  first; empty when not allowed) and `POST /account/delete` (204; the passphrase a
+  `SecretStr`). Both on the authenticated v1 router (423 while locked) behind
+  `get_browser_user_id` (a bearer token gets 401); the write needs the CSRF token.
+- `delete_signed_in_account` checks the owner before the passphrase, so a non-owner gets
+  403 `forbidden` (it was a 401, which the SPA reads as a lost session) and spends no try.
+  The passphrase goes through `secret_guard.attempt(session_key(), proof,
+  free=(NotFoundError, ConflictError))`: a wrong one is 422 `wrong_passphrase` on the field
+  `passphrase`, the fifth 429; no key block or a re-key in progress gives the try back.
+  The owner check runs again after the passphrase, before anything is deleted. A success
+  locks every member's key and `sign_out_request` ends the session with a new id.
+- Open question: the deletion shows on every instance, as before; KAL-TEN-009 now says so,
+  with the administrator's login kept on a self-hosted instance.
+- With encryption off there is no key block to check, so the route answers 404 as the
+  NiceGUI dialog did; put in `chores.md` for the owner to decide.
+- The SPA: `household/DangerZoneCard.vue`, one line in `HouseholdPanel.vue`. One
+  `FormDialog` in two steps (members, then the passphrase); the passphrase is cleared when
+  the dialog closes and after every answer; `FormDialog` sends it once.
+- `/settings` joined `PORTED_PATHS`: bare, the SPA opens `/settings/general`; with
+  `?tab=<name>` it answers a 302 to `/settings/<name>` for good. `SETTINGS_PORTED_TABS`,
+  `settings_tab_path` and `settingsTabs[].ported` are gone (every tab is the SPA's), and so
+  is `SettingsScreen.vue`'s branch that left for NiceGUI. `MFA_REENROL_TARGET` is
+  `/settings/security`. `src/kaleta/views/settings/` is deleted; no i18n key went with it,
+  since the Danger zone reuses `settings.delete_account_*`.
+- E2e: the NiceGUI page the shell, drawer and first-paint tests open (KAL-SPA-008,
+  KAL-UIX-005, KAL-NAV-010) is now `/admin`, reached from the SPA drawer's Administration
+  entry; the e2e login runs the instance. `test_tenant_signup.py` and
+  `scripts/hosted_smoke.py` delete the account from `/settings/household`.
+- After review (coordinator decision): with two-factor on, `POST /account/delete` takes
+  `require_fresh_step_up` (403 `step_up_required`), and the Danger zone sends it through
+  `StepUpDialog.run`. The route closes the request's database session before deleting: the
+  step-up read the family's schema on it, and the open transaction made `DROP SCHEMA` wait
+  for ever.
+- Locking the members' unlocks after the delete is best-effort: a shared store that is down
+  (`SharedUnlocksUnavailableError`) is logged, and the owner still gets 204 and is signed out.
+- With encryption off `GET /account/deletion` answers `allowed: false`, so the zone hides.
+- The Danger zone reads `/account/deletion` again on every change of the household and when
+  its dialog opens. It and `MeCard`'s leave take `holdForSignOut` only after a success: taken
+  before, it swallowed the redirect of a 401 or 423.
+- `views/layout.py`'s page imports moved to module scope: the cycle through `views.settings`
+  they avoided is gone. The import step links to `/settings/import`.

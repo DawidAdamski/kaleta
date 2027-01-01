@@ -86,7 +86,7 @@ The code shared by all pages is described in [shared](screens/shared.md#shell).
 
 | Path | Details | Size | Gaps | Rules | Artboard | Verdict | State |
 |---|---|---|---|---|---|---|---|
-| `/settings` | [identity](screens/identity.md#page-settings) | XL | 45 | 45 | — | port | nicegui |
+| `/settings` | [identity](screens/identity.md#page-settings) | XL | 45 | 45 | — | port | ported |
 | `/settings/{tab}` | [identity](screens/identity.md#page-settings-tab) | XL | — | — | — | port | ported |
 | `/login` | [identity](screens/identity.md#page-login) | M | 7 | 7 | 3f | port | nicegui |
 | `/login/mfa` | [identity](screens/identity.md#page-login-mfa) | M | 5 | 8 | — | port | nicegui |

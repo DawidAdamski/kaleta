@@ -44,7 +44,7 @@ from kaleta.services.payee_merge_service import (
     AUTO_MERGE_THRESHOLD_MAX,
     AUTO_MERGE_THRESHOLD_MIN,
 )
-from kaleta.spa import PORTED_PATHS, SETTINGS_PORTED_TABS, SETTINGS_TABS
+from kaleta.spa import PORTED_PATHS, SETTINGS_TABS
 from kaleta.views.layout import (
     _DEFAULT_COLLAPSED,
     _NAV_EXACT,
@@ -95,7 +95,6 @@ def shared_ts() -> str:
                         "name": name,
                         "icon": icon,
                         "labelKey": f"settings.tab_{name}",
-                        "ported": name in SETTINGS_PORTED_TABS,
                     }
                     for name, icon in SETTINGS_TABS
                 ],

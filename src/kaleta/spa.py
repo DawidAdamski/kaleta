@@ -60,6 +60,7 @@ PORTED_PATHS: tuple[str, ...] = (
     "/reports/yoy",
     "/reports/ytd-summary",
     "/rules",
+    "/settings",
     "/settings/{tab}",
     "/tags",
     "/transactions",
@@ -102,25 +103,6 @@ SETTINGS_TABS: tuple[tuple[str, str], ...] = (
     ("about", "info"),
 )
 
-#: The tabs the SPA shows at ``/settings/{tab}``, one per line. The others stay on
-#: NiceGUI's ``/settings?tab=<name>`` until they are ported (plans spa-identity-wave-a
-#: and spa-identity-wave-b).
-SETTINGS_PORTED_TABS: frozenset[str] = frozenset(
-    {
-        "general",
-        "appearance",
-        "features",
-        "import",
-        "history",
-        "notifications",
-        "data",
-        "privacy",
-        "about",
-        "security",
-        "household",
-    }
-)
-
 #: The tab an unknown name opens, as ``?tab=`` always did.
 SETTINGS_FIRST_TAB = SETTINGS_TABS[0][0]
 
@@ -128,12 +110,6 @@ SETTINGS_FIRST_TAB = SETTINGS_TABS[0][0]
 def settings_tab(tab: str) -> str:
     """The tab a name opens: a bare or unknown one the first, as it always did."""
     return tab if any(name == tab for name, _icon in SETTINGS_TABS) else SETTINGS_FIRST_TAB
-
-
-def settings_tab_path(tab: str) -> str | None:
-    """Where ``/settings?tab=<tab>`` goes now: the SPA's path, or ``None`` for NiceGUI."""
-    name = settings_tab(tab)
-    return f"/settings/{name}" if name in SETTINGS_PORTED_TABS else None
 
 
 #: Where ``npm run build`` puts the frontend (``build.outDir`` in
@@ -206,17 +182,29 @@ async def _shell() -> Response:
     return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
 
+async def _settings(tab: str = "") -> Response:
+    """``/settings`` is the SPA's, which opens the first tab.
+
+    ``/settings?tab=<name>`` was NiceGUI's address of a tab. Links to it stand in
+    old e-mails and bookmarks, so it keeps its 302 to ``/settings/<name>`` for good.
+    """
+    if tab:
+        return RedirectResponse(f"/settings/{settings_tab(tab)}", status_code=302)
+    return await _shell()
+
+
 async def _settings_tab(tab: str) -> Response:
-    """A ported tab is the SPA's; another is NiceGUI's; an unknown one is the first."""
-    if tab in SETTINGS_PORTED_TABS:
+    """A tab is the SPA's; an unknown name is the first tab."""
+    if settings_tab(tab) == tab:
         return await _shell()
-    name = settings_tab(tab)
-    target = settings_tab_path(name) or f"/settings?tab={name}"
-    return RedirectResponse(target, status_code=302)
+    return RedirectResponse(f"/settings/{SETTINGS_FIRST_TAB}", status_code=302)
 
 
 #: Ported paths that answer more than the shell.
-_HANDLERS: dict[str, Callable[..., Awaitable[Response]]] = {"/settings/{tab}": _settings_tab}
+_HANDLERS: dict[str, Callable[..., Awaitable[Response]]] = {
+    "/settings": _settings,
+    "/settings/{tab}": _settings_tab,
+}
 
 
 def _moved_to(path: str) -> Callable[[], Awaitable[RedirectResponse]]:

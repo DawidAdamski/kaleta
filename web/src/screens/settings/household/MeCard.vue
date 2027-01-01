@@ -49,12 +49,13 @@ async function saveName(): Promise<void> {
 
 async function leaveHousehold(): Promise<void> {
   leaving.value = true;
-  // As a sign-out: the page is left whole, and only for /login.
-  holdForSignOut(true);
   const { response } = await api.POST('/api/v1/household/leave');
   leaving.value = false;
-  if (response.ok) leavePage('/login');
-  else holdForSignOut(false);
+  // A refusal has been shown, or sent the member on (401 to /login, 423 to /unlock).
+  if (!response.ok) return;
+  // As a sign-out: from here the page is left whole, and only for /login.
+  holdForSignOut(true);
+  leavePage('/login');
 }
 </script>
 
