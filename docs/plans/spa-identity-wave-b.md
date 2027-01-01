@@ -188,13 +188,20 @@ gets `reviewer` and `security-auditor` before its merge.
   the step-up, the new fields and the panel shells.
 - The guard: `kaleta.auth.secret_guard`. `secret_guard` (its own store, namespace
   `secret`) for passphrases, passwords and recovery codes; `step_up_guard`
-  (`mfa_rate_limiter`) for second-factor codes. Use `key = guard.session_key()`
-  (the session's `tenant_member_ref`), `guard.check(key)` before the secret,
-  `guard.fail(key)` after a wrong one (it raises 429 on the try that locks; raise
-  your own "wrong secret" error after it returns), `guard.succeed(key)` after a
-  right one; or `await guard.attempt(key, proof)`. Limits: five tries, fifteen
-  minutes (the open question's default). A store that is down answers 503
-  `attempts_unavailable` and checks nothing.
+  (`mfa_rate_limiter`) for second-factor codes. The whole API for the other lanes:
+  `key = guard.session_key()` (the session's `tenant_member_ref`) and
+  `passed = await guard.attempt(key, proof)`; raise your own "wrong secret" error
+  when it returns false. Decide outcomes that must cost nothing before `attempt`,
+  or raise them from `proof` as a type listed in `free=(...)`, which gives the try
+  back. Limits: five tries, fifteen minutes (the open question's default).
+- Security review fixes (after `92013af8`): `attempt` reserves the try with the
+  store's atomic increment *before* `proof` runs and refuses unchecked once the
+  count is over the limit, so parallel requests on any number of replicas get at
+  most five secrets checked per window; a store that cannot be read or written
+  answers 503 `attempts_unavailable` and checks nothing (a read-only store
+  included); a right secret clears the count. `check` / `fail` / `succeed` are
+  gone. `AttemptStore` gained `take_back` (Redis `DECR`). The step-up's recovery
+  code search runs off the event loop, as `disable` did.
 - One refusal for a missing fresh step-up, for every lane:
   `kaleta.exceptions.StepUpRequiredError`, HTTP 403, code `step_up_required`
   (403, not 401: the caller is known, and the SPA would read 401 as a lost
