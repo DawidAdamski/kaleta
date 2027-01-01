@@ -30,7 +30,7 @@ from kaleta.auth.providers import get_auth_provider
 from kaleta.auth.secret_guard import SecretGuard, secret_guard, step_up_guard
 from kaleta.auth.session import SESSION_MFA_VERIFIED_AT, session_tenant
 from kaleta.auth.step_up import mfa_factor
-from kaleta.exceptions import ConflictError, ExternalServiceError, ValidationError
+from kaleta.exceptions import ConflictError, ExternalServiceError, KaletaError, ValidationError
 from kaleta.services.hosted_mfa_service import HostedEnrolment, HostedMfaService
 from kaleta.services.mfa_service import MfaEnrolment, MfaService, MfaStatus
 
@@ -173,10 +173,13 @@ async def _guarded[T](
 ) -> T:
     """Run ``act`` behind ``guards``: refused while locked, counted when it answers ``wrong``.
 
-    Through ``SecretGuard.attempt`` only. ``act`` signals a wrong secret by raising
-    ``ValidationError`` with the code ``wrong``; that is turned into the ``False`` the
-    guard counts, then raised again. Anything else ``act`` raises passes through
-    uncounted. With two guards the outer one sees the inner one's answer.
+    Through ``SecretGuard.attempt`` only, which reserves a try before ``act`` runs.
+    ``act`` signals a wrong secret by raising ``ValidationError`` with the code
+    ``wrong``; that is turned into the ``False`` the guard counts, then raised again.
+    Any other domain error gives the try back: a stale setup, a provider that is
+    down. With two guards the outer one counts what the inner one judged; when the
+    inner one refuses (locked, or its store is down) the outer try is given back,
+    so a locked prompt does not run the other counter up on its own.
     """
     key = SecretGuard.session_key()
     results: list[T] = []
@@ -195,7 +198,7 @@ async def _guarded[T](
     async def chained(index: int) -> bool:
         if index == len(guards):
             return await proof()
-        return await guards[index].attempt(key, lambda: chained(index + 1))
+        return await guards[index].attempt(key, lambda: chained(index + 1), free=(KaletaError,))
 
     if not await chained(0):
         raise refusals[0]
