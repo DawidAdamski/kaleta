@@ -299,3 +299,69 @@ gets `reviewer` and `security-auditor` before its merge.
 - New scenarios: KAL-HHS-019 (only the owner's browser session changes the household; the
   bearer/no-session/CSRF/foreign-id refusals) and KAL-HHS-020 (handing over needs a fresh
   step-up), `@automated` by `tests/integration/test_household_api.py`.
+
+### Lane L2 notes
+- Routes under `/api/v1/auth/mfa`: `POST /enrolment` (201, key and QR once,
+  `no-store`; hosted: the login password), `DELETE /enrolment` (abandon; a
+  confirmed factor is left alone), `POST /enrolment/confirm` (ten recovery codes
+  once, `no-store`; stamps `mfa_verified_at` and keeps this session past the
+  revocation), `POST /recovery-codes` (fresh step-up, else 403 `step_up_required`),
+  `POST /disable`. They sit in the authenticated v1 router (423 while the family
+  is locked) behind `get_browser_user_id`, so a bearer token gets 401 and a write
+  without the CSRF token 403.
+- One factory, `kaleta.auth.two_factor.two_factor_for`, returns `LocalTwoFactor`
+  or `HostedTwoFactor`, chosen by L1's `kaleta.auth.step_up.mfa_factor()`: one
+  answer for the step-up, `GET /auth/mfa` and these routes.
+- The guards, through `SecretGuard.attempt` only: setup codes on `step_up_guard`,
+  the hosted setup's password on `secret_guard`, a turn-off on both (one answer
+  for a wrong password and a wrong code, so both count). A setup that is gone and
+  a factor already on or off are decided before the guard and cost no try.
+- `POST /recovery-codes` takes `require_fresh_step_up` (403 `step_up_required`).
+- Turning the factor off drops `mfa_verified_at` from the acting session (audit
+  F4): the stamp proved the factor that went, and must not count as a step-up of
+  one set up within its ten minutes. Confirming a new factor stamps it again, on
+  purpose: the code that confirmed it is that proof.
+- A hosted setup spans two requests and the provider's `aal1` token must outlive
+  the first. As with the login's code prompt, it waits in process memory
+  (`hosted_enrolments`, 15 minutes) and the session holds only a random
+  reference, bound to the member; it never reaches the session store. Replicas
+  need sticky sessions for it, as they already do for the login prompt.
+- Turning the factor off takes the login password and a code in the same request
+  and does not also ask for a step-up: that pair is a stronger proof than a
+  step-up, and a second code prompt would only repeat it. "Refused without a fresh
+  proof" is tested as a wrong password or code being refused with one message.
+- Distinct error codes on the services' raises, for the SPA to word:
+  `mfa_code_wrong`, `mfa_password_wrong`, `mfa_disable_failed`,
+  `password_required`; a setup gone stale is a 409 `conflict`.
+- The guard's `attempt` is called with `free=(KaletaError,)`: a domain error other
+  than the wrong secret gives the try back. A turn-off nests the two guards; when
+  the inner one refuses, the outer gives its try back.
+- Moved: `tests/e2e/test_mfa.py` opens `/settings/security`, so KAL-AUTH-013,
+  -014, -015, -016, -019, -020, -022 and -026 stay `@automated` against the SPA.
+  The wrong-answer message of the turn-off dialog now stands at its code field,
+  and the locking fifth try is a toast. New: KAL-AUTH-047 (the factor's routes need
+  a fresh proof and a browser session), `@automated` by
+  `tests/integration/test_api_two_factor.py`.
+- Removed: the NiceGUI two-factor card in `views/settings/security_tab.py` and the
+  key `settings.mfa_password_required` it alone used. `mfa_step_up` and its dialog
+  stay there for the sessions and token cards and the Household tab (L3, L4, L5).
+- After the audit and review:
+  - A hosted setup lives in `kaleta.auth.session.hosted_enrolments`, bound to the
+    member's `tenant_member_ref` and to the session's reference, one per member
+    (a new one unenrols the old), dropped at sign-out (`_AUTH_KEYS`) and pruned on
+    every two-factor request. Confirming takes it out before its first await and
+    puts it back only on a wrong code or a provider that is down, so an abandon
+    during a confirm removes nothing. `FormDialog` cannot be closed while it saves.
+  - Free errors of the guard are only `ConflictError`, `ExternalServiceError` and
+    `EncryptionError`. In a turn-off a try the secret was judged on counts on both
+    guards, also when the inner one locks on it; a refusal of the inner one before
+    judging gives the outer try back.
+  - A factor this install cannot decrypt answers 409 `mfa_unreadable` on confirm,
+    new codes and turn-off, as the step-up does. The services' conflicts carry
+    `settings.mfa_stale`. Codes are stripped before validation; a blank one costs
+    no try. Passwords and codes are `SecretStr`; `MfaEnrolment` keeps its secrets out
+    of its `repr`.
+  - `tests/e2e/test_mfa.py` stops one wrong turn-off short of the lock and ends
+    with a right one, which clears both counters, so the shared e2e user leaves no
+    count for other tests (the counters live in the app process, and a teardown
+    cannot reach them). The fifth try's 429 is covered by the integration tests.

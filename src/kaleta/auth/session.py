@@ -48,6 +48,7 @@ if TYPE_CHECKING:
     from kaleta.config.settings import Settings
     from kaleta.crypto import DataKey
     from kaleta.schemas.identity import MfaRequired
+    from kaleta.services.hosted_mfa_service import HostedEnrolment
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +117,13 @@ SESSION_HOSTED_MFA_AT = "hosted_mfa_at"
 
 _MFA_PENDING_KEYS = (SESSION_HOSTED_MFA_REF, SESSION_HOSTED_MFA_AT)
 
+#: A hosted two-factor setup waiting on its confirming code: a reference into
+#: :data:`hosted_enrolments`, for the same reason as ``SESSION_HOSTED_MFA_REF``.
+SESSION_HOSTED_ENROLMENT_REF = "hosted_enrolment_ref"
+
+#: How long a hosted two-factor setup waits for its confirming code.
+HOSTED_ENROLMENT_TTL_MINUTES = 15
+
 #: Everything that says who this browser is. Whatever is not in here — theme,
 #: language, dashboard layout — is a per-browser preference and moves across a
 #: rotation; everything in here is dropped by it.
@@ -132,6 +140,7 @@ _AUTH_KEYS = (
     SESSION_ADMIN_STEP_UP_AT,
     *_TENANT_KEYS,
     *_MFA_PENDING_KEYS,
+    SESSION_HOSTED_ENROLMENT_REF,
 )
 
 
@@ -411,6 +420,7 @@ def logout_session() -> None:
     # The data key goes with the session: a signed-out browser that signs in
     # again (as anyone) unlocks again.
     key_ring.lock(storage_session_key())
+    drop_hosted_enrolment()
     for key in _AUTH_KEYS:
         app.storage.user.pop(key, None)
 
@@ -455,6 +465,78 @@ class HostedMfaChallenges:
 
 
 hosted_mfa_challenges = HostedMfaChallenges(MFA_CHALLENGE_TTL_MINUTES * 60)
+
+
+class HostedEnrolments:
+    """Hosted two-factor setups waiting on their confirming code, in memory only.
+
+    The provider's answer to a setup carries an ``aal1`` token the confirming
+    code is checked with, so it must outlive the request that began it and must
+    not reach ``app.storage.user``, like :class:`HostedMfaChallenges`. Each setup is
+    bound to its member's ``tenant_member_ref`` (a user id is unique only within a
+    family), a member has at most one, and it goes at sign-out, when it is
+    replaced, when it is confirmed, or after the TTL, whichever comes first.
+    """
+
+    def __init__(self, ttl_seconds: int) -> None:
+        self._ttl = ttl_seconds
+        self._items: dict[str, tuple[float, str, HostedEnrolment]] = {}
+
+    def put(self, member: str, enrolment: HostedEnrolment) -> tuple[str, list[HostedEnrolment]]:
+        """Keep ``enrolment`` for ``member``; its reference, and the setups it replaced."""
+        self.prune()
+        replaced = [ref for ref, (_, owner, _) in self._items.items() if owner == member]
+        dropped = [self._items.pop(ref)[2] for ref in replaced]
+        ref = secrets.token_urlsafe(32)
+        self._items[ref] = (time.monotonic(), member, enrolment)
+        return ref, dropped
+
+    def get(self, ref: str, member: str) -> HostedEnrolment | None:
+        self.prune()
+        item = self._items.get(ref)
+        return item[2] if item is not None and item[1] == member else None
+
+    def take(self, ref: str, member: str) -> HostedEnrolment | None:
+        """Claim the setup: whoever takes it is the only one who may use it."""
+        found = self.get(ref, member)
+        if found is not None:
+            del self._items[ref]
+        return found
+
+    def restore(self, ref: str, member: str, enrolment: HostedEnrolment) -> None:
+        """Put back a setup taken by a confirm that did not finish, unless replaced meanwhile."""
+        if any(owner == member for _, owner, _ in self._items.values()):
+            return
+        self._items[ref] = (time.monotonic(), member, enrolment)
+
+    def drop(self, ref: str) -> None:
+        self._items.pop(ref, None)
+
+    def prune(self) -> None:
+        cutoff = time.monotonic() - self._ttl
+        for ref in [ref for ref, (born, _, _) in self._items.items() if born < cutoff]:
+            del self._items[ref]
+
+
+hosted_enrolments = HostedEnrolments(HOSTED_ENROLMENT_TTL_MINUTES * 60)
+
+
+def park_hosted_enrolment(member: str, enrolment: HostedEnrolment) -> list[HostedEnrolment]:
+    """Keep a hosted setup for its confirming code; the setups of ``member`` it replaced.
+
+    The bucket gets a random reference, never the setup: it holds the provider's
+    ``aal1`` token.
+    """
+    ref, replaced = hosted_enrolments.put(member, enrolment)
+    app.storage.user[SESSION_HOSTED_ENROLMENT_REF] = ref
+    return replaced
+
+
+def drop_hosted_enrolment() -> None:
+    """Forget this session's hosted setup, if it has one (sign-out)."""
+    ref = app.storage.user.pop(SESSION_HOSTED_ENROLMENT_REF, None)
+    if isinstance(ref, str):
+        hosted_enrolments.drop(ref)
 
 
 def begin_hosted_mfa_challenge(pending: MfaRequired) -> str:

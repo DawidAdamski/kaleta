@@ -7,6 +7,8 @@
  * before each opening: that is when the fields get their first values. The button
  * says "Save" unless `action` names something else, and is off while `disable` is set.
  * The `actions` slot puts more buttons between "Cancel" and it; they are no submit buttons.
+ * While `save` runs the dialog cannot be closed: its answer may still need the
+ * open dialog, and a close would act on a request that has not been answered.
  */
 import { ref } from 'vue';
 import { t } from '../i18n';
@@ -39,14 +41,14 @@ function keepFocus(event: MouseEvent): void {
 </script>
 
 <template>
-  <q-dialog v-model="open" :aria-label="title" @before-show="$emit('reset')">
+  <q-dialog v-model="open" :aria-label="title" :persistent="saving" @before-show="$emit('reset')">
     <q-card class="spa-form-card" :style="{ width: `${width ?? 520}px` }">
       <h2 class="spa-text-heading">{{ title }}</h2>
       <!-- `novalidate`: the messages are Kaleta's own, translated, not the browser's. -->
       <form class="spa-form" novalidate @submit.prevent="submit" @click.capture="keepFocus">
         <slot />
         <div class="spa-dialog-actions">
-          <q-btn v-close-popup flat color="primary" :label="t('common.cancel')" />
+          <q-btn v-close-popup flat color="primary" :label="t('common.cancel')" :disable="saving" />
           <slot name="actions" />
           <q-btn
             color="primary"
