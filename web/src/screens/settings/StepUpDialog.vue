@@ -46,9 +46,17 @@ function finish(passed: boolean): void {
 }
 
 // Closed any other way than by a right answer: the action does not go ahead.
+// Closed at all: no secret stays in the page.
 watch(open, (now) => {
-  if (!now) finish(false);
+  if (now) return;
+  forget();
+  finish(false);
 });
+
+function forget(): void {
+  form.code = '';
+  form.password = '';
+}
 
 function ask(): Promise<boolean> {
   finish(false);
@@ -92,8 +100,7 @@ async function run<R extends { response: Response }>(
 
 function reset(): void {
   clear();
-  form.code = '';
-  form.password = '';
+  forget();
 }
 
 async function save(): Promise<boolean> {
@@ -107,7 +114,7 @@ async function save(): Promise<boolean> {
   }
   // 409: the factor was turned off meanwhile. No code can help; the toast says why.
   if (response.status === 409) return true;
-  form.code = '';
+  forget();
   return false;
 }
 

@@ -183,3 +183,30 @@ test('a request refused for a stale proof is sent again after a right code', asy
   expect(posts(sent)).toHaveLength(1);
   expect(notify).not.toHaveBeenCalled();
 });
+
+test('a wrong answer and a close leave no secret in the fields', async () => {
+  const { dialog } = open({
+    [MFA]: mfa({ factor: 'hosted' }),
+    [STEP_UP]: refusal(422, 'step_up_failed', {
+      message_key: 'errors.session.step_up_failed_hosted',
+    }),
+  });
+  const passed = dialog.vm.ensure();
+  await flushPromises();
+  await fill('Password', 'not the one');
+  await fill('Code', '111111');
+  await submit();
+  const value = (label: string) =>
+    document.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)?.value;
+  expect([value('Password'), value('Code')]).toEqual(['', '']);
+  await fill('Password', 'typed again');
+  [...document.querySelectorAll<HTMLButtonElement>('.q-dialog button')]
+    .find((button) => button.textContent?.includes('Cancel'))
+    ?.click();
+  await flushPromises();
+  await expect(passed).resolves.toBe(false);
+  const reopened = dialog.vm.prove();
+  await flushPromises();
+  expect(value('Password')).toBe('');
+  void reopened;
+});
