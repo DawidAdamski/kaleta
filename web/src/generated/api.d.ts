@@ -5489,6 +5489,16 @@ export interface components {
              */
             demo_banner: boolean;
             /**
+             * Instance Admin
+             * @description Whether the sign-in found this member an instance administrator; a hint for the navigation, `/admin` itself asks the registry
+             */
+            instance_admin: boolean;
+            /**
+             * Api Docs
+             * @description Whether this instance serves its API docs at `/api-docs`
+             */
+            api_docs: boolean;
+            /**
              * Locked
              * @description True while the data passphrase is needed; data routes then answer 423
              */

@@ -291,7 +291,8 @@ def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
 
 def test_the_api_docs_entry_opens_a_new_tab(page: Page, base_url: str) -> None:
     """Covers: KAL-NAV-010"""
-    _goto_desktop(page, base_url, "/settings?tab=security")
+    # The SPA's drawer: the instance serves its docs, so the entry is there.
+    _goto_desktop(page, base_url, "/settings/general")
     entry = _drawer(page).get_by_role("link", name="API Docs", exact=True)
     expect(entry).to_have_attribute("href", "/api-docs")
     expect(entry).to_have_attribute("target", "_blank")

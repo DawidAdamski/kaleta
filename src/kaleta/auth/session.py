@@ -640,6 +640,8 @@ class BrowserSession:
     payee_automerge_enabled: bool
     payee_automerge_threshold: float
     demo_banner: bool
+    instance_admin: bool
+    api_docs: bool
     locked: bool
     csrf_token: str
 
@@ -699,6 +701,8 @@ class BrowserSession:
             payee_automerge_threshold=auto_merge.threshold,
             demo_banner=settings.demo
             and not bool(app.storage.user.get(DEMO_BANNER_DISMISSED, False)),
+            instance_admin=is_instance_admin_session(),
+            api_docs=settings.api_docs_enabled,
             locked=not is_unlocked(),
             csrf_token=csrf_token,
         )
