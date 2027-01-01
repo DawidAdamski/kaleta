@@ -1,14 +1,30 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup lang="ts">
 /**
- * Settings → Household: the members and their keys, invitations, and the family's
- * Danger zone. The member limit is `household_max_members` of the session; an
- * action that needs a fresh code uses `../StepUpDialog.vue`.
+ * Settings → Household: the members and their keys, the member's own name and
+ * leaving, and the owner's invitations. The member limit and whether data is
+ * encrypted come from the session; what may be done to whom, from
+ * `GET /household`. The Danger zone joins here with account deletion.
  */
+import { api } from '../../../api/client';
+import { useAnswer } from '../../../api/list';
+import LoadFailed from '../../../components/LoadFailed.vue';
+import InviteCard from './InviteCard.vue';
+import MeCard from './MeCard.vue';
+import MembersCard from './MembersCard.vue';
+
+const { value: household, failed, reload } = useAnswer(() => api.GET('/api/v1/household'));
 </script>
 
 <template>
-  <div class="household-panel" data-testid="household-panel"></div>
+  <div class="household-panel" data-testid="household-panel">
+    <template v-if="household !== null">
+      <members-card :household="household" @changed="reload" />
+      <me-card :household="household" @changed="reload" />
+      <invite-card v-if="household.is_owner" :household="household" @changed="reload" />
+    </template>
+    <load-failed v-else-if="failed" @retry="reload" />
+  </div>
 </template>
 
 <style scoped>
