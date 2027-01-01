@@ -84,23 +84,25 @@ async def approve_member(member_id: int, passphrase: str, shown_fingerprint: str
             )
         session_key = current_session_key()
 
-        async def _open(service: KeyService) -> None:
-            await service.unlock(session_key, passphrase)
+        async def _opens() -> bool:
+            async def _open(service: KeyService) -> None:
+                await service.unlock(session_key, passphrase)
 
-        guard_key = secret_guard.session_key()
-        secret_guard.check(guard_key)
-        try:
-            await with_key_service(_open)
-        except ValidationError as exc:
-            # Counted before the refusal: the try that locks answers 429 instead.
-            secret_guard.fail(guard_key)
+            try:
+                await with_key_service(_open)
+            except ValidationError:
+                return False
+            return True
+
+        # A wrong passphrase counts; the try that locks answers 429 instead.
+        if not await secret_guard.attempt(secret_guard.session_key(), _opens):
+            msg = "That passphrase does not unlock your data."
             raise ValidationError(
-                exc.message,
+                msg,
                 code="wrong_passphrase",
                 message_key="unlock.wrong_passphrase",
                 field="passphrase",
-            ) from exc
-        secret_guard.succeed(guard_key)
+            )
     key = session_data_key()
 
     async def _approve(service: HouseholdService) -> None:
