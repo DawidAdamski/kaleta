@@ -103,7 +103,8 @@ SETTINGS_TABS: tuple[tuple[str, str], ...] = (
 )
 
 #: The tabs the SPA shows at ``/settings/{tab}``, one per line. The others stay on
-#: NiceGUI's ``/settings?tab=<name>`` until they are ported (plan spa-identity-wave-a).
+#: NiceGUI's ``/settings?tab=<name>`` until they are ported (plans spa-identity-wave-a
+#: and spa-identity-wave-b).
 SETTINGS_PORTED_TABS: frozenset[str] = frozenset(
     {
         "general",
@@ -115,6 +116,8 @@ SETTINGS_PORTED_TABS: frozenset[str] = frozenset(
         "data",
         "privacy",
         "about",
+        "security",
+        "household",
     }
 )
 

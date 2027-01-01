@@ -299,13 +299,13 @@ export const settingsTabs = [
     "name": "security",
     "icon": "security",
     "labelKey": "settings.tab_security",
-    "ported": false
+    "ported": true
   },
   {
     "name": "household",
     "icon": "group",
     "labelKey": "settings.tab_household",
-    "ported": false
+    "ported": true
   },
   {
     "name": "history",

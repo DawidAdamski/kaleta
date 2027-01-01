@@ -35,6 +35,8 @@ export function session(changes: Partial<Session> = {}): Session {
     api_docs: false,
     csrf_token: 'token-1',
     locked: false,
+    encryption: false,
+    household_max_members: 10,
     ...changes,
   };
 }

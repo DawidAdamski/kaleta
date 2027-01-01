@@ -35,11 +35,12 @@ test('all eleven tabs stand in the order of the old page', () => {
   ]);
 });
 
-test('an unknown name opens the first tab; an unported one lives on NiceGUI', () => {
+test("an unknown name opens the first tab; every tab is the SPA's", () => {
   expect(settingsTabName('nonsense')).toBe('general');
   expect(settingsTabName(undefined)).toBe('general');
   expect(settingsTabHref('general')).toBe('/settings/general');
-  expect(settingsTabHref('security')).toBe('/settings?tab=security');
+  expect(settingsTabHref('security')).toBe('/settings/security');
+  expect(settingsTabHref('household')).toBe('/settings/household');
 });
 
 async function open(path: string) {
@@ -54,14 +55,14 @@ async function open(path: string) {
   return { page, router };
 }
 
-test('a tab not ported yet is an ordinary link to the old page', async () => {
+test('every tab links to its page in the SPA', async () => {
   const { page } = await open('/settings/general');
   const links = [...document.querySelectorAll<HTMLAnchorElement>('.k-tabs a')];
   expect(links).toHaveLength(11);
   const security = links.find((link) => link.textContent?.includes('Security'));
-  expect(security?.getAttribute('href')).toBe('/settings?tab=security');
-  const general = links.find((link) => link.textContent?.includes('General'));
-  expect(general?.getAttribute('href')).toBe('/settings/general');
+  expect(security?.getAttribute('href')).toBe('/settings/security');
+  const household = links.find((link) => link.textContent?.includes('Household'));
+  expect(household?.getAttribute('href')).toBe('/settings/household');
   page.unmount();
 });
 
@@ -71,11 +72,17 @@ test('an unknown tab in the address becomes the first', async () => {
   page.unmount();
 });
 
-test('an address of a tab the SPA does not show leaves for the old page', async () => {
+test('the Security and Household tabs stay in the SPA', async () => {
   const assign = vi.fn();
   vi.stubGlobal('location', { ...window.location, assign });
-  const { page } = await open('/settings/security');
-  expect(assign).toHaveBeenCalledWith('/settings?tab=security');
-  page.unmount();
+  for (const tab of ['security', 'household']) {
+    const { page, router } = await open(`/settings/${tab}`);
+    expect(router.currentRoute.value.path).toBe(`/settings/${tab}`);
+    await vi.waitFor(() =>
+      expect(document.querySelector(`[data-testid="${tab}-panel"]`)).not.toBeNull(),
+    );
+    page.unmount();
+  }
+  expect(assign).not.toHaveBeenCalled();
   vi.unstubAllGlobals();
 });
