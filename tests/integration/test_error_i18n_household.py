@@ -65,7 +65,6 @@ _HOUSEHOLD: dict[str, dict[str, object]] = {
     "errors.household.household_rekeying": {},
     "errors.household.membership_pending": {},
     "errors.household.only_owner": {},
-    "errors.household.step_up_required": {},
     "errors.household.fingerprint_required": {},
     "errors.household.unlock_first": {},
     "errors.household.email_has_login": {},

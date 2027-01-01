@@ -60,7 +60,6 @@ from kaleta.services.local_identity_service import (
     subject_of,
 )
 from kaleta.services.member_name_service import MemberNameService
-from kaleta.services.mfa_service import MfaService
 from kaleta.services.tenant_service import (
     TenantMembership,
     TenantService,
@@ -586,11 +585,10 @@ class HouseholdService:
             raise ConflictError(msg, message_key="errors.household.only_active_can_be_removed")
         return await self._take_out(member, data_key, rekey=rekey)
 
-    async def transfer_ownership(self, member_id: int, *, mfa_verified_at: datetime | None) -> None:
+    async def transfer_ownership(self, member_id: int) -> None:
         """Make another active member the owner; ``me`` becomes a member.
 
-        With two-factor on, only within the step-up window: ``mfa_verified_at``
-        is when this session last gave a code, and ``MfaService`` judges it.
+        The route asks for a fresh step-up first (``require_fresh_step_up``).
         """
         self._require_owner()
         member = await self._member(member_id)
@@ -600,7 +598,6 @@ class HouseholdService:
         if member.status is not TenantMemberStatus.ACTIVE:
             msg = "Only an active member can become the owner."
             raise ConflictError(msg, message_key="errors.household.only_active_can_be_owner")
-        await self._require_fresh_step_up(mfa_verified_at)
         self.me.member.role = TenantRole.MEMBER
         member.role = TenantRole.OWNER
         await self.public.commit()
@@ -784,19 +781,6 @@ class HouseholdService:
         if tenant.key_version != key.version:
             msg = "The unlocked key is not the household's current one. Sign in again."
             raise ConflictError(msg, message_key="errors.household.key_not_current")
-
-    async def _require_fresh_step_up(self, mfa_verified_at: datetime | None) -> None:
-        user_id = self.me.member.user_id
-        if user_id is None:
-            return
-        with use_tenant(self._context()):
-            async with self._session_factory()() as session:
-                required = await MfaService(session).step_up_required(user_id, mfa_verified_at)
-        if required:
-            msg = "Confirm with a two-factor code first."
-            raise ForbiddenError(
-                msg, code="step_up_required", message_key="errors.household.step_up_required"
-            )
 
     def _require_active(self) -> None:
         if self.me.member.status is not TenantMemberStatus.ACTIVE:

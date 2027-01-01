@@ -5810,6 +5810,8 @@ Feature: Household sharing
     Then each is refused as not the owner's to do
     And a member id of another family is not found
     And a bearer token, no session, or a write without the session's CSRF token changes nothing
+    And approving locks after five wrong passphrases for this owner only, and refuses while the
+      attempt counter cannot be reached
 
   KAL-HHS-020 @automated
   Scenario: Handing the household over needs a fresh two-factor code

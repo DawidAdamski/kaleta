@@ -14,7 +14,8 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 
 from kaleta.auth.local_logins import forget_revoked_member
-from kaleta.auth.session import mfa_verified_at, session_data_key, session_tenant
+from kaleta.auth.secret_guard import secret_guard
+from kaleta.auth.session import session_data_key, session_tenant
 from kaleta.auth.unlock import current_session_key, with_key_service
 from kaleta.config import settings
 from kaleta.crypto import key_ring
@@ -86,15 +87,20 @@ async def approve_member(member_id: int, passphrase: str, shown_fingerprint: str
         async def _open(service: KeyService) -> None:
             await service.unlock(session_key, passphrase)
 
+        guard_key = secret_guard.session_key()
+        secret_guard.check(guard_key)
         try:
             await with_key_service(_open)
         except ValidationError as exc:
+            # Counted before the refusal: the try that locks answers 429 instead.
+            secret_guard.fail(guard_key)
             raise ValidationError(
                 exc.message,
                 code="wrong_passphrase",
                 message_key="unlock.wrong_passphrase",
                 field="passphrase",
             ) from exc
+        secret_guard.succeed(guard_key)
     key = session_data_key()
 
     async def _approve(service: HouseholdService) -> None:
@@ -132,11 +138,10 @@ async def decline_member(member_id: int) -> None:
 
 
 async def hand_over_household(member_id: int) -> None:
-    """Make ``member_id`` the owner, within the step-up window of this session."""
-    verified_at = mfa_verified_at()
+    """Make ``member_id`` the owner; the route has checked the step-up."""
 
     async def _hand_over(service: HouseholdService) -> None:
-        await service.transfer_ownership(member_id, mfa_verified_at=verified_at)
+        await service.transfer_ownership(member_id)
 
     await with_household(_hand_over)
 

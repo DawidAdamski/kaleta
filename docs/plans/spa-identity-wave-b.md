@@ -237,6 +237,7 @@ gets `reviewer` and `security-auditor` before its merge.
   by `tests/integration/test_session_step_up.py`. KAL-API-005 names the new
   fields. The plan's other two new scenarios (routes refusing without a step-up;
   a bearer token refused) need L2 to L4's routes and are theirs to add.
+
 ### Lane L4 notes
 
 - Routes: `GET /household`; `POST /household/invitations` (201, `no-store`, the finished
@@ -252,9 +253,11 @@ gets `reviewer` and `security-auditor` before its merge.
 - The allowed actions per member come from `HouseholdService.actions_on` (approve only for a
   pending member with keys, or with encryption off; make-owner and remove for other active
   members; nothing for a member who is not the owner).
-- Handing over: `HouseholdService.transfer_ownership` takes `mfa_verified_at` and refuses
-  with 403 `step_up_required` while two-factor is on and the last code is older than the
-  step-up window (`MfaService.step_up_required`), so the API refuses it, not only the screen.
+- Handing over: the route takes L1's `require_fresh_step_up`, so `StepUp.require` is the one
+  rule (403 `step_up_required`); the service no longer checks it itself.
+- Approve's passphrase goes through `secret_guard`, keyed by `session_key()`: checked before
+  the key service opens, counted on a wrong one, cleared on a right one. Five wrong tries
+  answer 429; a counter store that is down answers 503 and seals nothing.
 - Approve: with encryption on the fingerprint is required (422 `fingerprint_required`); a
   wrong passphrase is 422 `wrong_passphrase` on the field `passphrase`; another fingerprint
   than the member's key has now is 409.

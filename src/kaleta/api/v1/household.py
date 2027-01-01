@@ -11,7 +11,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kaleta.api.deps import get_browser_user_id, get_session
+from kaleta.api.deps import get_browser_user_id, get_session, require_fresh_step_up
 from kaleta.auth.household import (
     approve_member,
     cancel_invitation,
@@ -191,8 +191,7 @@ async def remove(
 )
 async def hand_over(
     member_id: int,
-    _user_id: int = Depends(get_browser_user_id),
-    _session: AsyncSession = Depends(get_session),
+    _user_id: int = Depends(require_fresh_step_up),
 ) -> None:
     await hand_over_household(member_id)
 

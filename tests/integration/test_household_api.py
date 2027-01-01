@@ -22,11 +22,13 @@ import pyotp
 import pytest
 from sqlalchemy import select
 
-from kaleta.auth import session as session_mod
+from kaleta.auth.login_rate_limit import MemoryStore
+from kaleta.auth.secret_guard import secret_guard, step_up_guard
 from kaleta.config import settings
 from kaleta.crypto import key_ring
 from kaleta.db import AsyncSessionFactory
 from kaleta.db.tenant_context import use_tenant
+from kaleta.db.types import use_data_key
 from kaleta.models.tenant import Tenant, TenantMember
 from kaleta.services.mfa_service import TOTP_INTERVAL, MfaService
 from tests.household_helpers import (
@@ -38,8 +40,10 @@ from tests.household_helpers import (
     sign_in,
 )
 from tests.integration.browser_sessions import SAME_ORIGIN, Browser, Family, World
+from tests.integration.test_session_step_up import DownStore
 
 HOUSEHOLD = "/api/v1/household"
+STEP_UP = "/api/v1/session/step-up"
 INVITATIONS = f"{HOUSEHOLD}/invitations"
 OWNER_PASSPHRASE = "the passphrase of jan@example.com"
 
@@ -111,13 +115,27 @@ async def _key_version(tenant_id: int) -> int:
         return tenant.key_version
 
 
-async def _turn_on_two_factor(family: Family) -> None:
-    with use_tenant(family.member.context(family.key)):
+def _code_at(secret: str, steps: int) -> str:
+    """The code ``steps`` periods from now: each one is accepted once."""
+    moment = int(time.time()) + steps * TOTP_INTERVAL
+    return str(pyotp.TOTP(secret, interval=TOTP_INTERVAL).at(moment))
+
+
+async def _turn_on_two_factor(family: Family) -> str:
+    """Two-factor on for the family's member; the TOTP secret."""
+    with use_tenant(family.member.context(family.key)), use_data_key(family.key):
         async with AsyncSessionFactory() as session:
             mfa = MfaService(session)
             enrolment = await mfa.begin_enrolment(family.member.user_id)
-            code = pyotp.TOTP(enrolment.secret, interval=TOTP_INTERVAL).at(int(time.time()))
-            await mfa.confirm_enrolment(family.member.user_id, str(code))
+            await mfa.confirm_enrolment(family.member.user_id, _code_at(enrolment.secret, 0))
+    return enrolment.secret
+
+
+@pytest.fixture(autouse=True)
+def fresh_counters(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Counts of another test's families (numbered from 1 too) must not carry over."""
+    monkeypatch.setattr(secret_guard.limiter, "store", MemoryStore())
+    monkeypatch.setattr(step_up_guard.limiter, "store", MemoryStore())
 
 
 # ── Reading ──────────────────────────────────────────────────────────────────
@@ -303,6 +321,58 @@ async def test_declining_takes_the_pending_member_off_the_list(
     assert PARTNER not in _members((await laptop.http.get(HOUSEHOLD)).json())
 
 
+async def test_approving_locks_after_too_many_wrong_passphrases(
+    world: World, family: Family, laptop: Browser
+) -> None:
+    """Covers: KAL-HHS-019, KAL-AUTH-045"""
+    await _joined_partner(world, family)
+    member = _members((await laptop.http.get(HOUSEHOLD)).json())[PARTNER]
+    url = f"{HOUSEHOLD}/members/{member['member_id']}/approve"
+
+    async def _try(passphrase: str) -> httpx.Response:
+        return await laptop.http.post(
+            url,
+            json={"passphrase": passphrase, "fingerprint": member["fingerprint"]},
+            headers=await laptop.proof(),
+        )
+
+    answers = [_error(await _try("not the passphrase")) for _ in range(5)]
+    locked = await _try(OWNER_PASSPHRASE)
+
+    assert answers == [(422, "wrong_passphrase")] * 4 + [(429, "too_many_attempts")]
+    assert _error(locked) == (429, "too_many_attempts")
+    assert int(locked.headers["Retry-After"]) > 0
+    assert (await _roles(family.member.tenant_id))[PARTNER] == "member/pending"
+    # Another family's owner keeps their own count.
+    other = world.new_browser()
+    await other.sign_in(world.nowakowie)
+    assert (await other.http.get(HOUSEHOLD)).status_code == 200
+    assert (
+        secret_guard.limiter.is_locked(
+            f"tenant:{world.nowakowie.member.tenant_id}:user:{world.nowakowie.member.user_id}"
+        )
+        is False
+    )
+
+
+async def test_approving_fails_closed_while_the_counter_store_is_down(
+    world: World, family: Family, laptop: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers: KAL-HHS-019, KAL-AUTH-045"""
+    await _joined_partner(world, family)
+    member = _members((await laptop.http.get(HOUSEHOLD)).json())[PARTNER]
+    monkeypatch.setattr(secret_guard.limiter, "store", DownStore())
+
+    answer = await laptop.http.post(
+        f"{HOUSEHOLD}/members/{member['member_id']}/approve",
+        json={"passphrase": OWNER_PASSPHRASE, "fingerprint": member["fingerprint"]},
+        headers=await laptop.proof(),
+    )
+
+    assert _error(answer) == (503, "attempts_unavailable")
+    assert (await _roles(family.member.tenant_id))[PARTNER] == "member/pending"
+
+
 # ── Remove, hand over, rename, leave ─────────────────────────────────────────
 
 
@@ -369,7 +439,7 @@ async def test_handing_over_needs_a_fresh_step_up_with_two_factor_on(
     world: World, family: Family
 ) -> None:
     """Covers: KAL-HHS-020"""
-    await _turn_on_two_factor(family)
+    secret = await _turn_on_two_factor(family)
     laptop = world.new_browser()
     await laptop.sign_in(family)
     await _approved_partner(world, family, laptop)
@@ -381,8 +451,10 @@ async def test_handing_over_needs_a_fresh_step_up_with_two_factor_on(
     assert _error(refused) == (403, "step_up_required")
     assert (await _roles(family.member.tenant_id))[PARTNER] == "member/active"
 
-    # What POST /session/step-up stamps after a right code.
-    laptop.bucket[session_mod.SESSION_MFA_VERIFIED_AT] = datetime.now(UTC).isoformat()
+    stepped_up = await laptop.http.post(
+        STEP_UP, json={"code": _code_at(secret, 1)}, headers=await laptop.proof()
+    )
+    assert stepped_up.status_code == 204, stepped_up.text
     handed = await laptop.http.post(url, headers=await laptop.proof())
     assert handed.status_code == 204, handed.text
 
