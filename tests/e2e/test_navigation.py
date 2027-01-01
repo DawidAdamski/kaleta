@@ -271,9 +271,9 @@ def _shows_focus(control: Locator) -> None:
 
 def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
     """Covers: KAL-NAV-010"""
-    # A NiceGUI page: Settings' Security tab is one of the last left, and its
-    # drawer has every entry.
-    _goto_desktop(page, base_url, "/settings?tab=security")
+    # A NiceGUI page: Administration is one of the last left (the e2e login runs
+    # the instance), and its drawer has every entry.
+    _goto_desktop(page, base_url, "/admin")
     nav = page.get_by_role("navigation", name="Navigation", exact=True)
 
     entries = PINNED + [item for _group, items in GROUPS for item in items]
@@ -286,7 +286,7 @@ def test_every_sidebar_entry_is_a_link(page: Page, base_url: str) -> None:
 
     current = nav.locator('[aria-current="page"]')
     expect(current).to_have_count(1)
-    expect(current).to_have_attribute("href", "/settings")
+    expect(current).to_have_attribute("href", "/admin")
 
 
 def test_the_api_docs_entry_opens_a_new_tab(page: Page, base_url: str) -> None:
