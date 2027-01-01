@@ -153,8 +153,7 @@ def _navigated(page: Page, *, timeout: float) -> None:
 _TITLED_BY_ITS_CONTENT = frozenset({"/", "/net-worth", "/payment-calendar", "/wizard/safety-funds"})
 
 
-#: Entries whose address answers with a redirect: Settings opens its first tab
-#: in the SPA while NiceGUI keeps ``/settings`` (plan spa-identity-wave-a).
+#: Entries whose address lands elsewhere: ``/settings`` opens its first tab.
 _LANDS_ON = {"/settings": "/settings/general"}
 
 

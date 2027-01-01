@@ -10,7 +10,11 @@ from kaleta.auth.admin import ADMIN_PATH, session_is_admin
 from kaleta.config import settings
 from kaleta.i18n import t
 from kaleta.observability import app_version
+from kaleta.views.auto_post import maybe_auto_post_due
+from kaleta.views.bug_report_dialog import install_bug_report_dialog, open_bug_report_dialog
 from kaleta.views.components.icon_button import icon_button
+from kaleta.views.components.notification_bell import NotificationBell
+from kaleta.views.error_handling import install_error_tray
 from kaleta.views.page_head import install_page_head
 from kaleta.views.theme import (
     AVATAR,
@@ -366,14 +370,6 @@ def page_layout(title: str, *, wide: bool = False, container: str | None = None)
     its own padding and grid gap (``DASH_PAGE_CONTAINER``); every other page
     keeps ``PAGE_CONTAINER``.
     """
-    from kaleta.views.auto_post import maybe_auto_post_due
-
-    # Imported here, not at module scope: the report dialog reaches back into
-    # views.settings for the user's preferences, which imports this module.
-    from kaleta.views.bug_report_dialog import install_bug_report_dialog, open_bug_report_dialog
-    from kaleta.views.components.notification_bell import NotificationBell
-    from kaleta.views.error_handling import install_error_tray
-
     ui.page_title(f"{title} · Kaleta")
     is_dark: bool = app.storage.user.get("dark_mode", False)
     install_page_head(dark=is_dark)
