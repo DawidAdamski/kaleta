@@ -467,6 +467,9 @@ async def test_the_session_says_who_it_is_and_how_to_look(laptop: Browser, famil
         "payee_automerge_enabled": False,
         "payee_automerge_threshold": 0.92,
         "demo_banner": False,
+        # As the sign-in stamped it for this member, and the test app serves its docs.
+        "instance_admin": True,
+        "api_docs": True,
         "locked": False,
     }
 
