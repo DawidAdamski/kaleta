@@ -8,7 +8,7 @@ privacy statement. Later tests build on the state earlier ones leave
 (``_state``), as the person would.
 
 Covers: KAL-ENC-002, KAL-ENC-003, KAL-ENC-004, KAL-ENC-005, KAL-ENC-006, KAL-ENC-007,
-KAL-ENC-008
+KAL-ENC-008, KAL-ENC-017
 """
 
 from __future__ import annotations
@@ -159,7 +159,7 @@ def test_lock_now_asks_for_the_passphrase_again(fresh_page: Page, encrypted_serv
     """Covers: KAL-ENC-007"""
     _unlock(fresh_page, _state["passphrase"])
     _left_unlock(fresh_page)
-    fresh_page.goto(f"{encrypted_server}/settings?tab=security")
+    fresh_page.goto(f"{encrypted_server}/settings/security")
     fresh_page.get_by_role("button", name="Lock now").click()
     _on_unlock(fresh_page)
 
@@ -188,18 +188,50 @@ def test_changing_the_passphrase(fresh_page: Page, encrypted_server: str) -> Non
     page = fresh_page
     _unlock(page, _state["passphrase"])
     _left_unlock(page)
-    page.goto(f"{encrypted_server}/settings?tab=security")
+    page.goto(f"{encrypted_server}/settings/security")
     page.get_by_role("button", name="Change passphrase").click()
-    page.get_by_label("Current data passphrase").fill(_state["passphrase"])
-    page.get_by_label("New data passphrase").fill(THIRD_PASSPHRASE)
-    page.get_by_label("Repeat the passphrase").fill(THIRD_PASSPHRASE)
-    page.get_by_role("button", name="Save").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("Current data passphrase").fill("not the passphrase")
+    dialog.get_by_label("New data passphrase").fill(THIRD_PASSPHRASE)
+    dialog.get_by_label("Repeat the passphrase").fill(THIRD_PASSPHRASE)
+    dialog.get_by_role("button", name="Save").click()
+    # A wrong current passphrase stands at its own field, not as a toast.
+    expect(dialog.get_by_text("That is not your current data passphrase.")).to_be_visible(
+        timeout=20000
+    )
+
+    dialog.get_by_label("Current data passphrase").fill(_state["passphrase"])
+    dialog.get_by_role("button", name="Save").click()
     expect(page.get_by_text("Data passphrase changed.")).to_be_visible(timeout=20000)
     _state["passphrase"] = THIRD_PASSPHRASE
 
     page.get_by_role("button", name="Lock now").click()
     _unlock(page, THIRD_PASSPHRASE)
     _left_unlock(page)
+
+
+def test_replacing_the_recovery_code(fresh_page: Page, encrypted_server: str) -> None:
+    """Covers: KAL-ENC-017"""
+    page = fresh_page
+    _unlock(page, _state["passphrase"])
+    _left_unlock(page)
+    page.goto(f"{encrypted_server}/settings/security")
+    page.get_by_role("button", name="New recovery code").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("Data passphrase", exact=True).fill(_state["passphrase"])
+    dialog.get_by_role("button", name="New recovery code").click()
+
+    code = page.get_by_test_id("recovery-code")
+    expect(code).to_be_visible(timeout=20000)
+    fresh = code.inner_text().strip()
+    close = page.get_by_role("dialog").get_by_role("button", name="Close")
+    expect(close).to_be_disabled()
+    page.get_by_text("I have saved my recovery code").click()
+    close.click()
+    assert re.fullmatch(r"[0-9A-Z]{5}(-[0-9A-Z]{1,5}){5}", fresh)
+    assert fresh != _state["code"]
+    _state["code"] = fresh
+    expect(page.get_by_text("A recovery code is set up.")).to_be_visible()
 
 
 def test_the_privacy_statement_says_what_is_encrypted(

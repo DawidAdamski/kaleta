@@ -7,6 +7,13 @@ Details behind the [screen inventory](../screen-inventory.md). Read from the cod
 
 Settings, seven of its eleven tabs: personal preferences (General, Appearance, Features), saved import rules, change history with revert, install/debug information, and privacy with problem reports. ?tab=<name> opens a tab directly; an unknown name falls back to General. Data tab: exchange rates with an NBP fetch, backup export and restore, ledger CSV, clear all data, example data, and account deletion for the family's active owner. The deletion card shows on every instance, also a self-hosted one, while the view docstring and KAL-TEN-009 speak of hosted accounts only; the owner should decide which is right. On a local instance an administrator's login is kept, and their next sign-in starts a new, empty family. Notifications tab: the family's reminder schedule and the member's own channels. The listed payee auto-merge panel belongs to the Features tab (Housekeeping card). Household and Security tabs only (?tab=household, ?tab=security). Household: list members with key fingerprints, invite by link, approve, decline, remove, hand over ownership, rename yourself, leave. Security: data passphrase and recovery code, two-factor setup, recovery codes and turn-off, sign out everywhere, API bearer tokens.
 
+Wave B (lane L1): the SPA serves `/settings/security` and `/settings/household` as empty panels for the other lanes to fill; `POST /session/step-up`, the step-up fields of `GET /auth/mfa` and `encryption` / `household_max_members` of `GET /session` are in the API.
+
+Wave B (lane L4): the Household tab is the SPA's (`web/src/screens/settings/household/`) on `GET`/`POST`/`PUT`/`DELETE /household…`: the members with the actions allowed on each, invitations with the link returned once (`no-store`), approve through the secret guard, hand over behind `require_fresh_step_up`, rename yourself, leave. `household_tab.py` is deleted. Account deletion moved with lane L5 (below).
+Wave B (lane L2): two-factor setup, confirm, abandon, new recovery codes and turn-off moved to the SPA (`security/TwoFactorSection.vue`) over `/api/v1/auth/mfa/*`; the NiceGUI two-factor card is gone, and `security_tab.py` keeps only the step-up dialog the remaining cards use.
+Wave B (lane L3): the Security panel's data passphrase (change, new recovery code, lock now), sign out everywhere and API tokens are SPA sections over `GET /session/keys`, `POST /session/passphrase`, `/session/recovery-code`, `/session/lock`, `/session/sign-out-everywhere` and `GET`/`POST`/`DELETE /auth/tokens`; `data_passphrase_card.py` and those cards of `security_tab.py` are gone.
+Wave B (lane L5): account deletion is the Household panel's Danger zone (`household/DangerZoneCard.vue`) over `GET /account/deletion` and `POST /account/delete` (the passphrase through the secret guard; it shows on every instance, and KAL-TEN-009 now says so). `/settings` is the SPA's and opens General; `/settings?tab=<name>` keeps a 302 to `/settings/<name>` for good. `src/kaleta/views/settings/` is deleted: no Settings tab is NiceGUI's any more.
+
 **Verdict:** port, size XL. It is linked from the sidebar and is the only screen for these preferences, import rules, history and own reports. Four controls inside it are candidates to drop or wire up, for the owner to decide: date_format, week_start, number_format and event_retention_days are saved but no code outside Settings uses them. The five listed files total 964 lines, both tabs are reachable, and I found no other page that offers backup, restore, clearing, seeding, rates, account deletion or reminder settings. The auto-merge panel should be ported with the Features tab, where it is rendered. The tabs total 1,431 lines (L), moved up one step for the chained security dialogs. The page is reachable by tab and by ?tab= links, and I found no other page offering these functions.
 
 **View files**
@@ -32,9 +39,8 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 - `src/kaleta/views/settings/user_prefs.py (auto-merge getters)`
 - `src/kaleta/views/settings/helpers.py (set_user_key)`
 - `src/kaleta/views/accounts.py (COMMON_CURRENCIES only)`; since the port of `/accounts`, `OFFERED_CURRENCIES` in `src/kaleta/schemas/account.py`
-- `src/kaleta/views/settings/household_tab.py (412 lines)`
+- `src/kaleta/views/settings/household_tab.py (412 lines)`; deleted in wave B (lane L4)
 - `src/kaleta/views/settings/security_tab.py (891 lines)`
-- `src/kaleta/views/settings/data_passphrase_card.py (128 lines)`
 - `src/kaleta/views/settings/page.py (108 lines, shared: opens a tab from ?tab=)`
 - `src/kaleta/views/unlock.py (helpers passphrase_problem and recovery_code_panel, lines 60-111)`
 
@@ -191,18 +197,19 @@ Settings, seven of its eleven tabs: personal preferences (General, Appearance, F
 
 ### `/settings/{tab}` {#page-settings-tab}
 
-The SPA's half of Settings while it is ported in waves (plan
-`spa-identity-wave-a`). All eleven tabs stand in its bar; a tab not ported yet
-is a link to `/settings?tab=<name>`. `/settings` and `?tab=` of a ported tab,
-and a bare `/settings`, answer a 302 to `/settings/<name>`; an unknown name goes
-to `/settings/general`. The ported tabs are `SETTINGS_PORTED_TABS` in
-`src/kaleta/spa.py`, their panels `web/src/screens/settings/panels.ts`.
+The SPA's Settings, ported in waves (plans `spa-identity-wave-a` and
+`spa-identity-wave-b`). All eleven tabs stand in its bar, each the SPA's. A bare
+`/settings` opens `/settings/general`; `/settings?tab=<name>` answers a 302 to
+`/settings/<name>`, kept for links in old e-mails; an unknown name goes to
+`/settings/general`. The tabs are `SETTINGS_TABS` in `src/kaleta/spa.py`, their
+panels `web/src/screens/settings/panels.ts`.
 
-- Moved to the SPA: General, Appearance, Features (with the payee auto-merge
-  panel), Import, History, Notifications, Data (without account deletion, which
-  stays on NiceGUI's Household tab until wave B), Privacy, About. Dropped: the
-  date format, week start and number format controls, and the event retention
-  field. NiceGUI keeps Security and Household.
+- Moved to the SPA in wave A: General, Appearance, Features (with the payee
+  auto-merge panel), Import, History, Notifications, Data, Privacy, About.
+  Dropped: the date format, week start and number format controls, and the event
+  retention field.
+- Moved in wave B: Security, Household, and account deletion (now the Household
+  panel's Danger zone).
 
 ## `/login` {#page-login}
 

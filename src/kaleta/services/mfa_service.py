@@ -23,7 +23,7 @@ import json
 import logging
 import secrets
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
@@ -79,11 +79,15 @@ class MfaStatus:
 
 @dataclass(frozen=True)
 class MfaEnrolment:
-    """Everything the enrolment dialog needs; shown once, never stored."""
+    """Everything the enrolment dialog needs; shown once, never stored.
 
-    secret: str
-    uri: str
-    qr_svg: str
+    Out of the ``repr``: each field spells the secret out, and a ``repr`` is what
+    ends up in a log line or a traceback.
+    """
+
+    secret: str = field(repr=False)
+    uri: str = field(repr=False)
+    qr_svg: str = field(repr=False)
 
 
 def normalise_code(code: str) -> str:
@@ -162,6 +166,16 @@ class MfaService:
         )
         return result.scalar_one_or_none() is not None
 
+    async def enrolment_pending(self, user_id: int) -> bool:
+        """Whether a setup was begun and not confirmed (a row with no ``enabled_at``).
+
+        Reads no secret, like ``is_enabled``.
+        """
+        result = await self.session.execute(
+            select(UserMfa.id).where(UserMfa.user_id == user_id, UserMfa.enabled_at.is_(None))
+        )
+        return result.scalar_one_or_none() is not None
+
     async def step_up_required(self, user_id: int, verified_at: datetime | None) -> bool:
         """Whether a sensitive action should ask for a code first.
 
@@ -195,7 +209,7 @@ class MfaService:
         ).one_or_none()
         if existing is not None and existing.enabled_at is not None:
             msg = "Two-factor authentication is already enabled."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
 
         secret = pyotp.random_base32()
         if existing is None:
@@ -208,7 +222,7 @@ class MfaService:
                 # branch gives, rather than a driver error the view cannot read.
                 await self.session.rollback()
                 msg = "Two-factor authentication is already enabled."
-                raise ConflictError(msg) from exc
+                raise ConflictError(msg, message_key="settings.mfa_stale") from exc
         else:
             # A restarted enrolment replaces the unconfirmed secret, so a QR
             # abandoned in a closed tab stops being usable.
@@ -223,7 +237,7 @@ class MfaService:
             )
             if not self._claimed(result):
                 msg = "Two-factor authentication is already enabled."
-                raise ConflictError(msg)
+                raise ConflictError(msg, message_key="settings.mfa_stale")
         await self.session.commit()
 
         uri = pyotp.TOTP(secret, interval=TOTP_INTERVAL).provisioning_uri(
@@ -263,15 +277,20 @@ class MfaService:
             # and must not count this, or a stale setup dialog would lock the
             # login prompt out of a failure nobody could have avoided.
             msg = "Start the two-factor setup before confirming it."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         if row.is_enabled:
             msg = "Two-factor authentication is already enabled."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         counter = self._matching_counter(row, code)
         if counter is None:
             await self._record_failure(user_id, event="mfa_enrol_failure")
             msg = "That code is not right. Check the app and try the current code."
-            raise ValidationError(msg)
+            raise ValidationError(
+                msg,
+                code="mfa_code_wrong",
+                message_key="settings.mfa_enrol_failed",
+                field="code",
+            )
         codes = [self._new_recovery_code() for _ in range(RECOVERY_CODE_COUNT)]
         # `recovery`, not `code`: this method's `code` parameter is the TOTP
         # code, and the two are not the same secret. Ten argon2 hashes are
@@ -298,7 +317,7 @@ class MfaService:
         await self.session.commit()
         if not claimed:
             msg = "Two-factor authentication is already enabled."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         await self.session.refresh(row)
         return codes
 
@@ -461,7 +480,8 @@ class MfaService:
         prompt and a wrong code in the "turn it off" dialog are different
         events, and the audit log should be able to tell them apart.
         """
-        index = self._find_recovery_code(row, code)
+        # Up to ten argon2 verifies: off the event loop, as ``disable`` does.
+        index = await self._find_recovery_code_off_thread(row, code)
         if index is None:
             return False
         return await self._remove_recovery_code(row, index)
@@ -511,7 +531,7 @@ class MfaService:
         await self.session.commit()
         if not claimed:
             msg = "Your recovery codes changed while this page was open. Try again."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         await self.session.refresh(row)
         return codes
 
@@ -540,7 +560,7 @@ class MfaService:
         row = await self._row(user_id)
         if row is None or not row.is_enabled:
             msg = "Two-factor authentication is not enabled."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
         user = await self.session.get(User, user_id)
         if user is None:
             msg = "User not found"
@@ -566,7 +586,12 @@ class MfaService:
         recovery_index = await self._find_recovery_code_off_thread(row, code)
         if not password_ok or (counter is None and recovery_index is None):
             await self._record_failure(user_id, event="mfa_disable_failure")
-            raise ValidationError(wrong)
+            raise ValidationError(
+                wrong,
+                code="mfa_disable_failed",
+                message_key="settings.mfa_disable_failed",
+                field="code",
+            )
 
         if (
             counter is None
@@ -575,7 +600,12 @@ class MfaService:
         ):
             # Somebody else spent that code between the check and here.
             await self._record_failure(user_id, event="mfa_disable_failure")
-            raise ValidationError(wrong)
+            raise ValidationError(
+                wrong,
+                code="mfa_disable_failed",
+                message_key="settings.mfa_disable_failed",
+                field="code",
+            )
         # A conditional DELETE, like every other write in this module: two
         # tabs turning the factor off at once, or a `--disable-mfa` landing
         # between the read above and this line, would otherwise raise
@@ -596,7 +626,7 @@ class MfaService:
         await self.session.commit()
         if not claimed:
             msg = "Two-factor authentication is not enabled."
-            raise ConflictError(msg)
+            raise ConflictError(msg, message_key="settings.mfa_stale")
 
     async def _login_password_matches(self, user_id: int, password: str) -> bool:
         """``password`` is the member's local login password (ADR-38).

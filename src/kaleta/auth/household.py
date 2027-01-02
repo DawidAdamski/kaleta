@@ -14,15 +14,18 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 
 from kaleta.auth.local_logins import forget_revoked_member
+from kaleta.auth.secret_guard import secret_guard
 from kaleta.auth.session import session_data_key, session_tenant
 from kaleta.auth.unlock import current_session_key, with_key_service
 from kaleta.config import settings
 from kaleta.crypto import key_ring
 from kaleta.db import AsyncSessionFactory
-from kaleta.exceptions import ConflictError, NotFoundError, UnauthorizedError
+from kaleta.exceptions import ConflictError, NotFoundError, UnauthorizedError, ValidationError
 from kaleta.services.household_service import (
     HouseholdInvitations,
+    HouseholdOverview,
     HouseholdService,
+    Invitation,
     InvitationPreview,
     RemovedMember,
 )
@@ -71,18 +74,92 @@ async def approve_member(member_id: int, passphrase: str, shown_fingerprint: str
     encryption off there is no key to seal and no passphrase to ask for.
     """
     if settings.encryption_enabled:
+        if not shown_fingerprint:
+            msg = "Compare the member's fingerprint before approving them."
+            raise ValidationError(
+                msg,
+                code="fingerprint_required",
+                message_key="errors.household.fingerprint_required",
+                field="fingerprint",
+            )
         session_key = current_session_key()
 
-        async def _open(service: KeyService) -> None:
-            await service.unlock(session_key, passphrase)
+        async def _check(service: HouseholdService) -> None:
+            await service.check_approvable(member_id, shown_fingerprint)
 
-        await with_key_service(_open)
+        # Refused before the passphrase is looked at: a non-owner, another family's
+        # member or a changed key costs no try and opens nothing.
+        await with_household(_check)
+
+        async def _opens() -> bool:
+            async def _open(service: KeyService) -> None:
+                await service.unlock(session_key, passphrase)
+
+            try:
+                await with_key_service(_open)
+            except ValidationError:
+                return False
+            return True
+
+        # A wrong passphrase counts; the try that locks answers 429 instead.
+        if not await secret_guard.attempt(secret_guard.session_key(), _opens):
+            msg = "That passphrase does not unlock your data."
+            raise ValidationError(
+                msg,
+                code="wrong_passphrase",
+                message_key="unlock.wrong_passphrase",
+                field="passphrase",
+            )
     key = session_data_key()
 
     async def _approve(service: HouseholdService) -> None:
         await service.approve(member_id, key, expected_fingerprint=shown_fingerprint)
 
     await with_household(_approve)
+
+
+async def household_overview() -> HouseholdOverview:
+    async def _read(service: HouseholdService) -> HouseholdOverview:
+        return await service.overview()
+
+    return await with_household(_read)
+
+
+async def invite_member(email: str) -> Invitation:
+    async def _invite(service: HouseholdService) -> Invitation:
+        return await service.invite(email)
+
+    return await with_household(_invite)
+
+
+async def cancel_invitation(email: str) -> None:
+    async def _cancel(service: HouseholdService) -> None:
+        await service.cancel_invitation(email)
+
+    await with_household(_cancel)
+
+
+async def decline_member(member_id: int) -> None:
+    async def _decline(service: HouseholdService) -> None:
+        await service.decline(member_id)
+
+    await with_household(_decline)
+
+
+async def hand_over_household(member_id: int) -> None:
+    """Make ``member_id`` the owner; the route has checked the step-up."""
+
+    async def _hand_over(service: HouseholdService) -> None:
+        await service.transfer_ownership(member_id)
+
+    await with_household(_hand_over)
+
+
+async def rename_me(name: str) -> None:
+    async def _rename(service: HouseholdService) -> None:
+        await service.set_display_name(name)
+
+    await with_household(_rename)
 
 
 async def remove_member(member_id: int, *, rekey: bool) -> RemovedMember:

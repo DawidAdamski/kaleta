@@ -7,8 +7,11 @@ which run in file order and build on each other as the two people would: the
 owner sets the instance up and invites, the partner joins through the link and
 waits, the owner approves, both see the same payees — and the owner's pages say which of them
 did what — the owner removes the partner and the partner is locked out.
+Then the rest of the Household panel: cancel an invitation, rename, decline, a wrong
+passphrase at its field, hand over (no code asked while two-factor is off) and leave.
 
-Covers: KAL-HHS-013, KAL-HHS-014, KAL-HHS-015, KAL-HHS-016, KAL-HHS-018
+Covers: KAL-HHS-001, KAL-HHS-003, KAL-HHS-004, KAL-HHS-007, KAL-HHS-008, KAL-HHS-013,
+KAL-HHS-014, KAL-HHS-015, KAL-HHS-016, KAL-HHS-018
 """
 
 from __future__ import annotations
@@ -142,8 +145,10 @@ def _sees_payees(page: Page, *names: str) -> None:
 
 
 def _household_tab(page: Page) -> None:
-    page.goto(f"{BASE}/settings?tab=household")
-    expect(page.get_by_text("Members", exact=True)).to_be_visible(timeout=15000)
+    """The SPA's Household panel (wave B); the old ``?tab=`` address leads there too."""
+    page.goto(f"{BASE}/settings/household")
+    panel = page.get_by_test_id("household-panel")
+    expect(panel.get_by_text("Members", exact=True)).to_be_visible(timeout=15000)
 
 
 def test_the_owner_invites_and_the_partner_joins_and_waits(
@@ -171,7 +176,7 @@ def test_the_owner_invites_and_the_partner_joins_and_waits(
     link = owner.get_by_test_id("invite-link").inner_text(timeout=10000).strip()
     assert re.fullmatch(rf"{re.escape(BASE)}/join\?token=[\w-]+", link)
     owner.get_by_role("dialog").get_by_role("button", name="Close").click()
-    expect(owner.get_by_text("Open invitations")).to_be_visible()
+    expect(owner.get_by_text("Open invitations", exact=True)).to_be_visible()
     household.shared["link"] = link
 
     partner = partner_page
@@ -277,3 +282,121 @@ def test_removing_the_partner_locks_them_out(
 
     # The owner's unlock moved to the new key with them.
     _sees_payees(owner, "Biedronka", "Lidl")
+
+
+# ── The rest of the owner's controls on the SPA panel ────────────────────────
+
+NEWCOMER = "ola@example.com"
+NEWCOMER_PASSWORD = "ola-chose-this-one"
+NEWCOMER_PASSPHRASE = "ola's own long passphrase"
+HEIR = "piotr@example.com"
+HEIR_PASSWORD = "piotr-chose-this-one"
+HEIR_PASSPHRASE = "piotr's own long passphrase"
+
+
+def _invite(owner: Page, email: str) -> str:
+    _household_tab(owner)
+    owner.get_by_label("E-mail", exact=True).fill(email)
+    owner.get_by_role("button", name="Invite").click()
+    link = owner.get_by_test_id("invite-link").inner_text(timeout=10000).strip()
+    owner.get_by_role("dialog").get_by_role("button", name="Close").click()
+    return link
+
+
+def _join(page: Page, link: str, password: str, passphrase: str) -> None:
+    """Through the link, a password, a data passphrase: waiting for approval."""
+    page.goto(link)
+    page.get_by_label("Password", exact=True).fill(password)
+    page.get_by_label("Confirm password", exact=True).fill(password)
+    page.get_by_role("button", name="Join").click()
+    _set_passphrase(page, passphrase)
+    expect(page.get_by_test_id("waiting-for")).to_be_visible(timeout=20000)
+
+
+def test_the_owner_cancels_an_invitation(household: Household, owner_page: Page) -> None:
+    """Covers: KAL-HHS-001"""
+    owner = owner_page
+    _invite(owner, NEWCOMER)
+    invitations = owner.get_by_role("listitem").filter(has_text=NEWCOMER)
+    expect(invitations).to_have_count(1)
+
+    invitations.get_by_role("button", name="Cancel").click()
+
+    expect(owner.get_by_text("Open invitations", exact=True)).to_have_count(0, timeout=10000)
+    assert household.registry(
+        f"SELECT count(*) FROM tenant_invites WHERE email = '{NEWCOMER}'"
+    ) == [(0,)]
+
+
+def test_a_member_renames_themselves(household: Household, owner_page: Page) -> None:
+    """Covers: KAL-HHS-003"""
+    owner = owner_page
+    _household_tab(owner)
+    name = owner.get_by_label("Your name in the household", exact=True)
+    name.fill("Jan Kowalski")
+    owner.get_by_role("button", name="Save").click()
+
+    expect(owner.get_by_text("Name saved.")).to_be_visible(timeout=10000)
+    expect(owner.get_by_test_id(f"member-{OWNER}")).to_contain_text("Jan Kowalski")
+
+
+def test_the_owner_declines_a_waiting_member(
+    household: Household, owner_page: Page, fresh_page: Page
+) -> None:
+    """Covers: KAL-HHS-004"""
+    owner = owner_page
+    _join(fresh_page, _invite(owner, NEWCOMER), NEWCOMER_PASSWORD, NEWCOMER_PASSPHRASE)
+
+    _household_tab(owner)
+    owner.get_by_test_id(f"member-{NEWCOMER}").get_by_role("button", name="Decline").click()
+    owner.get_by_role("dialog").get_by_role("button", name="Decline").click()
+
+    expect(owner.get_by_test_id(f"member-{NEWCOMER}")).to_have_count(0, timeout=10000)
+    assert household.registry(
+        f"SELECT count(*) FROM tenant_members WHERE email = '{NEWCOMER}'"
+    ) == [(0,)]
+
+
+def test_a_wrong_passphrase_is_told_at_its_field_then_the_owner_hands_over_and_leaves(
+    household: Household, owner_page: Page, fresh_page: Page
+) -> None:
+    """Covers: KAL-HHS-003, KAL-HHS-007, KAL-HHS-008
+
+    Two-factor is off for this owner, so handing over asks for no code: the step-up
+    dialog stays shut and the request goes through at once.
+    """
+    owner, heir = owner_page, fresh_page
+    _join(heir, _invite(owner, HEIR), HEIR_PASSWORD, HEIR_PASSPHRASE)
+
+    _household_tab(owner)
+    owner.get_by_test_id(f"member-{HEIR}").get_by_role("button", name="Approve").click()
+    dialog = owner.get_by_role("dialog")
+    dialog.get_by_label("Data passphrase", exact=True).fill("not our passphrase")
+    dialog.get_by_role("button", name="Approve").click()
+    expect(dialog.get_by_text("That passphrase does not unlock your data.")).to_be_visible(
+        timeout=15000
+    )
+    expect(dialog.get_by_label("Data passphrase", exact=True)).to_have_value("")
+    dialog.get_by_label("Data passphrase", exact=True).fill(OWNER_PASSPHRASE)
+    dialog.get_by_role("button", name="Approve").click()
+    expect(owner.get_by_text(f"{HEIR} is now a member.")).to_be_visible(timeout=15000)
+
+    heir.get_by_role("button", name="Check again").click()
+    heir.get_by_label("Data passphrase", exact=True).fill(HEIR_PASSPHRASE)
+    heir.get_by_role("button", name="Unlock", exact=True).click()
+    expect(heir).not_to_have_url(re.compile(r"/unlock"), timeout=20000)
+
+    owner.get_by_test_id(f"member-{HEIR}").get_by_role("button", name="Make owner").click()
+    owner.get_by_role("dialog").get_by_role("button", name="Make owner").click()
+    expect(owner.get_by_text(f"{HEIR} is now the household's owner.")).to_be_visible(timeout=15000)
+    expect(owner.get_by_test_id("step-up-code")).to_have_count(0)
+    assert sorted(
+        household.registry("SELECT email, role FROM tenant_members WHERE status = 'active'")
+    ) == [(OWNER, "member"), (HEIR, "owner")]
+
+    owner.get_by_role("button", name="Leave household").click()
+    owner.get_by_role("dialog").get_by_role("button", name="Leave household").click()
+    expect(owner).to_have_url(re.compile(r"/login"), timeout=30000)
+    assert household.registry(f"SELECT status FROM tenant_members WHERE email = '{OWNER}'") == [
+        ("removed",)
+    ]

@@ -27,7 +27,7 @@ import pathlib
 import pytest
 
 import kaleta.i18n
-from kaleta.exceptions import KaletaError, UnauthorizedError
+from kaleta.exceptions import ForbiddenError, KaletaError, UnauthorizedError
 from kaleta.models.tenant import Tenant, TenantMember, TenantMemberStatus, TenantRole
 from kaleta.services.household_service import HouseholdService
 from kaleta.services.tenant_service import TenantMembership
@@ -65,6 +65,7 @@ _HOUSEHOLD: dict[str, dict[str, object]] = {
     "errors.household.household_rekeying": {},
     "errors.household.membership_pending": {},
     "errors.household.only_owner": {},
+    "errors.household.fingerprint_required": {},
     "errors.household.unlock_first": {},
     "errors.household.email_has_login": {},
     "errors.household.invitation_just_used": {},
@@ -136,7 +137,7 @@ class TestMigratedHouseholdRaisesCarryWorkingKeys:
             public=None,  # type: ignore[arg-type]  # the guard raises before any DB use
             me=_membership(TenantMemberStatus.PENDING, TenantRole.MEMBER),
         )
-        with pytest.raises(UnauthorizedError) as pending:
+        with pytest.raises(ForbiddenError) as pending:
             await service.members()
         _assert_localizes(pending.value, "errors.household.membership_pending")
         assert pending.value.message == "Your membership is waiting for the owner's approval."
@@ -147,7 +148,7 @@ class TestMigratedHouseholdRaisesCarryWorkingKeys:
             public=None,  # type: ignore[arg-type]  # the guard raises before any DB use
             me=_membership(TenantMemberStatus.ACTIVE, TenantRole.MEMBER),
         )
-        with pytest.raises(UnauthorizedError) as not_owner:
+        with pytest.raises(ForbiddenError) as not_owner:
             await service.invite("someone@example.com")
         _assert_localizes(not_owner.value, "errors.household.only_owner")
         assert not_owner.value.message == "Only the household's owner can do this."

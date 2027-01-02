@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/session/step-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prove the second factor again
+         * @description Takes a current code (with a `local` factor also an unused recovery code) and, when `factor` of `GET /auth/mfa` is `hosted`, the login password. A right answer counts as a fresh step-up in this browser session for 10 minutes; the actions that need one answer 403 `step_up_required` without it. A wrong one answers 422 `step_up_failed`; after five wrong answers the prompt is locked and answers 429 `too_many_attempts` with the seconds left, for this member only. A counter that cannot be reached answers 503 and checks nothing. Two-factor authentication turned off meanwhile answers 409 `mfa_off`. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["step_up_api_v1_session_step_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session/new-transaction": {
         parameters: {
             query?: never;
@@ -90,6 +110,106 @@ export interface paths {
          */
         put: operations["remember_new_transaction_api_v1_session_new_transaction_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The data passphrase, as Settings shows it
+         * @description Whether the instance encrypts the family's data, and whether the member's key can also be opened with a recovery code. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["session_keys_api_v1_session_keys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/passphrase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the data passphrase
+         * @description Takes the current passphrase and the new one; the recovery code stays as it is. A wrong current passphrase answers `wrong_passphrase`; a new one shorter than 12 characters `passphrase_too_short`; a new one that is the member's login password `passphrase_is_login_password`. A wrong current passphrase or a reused password counts on the member's attempt limit: 429 `too_many_attempts` once it locks. Past a right current passphrase, at most three changes an hour are checked, successful ones included; the fourth answers 429 too. For cookie sessions only.
+         */
+        post: operations["change_passphrase_api_v1_session_passphrase_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/recovery-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the recovery code
+         * @description Takes the data passphrase and answers with a new recovery code, once; the old code stops working. A wrong passphrase answers `wrong_passphrase` and counts on the member's attempt limit (429 `too_many_attempts`). For cookie sessions only.
+         */
+        post: operations["new_recovery_code_api_v1_session_recovery_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock this browser now
+         * @description Forgets the key this browser unlocked: its next page asks for the data passphrase, and the API answers 423 until then. The session stays signed in. Locking a locked session changes nothing. For cookie sessions only.
+         */
+        post: operations["lock_now_api_v1_session_lock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/sign-out-everywhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out every browser
+         * @description Ends every session of the member, this one included, and locks the member's data on every worker. With two-factor on it needs a code given in the last minutes (`POST /session/step-up`); without one it answers 403 `step_up_required`. For cookie sessions only.
+         */
+        post: operations["sign_out_everywhere_api_v1_session_sign_out_everywhere_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -175,12 +295,140 @@ export interface paths {
         };
         /**
          * Two-factor authentication status
-         * @description Reports whether the authenticated user has a confirmed second factor. Enrolment, recovery codes and disabling all happen in the UI — a headless install can read this but cannot change it.
+         * @description Reports whether the authenticated user has a confirmed second factor, whether a sensitive action would ask for a code now, and who holds the factor. Changing the factor needs a browser session; a bearer token can read this only.
          */
         get: operations["mfa_status_api_v1_auth_mfa_get"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/enrolment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start setting up two-factor authentication
+         * @description Mints a factor that guards nothing until a code confirms it, and answers with its key and QR code, once. A setup that was started and not confirmed is replaced. Where the factor is hosted the login password is required; a wrong one answers 422 `mfa_password_wrong`. Already on answers 409. Wrong passwords lock the prompt (429 `too_many_attempts`). A factor written under another secret key answers 409 `mfa_unreadable`. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["begin_enrolment_api_v1_auth_mfa_enrolment_post"];
+        /**
+         * Abandon a two-factor setup
+         * @description Drops a factor that was started and not confirmed; nothing to drop is not an error. A confirmed factor is left alone. A factor written under another secret key answers 409 `mfa_unreadable`. For cookie sessions only: a bearer token is refused with 401.
+         */
+        delete: operations["abandon_enrolment_api_v1_auth_mfa_enrolment_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/enrolment/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn two-factor authentication on
+         * @description Checks a code from the authenticator app against the factor being set up and turns it on. Answers with ten recovery codes, once. Every other session of the member is signed out; this one stays signed in and counts as freshly stepped up. A wrong code answers 422 `mfa_code_wrong`, and wrong codes lock the prompt (429); a setup that is gone answers 409. A factor written under another secret key answers 409 `mfa_unreadable`. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["confirm_enrolment_api_v1_auth_mfa_enrolment_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the recovery codes
+         * @description Ten new recovery codes, once; the old set stops working. Needs a fresh step-up (`POST /session/step-up`), else 403 `step_up_required`. Every other session of the member is signed out; this one stays. A factor written under another secret key answers 409 `mfa_unreadable`. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["regenerate_recovery_codes_api_v1_auth_mfa_recovery_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn two-factor authentication off
+         * @description Needs the login password and a current code (or a recovery code) in the same request: that pair is the fresh proof. A wrong password and a wrong code give the same 422 `mfa_disable_failed`; wrong tries lock the prompt (429). Already off answers 409. Every other session of the member is signed out; this one stays. A factor written under another secret key answers 409 `mfa_unreadable`. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["disable_api_v1_auth_mfa_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The member's API tokens
+         * @description Newest first, revoked ones included. For cookie sessions only.
+         */
+        get: operations["list_tokens_api_v1_auth_tokens_get"];
+        put?: never;
+        /**
+         * Create an API token
+         * @description Answers with the token once; only its hash is kept. For cookie sessions only.
+         */
+        post: operations["create_token_api_v1_auth_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke an API token
+         * @description The token stops working at once. Another member's token, or one that does not exist, answers 404; revoking a revoked token changes nothing. For cookie sessions only.
+         */
+        delete: operations["revoke_token_api_v1_auth_tokens__token_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4934,6 +5182,226 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/household": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The household
+         * @description The members (role, status, when they joined, their key's fingerprint) with what the signed-in member may do to each, and, for the owner, the open invitations. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["household_api_v1_household_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite someone
+         * @description A link for the address to join as a member, valid for 72 hours; an earlier open invitation to the same address stops working. The link carries a one-time token: it is returned this once, never stored, and the answer is not cached. Only the household's owner may; anyone else is refused with 403.
+         */
+        post: operations["invite_api_v1_household_invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/invitations/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an invitation
+         * @description The open invitation to this address stops working. Nothing happens when there is none. The address goes in the body, so that it stays out of access logs. Only the household's owner may; anyone else is refused with 403.
+         */
+        post: operations["cancel_api_v1_household_invitations_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/members/{member_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a waiting member
+         * @description Seals the household's key to the member's keypair. With encryption on it takes the owner's data passphrase (a wrong one answers 422 `wrong_passphrase`) and the fingerprint the owner compared; a key that changed since answers 409. Only the household's owner may; anyone else is refused with 403.
+         */
+        post: operations["approve_api_v1_household_members__member_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/members/{member_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a waiting member away
+         * @description Their membership goes, and a login the invitation made for them. Only the household's owner may; anyone else is refused with 403.
+         */
+        post: operations["decline_api_v1_household_members__member_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a member
+         * @description Signs the member out everywhere and revokes their API tokens. With encryption on and `rekey` (the default) the household moves to a new key inside the request, which may take a while. Only the household's owner may; anyone else is refused with 403.
+         */
+        delete: operations["remove_api_v1_household_members__member_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/members/{member_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand the household over
+         * @description The member becomes the owner and the caller a member. With two-factor on it needs a code given within the step-up window (`POST /session/step-up`); without one it answers 403 `step_up_required`. Only the household's owner may; anyone else is refused with 403.
+         */
+        post: operations["hand_over_api_v1_household_members__member_id__owner_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change your display name
+         * @description What the household sees the signed-in member as. For cookie sessions only: a bearer token is refused with 401.
+         */
+        put: operations["rename_api_v1_household_me_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/household/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave the household
+         * @description Re-keys the household behind the caller, ends this browser's session and answers with a cookie for a new session id. The owner hands the household over first (409). For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["leave_api_v1_household_leave_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether I may delete the account
+         * @description Only the account's active owner may; for them, everyone who loses access with it. For cookie sessions only: a bearer token is refused with 401.
+         */
+        get: operations["deletion_api_v1_account_deletion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete the account
+         * @description Deletes the account's data and every member's sign-in, for good, once the owner's data passphrase opens the key. A wrong one answers 422 `wrong_passphrase`; too many wrong ones answer 429. Anyone but the owner is refused with 403. With two-factor on it needs a code given within the step-up window (`POST /session/step-up`); without one it answers 403 `step_up_required`. On success this browser's session ends and the answer sets a cookie for a new session id. For cookie sessions only: a bearer token is refused with 401.
+         */
+        post: operations["delete_api_v1_account_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5000,6 +5468,34 @@ export interface components {
              * @default 0.00
              */
             balance: number | string;
+        };
+        /** AccountDeleteRequest */
+        AccountDeleteRequest: {
+            /**
+             * Passphrase
+             * Format: password
+             * @description The owner's data passphrase
+             */
+            passphrase: string;
+        };
+        /** AccountDeletionMember */
+        AccountDeletionMember: {
+            /** Email */
+            email: string;
+            role: components["schemas"]["TenantRole"];
+        };
+        /** AccountDeletionResponse */
+        AccountDeletionResponse: {
+            /**
+             * Allowed
+             * @description Only the account's active owner may delete it
+             */
+            allowed: boolean;
+            /**
+             * Members
+             * @description Who loses access with the account, owner first; empty when not allowed
+             */
+            members: components["schemas"]["AccountDeletionMember"][];
         };
         /**
          * AccountOrder
@@ -5151,6 +5647,72 @@ export interface components {
              * @description Planned minus actual over every row.
              */
             readonly difference_total: string;
+        };
+        /** ApiTokenCreate */
+        ApiTokenCreate: {
+            /** Label */
+            label: string;
+        };
+        /** ApiTokenCreated */
+        ApiTokenCreated: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /**
+             * Is Active
+             * @description False once revoked
+             */
+            is_active: boolean;
+            /**
+             * Token
+             * @description Shown once: the server keeps only its hash
+             */
+            token: string;
+        };
+        /**
+         * ApiTokenResponse
+         * @description One of the member's API tokens. The token itself is never shown again.
+         */
+        ApiTokenResponse: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /**
+             * Is Active
+             * @description False once revoked
+             */
+            is_active: boolean;
+        };
+        /** ApproveMemberRequest */
+        ApproveMemberRequest: {
+            /**
+             * Passphrase
+             * Format: password
+             * @description The owner's data passphrase; ignored with encryption off
+             * @default
+             */
+            passphrase: string;
+            /**
+             * Fingerprint
+             * @description The fingerprint the owner compared; required with encryption on, and the approval is refused when the member's key no longer has it
+             */
+            fingerprint?: string | null;
         };
         /** AssetCreate */
         AssetCreate: {
@@ -5503,6 +6065,16 @@ export interface components {
              * @description True while the data passphrase is needed; data routes then answer 423
              */
             locked: boolean;
+            /**
+             * Encryption
+             * @description Whether this instance encrypts the families' data with a data passphrase
+             */
+            encryption: boolean;
+            /**
+             * Household Max Members
+             * @description How many members a household may have on this instance, the owner and open invitations included
+             */
+            household_max_members: number;
             /**
              * Csrf Token
              * @description Send as `X-Kaleta-CSRF` with every POST, PUT, PATCH and DELETE
@@ -7260,6 +7832,11 @@ export interface components {
              */
             readonly monthly_contribution: string;
         };
+        /** DisplayNameUpdate */
+        DisplayNameUpdate: {
+            /** Display Name */
+            display_name: string;
+        };
         /**
          * DisplayPreferencesUpdate
          * @description How this browser shows Kaleta. A field left out, or null, stays as it is,
@@ -8127,6 +8704,71 @@ export interface components {
             archived?: boolean | null;
         };
         /**
+         * HouseholdAction
+         * @description What the signed-in member may do to one member, decided by the server.
+         * @enum {string}
+         */
+        HouseholdAction: "approve" | "decline" | "make_owner" | "remove";
+        /** HouseholdInvitationResponse */
+        HouseholdInvitationResponse: {
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** HouseholdMemberResponse */
+        HouseholdMemberResponse: {
+            /** Member Id */
+            member_id: number;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            role: components["schemas"]["TenantRole"];
+            status: components["schemas"]["TenantMemberStatus"];
+            /** Joined At */
+            joined_at: string | null;
+            /**
+             * Fingerprint
+             * @description Of the member's public key; null before they set a data passphrase
+             */
+            fingerprint: string | null;
+            /**
+             * Has Keys
+             * @description A keypair is set up, which approving seals the key to
+             */
+            has_keys: boolean;
+            /** Is Me */
+            is_me: boolean;
+            /**
+             * Actions
+             * @description What the signed-in member may do to this member; empty for most
+             */
+            actions: components["schemas"]["HouseholdAction"][];
+        };
+        /** HouseholdResponse */
+        HouseholdResponse: {
+            /** Me Member Id */
+            me_member_id: number;
+            /** Is Owner */
+            is_owner: boolean;
+            /**
+             * Can Leave
+             * @description False for the owner, who hands the household over first
+             */
+            can_leave: boolean;
+            /** Members */
+            members: components["schemas"]["HouseholdMemberResponse"][];
+            /**
+             * Invitations
+             * @description Open invitations; only the owner sees them, everyone else gets []
+             */
+            invitations: components["schemas"]["HouseholdInvitationResponse"][];
+        };
+        /**
          * ImportColumnMapping
          * @description Which column of a generic CSV holds what (0-based), and how values are written.
          *
@@ -8837,6 +9479,31 @@ export interface components {
          * @enum {string}
          */
         InstrumentKind: "etf" | "stock" | "bond" | "fund" | "other";
+        /** InvitationCancel */
+        InvitationCancel: {
+            /** Email */
+            email: string;
+        };
+        /** InvitationCreate */
+        InvitationCreate: {
+            /** Email */
+            email: string;
+        };
+        /**
+         * InvitationCreated
+         * @description A new invitation. The link holds a one-time token and is shown this once.
+         */
+        InvitationCreated: {
+            /** Email */
+            email: string;
+            /** Link */
+            link: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
         /**
          * IrregularContributionPreview
          * @description What a yearly amount asks for each month, before it is saved.
@@ -9714,6 +10381,65 @@ export interface components {
             deleted: number;
         };
         /**
+         * MfaCodeBody
+         * @description A code from the authenticator app.
+         */
+        MfaCodeBody: {
+            /**
+             * Code
+             * Format: password
+             */
+            code: string;
+        };
+        /**
+         * MfaDisableBody
+         * @description Turning the factor off: the login password and a current or recovery code.
+         */
+        MfaDisableBody: {
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+            /**
+             * Code
+             * Format: password
+             */
+            code: string;
+        };
+        /**
+         * MfaEnrolmentBody
+         * @description Start a setup. The password is asked only where the factor is hosted.
+         */
+        MfaEnrolmentBody: {
+            /**
+             * Password
+             * @description The login password; required when `GET /auth/mfa` says the factor is hosted
+             */
+            password?: string | null;
+        };
+        /**
+         * MfaEnrolmentResponse
+         * @description The new factor's secret, shown once to be put into an authenticator app.
+         */
+        MfaEnrolmentResponse: {
+            /**
+             * Secret
+             * @description The key spelled out, for apps that cannot scan
+             */
+            secret: string;
+            /**
+             * Uri
+             * @description The otpauth:// URI the QR code encodes
+             */
+            uri: string;
+            /**
+             * Qr Svg
+             * @description The QR code of `uri`, as an SVG document
+             */
+            qr_svg: string;
+        };
+        /**
          * MfaStatusResponse
          * @description Whether the signed-in user has a second factor, and how healthy it is.
          *
@@ -9736,6 +10462,22 @@ export interface components {
              * @description How many one-time recovery codes are still unused
              */
             recovery_codes_remaining: number;
+            /**
+             * Reenrolment Required
+             * @description A recovery code removed the provider's factor at sign-in, and a new one has not been set up yet
+             */
+            reenrolment_required: boolean;
+            /**
+             * Step Up Due
+             * @description A sensitive action would ask for a code now: the factor is on and no code was given in this browser session in the last 10 minutes. Always true with a bearer token while the factor is on: a token has no session to prove it in
+             */
+            step_up_due: boolean;
+            /**
+             * Factor
+             * @description `local` when Kaleta holds the factor; `hosted` when the identity provider does, and every code must come with the login password
+             * @enum {string}
+             */
+            factor: "local" | "hosted";
         };
         /** MoneyFlowLinkResponse */
         MoneyFlowLinkResponse: {
@@ -10276,6 +11018,25 @@ export interface components {
          * @enum {string}
          */
         ParseStatus: "ok" | "needs_mapping" | "failed";
+        /**
+         * PassphraseChange
+         * @description The current data passphrase and the new one.
+         *
+         *     The confirmation of the new one is the page's business, as with every form
+         *     that asks for a value twice.
+         */
+        PassphraseChange: {
+            /**
+             * Current Passphrase
+             * Format: password
+             */
+            current_passphrase: string;
+            /**
+             * New Passphrase
+             * Format: password
+             */
+            new_passphrase: string;
+        };
         /**
          * PayeeAutoMergeResponse
          * @description A payee that was merged automatically and can still be brought back.
@@ -11362,6 +12123,36 @@ export interface components {
          * @enum {string}
          */
         RealizationStatus: "on_track" | "warning" | "over";
+        /**
+         * RecoveryCodeRequest
+         * @description The data passphrase, which a new recovery code needs.
+         */
+        RecoveryCodeRequest: {
+            /**
+             * Passphrase
+             * Format: password
+             */
+            passphrase: string;
+        };
+        /**
+         * RecoveryCodeResponse
+         * @description A new recovery code. The old one no longer opens anything.
+         */
+        RecoveryCodeResponse: {
+            /**
+             * Recovery Code
+             * @description Shown once: write it down or print it
+             */
+            recovery_code: string;
+        };
+        /**
+         * RecoveryCodesResponse
+         * @description Ten one-time recovery codes, shown once. Any set given earlier stops working.
+         */
+        RecoveryCodesResponse: {
+            /** Codes */
+            codes: string[];
+        };
         /**
          * RecurrenceFrequency
          * @enum {string}
@@ -12505,6 +13296,22 @@ export interface components {
             /** Features */
             features: components["schemas"]["SeedFeature"][];
         };
+        /**
+         * SessionKeysResponse
+         * @description Whether the data passphrase card shows, and what it says about recovery.
+         */
+        SessionKeysResponse: {
+            /**
+             * Encryption
+             * @description True when the instance encrypts the family's data
+             */
+            encryption: boolean;
+            /**
+             * Has Recovery
+             * @description True when the member's key can also be opened with a recovery code
+             */
+            has_recovery: boolean;
+        };
         /** SetupSectionUpdate */
         SetupSectionUpdate: {
             /** Open */
@@ -12627,6 +13434,23 @@ export interface components {
         StageUpdate: {
             /** Done */
             done: boolean;
+        };
+        /**
+         * StepUpRequest
+         * @description A current code, to prove the second factor again for a sensitive action.
+         */
+        StepUpRequest: {
+            /**
+             * Code
+             * Format: password
+             * @description A current code of the authenticator app; with a `local` factor also an unused recovery code, which is then spent
+             */
+            code: string;
+            /**
+             * Password
+             * @description The login password; required when `factor` of `GET /auth/mfa` is `hosted`
+             */
+            password?: string | null;
         };
         /**
          * SubscriptionCandidateAction
@@ -13102,6 +13926,16 @@ export interface components {
             /** Selections */
             selections: components["schemas"]["TemplateSelection"][];
         };
+        /**
+         * TenantMemberStatus
+         * @enum {string}
+         */
+        TenantMemberStatus: "pending" | "active" | "removed";
+        /**
+         * TenantRole
+         * @enum {string}
+         */
+        TenantRole: "owner" | "member";
         /**
          * TransactionBulkCategory
          * @description One category for many rows, applied to all of them or to none.
@@ -13978,6 +14812,58 @@ export interface operations {
             };
         };
     };
+    step_up_api_v1_session_step_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Two-factor authentication is off */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong answers; try again after `Retry-After` seconds */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong answers cannot be counted right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     new_transaction_defaults_api_v1_session_new_transaction_get: {
         parameters: {
             query?: never;
@@ -14026,6 +14912,126 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    session_keys_api_v1_session_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionKeysResponse"];
+                };
+            };
+        };
+    };
+    change_passphrase_api_v1_session_passphrase_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassphraseChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_recovery_code_api_v1_session_recovery_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lock_now_api_v1_session_lock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sign_out_everywhere_api_v1_session_sign_out_everywhere_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -14277,6 +15283,223 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MfaStatusResponse"];
+                };
+            };
+        };
+    };
+    begin_enrolment_api_v1_auth_mfa_enrolment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaEnrolmentBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaEnrolmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abandon_enrolment_api_v1_auth_mfa_enrolment_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirm_enrolment_api_v1_auth_mfa_enrolment_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerate_recovery_codes_api_v1_auth_mfa_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+        };
+    };
+    disable_api_v1_auth_mfa_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaDisableBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tokens_api_v1_auth_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokenResponse"][];
+                };
+            };
+        };
+    };
+    create_token_api_v1_auth_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiTokenCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokenCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_token_api_v1_auth_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -24863,6 +26086,312 @@ export interface operations {
             };
             /** @description No report of the member's own has this id */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    household_api_v1_household_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdResponse"];
+                };
+            };
+        };
+    };
+    invite_api_v1_household_invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_household_invitations_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationCancel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_household_members__member_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_api_v1_household_members__member_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_v1_household_members__member_id__delete: {
+        parameters: {
+            query?: {
+                rekey?: boolean;
+            };
+            header?: never;
+            path: {
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hand_over_api_v1_household_members__member_id__owner_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_api_v1_household_me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisplayNameUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_api_v1_household_leave_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deletion_api_v1_account_deletion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionResponse"];
+                };
+            };
+        };
+    };
+    delete_api_v1_account_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

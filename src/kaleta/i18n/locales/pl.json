@@ -145,13 +145,20 @@
       "required": "Uzupełnij to pole.",
       "date": "Wpisz datę.",
       "choose": "Wybierz jedną z pozycji.",
+      "control_characters": "Usuń z tekstu znaki sterujące.",
       "at_least": "Wpisz {ge} lub więcej.",
       "above": "Wpisz więcej niż {gt}."
     },
     "session": {
       "csrf_failed": "Sesja zmieniła się od otwarcia tej strony. Spróbuj ponownie.",
       "unknown_currency": "Ta waluta nie jest oferowana.",
-      "unknown_language": "Ten język nie jest dostępny."
+      "unknown_language": "Ten język nie jest dostępny.",
+      "too_many_attempts": "Za dużo błędnych prób. Spróbuj ponownie za {seconds} s.",
+      "attempts_unavailable": "Nie da się teraz policzyć błędnych prób, więc nic nie zostało sprawdzone. Spróbuj za chwilę.",
+      "step_up_required": "Najpierw potwierdź, że to Ty, kodem.",
+      "step_up_failed": "Ten kod jest nieprawidłowy.",
+      "step_up_failed_hosted": "Hasło lub kod są nieprawidłowe.",
+      "mfa_off": "Uwierzytelnianie dwuskładnikowe jest już wyłączone, więc nie ma czego potwierdzać."
     },
     "yearly_plan": {
       "category_not_expense": "Wybierz kategorię wydatków."
@@ -404,6 +411,7 @@
       "household_rekeying": "Twoje gospodarstwo jest w trakcie zmiany kluczy. Spróbuj ponownie za chwilę.",
       "membership_pending": "Twoje członkostwo oczekuje na zatwierdzenie przez właściciela.",
       "only_owner": "Tylko właściciel gospodarstwa może to zrobić.",
+      "fingerprint_required": "Przed zatwierdzeniem porównaj odcisk klucza tej osoby.",
       "unlock_first": "Najpierw odblokuj swoje dane za pomocą hasła.",
       "email_has_login": "Ten adres e-mail ma już tutaj konto logowania. Zaloguj się nim, aby zaakceptować.",
       "invitation_just_used": "To zaproszenie zostało właśnie wykorzystane. Zaloguj się zamiast tego."
@@ -414,13 +422,18 @@
       "confirm_before_recovery_codes": "Potwierdź kodem uwierzytelniania dwuskładnikowego, zanim wygenerujesz nowe kody zapasowe."
     },
     "api_token": {
-      "confirm_code_before_changing": "Potwierdź kodem uwierzytelniania dwuskładnikowego, zanim zmienisz tokeny API."
+      "confirm_code_before_changing": "Potwierdź kodem uwierzytelniania dwuskładnikowego, zanim zmienisz tokeny API.",
+      "not_found": "Nie ma takiego tokenu API."
     },
     "key": {
       "no_membership": "To logowanie nie ma członkostwa w tym koncie.",
       "no_passphrase_set_up": "Nie ustawiono jeszcze hasła do danych.",
       "data_key_not_shared": "Twój klucz do danych nie został Ci jeszcze udostępniony.",
-      "rekeying": "Twoje gospodarstwo jest w trakcie zmiany kluczy. Spróbuj ponownie za chwilę."
+      "rekeying": "Twoje gospodarstwo jest w trakcie zmiany kluczy. Spróbuj ponownie za chwilę.",
+      "wrong_current_passphrase": "To nie jest Twoje obecne hasło do danych.",
+      "wrong_passphrase": "To hasło nie odblokowuje Twoich danych.",
+      "passphrase_too_short": "Wybierz hasło do danych o długości co najmniej {min} znaków.",
+      "passphrase_is_login_password": "Wybierz hasło do danych inne niż hasło logowania."
     },
     "local_identity": {
       "email_required": "Podaj adres e-mail.",
@@ -2535,7 +2548,6 @@
     "security_token_label_required": "Podaj etykietę tokenu.",
     "security_create_token": "Utwórz token",
     "security_token_created": "Token API utworzony.",
-    "security_token_create_failed": "Nie udało się utworzyć tokenu: {error}",
     "security_token_created_title": "Skopiuj nowy token API",
     "security_token_created_hint": "To jedyny moment, w którym token będzie widoczny. Zapisz go w bezpiecznym miejscu.",
     "security_token_value": "Token",
@@ -2678,7 +2690,7 @@
     "mfa_unreadable": "Tego drugiego składnika nie da się odczytać w tej instalacji. Administrator może go wyłączyć poleceniem `kaleta-admin reset-password <e-mail> --disable-mfa`; potem skonfiguruj go ponownie.",
     "mfa_rate_limited": "Za dużo błędnych kodów. Spróbuj ponownie za {seconds} s.",
     "mfa_setup_password_hint": "Najpierw podaj hasło: usługa logowania prosi o nie przed dodaniem drugiego składnika.",
-    "mfa_password_required": "Podaj hasło.",
+    "mfa_password_wrong": "To hasło jest nieprawidłowe.",
     "mfa_continue": "Dalej",
     "mfa_step_up_hint_hosted": "Podaj hasło i kod z aplikacji uwierzytelniającej.",
     "mfa_disable_hint_hosted": "Twoje hasło i aktualny kod z aplikacji uwierzytelniającej.",
@@ -2697,7 +2709,6 @@
     "passphrase_new_recovery_hint": "Obecny kod odzyskiwania przestanie działać. Wpisz hasło do danych, aby kontynuować.",
     "passphrase_lock_now": "Zablokuj teraz",
     "passphrase_current": "Obecne hasło do danych",
-    "passphrase_current_wrong": "To nie jest Twoje obecne hasło do danych.",
     "passphrase_changed": "Hasło do danych zostało zmienione.",
     "encryption_title": "Co jest zaszyfrowane",
     "encryption_on": "Twoje dane są przechowywane w formie zaszyfrowanej; klucz otwiera tylko Twoje hasło do danych.",

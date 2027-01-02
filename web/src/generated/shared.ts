@@ -235,6 +235,7 @@ export const portedPaths = [
   "/reports/yoy",
   "/reports/ytd-summary",
   "/rules",
+  "/settings",
   "/settings/{tab}",
   "/tags",
   "/transactions",
@@ -256,68 +257,57 @@ export const settingsTabs = [
   {
     "name": "general",
     "icon": "tune",
-    "labelKey": "settings.tab_general",
-    "ported": true
+    "labelKey": "settings.tab_general"
   },
   {
     "name": "appearance",
     "icon": "palette",
-    "labelKey": "settings.tab_appearance",
-    "ported": true
+    "labelKey": "settings.tab_appearance"
   },
   {
     "name": "features",
     "icon": "toggle_on",
-    "labelKey": "settings.tab_features",
-    "ported": true
+    "labelKey": "settings.tab_features"
   },
   {
     "name": "notifications",
     "icon": "notifications",
-    "labelKey": "settings.tab_notifications",
-    "ported": true
+    "labelKey": "settings.tab_notifications"
   },
   {
     "name": "privacy",
     "icon": "shield",
-    "labelKey": "settings.tab_privacy",
-    "ported": true
+    "labelKey": "settings.tab_privacy"
   },
   {
     "name": "import",
     "icon": "upload_file",
-    "labelKey": "settings.tab_import",
-    "ported": true
+    "labelKey": "settings.tab_import"
   },
   {
     "name": "data",
     "icon": "storage",
-    "labelKey": "settings.tab_data",
-    "ported": true
+    "labelKey": "settings.tab_data"
   },
   {
     "name": "security",
     "icon": "security",
-    "labelKey": "settings.tab_security",
-    "ported": false
+    "labelKey": "settings.tab_security"
   },
   {
     "name": "household",
     "icon": "group",
-    "labelKey": "settings.tab_household",
-    "ported": false
+    "labelKey": "settings.tab_household"
   },
   {
     "name": "history",
     "icon": "history",
-    "labelKey": "settings.tab_history",
-    "ported": true
+    "labelKey": "settings.tab_history"
   },
   {
     "name": "about",
     "icon": "info",
-    "labelKey": "settings.tab_about",
-    "ported": true
+    "labelKey": "settings.tab_about"
   }
 ] as const;
 
@@ -414,3 +404,7 @@ export const backupFile = {
 } as const;
 
 export const clearConfirmation = "DELETE" as const;
+
+export const passphraseMinLength = 12 as const;
+
+export const apiTokenLabelMaxLength = 100 as const;

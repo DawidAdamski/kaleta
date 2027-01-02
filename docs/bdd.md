@@ -5250,6 +5250,67 @@ Feature: Two-factor authentication
     Then the session the sign-in service issued reports aal2
     When I sign out and sign in with a recovery code instead
     Then I am sent to set two-factor authentication up again
+
+  KAL-AUTH-045 @automated
+  Scenario: A secret prompt locks after too many wrong tries, for this member only
+    Given two-factor authentication is on for me and for a member of another family
+    And that member has the same user id in their family as I have in mine
+    When I give a wrong code to the step-up prompt five times
+    Then the fifth answer is 429 "too_many_attempts" with the seconds left
+    And a right code is refused in the same way until the lock ends
+    But the other family's member proves their code at once
+    When the store that counts wrong tries cannot be reached
+    Then a right code is refused with 503 "attempts_unavailable"
+    And the prompt stays shut: nothing was proved
+
+  KAL-AUTH-046 @automated
+  Scenario: Proving the second factor again over the API
+    Given two-factor authentication is on
+    And I am signed in in the browser
+    When I send a current code to POST /api/v1/session/step-up
+    Then the answer is 204
+    And GET /api/v1/auth/mfa says no step-up is due for ten minutes
+    And an action that needs a fresh step-up goes ahead, and is refused
+      with 403 "step_up_required" once the proof is older than ten minutes
+    And a wrong code is refused at its field, and a spent recovery code too
+    When two-factor authentication was turned off meanwhile
+    Then the prompt answers 409 "mfa_off" and counts no try
+    And a bearer token, a request without a session or without the CSRF token
+      cannot step up
+
+  KAL-AUTH-047 @automated
+  Scenario: Changing the second factor needs a fresh proof, from the browser only
+    Given two-factor authentication is on
+    And I am signed in in the browser
+    When I ask for new recovery codes more than ten minutes after my last code
+    Then I am refused with 403 "step_up_required" until I step up again
+    When I turn two-factor authentication off
+    Then the password and a current or recovery code in that same request are the proof
+      and no separate step-up is asked for
+    And without both of them right it is refused, with one sentence for either half
+    And my browser's step-up stamp goes with the factor
+    And a bearer token, a request without a session or without the CSRF token
+      cannot set up, confirm, abandon, reissue or turn off a factor
+  KAL-AUTH-048 @automated
+  Scenario: A bearer token cannot change a passphrase, a factor, a token, a member or the account
+    Given I have an API token, and my browser is signed in and unlocked
+    When a script sends that token to a route of Settings → Security, such as
+      changing the data passphrase, a new recovery code, locking, signing out
+      everywhere, or listing, creating and revoking API tokens
+    Then each answers 401 and nothing changes
+    And the same routes answer 401 without a session
+    And a write from my browser without the CSRF token answers 403 "csrf_failed"
+
+  KAL-AUTH-049 @automated
+  Scenario: API tokens in Settings → Security
+    Given I am signed in and unlocked
+    When I create an API token labelled "Home Assistant on the shelf"
+    Then the token is shown once, and the list shows its label, "Active" and "Never" used
+    And a script can use it as a bearer token
+    When I revoke it
+    Then the list shows "Revoked" and the script is refused with 401
+    And a blank label, one over 100 characters or one with control characters is refused
+    And another member's token, or another family's, is neither listed nor revocable
 ```
 
 ## Feature: Hosted accounts (multi-tenant)
@@ -5357,15 +5418,20 @@ Feature: Hosted accounts (multi-tenant)
 
   KAL-TEN-009 @automated
   Scenario: The owner deletes the account from Settings
-    Given I am signed in as the owner of a hosted account
-    When I open Settings, Household and choose "Delete my account"
+    Given I am signed in as the owner of an account, on any instance, hosted or self-hosted
+    When I open Settings, Household and choose "Delete my account" in its Danger zone
     Then I see every member who will lose access
     When I confirm, type my data passphrase and confirm a second time
+    And, with two-factor on, give a fresh second-factor code when asked
     Then the account's data and every member's identity are deleted
     And I am signed out
     And signing in with my old password is refused
-    And a wrong passphrase deletes nothing
-    And a member who is not the owner is not offered the button
+    But on a self-hosted instance an administrator's login is kept, and their next sign-in starts a new, empty account
+    And without a fresh code the deletion is refused while two-factor is on
+    And with encryption off there is no passphrase to prove it with, so the button is not offered
+    And a wrong passphrase deletes nothing, and too many wrong ones lock the prompt for a while
+    And a member who is not the owner is not offered the button, and is refused by the API
+    And only a browser session may delete: a bearer token is refused
 
   KAL-TEN-010 @automated
   Scenario: An account whose migration fails at startup is suspended, the rest start
@@ -5775,6 +5841,22 @@ Feature: Household sharing
     Given "jan@example.com" and "ania@example.com" share a household
     When "jan@example.com" opens the wizard
     Then it says the steps are shared: a step one of them completes is done for everyone
+
+  KAL-HHS-019 @automated
+  Scenario: Only the owner's browser session changes the household
+    Given "ania@example.com" is an approved member of the household of "jan@example.com"
+    When "ania@example.com" invites, removes, declines or hands the household over
+    Then each is refused as not the owner's to do
+    And a member id of another family is not found
+    And a bearer token, no session, or a write without the session's CSRF token changes nothing
+    And approving locks after five wrong passphrases for this owner only, and refuses while the
+      attempt counter cannot be reached
+
+  KAL-HHS-020 @automated
+  Scenario: Handing the household over needs a fresh two-factor code
+    Given "jan@example.com" has two-factor on and last gave a code more than 10 minutes ago
+    When they make "ania@example.com" the owner
+    Then it is refused until they give a code, and then goes through
 ```
 
 ## Feature: Data encryption (user-held passphrase)
@@ -5841,6 +5923,12 @@ Feature: Data encryption (user-held passphrase)
     Then I see "Data passphrase changed."
     And only the new passphrase unlocks from then on
     And my recovery code still works
+    But a wrong current passphrase is refused at its field with
+      "That is not your current data passphrase."
+    And a new passphrase that is my login password is refused
+    And five wrong current passphrases make me wait, and a too-short new one costs no try
+    And past a right current passphrase, at most three changes an hour are checked,
+      successful ones included, so the login password cannot be guessed through it
 
   KAL-ENC-007 @automated
   Scenario: Locking
@@ -5928,7 +6016,13 @@ Feature: Data encryption (user-held passphrase)
     And another member signing in from another address is not held up
     And after 30 wrong attempts from one address every member there waits
     And when the attempt counter cannot be reached, no attempt is tried
-```
+
+  KAL-ENC-017 @automated
+  Scenario: Replacing the recovery code
+    Given I am unlocked
+    When I ask for a new recovery code in Settings → Security, giving my data passphrase
+    Then a new recovery code is shown once, and it sets a new passphrase on the unlock page
+    But a wrong passphrase gets no code, and five wrong ones make me wait
 
 ## Feature: Demo instance
 
@@ -6713,10 +6807,12 @@ Feature: Public API
     When I GET /api/v1/auth/mfa
     Then the response is 200
     And enabled is false and recovery_codes_remaining is 0
+    And reenrolment_required and step_up_due are false, and factor is local
     When the user has confirmed a second factor
     And I GET /api/v1/auth/mfa again
     Then enabled is true, enabled_at is a timestamp
     And recovery_codes_remaining is 10
+    And step_up_due is true, because a token has no session to give a code in
 
   KAL-API-006 @automated
   Scenario: Two-factor status is not readable without credentials

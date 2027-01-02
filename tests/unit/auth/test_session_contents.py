@@ -22,6 +22,7 @@ import pytest
 
 from kaleta.auth import session as session_mod
 from kaleta.schemas.identity import Identity, MfaRequired
+from kaleta.services.hosted_mfa_service import HostedEnrolment
 
 _SESSION_PY = Path(session_mod.__file__)
 
@@ -54,6 +55,10 @@ _HOSTED_PENDING = MfaRequired(
     ),
     factor_id="f-1",
 )
+
+
+#: Keys holding a random reference into a process-memory store.
+_REFERENCE_KEYS = (session_mod.SESSION_HOSTED_MFA_REF, session_mod.SESSION_HOSTED_ENROLMENT_REF)
 
 
 def _storage_key_constants() -> dict[str, str]:
@@ -138,6 +143,17 @@ def test_values_written_by_every_writer_are_harmless(bucket: dict[str, Any]) -> 
     # What a sign-in learns from the registry (instance-admin-panel): flags and a stamp.
     session_mod.stamp_admin_flags(instance_admin=True, set_by_admin=True)
     session_mod.mark_admin_step_up()
+    # A hosted two-factor setup parks the same token: the bucket gets a reference.
+    session_mod.park_hosted_enrolment(
+        "tenant:3:user:7",
+        HostedEnrolment(
+            secret="JBSWY3DPEHPK3PXP",
+            uri="otpauth://totp/x",
+            qr_svg="<svg/>",
+            factor_id="f-2",
+            identity=_HOSTED_PENDING.identity,
+        ),
+    )
     snapshot()
     nonce = session_mod.stamp_rotation_nonce("logout")
     snapshot()
@@ -160,7 +176,11 @@ def test_values_written_by_every_writer_are_harmless(bucket: dict[str, Any]) -> 
                 or _is_iso_timestamp(value)
                 or (key == session_mod.SESSION_ROTATE_NONCE and len(value) == len(nonce))
                 or (
-                    key == session_mod.SESSION_HOSTED_MFA_REF
+                    key
+                    in (
+                        session_mod.SESSION_HOSTED_MFA_REF,
+                        session_mod.SESSION_HOSTED_ENROLMENT_REF,
+                    )
                     and len(value) == len(nonce)
                     and _ACCESS_TOKEN not in value
                 )

@@ -34,15 +34,17 @@ from kaleta.schemas.ledger_preferences import (
     LEDGER_PAGE_SIZES,
     UPCOMING_DAYS_CHOICES,
 )
+from kaleta.schemas.security import MAX_TOKEN_LABEL_LENGTH
 from kaleta.schemas.tag import DEFAULT_TAG_COLOR, DEFAULT_TAG_ICON
 from kaleta.services.account_service import STALE_ACTIVITY_DAYS
 from kaleta.services.backup_service import MAX_RESTORE_BYTES
 from kaleta.services.institution_service import LOGO_FORMATS, LOGO_MIME_BY_SUFFIX, MAX_LOGO_BYTES
+from kaleta.services.key_service import PASSPHRASE_MIN_LENGTH
 from kaleta.services.payee_merge_service import (
     AUTO_MERGE_THRESHOLD_MAX,
     AUTO_MERGE_THRESHOLD_MIN,
 )
-from kaleta.spa import PORTED_PATHS, SETTINGS_PORTED_TABS, SETTINGS_TABS
+from kaleta.spa import PORTED_PATHS, SETTINGS_TABS
 from kaleta.views.layout import (
     _DEFAULT_COLLAPSED,
     _NAV_EXACT,
@@ -93,7 +95,6 @@ def shared_ts() -> str:
                         "name": name,
                         "icon": icon,
                         "labelKey": f"settings.tab_{name}",
-                        "ported": name in SETTINGS_PORTED_TABS,
                     }
                     for name, icon in SETTINGS_TABS
                 ],
@@ -138,6 +139,8 @@ def shared_ts() -> str:
                 {"suffixes": [".zip"], "formats": "ZIP", "maxBytes": MAX_RESTORE_BYTES},
             ),
             _const("clearConfirmation", CLEAR_CONFIRMATION),
+            _const("passphraseMinLength", PASSPHRASE_MIN_LENGTH),
+            _const("apiTokenLabelMaxLength", MAX_TOKEN_LABEL_LENGTH),
         )
     )
 

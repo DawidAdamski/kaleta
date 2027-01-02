@@ -88,7 +88,7 @@ async def test_a_browser_that_chose_nothing_gets_the_defaults(laptop: Browser) -
 
 
 async def test_what_settings_stored_reads_the_same(laptop: Browser) -> None:
-    """Covers: KAL-SET-034 — the values as ``views/settings`` writes them."""
+    """Covers: KAL-SET-034 — the values as NiceGUI's Settings (now deleted) wrote them."""
     laptop.bucket.update(
         {
             "transactions_page_size": 200,

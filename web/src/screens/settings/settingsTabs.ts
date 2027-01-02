@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/** Which tab an address names, and where a tab lives while Settings has two halves. */
+/** Which tab an address names, and the address of a tab. */
 import { settingsTabs } from '../../generated/shared';
-import { panels } from './panels';
 
 export type SettingsTab = (typeof settingsTabs)[number]['name'];
 
@@ -12,7 +11,7 @@ export function settingsTabName(asked: unknown): SettingsTab {
   return settingsTabs.find((entry) => entry.name === asked)?.name ?? FIRST;
 }
 
-/** The SPA's page of a ported tab, NiceGUI's of another. */
+/** The page of a tab. */
 export function settingsTabHref(tab: SettingsTab): string {
-  return tab in panels ? `/settings/${tab}` : `/settings?tab=${tab}`;
+  return `/settings/${tab}`;
 }

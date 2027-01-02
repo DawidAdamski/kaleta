@@ -9,8 +9,9 @@ encryption / identity family — ``key_service.py`` and
 whose ``exc.message`` reaches a key-resolving path (``notify_kaleta_error`` /
 ``resolve_toast_text``). The unlock dialogs catch by type or navigate away, the
 login / sign-up / change-password forms render ``exc.message`` inline, and only
-``data_passphrase_card``, ``delete_account_section`` and the admin panel's
-``_act`` route a raise to ``notify_kaleta_error`` (see the plan). Those migrated
+the admin panel's ``_act`` routes a raise to ``notify_kaleta_error`` (see the
+plan); the passphrase card and the account deletion that did too are the SPA's
+now, which reads the same ``message_key`` from the API. Those migrated
 toasts render ``t(message_key)`` in the session's language while logs, event
 capture and the API keep reading the English ``exc.message`` (see
 ``KaletaError`` and ``views.error_handling._notify_with_event``).

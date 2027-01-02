@@ -2,7 +2,7 @@
 
 Deliverable of plan [`ux-audit-feature-categorization`](../plans/archive/ux-audit-feature-categorization.md).
 Date: 2026-08-09 · Status: proposal for review · Inputs: `views/layout.py`
-(NAV_GROUPS), `views/settings/page.py` (tabs), `docs/bdd.md` (workflow map),
+(NAV_GROUPS), `views/settings/page.py` (tabs; deleted since, see the SPA's `web/src/screens/settings/`), `docs/bdd.md` (workflow map),
 registered routes in `src/kaleta/views/`.
 
 ## 90-second summary

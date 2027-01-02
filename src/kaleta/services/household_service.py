@@ -35,9 +35,9 @@ from kaleta.db.tenant_context import TenantContext, use_tenant
 from kaleta.db.types import also_read_under, use_data_key
 from kaleta.exceptions import (
     ConflictError,
+    ForbiddenError,
     NotFoundError,
     TenantLockedError,
-    UnauthorizedError,
     ValidationError,
 )
 from kaleta.models.tenant import (
@@ -49,6 +49,7 @@ from kaleta.models.tenant import (
     TenantStatus,
 )
 from kaleta.models.user import User
+from kaleta.schemas.household import HouseholdAction
 from kaleta.services.api_token_service import ApiTokenService
 from kaleta.services.auth_service import AuthService
 from kaleta.services.data_encryption_service import DataEncryptionService
@@ -115,6 +116,21 @@ class Invitation:
 
     def link(self, base_url: str) -> str:
         return f"{base_url.rstrip('/')}/join?token={self.token}"
+
+
+@dataclass(frozen=True)
+class HouseholdOverview:
+    """Settings → Household for one member: who is in, and what they may do to whom."""
+
+    me_id: int
+    is_owner: bool
+    #: The owner hands the household over before leaving it.
+    can_leave: bool
+    members: list[HouseholdMember]
+    #: By ``member_id``; a member missing here allows nothing.
+    actions: dict[int, list[HouseholdAction]]
+    #: Open invitations; only the owner sees them.
+    invitations: list[PendingInvitation]
 
 
 @dataclass(frozen=True)
@@ -369,6 +385,31 @@ class HouseholdService:
             for m in rows
         ]
 
+    async def overview(self) -> HouseholdOverview:
+        members = await self.members()
+        return HouseholdOverview(
+            me_id=self.me.member.id,
+            is_owner=self.is_owner,
+            can_leave=not self.is_owner,
+            members=members,
+            actions={m.member_id: self.actions_on(m) for m in members},
+            invitations=await self.invitations() if self.is_owner else [],
+        )
+
+    def actions_on(self, member: HouseholdMember) -> list[HouseholdAction]:
+        """What ``me`` may do to ``member``; the owner's write methods refuse the rest.
+
+        Approving needs the member's keypair to seal to, unless there is no
+        encryption and so nothing to seal.
+        """
+        if not self.is_owner or member.member_id == self.me.member.id:
+            return []
+        if member.is_pending:
+            if member.has_keys or not settings.encryption_enabled:
+                return [HouseholdAction.APPROVE, HouseholdAction.DECLINE]
+            return [HouseholdAction.DECLINE]
+        return [HouseholdAction.MAKE_OWNER, HouseholdAction.REMOVE]
+
     async def waiting_room(self) -> WaitingRoom:
         """For a pending member: whom they wait for, and what to compare with them.
 
@@ -488,13 +529,28 @@ class HouseholdService:
         ``expected_fingerprint`` is the one the owner was shown: a keypair
         replaced between showing it and the click is refused, not sealed to.
         """
+        member = await self._approvable(member_id, expected_fingerprint)
+        if settings.encryption_enabled and member.public_key is not None:
+            key = self._require_key(data_key)
+            await self._require_current_key(key)
+            member.dek_sealed = seal(key.dek, member.public_key)
+        member.status = TenantMemberStatus.ACTIVE
+        member.joined_at = self._clock()
+        await self.public.commit()
+        log.info("Tenant %s approved member %s", self.tenant.id, member.id)
+
+    async def check_approvable(self, member_id: int, expected_fingerprint: str | None) -> None:
+        """What ``approve`` refuses before it needs a key: for a caller that asks a secret
+        first, so that a refusal here costs no try at it."""
+        await self._approvable(member_id, expected_fingerprint)
+
+    async def _approvable(self, member_id: int, expected_fingerprint: str | None) -> TenantMember:
         self._require_owner()
         member = await self._member(member_id)
         if member.status is not TenantMemberStatus.PENDING:
             msg = "Only a member waiting for approval can be approved."
             raise ConflictError(msg, message_key="errors.household.only_pending_can_be_approved")
         if settings.encryption_enabled:
-            key = self._require_key(data_key)
             if member.public_key is None:
                 msg = "This member has not set up their data passphrase yet."
                 raise ConflictError(msg, message_key="errors.household.member_no_passphrase")
@@ -504,13 +560,12 @@ class HouseholdService:
                 msg = (
                     "This member's key changed since the list was shown. Reload and compare again."
                 )
-                raise ConflictError(msg, message_key="errors.household.member_key_changed")
-            await self._require_current_key(key)
-            member.dek_sealed = seal(key.dek, member.public_key)
-        member.status = TenantMemberStatus.ACTIVE
-        member.joined_at = self._clock()
-        await self.public.commit()
-        log.info("Tenant %s approved member %s", self.tenant.id, member.id)
+                raise ConflictError(
+                    msg,
+                    code="member_key_changed",
+                    message_key="errors.household.member_key_changed",
+                )
+        return member
 
     async def decline(self, member_id: int) -> None:
         """Turn a pending member away: their membership goes, and a login the invitation made."""
@@ -548,7 +603,10 @@ class HouseholdService:
         return await self._take_out(member, data_key, rekey=rekey)
 
     async def transfer_ownership(self, member_id: int) -> None:
-        """Make another active member the owner; ``me`` becomes a member."""
+        """Make another active member the owner; ``me`` becomes a member.
+
+        The route asks for a fresh step-up first (``require_fresh_step_up``).
+        """
         self._require_owner()
         member = await self._member(member_id)
         if member.id == self.me.member.id:
@@ -744,13 +802,13 @@ class HouseholdService:
     def _require_active(self) -> None:
         if self.me.member.status is not TenantMemberStatus.ACTIVE:
             msg = "Your membership is waiting for the owner's approval."
-            raise UnauthorizedError(msg, message_key="errors.household.membership_pending")
+            raise ForbiddenError(msg, message_key="errors.household.membership_pending")
 
     def _require_owner(self) -> None:
         self._require_active()
         if not self.is_owner:
             msg = "Only the household's owner can do this."
-            raise UnauthorizedError(msg, message_key="errors.household.only_owner")
+            raise ForbiddenError(msg, message_key="errors.household.only_owner")
 
     @staticmethod
     def _require_key(data_key: DataKey | None) -> DataKey:

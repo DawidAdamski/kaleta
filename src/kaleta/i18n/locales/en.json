@@ -145,13 +145,20 @@
       "required": "Fill this in.",
       "date": "Enter a date.",
       "choose": "Choose one.",
+      "control_characters": "Remove the control characters from the text.",
       "at_least": "Enter {ge} or more.",
       "above": "Enter more than {gt}."
     },
     "session": {
       "csrf_failed": "Your session has changed since this page opened. Please try again.",
       "unknown_currency": "This currency is not offered.",
-      "unknown_language": "This language is not available."
+      "unknown_language": "This language is not available.",
+      "too_many_attempts": "Too many wrong tries. Try again in {seconds} seconds.",
+      "attempts_unavailable": "Wrong tries cannot be counted right now, so nothing was checked. Try again shortly.",
+      "step_up_required": "Confirm it is you with a code first.",
+      "step_up_failed": "That code is not right.",
+      "step_up_failed_hosted": "The password or code is not right.",
+      "mfa_off": "Two-factor authentication is off now, so there is nothing to confirm."
     },
     "yearly_plan": {
       "category_not_expense": "Choose an expense category."
@@ -404,6 +411,7 @@
       "household_rekeying": "Your household is being re-keyed. Try again in a moment.",
       "membership_pending": "Your membership is waiting for the owner's approval.",
       "only_owner": "Only the household's owner can do this.",
+      "fingerprint_required": "Compare the member's fingerprint before approving them.",
       "unlock_first": "Unlock your data with your passphrase first.",
       "email_has_login": "This e-mail address already has a login here. Sign in with it to accept.",
       "invitation_just_used": "This invitation has just been used. Sign in instead."
@@ -414,13 +422,18 @@
       "confirm_before_recovery_codes": "Confirm with a two-factor code before reissuing recovery codes."
     },
     "api_token": {
-      "confirm_code_before_changing": "Confirm with a two-factor code before changing API tokens."
+      "confirm_code_before_changing": "Confirm with a two-factor code before changing API tokens.",
+      "not_found": "No such API token."
     },
     "key": {
       "no_membership": "This sign-in has no membership in the account.",
       "no_passphrase_set_up": "No data passphrase is set up yet.",
       "data_key_not_shared": "Your data key has not been shared with you yet.",
-      "rekeying": "Your household is being re-keyed. Try again in a moment."
+      "rekeying": "Your household is being re-keyed. Try again in a moment.",
+      "wrong_current_passphrase": "That is not your current data passphrase.",
+      "wrong_passphrase": "That passphrase does not unlock your data.",
+      "passphrase_too_short": "Choose a data passphrase of at least {min} characters.",
+      "passphrase_is_login_password": "Choose a data passphrase that is not your login password."
     },
     "local_identity": {
       "email_required": "Enter an e-mail address.",
@@ -2535,7 +2548,6 @@
     "security_token_label_required": "Enter a label for the token.",
     "security_create_token": "Create token",
     "security_token_created": "API token created.",
-    "security_token_create_failed": "Could not create token: {error}",
     "security_token_created_title": "Copy your new API token",
     "security_token_created_hint": "This is the only time the token will be shown. Store it somewhere safe.",
     "security_token_value": "Token",
@@ -2678,7 +2690,7 @@
     "mfa_unreadable": "This second factor cannot be read on this install. The administrator can turn it off with `kaleta-admin reset-password <e-mail> --disable-mfa`; then set it up again.",
     "mfa_rate_limited": "Too many wrong codes. Try again in {seconds} seconds.",
     "mfa_setup_password_hint": "Enter your password first: the sign-in service asks for it before it adds a second factor.",
-    "mfa_password_required": "Enter your password.",
+    "mfa_password_wrong": "That password is not right.",
     "mfa_continue": "Continue",
     "mfa_step_up_hint_hosted": "Enter your password and a code from your authenticator app.",
     "mfa_disable_hint_hosted": "Your password and a current code from your authenticator app.",
@@ -2697,7 +2709,6 @@
     "passphrase_new_recovery_hint": "Your current recovery code stops working. Type your data passphrase to continue.",
     "passphrase_lock_now": "Lock now",
     "passphrase_current": "Current data passphrase",
-    "passphrase_current_wrong": "That is not your current data passphrase.",
     "passphrase_changed": "Data passphrase changed.",
     "encryption_title": "What is encrypted",
     "encryption_on": "Your data is encrypted at rest with a key only your data passphrase opens.",
